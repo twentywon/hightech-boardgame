@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Rebuilds what Blender makes for 시대 전쟁 (see README.md here):
 #   tools/blender/erawar/bake-all.sh <blender> <work dir> [<packs dir>]
-# 1. units/beast.py, machine.py, weapon.py: the horse, machines and weapons, sculpted and skinned, with Cycles'
-#    baked light -> src/assets/models/erawar/units/b1.glb, m2/m3.glb, w<era><kind>.glb; units/mammoth.py (and
+# 1. units/beast.py, weapon.py: the horse and weapons, sculpted and skinned, with Cycles' baked light ->
+#    src/assets/models/erawar/units/b1.glb, w<era><kind>.glb; units/machine.py (and webp.py): the field gun and the
+#    tank, their pictures baked -> units/m2.glb, m3.glb and units/tex/gun*.webp, tank*.webp; units/mammoth.py (and
 #    webp.py): the woolly mammoth, its hair baked into pictures -> units/b0.glb and units/tex/mammoth(_n).webp;
 # 2. terrain.py: the land behind the lane -> src/assets/models/erawar/terrain.glb and terrain.webp;
 # 3. with <packs dir> (Quaternius' two CC0 packs unzipped, see README.md): assets/masks.py, tex.py, uniform.py,
@@ -11,9 +12,11 @@ set -euo pipefail
 BLENDER="$1"; WORK="$2"; HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../../.."
 ASSETS="$ROOT/src/assets/models/erawar"
 mkdir -p "$WORK/units" "$WORK/land" "$ASSETS/units"
-for script in beast machine weapon; do
+for script in beast weapon; do
   "$BLENDER" -b --python "$HERE/units/$script.py" -- "$WORK/units" 2>&1 | grep -E "DONE|Error|Traceback" || true
 done
+"$BLENDER" -b --python "$HERE/units/machine.py" -- "$WORK/units" "$WORK/machine" 2>&1 | grep -E "TRACK|DONE|Error|Traceback" || true
+python3 "$HERE/units/webp.py" "$WORK/machine/tex" "$ASSETS/units/tex"
 "$BLENDER" -b --python "$HERE/units/mammoth.py" -- "$WORK/units" "$WORK/mammoth" 2>&1 | grep -E "SHELL|DONE|Error|Traceback" || true
 python3 "$HERE/units/webp.py" "$WORK/mammoth/tex" "$ASSETS/units/tex"
 cp "$WORK/units/"*.glb "$ASSETS/units/"

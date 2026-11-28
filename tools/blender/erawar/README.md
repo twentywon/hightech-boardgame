@@ -36,8 +36,24 @@ the people start from free (CC0) artist-made models, the rest from nothing.
     (`skinArtist`), with the relief where a graphics card draws and the picture's colours in the vertices where the
     processor does. No free (CC0) mammoth could be had (Quaternius' animal packs have none, OpenGameArt's one elephant
     is a crude block).
-  - `machine.py` → `m2.glb` the field gun and `m3.glb` the tank (bevelled hard surfaces; each wheel, the turret and
-    the gun on their own pivots; the tank's running tracks stay the game's own).
+  - `machine.py` → `m2.glb` the field gun and `m3.glb` the tank, and their pictures `units/tex/gun(_n,_m).webp` and
+    `tank(_n,_m).webp`, made as an artist makes a game asset. The game's shape is modelled at full detail (no thinning):
+    the gun's turned bronze barrel with its mouldings, dolphins, vent and founder's mark, an oak bracket-trail
+    carriage with iron bands, cap-squares, bolts, quoin, lunette, rammer, sponge and bucket, wheels of fourteen spokes
+    with nave, felloes and a bolted iron tyre; the tank's hull with its glacis, bolted side skirts with rubber flaps,
+    mudguards, engine deck grille, louvres, hatches, periscopes, headlights in guards, tow cables, tools and cans, a
+    faceted turret with cupola, sights, machine gun, smoke dischargers, stowage, a bustle basket and aerials, a
+    sleeved gun with its bore evacuator and muzzle sensor, dual road wheels with rubber tyres, idlers, toothed
+    sprockets and return rollers. Small things (bolt heads, rivets, weld beads, nails) are modelled for the pictures
+    only. Procedural materials (oak's grain along each piece's length, bronze with verdigris in its hollows and
+    polished edges, iron and steel rusting in the corners, an original woodland camouflage chipped at the edges,
+    dust and mud low down, grime in the corners) are baked by Cycles from a copy of the shape and the small things
+    onto the shape: colour times its own shade (AO), a tangent normal map, roughness (green) and metal (blue), 2048
+    px. The tank's track is real links: one link modelled (steel shoe, two rubber pads, guide horn, pin and end
+    connectors; a plainer one for the processor) and the path its pins run round (the belt round the wheels) written
+    into the GLB with the pitch that fits it; the game draws the link once per pin pair (`trackLinks`/`layLinks` in
+    `models.ts`, an `InstancedMesh`) and lays them along the path as the tank rolls, those under the wheels staying
+    put on the ground. The pivots' places, the wheels' sizes (each turns by its own) and the muzzle go in the GLB too.
   - `weapon.py` → `w<era><kind>.glb`: club, sling, spear, sword and kite shield, longbow, lance, musket (with the
     fusilier's bayonet), rifle and machine gun, each modelled in the frame of the pivot that holds it and drawn there
     as plain (unskinned) meshes (`sculptedWeapon` in `models.ts`).
@@ -89,12 +105,15 @@ the people start from free (CC0) artist-made models, the rest from nothing.
    `modular-character-outfits-fantasy`), unzipped side by side in one folder (`<packs dir>`).
 2. `tools/blender/erawar/bake-all.sh <path to blender> <work dir> [<packs dir>]` (`BAKE_SAMPLES` sets Cycles' samples for the
    units' light, 48 by default; `TERRAIN_KEEP` the share of the land's triangles kept). One unit alone:
-   `blender -b --python tools/blender/erawar/units/beast.py -- <out dir>`; one person:
+   `blender -b --python tools/blender/erawar/units/beast.py -- <out dir>`; the machines:
+   `blender -b --python tools/blender/erawar/units/machine.py -- <out dir> <work dir> [gun|tank]` then
+   `python3 tools/blender/erawar/units/webp.py <work dir>/tex src/assets/models/erawar/units/tex` (`MACHINE_TEX` the
+   pictures' size, 2048; `BAKE_SAMPLES` their shade's samples, 24; `PREVIEW=1` a Cycles picture of each); one person:
    `blender -b --python tools/blender/erawar/assets/people.py -- <packs dir> <work dir> <out dir> 3 0` (after
    `masks.py` and `tex.py`; `AO_SAMPLES` sets Cycles' samples, 48 by default).
 
 The joints' names and places are the game's (`sculptedBeast` and the machines' branch in `models.ts`; the people's
-come with them): change them together. The stone bag, the ammunition box, the knight's pennant and the tank's tracks are
+come with them): change them together. The stone bag, the ammunition box and the knight's pennant are
 still the code's own shapes; the mounts, machines and weapons are still Blender-sculpted (the CC0 packs on Google
 Drive could not be fetched: its quota refused every file). Subdivided parts are thinned by Blender's decimation (`DECIMATE`, 0.5 by default) so
 that a full lane draws as fast as the code's units did.

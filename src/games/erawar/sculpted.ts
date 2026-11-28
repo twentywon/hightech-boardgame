@@ -33,10 +33,12 @@ export interface Sculpted {
   parts: SculptedPart[];
   /** An artist-made person's joints (where its bones' heads are, in the figure's frame). */
   joints?: Record<string, [number, number, number]> & { shieldBasis?: number[] };
+  /** What else its maker wrote down (a machine's wheels' sizes, its muzzle, its track's path). */
+  extras?: Record<string, unknown>;
 }
 
 interface Doc {
-  asset: { extras?: { bones?: string[]; joints?: Record<string, [number, number, number]> } };
+  asset: { extras?: { bones?: string[]; joints?: Record<string, [number, number, number]> } & Record<string, unknown> };
   nodes: { name: string; mesh: number; extras: { lo: number[]; hi: number[]; team?: boolean; tint?: number[] } }[];
   meshes: { primitives: { attributes: Record<string, number>; indices: number }[] }[];
   accessors: { bufferView: number; componentType: number; count: number; type: string }[];
@@ -127,7 +129,7 @@ export function readSculpted(data: Uint8Array): Sculpted {
       colors = c0 === undefined ? undefined : ([new Uint8Array(read(c0).out), new Uint8Array(read(c1).out)] as [Uint8Array, Uint8Array]);
     return { paint: node.name, position, normal, uv, joints, weights, light, index, colors, team: node.extras.team, tint: node.extras.tint };
   });
-  return { bones: doc.asset.extras?.bones ?? [], parts, joints: doc.asset.extras?.joints };
+  return { bones: doc.asset.extras?.bones ?? [], parts, joints: doc.asset.extras?.joints, extras: doc.asset.extras };
 }
 
 const people = import.meta.glob<string>("../../assets/models/erawar/people/*.glb", { query: "?inline", import: "default", eager: true }),
@@ -199,7 +201,7 @@ export function personGeometry(own: Own, p: SculptedPart, side?: number, paint?:
   g.computeBoundingSphere();
   return own(g);
 }
-/** A unit Blender sculpted, by its file's name (b0 the mammoth: its skin wears a picture, as the people's do, see mammoth.py), b1 the horse, m2 the gun, m3 the tank, w<era><kind> a weapon. */
+/** A unit Blender sculpted, by its file's name (b0 the mammoth: its skin wears a picture, as the people's do, see mammoth.py), b1 the horse, m2 the gun and m3 the tank (pictures too, see machine.py), w<era><kind> a weapon. */
 export function sculptedModel(key: string): Sculpted | null {
   if (!cache.has(key)) {
     const url = Object.entries(files).find(([path]) => path.endsWith(`/${key}.glb`))?.[1];
