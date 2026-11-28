@@ -2,7 +2,7 @@ import * as T from "three";
 import { canvas, glow, texture, type Own } from "../goldraid/paint";
 import { compactGroup } from "../badminton/merge";
 import { bakeColours } from "./bake";
-import { artistPerson, hasPicture, partGeometry, personGeometry, personPicture, rigidGeometry, sculptedModel, type Sculpted } from "./sculpted";
+import { artistPerson, hasPicture, partGeometry, personGeometry, personPicture, rigidGeometry, sculptedModel, type Sculpted, type SculptedPart } from "./sculpted";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bark, grain, grained } from "../../engine/grain";
 import { made, skin as poreRelief, smooth } from "../../engine/lifelike";
@@ -55,6 +55,8 @@ export interface Figure {
   flash: T.Sprite | null;
   /** The tank's track paint (its own, so that its tracks run as it goes). */
   track: T.MeshStandardMaterial | T.MeshLambertMaterial | null;
+  /** The tank's track links as Blender modelled them, laid along their path as it goes (null for the rest). */
+  links?: Links | null;
   /** The life bar over it, and the star of its rank. */
   bar: T.Mesh;
   barBack: T.Mesh;
@@ -502,6 +504,11 @@ function picturePaint(k: Kit, name: string, tint?: number[]) {
     if (hasPicture(`${name}_n`)) {
       paint.normalMap = personPicture(k.own, `${name}_n`, true);
       paint.normalScale = new T.Vector2(1, -1);
+    }
+    // (Its roughness and metal where Blender baked them: the machines' bronze, steel, paint and oak. Green and blue.)
+    if (hasPicture(`${name}_m`)) {
+      paint.roughnessMap = paint.metalnessMap = personPicture(k.own, `${name}_m`, true);
+      paint.roughness = paint.metalness = 1;
     }
     byKit.set(key, m);
   }
@@ -1293,6 +1300,49 @@ function build(k: Kit, era: number, kind: Kind, side: number): Figure {
     f.style = "trample";
     f.stride = 1.25;
     tall = 2.25;
+  } else if (k.sculpt && sculptedModel(`m${era}`)?.joints) {
+    // The machine as machine.py made it: its pivots where it says (the body, each wheel, the turret, the gun), its
+    // shape wearing its pictures; the tank's track as links laid along their path.
+    const model = sculptedModel(`m${era}`)!,
+      at = model.joints!,
+      ex = model.extras as { radius: Record<string, number>; muzzle: number; track?: TrackData },
+      beast = pivot(body, 0, 0, 0, "beast"),
+      joint: Record<string, T.Object3D> = {},
+      rel = (a: number[], b: number[] = [0, 0, 0]) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]] as const,
+      wheel = (name: string, parent: T.Object3D, from?: number[]) => {
+        const w = pivot(parent, ...rel(at[name], from), "wheel");
+        w.userData.r = ex.radius[name];
+        f.wheels.push((joint[name] = w));
+      };
+    if (era === 2) {
+      joint.gun = beast;
+      wheel("wheel0", beast);
+      wheel("wheel1", beast);
+      const barrel = (joint.strike = pivot(beast, ...rel(at.strike), "strike"));
+      barrel.rotation.z = 0.1;
+      f.muzzle = pivot(barrel, ex.muzzle, 0, 0, "muzzle");
+      f.strike = barrel;
+      skinArtist(k, model, `m${era}`, side, beast, joint);
+      const gunner = pivot(body, -1.0, 0, 0.14);
+      const { p } = soldier(k, gunner, 2, 1, side, 0.95);
+      Object.assign(f, { legs: p.legs, knees: p.knees, arms: p.arms, elbows: p.elbows, chest: p.chest });
+      f.stride = 0.5;
+      tall = 1.7;
+    } else {
+      joint.tank = beast;
+      f.chest = pivot(beast, 0, 0, 0, "still");
+      for (const name of model.bones) if (/^w\d+$/.test(name)) wheel(name, beast);
+      const turret = (joint.turret = pivot(beast, ...rel(at.turret), "turret")),
+        barrel = (joint.strike = pivot(turret, ...rel(at.strike, at.turret), "strike"));
+      f.muzzle = pivot(barrel, ex.muzzle, 0, 0, "muzzle");
+      f.strike = barrel;
+      skinArtist(k, { ...model, parts: model.parts.filter((p) => p.paint !== "link" && p.paint !== "linkl") }, `m${era}`, side, beast, joint);
+      const link = model.parts.find((p) => p.paint === (k.rich ? "link" : "linkl")) ?? model.parts.find((p) => p.paint === "link");
+      if (link && ex.track) f.links = trackLinks(k, link, ex.track, side, beast);
+      f.stride = 0.9;
+      tall = 1.9;
+    }
+    f.style = "barrel";
   } else if (k.sculpt && sculptedModel(`m${era}`)) {
     // The machine as Blender modelled it: each part on its pivot (the body, each wheel, the turret, the gun).
     const model = sculptedModel(`m${era}`)!,
@@ -1415,7 +1465,7 @@ function build(k: Kit, era: number, kind: Kind, side: number): Figure {
     joints: T.Group[] = [];
   root.traverse((o) => {
     if (o instanceof T.Group) joints.push(o);
-    if (o instanceof T.SkinnedMesh) keep.add(o);
+    if (o instanceof T.SkinnedMesh || o instanceof T.InstancedMesh) keep.add(o);
   });
   for (const o of joints) {
     const held = o.children.filter((c) => keep.has(c));
@@ -1442,6 +1492,93 @@ function build(k: Kit, era: number, kind: Kind, side: number): Figure {
   }
   const bar = lifeBar(k, root, side, tall);
   return { ...f, bar: bar.bar, barBack: bar.back, star: bar.star, tall, flash: null, track: null };
+}
+/** A track's path as machine.py wrote it: the line its pins run along (counter-clockwise seen from +z), its tracks' z. */
+interface TrackData {
+  path: [number, number][];
+  z: number[];
+  pitch: number;
+  count: number;
+}
+/** A tank's links: one shape drawn many times, each laid between two pins on the path. */
+interface Links {
+  mesh: T.InstancedMesh;
+  /** The path's points (x, y) and the length run to each. */
+  xy: Float32Array;
+  run: Float32Array;
+  length: number;
+  pitch: number;
+  count: number;
+  z: number[];
+  /** The distance it was last laid for. */
+  last: number;
+}
+function trackLinks(k: Kit, part: SculptedPart, track: TrackData, side: number, holder: T.Object3D): Links {
+  const key = `link:${part.paint}:${k.rich ? "" : side}`;
+  if (!k.g[key]) k.g[key] = k.rich ? personGeometry(k.own, part) : personGeometry(k.own, part, side);
+  const n = track.path.length,
+    xy = new Float32Array(n * 2 + 2),
+    run = new Float32Array(n + 1);
+  track.path.forEach(([x, y], i) => {
+    xy[i * 2] = x;
+    xy[i * 2 + 1] = y;
+    if (i) run[i] = run[i - 1] + Math.hypot(x - xy[i * 2 - 2], y - xy[i * 2 - 1]);
+  });
+  xy[n * 2] = xy[0];
+  xy[n * 2 + 1] = xy[1];
+  run[n] = run[n - 1] + Math.hypot(xy[0] - xy[n * 2 - 2], xy[1] - xy[n * 2 - 1]);
+  const mesh = new T.InstancedMesh(k.g[key], k.rich ? picturePaint(k, "tank") : k.tinted, track.count * track.z.length);
+  mesh.name = `links#${named++}`;
+  // (No shadow of their own: they lie on the ground in the tank's, and a shadow pass would draw every link again.)
+  mesh.castShadow = false;
+  // (Laid anew as the tank goes: its own sphere would be stale.)
+  mesh.frustumCulled = false;
+  holder.add(mesh);
+  const links: Links = { mesh, xy, run, length: run[n], pitch: track.pitch, count: track.count, z: track.z, last: NaN };
+  layLinks(links, 0);
+  return links;
+}
+const pinA = new T.Vector2(),
+  pinB = new T.Vector2(),
+  laid = new T.Matrix4();
+/** The point at a run along a track's path. */
+function onTrack(l: Links, s: number, out: T.Vector2) {
+  s = ((s % l.length) + l.length) % l.length;
+  let lo = 0,
+    hi = l.run.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (l.run[mid] <= s) lo = mid;
+    else hi = mid;
+  }
+  const t = (s - l.run[lo]) / Math.max(1e-6, l.run[hi] - l.run[lo]);
+  return out.set(l.xy[lo * 2] + (l.xy[hi * 2] - l.xy[lo * 2]) * t, l.xy[lo * 2 + 1] + (l.xy[hi * 2 + 1] - l.xy[lo * 2 + 1]) * t);
+}
+/**
+ * The links laid for a distance run: those under the wheels stay on the ground as the tank rolls on (the whole track
+ * moving back round its path), each a straight link between its two pins, its pads outward, its guide horn inward.
+ */
+function layLinks(l: Links, dist: number) {
+  if (l.last === dist) return;
+  l.last = dist;
+  for (let i = 0; i < l.count; i++) {
+    const s = i * l.pitch - dist;
+    onTrack(l, s, pinA);
+    onTrack(l, s + l.pitch, pinB);
+    let dx = pinB.x - pinA.x,
+      dy = pinB.y - pinA.y;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len;
+    dy /= len;
+    const cx = (pinA.x + pinB.x) / 2,
+      cy = (pinA.y + pinB.y) / 2;
+    l.z.forEach((z, j) => {
+      // (Its x back along the path, y outward, z across.)
+      laid.set(-dx, dy, 0, cx, -dy, -dx, 0, cy, 0, 0, 1, z, 0, 0, 0, 1);
+      l.mesh.setMatrixAt(i + j * l.count, laid);
+    });
+  }
+  l.mesh.instanceMatrix.needsUpdate = true;
 }
 /** A soldier's own figure: a clone of the template (shapes and paints shared), its joints found again by name. */
 function cloneFigure(k: Kit, t: Figure): Figure {
@@ -1481,6 +1618,7 @@ function cloneFigure(k: Kit, t: Figure): Figure {
     star: find(t.star)!,
     flash: null,
     track: null,
+    links: t.links ? { ...t.links, mesh: byName.get(t.links.mesh.name) as T.InstancedMesh, last: NaN } : null,
   };
   // The muzzle's flash, a soft burst of light shown for a moment after each shot.
   if (f.muzzle) {
@@ -1589,7 +1727,8 @@ export function poseFigure(f: Figure, dist: number, walking: boolean, since: num
       }
     }
   }
-  for (const w of f.wheels) w.rotation.z = -dist / 0.36;
+  for (const w of f.wheels) w.rotation.z = -dist / ((w.userData.r as number | undefined) ?? 0.36);
+  if (f.links) layLinks(f.links, dist);
   if (f.track?.map) f.track.map.offset.x = (dist / 1.95) * 6;
   if (f.flash) f.flash.visible = since < 0.07;
   f.bar.scale.x = Math.max(0.001, 0.58 * life);
