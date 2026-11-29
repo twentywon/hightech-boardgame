@@ -108,6 +108,31 @@ the people start from free (CC0) artist-made models, the rest from nothing.
     hands and fingers → elbows); each vertex keeps the two strongest. The joints' places (the posed bones' heads, in the game's
     frame, scaled 0.707 so the 1.81 m body stands 1.28 m) go in the GLB, and `artistBody` puts its pivots there.
 
+## The bases
+
+`units/fort.py` (with `units/fortlib.py`) models the four bases as game buildings, at x = 0 facing the lane (+x), the eye
+at +z: a cave camp in a rock outcrop behind a stockade (a hide tent, a totem in the side's colour, a fire ring, a
+tusk and bones), a stone castle (a keep with a tiled hip roof, a gatehouse with its portcullis, two round towers,
+banners), a brick star fort (a battered bastion on a stone foot, cannon in the parapet, gun ports, a sentry box at the
+point, a barrack and a powder store on the rampart, gabions), and a concrete bunker (board-marked concrete, stepped
+slits, a steel door, sandbags, barbed wire, floodlights, a radar whose dish turns, a camouflage net); each with the
+mast before it where the turrets stand (lashed logs, oak on stone or brick piers, steel lattice), its decks at the
+turrets' places (`sim.ts` `turretAt`, `field.ts` `MAST_Z`). The stuffs are procedural (`fortlib.kind_material`):
+ashlar and brick laid in courses with their mortar by the surface's own coordinates (`grain`: across and up each face,
+round each tower), rock with its cracks, lichen and moss, bark, hide, board-marked concrete with its tie holes, tiles,
+sacking, wicker, turf; Cycles bakes them onto the base's shape as one 2048 picture (colour × its shade), its relief
+and its roughness and metal (`fort<era>(_n,_m)`). Faces that the eye never sees (turned straight away from it, or
+lying on the ground) are left out, so the picture is spent on the rest; the game lets both sides of the faces cast
+shadows.
+
+Each part has a lot (`fortlib.py`): 0 stands, 2 falls when the base breaks, 3 when it is ablaze, 4 and 5 lie about
+from then on (rubble, a fallen roof, a tower's broken stump, charred rafters), 6 turns (the dish). What lies about
+often stands where a whole part stood, so the bake is split: what stands is baked from its own parts alone, what lies
+from its own, and the two pictures are put together where the lying parts' faces are (`lying_mask`). The GLB has a
+primitive per lot (`l<lot>`, `l<lot>t` for the side's colour: tiles, banners, the totem, painted pale and multiplied
+by the side's colour in the game) and in `asset.extras` where the fires burn (in the order they are lit), the flags
+stand, the scorch marks go, the camp fire, the floodlights' glass, the dish's pivot and the beacon.
+
 ## Making them again
 
 1. Blender 4.2 LTS (headless is enough), e.g. the portable build from download.blender.org unpacked anywhere.
@@ -120,7 +145,9 @@ the people start from free (CC0) artist-made models, the rest from nothing.
    `python3 tools/blender/erawar/units/webp.py <work dir>/tex src/assets/models/erawar/units/tex` (`MACHINE_TEX` the
    pictures' size, 2048; `BAKE_SAMPLES` their shade's samples, 24; `PREVIEW=1` a Cycles picture of each); one person:
    `blender -b --python tools/blender/erawar/assets/people.py -- <packs dir> <work dir> <out dir> 3 0` (after
-   `masks.py` and `tex.py`; `AO_SAMPLES` sets Cycles' samples, 48 by default).
+   `masks.py` and `tex.py`; `AO_SAMPLES` sets Cycles' samples, 48 by default); the bases:
+   `blender -b --python tools/blender/erawar/units/fort.py -- <out dir> <work dir> [0 1 2 3]` then `webp.py` into
+   `src/assets/models/erawar/bases/tex` (`FORT_TEX` the pictures' size, 2048; `BAKE_SAMPLES` their shade's, 32).
 
 The joints' names and places are the game's; the people's, the mammoth's, the horse's and the machines' come with them
 in their GLBs: change them together. The stone bag, the ammunition box and the knight's pennant are
@@ -131,3 +158,5 @@ that a full lane draws as fast as the code's units did.
 `lineup.html` (`?era=0..3`, `?blender=0` for the look without Blender, `?close=1`, `?walk=0`, `?kind=2&cam=head|profile|near|saddle` for the mount close) shows every unit of an
 era side by side, lit as in the game, and `window.fps()` counts its frames; `shoot.cjs <port> <query> <out.png>`
 takes its picture.
+`bases.html` (`?era=0..3`, `?side=0|1`, `?hurt=0..1` for its wear, `?cam=near|game|side|high|wide`, `?plain=1`,
+`?fps=1` to count frames) shows one era's base on the field as the game does.
