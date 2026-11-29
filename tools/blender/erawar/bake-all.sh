@@ -6,7 +6,8 @@
 #    mammoth and the knight's horse, their pictures baked -> units/m2.glb, m3.glb, b0.glb, b1.glb and
 #    units/tex/gun*.webp, tank*.webp, mammoth(_n).webp, horse(_n).webp; units/turret.py (and webp.py): the four
 #    turrets and the soldiers' gear -> units/t0..t3.glb, pennant.glb, stonebag.glb, ammobox.glb and
-#    units/tex/turret*.webp, props*.webp;
+#    units/tex/turret*.webp, props*.webp; units/fort.py: the four bases ->
+#    src/assets/models/erawar/bases/f<era>.glb and bases/tex/fort<era>(_n,_m).webp;
 # 2. terrain.py: the land behind the lane -> src/assets/models/erawar/terrain.glb and terrain.webp;
 # 3. with <packs dir> (Quaternius' two CC0 packs unzipped, see README.md): assets/masks.py, tex.py, uniform.py,
 #    people.py: the people -> src/assets/models/erawar/people/a<era><kind>(l).glb and tex/*.webp.
@@ -26,6 +27,10 @@ python3 "$HERE/units/webp.py" "$WORK/mammoth/tex" "$ASSETS/units/tex"
 "$BLENDER" -b --python "$HERE/units/horse.py" -- "$WORK/units" "$WORK/horse" 2>&1 | grep -E "SHELL|DONE|Error|Traceback" || true
 python3 "$HERE/units/webp.py" "$WORK/horse/tex" "$ASSETS/units/tex" 84
 cp "$WORK/units/"*.glb "$ASSETS/units/"
+# (The bases: their GLBs and pictures.)
+mkdir -p "$WORK/bases" "$ASSETS/bases/tex"
+"$BLENDER" -b --python "$HERE/units/fort.py" -- "$ASSETS/bases" "$WORK/bases" 2>&1 | grep -E "BAKING|DONE|Error|Traceback" || true
+python3 "$HERE/units/webp.py" "$WORK/bases/tex" "$ASSETS/bases/tex"
 TERRAIN_KEEP="${TERRAIN_KEEP:-0.25}" "$BLENDER" -b --python "$HERE/terrain.py" -- "$WORK/land" 2048 2>&1 | grep -E "TRIANGLES|DONE|Error|Traceback" || true
 cp "$WORK/land/terrain.glb" "$ASSETS/terrain.glb"
 python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], 'WEBP', quality=86, method=6)" "$WORK/land/terrain.png" "$ASSETS/terrain.webp"

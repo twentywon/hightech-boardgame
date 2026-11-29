@@ -8,6 +8,7 @@ import { Grove } from "../../engine/foliage";
 import { BASE_X, SLOTS, turretAt } from "./sim";
 import { sculptedTurret, type Kit } from "./models";
 import { bakedLand } from "./baked";
+import { fortGeometry, fortModel, fortPaint, fortPlainPaint } from "./fort";
 
 /**
  * Where 시대 전쟁 is fought, all painted in code. A wide plain under a big sky, a worn dirt lane between the two bases
@@ -25,6 +26,8 @@ import { bakedLand } from "./baked";
  * concrete bunker with sandbags, wire, floodlights and a radar), and is worn down as it is hurt (`Base.wear`): scorched
  * and smoking, then broken (parts fallen, a tower's top gone) and burning, then ablaze. Its turrets stand on a mast in
  * front of it. Bases are built for side 0 (facing +x) and mirrored for side 1; their still parts are baked together.
+ * Where Blender made an era's base (fort.ts, tools/blender/erawar/units/fort.py) its model is drawn instead, mast and
+ * all, worn by the same lots; the code's own base is kept for an era without one.
  */
 export interface Base {
   group: T.Group;
@@ -696,7 +699,11 @@ export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): F
     cloth.userData.flag = true;
     return cloth;
   };
-  const built = new Map<string, Base>();
+  const built = new Map<string, Base>(),
+    /** Blender's bases' paints, by base and side (fort.ts). */
+    fortPaints = new Map<string, T.Material>(),
+    /** A soft soot mark on a Blender base's wall. */
+    scorchSoft = own(new T.MeshBasicMaterial({ map: smokeMap, color: "#120d09", transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   function buildBase(side: number, era: number): Base {
     const group = new T.Group(),
       b = new T.Group(),
@@ -750,7 +757,65 @@ export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): F
       flames.push(f);
     };
     // Built at x = 0 facing +x (the lane), then put at its place and mirrored for side 1.
-    if (era === 0) {
+    // Blender's base where there is one (fort.ts): its lots' shapes are added once the code's parts are baked together.
+    const fort = fortModel(era),
+      lying3 = new T.Group(),
+      fortMeshes: [T.Object3D, T.Object3D][] = [];
+    live.add(lying3);
+    lying3.visible = false;
+    if (fort) {
+      const { model, extras } = fort,
+        team = (kit.m[`team${side}`] as T.MeshStandardMaterial).color,
+        lots: Record<number, T.Object3D> = { 0: still, 2: fallsAt2, 3: fallsAt3, 4: lying, 5: lying3 };
+      for (const p of model.parts) {
+        const lot = Number(p.paint.slice(1).replace("t", "")),
+          teamed = p.paint.endsWith("t"),
+          key = `${fort.name}:${teamed ? side : "-"}`;
+        let paint = fortPaints.get(key);
+        if (!paint) fortPaints.set(key, (paint = rich ? fortPaint(own, fort.name, teamed ? team : undefined) : fortPlainPaint(own)));
+        const mesh = new T.Mesh(fortGeometry(own, p, !rich, teamed ? team : undefined), paint);
+        mesh.castShadow = mesh.receiveShadow = true;
+        if (lot === 6 && extras.dish) {
+          // (The radar's dish turns about its pivot.)
+          const dish = new T.Group();
+          dish.position.set(...extras.dish);
+          dish.userData.spin = true;
+          dish.add(mesh);
+          fortMeshes.push([fallsAt3, dish]);
+        } else fortMeshes.push([lots[lot] ?? still, mesh]);
+      }
+      for (const [x, y, z, pole] of extras.flags) flag(still, live, side, x, y, z, pole);
+      for (const [x, y, z, w, h, ry] of extras.scorches) {
+        const m = new T.Mesh(g.plane, scorchSoft);
+        m.position.set(x, y, z);
+        m.rotation.y = ry;
+        m.scale.set(w, h, 1);
+        m.visible = false;
+        m.castShadow = false;
+        live.add(m);
+        scorches.push(m);
+      }
+      for (const [x, y, z] of extras.fires) burn(x, y, z);
+      if (extras.camp) {
+        const camp = new T.Group();
+        camp.position.set(...extras.camp);
+        live.add(camp);
+        const f1 = add(camp, g.cone, flame, 0, 0.3, 0, 0.16, 0.5, 0.16),
+          f2 = add(camp, g.cone, fire, 0, 0.22, 0, 0.1, 0.32, 0.1);
+        f1.castShadow = f2.castShadow = false;
+        f1.userData.flicker = f2.userData.flicker = true;
+      }
+      for (const [x, y, z, ry, tilt] of extras.lamps ?? []) {
+        const glass = add(live, g.box, lamp, x, y, z, 0.15, 0.1, 0.012);
+        glass.rotation.set(-tilt, ry, 0, "YXZ");
+        glass.castShadow = false;
+      }
+      if (extras.beacon) {
+        const beacon = add(live, g.ballLo, red, ...extras.beacon, 0.045, 0.045, 0.045);
+        beacon.castShadow = false;
+        beacon.userData.blink = true;
+      }
+    } else if (era === 0) {
       // A cave in a rock outcrop with hides over its mouth, a stockade of sharpened stakes, a fire ringed with
       // stones, a totem pole with a skull, a hide tent, bones about.
       add(still, dodeca, rock, -0.7, 1.2, -0.5, 2.2, 2.4, 1.8);
@@ -886,11 +951,12 @@ export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): F
       burn(0.8, 1.9, 0.7);
       burn(1.9, 0.4, -0.6);
     }
-    mast(still, era);
+    if (!fort) mast(still, era);
     for (const lot of [still, fallsAt2, fallsAt3, lying]) {
       if (!rich) bakeAll(lot, kit.tinted, own);
       compactStill(lot, own);
     }
+    for (const [lot, mesh] of fortMeshes) lot.add(mesh);
     group.position.x = side ? BASE_X : -BASE_X;
     if (side) group.scale.x = -1;
     group.visible = false;
@@ -905,6 +971,7 @@ export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): F
           shown = stage;
           for (const m of scorches) m.visible = stage >= 1;
           lying.visible = stage >= 2;
+          lying3.visible = stage >= 3;
           fallsAt2.visible = stage < 2;
           fallsAt3.visible = stage < 3;
           flames.forEach((f, k) => (f.visible = stage >= 3 || (stage >= 2 && k === 0)));
