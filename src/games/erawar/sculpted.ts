@@ -201,7 +201,7 @@ export function personGeometry(own: Own, p: SculptedPart, side?: number, paint?:
   g.computeBoundingSphere();
   return own(g);
 }
-/** A unit Blender sculpted, by its file's name (b0 the mammoth: its skin wears a picture, as the people's do, see mammoth.py), b1 the horse, m2 the gun and m3 the tank (pictures too, see machine.py), w<era><kind> a weapon. */
+/** A unit Blender sculpted, by its file's name (t<era> a turret and pennant, stonebag, ammobox the gear: see turret.py; b0 the mammoth: its skin wears a picture, as the people's do, see mammoth.py), b1 the horse, m2 the gun and m3 the tank (pictures too, see machine.py), w<era><kind> a weapon. */
 export function sculptedModel(key: string): Sculpted | null {
   if (!cache.has(key)) {
     const url = Object.entries(files).find(([path]) => path.endsWith(`/${key}.glb`))?.[1];
@@ -271,6 +271,56 @@ export function rigidGeometry(own: Own, p: SculptedPart, bone: number, tint?: T.
     color[i * 3] = (tint?.r ?? 1) * l;
     color[i * 3 + 1] = (tint?.g ?? 1) * l;
     color[i * 3 + 2] = (tint?.b ?? 1) * l;
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.BufferAttribute(position, 3));
+  g.setAttribute("normal", new T.BufferAttribute(normal, 3));
+  g.setAttribute("uv", new T.BufferAttribute(uv, 2));
+  g.setAttribute("color", new T.BufferAttribute(color, 3));
+  g.setIndex(tri);
+  g.computeBoundingSphere();
+  return own(g);
+}
+
+/**
+ * The triangles of an artist-made part that sit on one joint (a turret's body or its barrel, a piece of gear), as a
+ * plain shape moved by `-from` (into that joint's frame): its picture's uvs, and for colour its baked light, or with
+ * `side` its picture's colour times the light (where the processor draws). Null when none do.
+ */
+export function jointGeometry(own: Own, p: SculptedPart, bone: number, from: readonly number[] = [0, 0, 0], side?: number, paint?: T.Color) {
+  const n = p.position.length / 3,
+    remap = new Int32Array(n).fill(-1),
+    tri: number[] = [];
+  let count = 0;
+  for (let t = 0; t < p.index.length; t += 3) {
+    const a = p.index[t],
+      b = p.index[t + 1],
+      c = p.index[t + 2];
+    if (p.joints[a * 4] !== bone) continue;
+    for (const v of [a, b, c]) {
+      if (remap[v] < 0) remap[v] = count++;
+      tri.push(remap[v]);
+    }
+  }
+  if (!tri.length) return null;
+  const position = new Float32Array(count * 3),
+    normal = new Float32Array(count * 3),
+    uv = new Float32Array(count * 2),
+    color = new Float32Array(count * 3),
+    lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
+    pictured = p.colors?.[side ?? 0];
+  for (let v = 0; v < n; v++) {
+    const i = remap[v];
+    if (i < 0) continue;
+    for (let c = 0; c < 3; c++) {
+      position[i * 3 + c] = p.position[v * 3 + c] - from[c];
+      normal[i * 3 + c] = p.normal[v * 3 + c];
+    }
+    uv[i * 2] = p.uv[v * 2];
+    uv[i * 2 + 1] = p.uv[v * 2 + 1];
+    const l = p.light[v * 3] / 255;
+    for (let c = 0; c < 3; c++)
+      color[i * 3 + c] = (side === undefined ? 1 : paint ? [paint.r, paint.g, paint.b][c] : pictured ? lin(pictured[v * 4 + c] / 255) : 1) * l;
   }
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.BufferAttribute(position, 3));

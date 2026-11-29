@@ -2,7 +2,7 @@ import * as T from "three";
 import { canvas, glow, texture, type Own } from "../goldraid/paint";
 import { compactGroup } from "../badminton/merge";
 import { bakeColours } from "./bake";
-import { artistPerson, hasPicture, partGeometry, personGeometry, personPicture, rigidGeometry, sculptedModel, type Sculpted, type SculptedPart } from "./sculpted";
+import { artistPerson, hasPicture, jointGeometry, partGeometry, personGeometry, personPicture, rigidGeometry, sculptedModel, type Sculpted, type SculptedPart } from "./sculpted";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bark, grain, grained } from "../../engine/grain";
 import { made, skin as poreRelief, smooth } from "../../engine/lifelike";
@@ -614,6 +614,79 @@ function sculptedWeapon(k: Kit, key: string, side: number, on: Record<string, T.
   return true;
 }
 /**
+ * A piece of gear as turret.py made it (the slinger's stone bag, the gunner's ammunition can): plain shapes wearing
+ * the gear's picture, held by `holder` at (x, y, z). False when there is none (the code's own is made instead).
+ */
+function sculptedProp(k: Kit, key: string, holder: T.Object3D, x: number, y: number, z: number) {
+  const model = k.sculpt ? sculptedModel(key) : null;
+  if (!model) return false;
+  const picture = (model.extras?.picture as string | undefined) ?? "props";
+  for (const part of model.parts) {
+    const gkey = `prop:${key}:${part.paint}:${k.rich ? "" : "p"}`;
+    if (!(gkey in k.g)) {
+      const g = jointGeometry(k.own, part, 0, [0, 0, 0], k.rich ? undefined : 0);
+      if (!g) continue;
+      k.g[gkey] = g;
+    }
+    const m = new T.Mesh(k.g[gkey], k.rich ? picturePaint(k, picture) : k.tinted);
+    m.position.set(x, y, z);
+    m.castShadow = k.rich;
+    m.userData.keep = true;
+    holder.add(m);
+  }
+  return true;
+}
+/**
+ * The knight's pennant as turret.py made it: cloth in the side's colour on three joints along it (each a flap that
+ * swings a little behind the one before, so that it ripples), a gold edge, its ties. False when there is none.
+ */
+function sculptedPennant(k: Kit, hand: T.Object3D, side: number, f: Draft) {
+  const model = k.sculpt ? sculptedModel("pennant") : null;
+  if (!model?.joints) return false;
+  const at = model.joints,
+    prop = pivot(hand, 1.0, -0.01, 0, "pennant"),
+    joint: Record<string, T.Object3D> = { prop };
+  let last: T.Object3D = prop;
+  ["flap0", "flap1", "flap2"].forEach((name, i) => {
+    const from = i ? at[`flap${i - 1}`] : [0, 0, 0],
+      p = pivot(last, at[name][0] - from[0], at[name][1] - from[1], at[name][2] - from[2], "flap");
+    p.userData.amp = 0.55;
+    f.flaps.push(p);
+    joint[name] = last = p;
+  });
+  skinArtist(k, model, "pennant", side, prop, joint);
+  return true;
+}
+/**
+ * A turret as turret.py made it (t<era>): its body, and its barrel on the joint that kicks back when it fires, both
+ * wearing the turrets' picture; its muzzle where the model says. Null when there is none.
+ */
+export function sculptedTurret(k: Kit, era: number): T.Group | null {
+  const model = k.sculpt ? sculptedModel(`t${era}`) : null;
+  if (!model?.joints?.barrel) return null;
+  const ex = model.extras as { muzzle: [number, number, number]; picture?: string },
+    t = new T.Group(),
+    barrel = new T.Group(),
+    at = model.joints.barrel;
+  barrel.position.set(...at);
+  t.add(barrel);
+  for (const part of model.parts)
+    ([[0, t, [0, 0, 0]], [1, barrel, at]] as const).forEach(([bone, holder, from]) => {
+      const gkey = `turret:${era}:${part.paint}:${bone}:${k.rich ? "" : "p"}`;
+      if (!(gkey in k.g)) {
+        const g = jointGeometry(k.own, part, bone, from, k.rich ? undefined : 0);
+        if (!g) return;
+        k.g[gkey] = g;
+      }
+      const m = new T.Mesh(k.g[gkey], k.rich ? picturePaint(k, ex.picture ?? "turret") : k.tinted);
+      m.castShadow = k.rich;
+      holder.add(m);
+    });
+  t.userData.barrel = barrel;
+  t.userData.muzzle = new T.Vector3(...ex.muzzle);
+  return t;
+}
+/**
  * A mount as Blender sculpted it (b0 the mammoth, b1 the horse), on the same joints as the code's: the body, the
  * head (the mammoth's trunk and ears too), four legs and their knees, the tail. Null when there is no such model.
  */
@@ -1008,7 +1081,7 @@ function soldier(k: Kit, parent: T.Object3D, era: number, kind: Kind, side: numb
         k.mesh(one("slingpouch", (f) => ellipsoid(0.04, 0.026, 0.04, cuts(f, 8, 5), cuts(f, 6, 4))), "hide", 0, -0.18, 0, 1, 1, 1, hand);
         k.mesh(one("slingstone", (f) => rock(f, 0.028, 0.026, 0.028)), "stone", 0, -0.165, 0, 1, 1, 1, hand);
       }
-      k.mesh(one("stonebag", (f) => ellipsoid(0.05, 0.065, 0.045, cuts(f, 10, 5), cuts(f, 8, 4))), "hide", -0.06, -0.02, -0.17, 1, 1, 1, p.chest);
+      if (!sculptedProp(k, "stonebag", p.chest, -0.06, -0.02, -0.17)) k.mesh(one("stonebag", (f) => ellipsoid(0.05, 0.065, 0.045, cuts(f, 10, 5), cuts(f, 8, 4))), "hide", -0.06, -0.02, -0.17, 1, 1, 1, p.chest);
       muzzle = pivot(hand, 0, -0.18, 0, "muzzle");
     } else {
       // The mammoth rider's spear: a long shaft, a leaf of flint lashed on, a strip of the side's colour.
@@ -1102,7 +1175,7 @@ function soldier(k: Kit, parent: T.Object3D, era: number, kind: Kind, side: numb
         for (const z of [-0.03, 0.03]) k.mesh("cyl", "dark", 0.04, 0.56, z, 0.006, 0.2, 0.006, gun).rotation.z = z > 0 ? 0.2 : -0.2;
         if (k.rich) for (let i = 0; i < 6; i++) k.mesh(one("round", (f) => new T.CylinderGeometry(0.006, 0.007, 0.03, cuts(f, 6, 4)).rotateX(Math.PI / 2)), "brass", 0.04 + i * 0.012, 0.1 - i * 0.03, 0.04, 1, 1, 1, gun);
       }
-      k.mesh(one("ammobox", (f) => rounded(0.1, 0.1, 0.08, 0.012, f)), "olive", -0.07, 0.03, 0.17, 1, 1, 1, p.chest);
+      if (!sculptedProp(k, "ammobox", p.chest, -0.07, 0.03, 0.17)) k.mesh(one("ammobox", (f) => rounded(0.1, 0.1, 0.08, 0.012, f)), "olive", -0.07, 0.03, 0.17, 1, 1, 1, p.chest);
       muzzle = pivot(gun, -0.005, 0.75, 0, "muzzle");
     }
   }
@@ -1206,7 +1279,7 @@ function build(k: Kit, era: number, kind: Kind, side: number): Figure {
     const { p } = soldier(k, rider, era, 2, side, scale, true);
     // The horse's reins, from its bits to the knight's other fist.
     if (at?.bit0 && at.bit1 && f.head) reins(k, beast, f.head, p.off, [at.bit0, at.bit1]);
-    if (era === 1) {
+    if (era === 1 && !sculptedPennant(k, p.hand, side, f)) {
       const pennant = pivot(p.hand, 0.0, 0.0, 0.0, "flap");
       k.mesh(one("pennant", (fine) => slab([[0, 0], [0.34, -0.04], [0.26, -0.08], [0.34, -0.13], [0, -0.13]], 0.006, 0.002, cuts(fine, 1, 1))), team, 1.0, -0.01, 0, 1, 1, 1, pennant);
       f.flaps.push(pennant);
@@ -1465,7 +1538,7 @@ function build(k: Kit, era: number, kind: Kind, side: number): Figure {
     joints: T.Group[] = [];
   root.traverse((o) => {
     if (o instanceof T.Group) joints.push(o);
-    if (o instanceof T.SkinnedMesh || o instanceof T.InstancedMesh) keep.add(o);
+    if (o instanceof T.SkinnedMesh || o instanceof T.InstancedMesh || o.userData.keep) keep.add(o);
   });
   for (const o of joints) {
     const held = o.children.filter((c) => keep.has(c));
@@ -1672,7 +1745,8 @@ export function poseFigure(f: Figure, dist: number, walking: boolean, since: num
     if (f.head) f.head.rotation.z = (walking ? Math.sin(phase * 2 + 0.6) * 0.08 : Math.sin(t * 1.3) * 0.03) - hit * 0.25;
     if (f.strike && f.strike !== f.head) f.strike.rotation.z = (walking ? Math.sin(phase + 1) * 0.15 : Math.sin(t * 1.7) * 0.12) - hit * 0.6;
     if (f.tail) f.tail.rotation.z = Math.sin(t * 3.1 + phase) * 0.25;
-    f.flaps.forEach((p, i) => (p.rotation.y = Math.sin(t * 5 + i) * (walking ? 0.35 : 0.15)));
+    // (A cloth on joints in a chain, the pennant, ripples: each joint a little behind the one before, swinging less.)
+    f.flaps.forEach((p, i) => (p.rotation.y = Math.sin(t * 5 + i) * (walking ? 0.35 : 0.15) * ((p.userData.amp as number | undefined) ?? 1)));
     // (The knight's far hand, raised already to carry a shield on foot, kept low at the reins.)
     const reins = f.era === 1;
     f.arms.forEach((arm, i) => (arm.rotation.z = (i ? 1.2 : reins ? -0.45 : 0.4) + swing * 0.1));

@@ -64,6 +64,21 @@ the people start from free (CC0) artist-made models, the rest from nothing.
     into the GLB with the pitch that fits it; the game draws the link once per pin pair (`trackLinks`/`layLinks` in
     `models.ts`, an `InstancedMesh`) and lays them along the path as the tank rolls, those under the wheels staying
     put on the ground. The pivots' places, the wheels' sizes (each turns by its own) and the muzzle go in the GLB too.
+  - `turret.py` (with `machine.py` as its library) → `t0..t3.glb`, the four eras' turrets, and the soldiers' gear
+    `pennant.glb`, `stonebag.glb`, `ammobox.glb`; their pictures `units/tex/turret(_n,_m).webp` (2048 px, the four
+    turrets on one picture) and `props(_n,_m).webp` (1024). Original designs, made the machines' way (the shape at full
+    detail, small things for the pictures only, procedural materials baked): a sling-thrower of lashed logs with a
+    torsion skein of twisted rope and a stone in a hide cup; a great crossbow on an iron-banded post, its stock shod
+    in iron, steel bow arms, a twisted string, a bolt with iron head and vanes, a windlass and a stirrup; a fortress
+    gun of hooped cast iron on a garrison carriage (stepped oak cheeks, iron trucks, cap-squares, a quoin, rammer and
+    sponge, a pile of shot); twin cannon in an armoured turret on a bolted ring (extra plates, a hatch, a sight,
+    ammunition boxes and their feed chutes). Each turret's body and its barrel (the joint that kicks back when it
+    fires) are separate joints; the barrel's place and the muzzle go in the GLB (`sculptedTurret` in `models.ts`, which
+    `buildTurret` in `field.ts` asks first). The gear: the knight's swallowtail pennant (the side's colour, a gold edge,
+    two ties; skinned to three joints in a chain, each swinging a little behind the last, so that it ripples), the
+    slinger's leather bag of stones (drawstring, stones showing, a loop), the gunner's steel ammunition can (ribs,
+    hinged lid, latch, handle, painted band, a belt of rounds hanging out) (`sculptedPennant`, `sculptedProp`).
+    `machine.py`'s `build_groups` bakes several units onto one picture: each built apart (`OFFSET`) and moved back.
   - `weapon.py` → `w<era><kind>.glb`: club, sling, spear, sword and kite shield, longbow, lance, musket (with the
     fusilier's bayonet), rifle and machine gun, each modelled in the frame of the pivot that holds it and drawn there
     as plain (unskinned) meshes (`sculptedWeapon` in `models.ts`).
@@ -118,16 +133,19 @@ the people start from free (CC0) artist-made models, the rest from nothing.
    `blender -b --python tools/blender/erawar/units/horse.py -- <out dir> <work dir>` (then `webp.py`); the machines:
    `blender -b --python tools/blender/erawar/units/machine.py -- <out dir> <work dir> [gun|tank]` then
    `python3 tools/blender/erawar/units/webp.py <work dir>/tex src/assets/models/erawar/units/tex` (`MACHINE_TEX` the
-   pictures' size, 2048; `BAKE_SAMPLES` their shade's samples, 24; `PREVIEW=1` a Cycles picture of each); one person:
+   pictures' size, 2048; `BAKE_SAMPLES` their shade's samples, 24; `PREVIEW=1` a Cycles picture of each); the
+   turrets and the gear: `blender -b --python tools/blender/erawar/units/turret.py -- <out dir> <work dir>
+   [turrets|props]` then `webp.py` as for the machines; one person:
    `blender -b --python tools/blender/erawar/assets/people.py -- <packs dir> <work dir> <out dir> 3 0` (after
    `masks.py` and `tex.py`; `AO_SAMPLES` sets Cycles' samples, 48 by default).
 
 The joints' names and places are the game's; the people's, the mammoth's, the horse's and the machines' come with them
-in their GLBs: change them together. The stone bag, the ammunition box and the knight's pennant are
-still the code's own shapes; the weapons are still Blender-sculpted (the CC0 packs on Google
+in their GLBs: change them together. The horse's reins are still drawn by the code (they follow the bit and
+the fist); the weapons are still Blender-sculpted (the CC0 packs on Google
 Drive could not be fetched: its quota refused every file). Subdivided parts are thinned by Blender's decimation (`DECIMATE`, 0.5 by default) so
 that a full lane draws as fast as the code's units did.
 
-`lineup.html` (`?era=0..3`, `?blender=0` for the look without Blender, `?close=1`, `?walk=0`, `?kind=2&cam=head|profile|near|saddle` for the mount close) shows every unit of an
+`lineup.html` (`?era=0..3`, `?blender=0` for the look without Blender, `?close=1`, `?walk=0`, `?kind=2&cam=head|profile|near|saddle|lance` for the mount close, `cam=far` a soldier's far side, `?turrets=1` the
+four turrets in a row, `&era=N&cam=near` one close) shows every unit of an
 era side by side, lit as in the game, and `window.fps()` counts its frames; `shoot.cjs <port> <query> <out.png>`
 takes its picture.

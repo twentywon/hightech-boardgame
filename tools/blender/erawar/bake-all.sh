@@ -4,7 +4,9 @@
 # 1. units/weapon.py: the weapons, sculpted and skinned, with Cycles' baked light -> src/assets/models/erawar/units/
 #    w<era><kind>.glb; units/machine.py, mammoth.py and horse.py (and webp.py): the field gun and the tank, the woolly
 #    mammoth and the knight's horse, their pictures baked -> units/m2.glb, m3.glb, b0.glb, b1.glb and
-#    units/tex/gun*.webp, tank*.webp, mammoth(_n).webp, horse(_n).webp;
+#    units/tex/gun*.webp, tank*.webp, mammoth(_n).webp, horse(_n).webp; units/turret.py (and webp.py): the four
+#    turrets and the soldiers' gear -> units/t0..t3.glb, pennant.glb, stonebag.glb, ammobox.glb and
+#    units/tex/turret*.webp, props*.webp;
 # 2. terrain.py: the land behind the lane -> src/assets/models/erawar/terrain.glb and terrain.webp;
 # 3. with <packs dir> (Quaternius' two CC0 packs unzipped, see README.md): assets/masks.py, tex.py, uniform.py,
 #    people.py: the people -> src/assets/models/erawar/people/a<era><kind>(l).glb and tex/*.webp.
@@ -17,6 +19,8 @@ for script in weapon; do
 done
 "$BLENDER" -b --python "$HERE/units/machine.py" -- "$WORK/units" "$WORK/machine" 2>&1 | grep -E "TRACK|DONE|Error|Traceback" || true
 python3 "$HERE/units/webp.py" "$WORK/machine/tex" "$ASSETS/units/tex"
+PYTHONDONTWRITEBYTECODE=1 "$BLENDER" -b --python "$HERE/units/turret.py" -- "$WORK/units" "$WORK/turret" 2>&1 | grep -E "DONE|Error|Traceback" || true
+python3 "$HERE/units/webp.py" "$WORK/turret/tex" "$ASSETS/units/tex"
 "$BLENDER" -b --python "$HERE/units/mammoth.py" -- "$WORK/units" "$WORK/mammoth" 2>&1 | grep -E "SHELL|DONE|Error|Traceback" || true
 python3 "$HERE/units/webp.py" "$WORK/mammoth/tex" "$ASSETS/units/tex"
 "$BLENDER" -b --python "$HERE/units/horse.py" -- "$WORK/units" "$WORK/horse" 2>&1 | grep -E "SHELL|DONE|Error|Traceback" || true

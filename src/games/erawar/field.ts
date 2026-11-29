@@ -6,7 +6,7 @@ import { bakeAll } from "./bake";
 import { grained } from "../../engine/grain";
 import { Grove } from "../../engine/foliage";
 import { BASE_X, SLOTS, turretAt } from "./sim";
-import type { Kit } from "./models";
+import { sculptedTurret, type Kit } from "./models";
 import { bakedLand } from "./baked";
 
 /**
@@ -917,6 +917,9 @@ export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): F
   }
   const scorchMat = scorch;
   function buildTurret(era: number) {
+    // (As turret.py made it, where there is one: see models.ts `sculptedTurret`.)
+    const made = sculptedTurret(kit, era);
+    if (made) return made;
     const t = new T.Group(),
       barrel = new T.Group();
     t.add(barrel);

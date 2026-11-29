@@ -1,4 +1,6 @@
 /**
+ * (`?turrets=1`: the four eras' turrets in a row; `&era=N&cam=near` one close; `&kick=0` held still.)
+ *
  * Dev-only page: every unit of an era (or all eras) in a row, lit as in the game, walking in place, to compare the
  * code-made look (`?blender=0`) with the Blender-baked one (`?blender=1`, the default) and to count frames.
  * `?era=0..3` (all when absent), `?close=1` for a close look at the fighter, `?walk=0` to stand still, `?plain=1` for
@@ -8,6 +10,7 @@
 import * as T from "three";
 import { Kit, poseFigure } from "../../../src/games/erawar/models";
 import { lifelike, place } from "../../../src/engine/lifelike";
+import { buildField } from "../../../src/games/erawar/field";
 
 const q = new URLSearchParams(location.search),
   blender = q.get("blender") !== "0",
@@ -37,7 +40,25 @@ const ground = new T.Mesh(new T.PlaneGeometry(80, 40), new T.MeshLambertMaterial
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
-const eras = eraQ === null ? [0, 1, 2, 3] : [Number(eraQ)];
+const eras = q.get("turrets") === "1" ? [] : eraQ === null ? [0, 1, 2, 3] : [Number(eraQ)];
+// `?turrets=1`: the four eras' turrets in a row (the field's own builder; `blender=0` the code's), firing now and then;
+// with `era=N&cam=near`, that one close.
+const turrets: T.Group[] = [];
+if (q.get("turrets") === "1") {
+  const field = buildField(new T.Scene(), ((r: unknown) => r) as never, kit, rich);
+  for (let era = 0; era < 4; era++) {
+    const t = field.turret(era);
+    t.position.set((era - 1.5) * 1.6, 0, 0);
+    t.rotation.y = -0.45;
+    t.scale.setScalar(1.6);
+    scene.add(t);
+    turrets.push(t);
+  }
+  const near = eraQ !== null && q.get("cam") === "near",
+    cx = near ? (Number(eraQ) - 1.5) * 1.6 : 0;
+  camera.position.set(cx + (near ? 1.4 : 0.6), near ? 1.6 : 2.6, near ? 2.6 : 6.2);
+  camera.lookAt(cx, near ? 0.6 : 0.55, 0);
+}
 const figures: { f: ReturnType<Kit["figure"]>; phase: number }[] = [];
 eras.forEach((era, row) => {
   for (let kind = 0 as 0 | 1 | 2; kind < 3; kind = (kind + 1) as 0 | 1 | 2)
@@ -69,9 +90,17 @@ if (close) {
     // (The near mount's rider, close.)
     camera.position.set(cx + 0.6, 1.9, 2.0);
     camera.lookAt(cx - 0.7, 1.35, 0);
+  } else if (kindQ === 2 && q.get("cam") === "lance") {
+    // (The knight's lance high up, its pennant.)
+    camera.position.set(cx + 1.6, 2.9, 2.4);
+    camera.lookAt(cx + 0.2, 2.45, -0.2);
   } else if (kindQ === 2) {
     camera.position.set(cx + 2.2, 2.0, 4.6);
     camera.lookAt(cx, 1.0, -0.8);
+  } else if (q.get("cam") === "far") {
+    // (From the far side, close: what hangs on the far hip.)
+    camera.position.set(cx - 0.6, 0.85, -1.7);
+    camera.lookAt(cx - 0.4, 0.75, 0);
   } else if (q.get("cam") === "side") {
     // (As the game sees them: from the near side, level.)
     camera.position.set(cx, 0.9, 3.2);
@@ -80,7 +109,7 @@ if (close) {
     camera.position.set(cx + 1.2, 1.1, 2.4);
     camera.lookAt(cx, 0.62, 0);
   }
-} else {
+} else if (!turrets.length) {
   const rows = eras.length;
   camera.position.set(0, 2.2 + rows * 1.6, 8.5 + rows * 3.4);
   camera.lookAt(0, 0.6, -(rows - 1) * 1.6);
@@ -101,6 +130,13 @@ const start = performance.now();
 const loop = (t: number) => {
   requestAnimationFrame(loop);
   for (const { f, phase } of figures) poseFigure(f, walk ? t / 1000 + phase : phase, walk, blow, 1, t / 1000 + phase);
+  // (A turret's kick when it fires, as the game gives it: its barrel back along x, then home.)
+  for (const tur of turrets) {
+    const b = tur.userData.barrel as T.Group,
+      fired = ((t / 1000) % 3) / 1,
+      kick = q.get("kick") === "0" ? 0 : fired < 0.25 ? 1 - fired / 0.25 : 0;
+    b.position.x = (b.userData.x ?? (b.userData.x = b.position.x)) - kick * 0.12;
+  }
   renderer.render(scene, camera);
   frames++;
   if (frames === 3) document.title = "ready";

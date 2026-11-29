@@ -241,6 +241,36 @@ def kind_material(kind):
         height = g.math("ADD", height, g.math("MULTIPLY", rust, 0.35))
         rough = g.math("ADD", 0.5, g.math("MULTIPLY", rust, 0.4))
         metal = g.math("SUBTRACT", 0.85, g.math("MULTIPLY", rust, 0.65))
+    elif kind == "hide":
+        # Rawhide and leather: wrinkled, darker in its folds, worn paler at its edges.
+        c = g.mix(g.rgb("#6e4a2b"), g.rgb("#8a5f38"), g.noise(P, 14.0, 5))
+        c = g.mix(c, g.rgb("#2e1d10"), g.math("MULTIPLY", crevice, 0.7))
+        c = g.mix(c, g.rgb("#a87c4e"), g.math("MULTIPLY", edge, 0.6))
+        height = g.math("ADD", g.math("MULTIPLY", g.noise(P, 40.0, 6, 0.65), 0.7), g.math("MULTIPLY", g.noise(P, 9.0, 3), 0.4))
+        rough, metal = 0.72, 0.0
+    elif kind == "rope":
+        # Hemp: its twist across each piece's length (the `grain` attribute), fibres, dirt in the twists.
+        gr = g.node("ShaderNodeAttribute", attribute_name="grain").outputs["Vector"]
+        tw = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="DIAGONAL")
+        g.link(gr, tw.inputs["Vector"])
+        tw.inputs["Scale"].default_value = 60.0
+        tw.inputs["Distortion"].default_value = 0.6
+        twist = g.ramp(tw.outputs["Fac"], 0.2, 0.9)
+        c = g.mix(g.rgb("#7c6840"), g.rgb("#b09a66"), twist)
+        c = g.mix(c, g.rgb("#3a2f1c"), g.math("MULTIPLY", crevice, 0.6))
+        height = g.math("ADD", g.math("MULTIPLY", twist, 0.8), g.math("MULTIPLY", g.noise(P, 120.0, 3), 0.3))
+        rough, metal = 0.92, 0.0
+    elif kind == "stone":
+        c = g.mix(g.rgb("#6f6d68"), g.rgb("#9a978f"), g.noise(P, 18.0, 6))
+        c = g.mix(c, g.rgb("#4a4843"), g.math("MULTIPLY", g.ramp(g.noise(P, 60.0, 3), 0.55, 0.7), 0.6))
+        c = g.mix(c, g.rgb("#3b3a36"), g.math("MULTIPLY", crevice, 0.5))
+        height = g.math("MULTIPLY", g.noise(P, 30.0, 6, 0.7), 1.0)
+        rough, metal = 0.88, 0.0
+    elif kind == "brass":
+        c = g.mix(g.rgb("#a5792f"), g.rgb("#c79a46"), g.noise(P, 10.0, 4))
+        c = g.mix(c, g.rgb("#ecd08a"), g.math("MULTIPLY", edge, 0.8))
+        c = g.mix(c, g.rgb("#4f3a17"), g.math("MULTIPLY", crevice, 0.6))
+        rough, metal = 0.32, 0.95
     elif kind == "black":
         c = g.mix(g.rgb("#18191a"), g.rgb("#5d5f63"), g.math("MULTIPLY", edge, 0.8))
         c = g.mix(c, g.rgb("#7f7058"), g.math("MULTIPLY", low, 0.6))
@@ -292,18 +322,25 @@ def set_mode(mode):
 
 PIECES = []
 BONES = []
+# (Several units baked onto one picture: each piece is in GROUP's unit, built OFFSET away from the others.)
+GROUP = [0]
+OFFSET = [np.zeros(3)]
 
 
 class Piece:
     """A part of the game's shape (`role` "low"), of the pictures only ("detail"), or in the side's colour ("team")."""
 
-    def __init__(self, name, shape, kind, bone, role="low", bevel=None, segments=2, subdiv=0, sharp=40, grain=None, smooth=True):
+    def __init__(self, name, shape, kind, bone, role="low", bevel=None, segments=2, subdiv=0, sharp=40, grain=None, smooth=True, rig=None, prim="team"):
         b = BONES.index(bone)
         shape.paint = [kind] * len(shape.f)
+        off = OFFSET[0]
+        if np.any(off):
+            shape = shape.moved(at(*off))
+        self.group, self.offset, self.prim = GROUP[0], off.copy(), prim
         if bevel:
             self.part = bevelled(name, shape, b, bevel, segments, sharp)
         else:
-            self.part = Part(name, shape, rigid(b), subdiv=subdiv, sharp=sharp, smooth=smooth)
+            self.part = Part(name, shape, rig or rigid(b), subdiv=subdiv, sharp=sharp, smooth=smooth)
         self.part.finish()
         self.kind, self.bone, self.role, self.grain = kind, b, role, grain
         o = self.part.obj
@@ -314,6 +351,8 @@ class Piece:
         a.data.foreach_set("value", np.full(len(P), b, dtype=np.float32))
         a = o.data.attributes.new("link", "FLOAT", "POINT")
         a.data.foreach_set("value", np.zeros(len(P), dtype=np.float32))
+        a = o.data.attributes.new("group", "FLOAT", "POINT")
+        a.data.foreach_set("value", np.full(len(P), self.group, dtype=np.float32))
         G_ = grain(P) if grain is not None else pca_frame(P)
         a = o.data.attributes.new("grain", "FLOAT_VECTOR", "POINT")
         a.data.foreach_set("vector", np.asarray(G_, dtype=np.float32).reshape(-1))
@@ -655,6 +694,78 @@ def build(name, file, extras, link_places=None):
     size = write_glb(os.path.join(OUT, file), prims, {"bones": BONES, **extras})
     tris = {k: len(d["T"]) for k, d in prims.items()}
     print(f"DONE {file}: {size} bytes, triangles {tris}", flush=True)
+    return low, hi, details
+
+
+def build_groups(name, units, extras_all=None):
+    """As `build`, for several units on one picture: `units` is a list of (file, extras), one per GROUP; each unit's
+    vertices are moved back by its OFFSET, so that every GLB is in its own frame."""
+    lows = [p for p in PIECES if p.role == "low"]
+    details = [p for p in PIECES if p.role == "detail"]
+    teams = [p for p in PIECES if p.role == "team"]
+    offsets = {p.group: p.offset for p in PIECES}
+    low = join([p.part.obj for p in lows], name)
+    hi = low.copy()
+    hi.data = low.data.copy()
+    hi.name = name + "-hi"
+    bpy.context.scene.collection.objects.link(hi)
+    low.visible_camera = low.visible_diffuse = low.visible_glossy = low.visible_shadow = low.visible_transmission = low.visible_volume_scatter = False
+    unwrap(low, 1.5 / (TEX / 4))
+    bm = bpy.data.materials.new("bakem")
+    bm.use_nodes = True
+    nd = bm.node_tree.nodes.new("ShaderNodeTexImage")
+    nd.name = "bake"
+    low.data.materials.clear()
+    low.data.materials.append(bm)
+    highs = [hi] + [p.part.obj for p in details]
+    col, nrm, ao, rm = new_image("col", TEX), new_image("nrm", TEX, True), new_image("ao", TEX, True), new_image("rm", TEX, True)
+    print("BAKING", name, len(low.data.polygons), "faces", flush=True)
+    bake(low, highs, col, "colour", 4)
+    bake(low, highs, rm, "rm", 2)
+    bake(low, highs, nrm, "normal", 4)
+    bake(low, highs, ao, "ao", SAMPLES)
+    C, Nm, A, RM = pixels(col), pixels(nrm), pixels(ao), pixels(rm)
+    final = np.clip(C[..., :3] * (0.42 + 0.58 * A[..., :1]), 0, 1)
+    tex = os.path.join(WORK, "tex")
+    os.makedirs(tex, exist_ok=True)
+    save_png(final, os.path.join(tex, f"{name}.png"))
+    save_png(Nm[..., :3], os.path.join(tex, f"{name}_n.png"))
+    save_png(half(RM)[..., :3], os.path.join(tex, f"{name}_m.png"))
+    P, N, U, T, vi = split_by_uv(low)
+    bone = attr(low, "bone")[vi].astype(np.int64)
+    group = np.round(attr(low, "group")[vi]).astype(np.int64)
+    C0 = sample(final, U)
+    UV = np.stack([U[:, 0], 1 - U[:, 1]], 1)
+    J = np.stack([bone, bone], 1)
+    if teams:
+        bpy.context.scene.render.bake.use_selected_to_active = False
+        set_mode("lit")
+        bake_ao([p.part for p in teams], samples=16, reach=0.2, floor=0.5)
+    group_t = group[T[:, 0]]
+    for g, (file, extras) in enumerate(units):
+        off = np.asarray(offsets.get(g, np.zeros(3)))
+        prims = {}
+        Tm = T[group_t == g]
+        if len(Tm):
+            used = np.unique(Tm)
+            remap = -np.ones(len(P), dtype=np.int64)
+            remap[used] = np.arange(len(used))
+            prims[f"tex:{name}"] = {"P": P[used] - off, "N": N[used], "U": UV[used], "J": J[used], "W": np.ones(len(used)), "A": np.ones(len(used)), "C0": C0[used], "T": remap[Tm]}
+        by_prim = {}
+        for p in teams:
+            if p.group == g:
+                by_prim.setdefault(p.prim, []).append(p.part)
+        for prim, parts in by_prim.items():
+            for k, d in gather(parts, BONES).items():
+                n0 = len(prims[prim]["P"]) if prim in prims else 0
+                add = {"P": d["P"] - off, "N": d["N"], "U": np.zeros((len(d["P"]), 2)), "J": d["J"], "W": d["W"], "A": d["A"], "C0": np.zeros((len(d["P"]), 3)), "T": d["T"] + n0}
+                if prim in prims:
+                    q = prims[prim]
+                    prims[prim] = {key: np.concatenate([q[key], add[key]]) for key in ("P", "N", "U", "J", "W", "A", "C0", "T")}
+                else:
+                    prims[prim] = add
+        size = write_glb(os.path.join(OUT, file), prims, {"bones": BONES, "picture": name, **(extras_all or {}), **extras})
+        print(f"DONE {file}: {size} bytes, triangles", {k: len(d["T"]) for k, d in prims.items()}, flush=True)
     return low, hi, details
 
 
