@@ -35,7 +35,7 @@ import {
   type World,
 } from "./sim";
 import { Inbox, Orders, blendPictures, packPicture, pictureOf, readPicture, type Picture, type SidePic } from "./net";
-import { Kit, SIDE_COLORS, poseFigure, type Figure } from "./models";
+import { Kit, SIDE_COLORS, poseFigure, sculptedShot, type Figure } from "./models";
 import { MAST_Z, buildField, type Field } from "./field";
 
 export const ERA_WAR_COLORS: [string, string] = SIDE_COLORS;
@@ -557,20 +557,32 @@ export class EraWarView extends TableView<State> {
         const g = new T.Group();
         build(g);
         return g;
+      },
+      // What flies as Blender made it (weapon.py), at a scale; false when there is none (the code's own is made).
+      made = (g: T.Group, key: string, scale = 1) => {
+        const s = sculptedShot(k, key);
+        if (!s) return false;
+        s.scale.setScalar(scale);
+        g.add(s);
+        return true;
       };
     return {
-      rock: group((g) => k.mesh("ballLo", "stone", 0, 0, 0, 0.07, 0.06, 0.07, g)),
-      fallRock: group((g) => k.mesh("ballLo", "stone", 0, 0, 0, 0.32, 0.27, 0.3, g)),
+      rock: group((g) => made(g, "rock") || k.mesh("ballLo", "stone", 0, 0, 0, 0.07, 0.06, 0.07, g)),
+      fallRock: group((g) => made(g, "rock", 4.5) || k.mesh("ballLo", "stone", 0, 0, 0, 0.32, 0.27, 0.3, g)),
       arrow: group((g) => {
-        k.mesh("cyl", "wood", 0, 0, 0, 0.012, 0.6, 0.012, g).rotation.z = Math.PI / 2;
-        k.mesh("cone4", "iron", 0.32, 0, 0, 0.025, 0.08, 0.025, g).rotation.z = -Math.PI / 2;
-        for (const r of [0, Math.PI / 2]) k.mesh("box", "feather", -0.26, 0, 0, 0.1, 0.05, 0.008, g).rotation.x = r;
+        if (!made(g, "arrow")) {
+          k.mesh("cyl", "wood", 0, 0, 0, 0.012, 0.6, 0.012, g).rotation.z = Math.PI / 2;
+          k.mesh("cone4", "iron", 0.32, 0, 0, 0.025, 0.08, 0.025, g).rotation.z = -Math.PI / 2;
+          for (const r of [0, Math.PI / 2]) k.mesh("box", "feather", -0.26, 0, 0, 0.1, 0.05, 0.008, g).rotation.x = r;
+        }
         streak(g, air, 0.8, 0.03);
       }),
       fallArrow: group((g) => {
-        k.mesh("cyl", "wood", 0, 0, 0, 0.016, 0.8, 0.016, g).rotation.z = Math.PI / 2;
-        k.mesh("cone4", "iron", 0.42, 0, 0, 0.03, 0.1, 0.03, g).rotation.z = -Math.PI / 2;
-        for (const r of [0, Math.PI / 2]) k.mesh("box", "feather", -0.35, 0, 0, 0.12, 0.06, 0.008, g).rotation.x = r;
+        if (!made(g, "arrow", 1.35)) {
+          k.mesh("cyl", "wood", 0, 0, 0, 0.016, 0.8, 0.016, g).rotation.z = Math.PI / 2;
+          k.mesh("cone4", "iron", 0.42, 0, 0, 0.03, 0.1, 0.03, g).rotation.z = -Math.PI / 2;
+          for (const r of [0, Math.PI / 2]) k.mesh("box", "feather", -0.35, 0, 0, 0.12, 0.06, 0.008, g).rotation.x = r;
+        }
         streak(g, air, 1.1, 0.04);
       }),
       bullet: group((g) => {
@@ -579,19 +591,21 @@ export class EraWarView extends TableView<State> {
         g.add(m);
         streak(g, light, 0.9, 0.035);
       }),
-      ball: group((g) => k.mesh("ball", "black", 0, 0, 0, 0.1, 0.1, 0.1, g)),
+      ball: group((g) => made(g, "ball") || k.mesh("ball", "black", 0, 0, 0, 0.1, 0.1, 0.1, g)),
       shell: group((g) => {
-        k.mesh("cyl", "dark", 0, 0, 0, 0.05, 0.22, 0.05, g).rotation.z = Math.PI / 2;
+        if (!made(g, "shell", 1.5)) k.mesh("cyl", "dark", 0, 0, 0, 0.05, 0.22, 0.05, g).rotation.z = Math.PI / 2;
         const t = new T.Mesh(k.g.ballLo, hot);
         t.scale.set(0.12, 0.04, 0.04);
         t.position.x = -0.16;
         g.add(t);
       }),
       fallShell: group((g) => {
+        if (made(g, "shell", 3.0)) return;
         k.mesh("cyl", "black", 0, 0, 0, 0.1, 0.4, 0.1, g).rotation.z = Math.PI / 2;
         k.mesh("cone", "black", 0.25, 0, 0, 0.1, 0.12, 0.1, g).rotation.z = -Math.PI / 2;
       }),
       bomb: group((g) => {
+        if (made(g, "bomb")) return;
         k.mesh("ball", "oliveDark", 0, 0, 0, 0.32, 0.13, 0.13, g);
         k.mesh("box", "dark", -0.3, 0, 0, 0.12, 0.2, 0.02, g);
         k.mesh("box", "dark", -0.3, 0, 0, 0.12, 0.02, 0.2, g);

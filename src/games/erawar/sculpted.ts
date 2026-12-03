@@ -196,7 +196,7 @@ export function personGeometry(own: Own, p: SculptedPart, side?: number, paint?:
   g.computeBoundingSphere();
   return own(g);
 }
-/** A unit Blender sculpted, by its file's name (t<era> a turret and pennant, stonebag, ammobox the gear: see turret.py; b0 the mammoth: its skin wears a picture, as the people's do, see mammoth.py), b1 the horse, m2 the gun and m3 the tank (pictures too, see machine.py), w<era><kind> a weapon. */
+/** A unit Blender sculpted, by its file's name (t<era> a turret and pennant, stonebag, ammobox the gear: see turret.py; b0 the mammoth: its skin wears a picture, as the people's do, see mammoth.py), b1 the horse, m2 the gun and m3 the tank (pictures too, see machine.py), w<era><kind> a weapon and s<name> a shot in flight (see weapon.py). */
 export function sculptedModel(key: string): Sculpted | null {
   if (!cache.has(key)) {
     const url = Object.entries(files).find(([path]) => path.endsWith(`/${key}.glb`))?.[1];

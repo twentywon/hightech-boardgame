@@ -79,9 +79,22 @@ the people start from free (CC0) artist-made models, the rest from nothing.
     slinger's leather bag of stones (drawstring, stones showing, a loop), the gunner's steel ammunition can (ribs,
     hinged lid, latch, handle, painted band, a belt of rounds hanging out) (`sculptedPennant`, `sculptedProp`).
     `machine.py`'s `build_groups` bakes several units onto one picture: each built apart (`OFFSET`) and moved back.
-  - `weapon.py` → `w<era><kind>.glb`: club, sling, spear, sword and kite shield, longbow, lance, musket (with the
-    fusilier's bayonet), rifle and machine gun, each modelled in the frame of the pivot that holds it and drawn there
-    as plain (unskinned) meshes (`sculptedWeapon` in `models.ts`).
+  - `weapon.py` → `w<era><kind>.glb` and `units/tex/arms(_n,_m).webp`, and the shots in flight `s<name>.glb`
+    (`sarrow`, `srock`, `sball`, `sshell`, `sbomb`) and `units/tex/shots(_n,_m).webp`: club (knotty ash, leather
+    wrap, flint studs), sling (braided cords, a leather cradle, a stone), the mammoth rider's spear (a knapped flint
+    leaf, sinew lashing, a team-coloured cloth tie), sword (fullered steel blade with worn edges, a cord grip, a wheel
+    pommel) and kite shield (an ash board, a team-painted face, iron edging, a boss, gilt strips, the straps behind),
+    longbow (yew heartwood belly and sapwood back, horn nocks, a served string), the knight's lance (fluted shaft, a
+    team-painted vamplate and spiral stripe, a square steel point), musket (a walnut stock, a browned octagonal barrel,
+    the lock, brass furniture, the ramrod; the fusilier's with a socket bayonet), rifle and machine gun (polymer,
+    blued steel, the belt of rounds). Each is modelled in the frame of the pivot that holds it (length along +y, the
+    grip at the origin) and built with `machine.py`'s `build_groups` at four times its usual detail (`DETAIL`,
+    `EDGE`, `CREVICE`, `AO_REACH`), each piece's uvs cut on its own (`UV_PIECES`: tubes unrolled round their axis,
+    the rest smart-projected) and packed tightly. A piece made with `tint=True` goes in a `tint:` part that the game
+    paints in the side's colour. `sculptedWeapon`/`sculptedShot` in `models.ts` draw them as plain (unskinned)
+    meshes; without the files the code's own weapons and shots are drawn. `lighter.py` thins each to about 2,400
+    triangles (a shot to 500), keeping its colours, joints and hard edges, as `w<era><kind>l.glb`/`s<name>l.glb`:
+    where the processor draws (`Kit.rich` false) the game takes those.
   The game skins each on its own jointed pivots (`skinOn` in `models.ts`), so poses, weapons in the hands, the rider
   and every animation are as before; `Kit(own, rich, false)` (and `lineup.html?blender=0`) builds the code's own.
 
