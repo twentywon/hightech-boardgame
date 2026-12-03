@@ -31,6 +31,20 @@ WORK = ARGV[1] if len(ARGV) > 1 else "/tmp/machine-work"
 WHICH = ARGV[2:] or ["gun", "tank"]
 TEX = int(os.environ.get("MACHINE_TEX", "2048"))
 SAMPLES = int(os.environ.get("BAKE_SAMPLES", "24"))
+# The materials' patterns per metre (times DETAIL), how far in their worn edges (EDGE) and dark corners (CREVICE)
+# reach, and the baked shade's reach (AO_REACH): small things (the weapons, weapon.py) set them smaller.
+DETAIL = 1.0
+EDGE = 0.008
+CREVICE = 0.1
+AO_REACH = 0.3
+# The pictures' layout: the angle past which Blender's smart unwrap cuts an island, the gap round each in pixels.
+UV_ANGLE = 52
+UV_GAP = 6
+# (Long things, a lance, would keep every island small: cut into cells of this size first, when set.)
+UV_CELL = None
+# (Laid out piece by piece instead, when set: a turned or straight piece marked uv="tube" unrolled round its own
+# axis, every other piece unwrapped by itself; then all of them evened out and packed.)
+UV_PIECES = False
 
 
 def srgb(h):
@@ -115,6 +129,14 @@ class G:
 
 
 MATS = {}
+# The weapons' woods: light, dark, roughness, grain bands per unit of the piece's own frame, oiled.
+WOODS = {
+    "ash": ("#b99a70", "#8c6b47", 0.62, 34.0, False),
+    "walnut": ("#6a4027", "#3a2112", 0.42, 40.0, True),
+    "yew": ("#b5642f", "#7a3b19", 0.5, 46.0, True),
+    "sapwood": ("#e1cda3", "#c3a679", 0.55, 46.0, True),
+    "branch": ("#8a6a46", "#4d3421", 0.72, 22.0, False),
+}
 
 
 def kind_material(kind):
@@ -131,11 +153,27 @@ def kind_material(kind):
     Z = g.node("ShaderNodeSeparateXYZ")
     g.link(P, Z.inputs[0])
     Z = Z.outputs["Z"]
+    if DETAIL != 1.0:
+        sc = g.node("ShaderNodeVectorMath", operation="SCALE")
+        g.link(P, sc.inputs[0])
+        sc.inputs["Scale"].default_value = DETAIL
+        P = sc.outputs[0]
+
+    def grain():
+        """The `grain` attribute (each piece's own frame, its length first), at the materials' scale."""
+        gr = g.node("ShaderNodeAttribute", attribute_name="grain").outputs["Vector"]
+        if DETAIL == 1.0:
+            return gr
+        sc = g.node("ShaderNodeVectorMath", operation="SCALE")
+        g.link(gr, sc.inputs[0])
+        sc.inputs["Scale"].default_value = DETAIL
+        return sc.outputs[0]
+
     aon = g.node("ShaderNodeAmbientOcclusion", samples=12)
-    aon.inputs["Distance"].default_value = 0.1
+    aon.inputs["Distance"].default_value = CREVICE
     crevice = g.ramp(aon.outputs["AO"], 0.85, 0.25)
     bev = g.node("ShaderNodeBevel", samples=8)
-    bev.inputs["Radius"].default_value = 0.008
+    bev.inputs["Radius"].default_value = EDGE
     geo = g.node("ShaderNodeNewGeometry")
     edge = g.ramp(g.math("SUBTRACT", 1.0, g.vmath("DOT_PRODUCT", bev.outputs["Normal"], geo.outputs["Normal"])), 0.0, 0.05)
     # Low down: dust and dried mud (thicker toward the ground, in patches).
@@ -202,7 +240,7 @@ def kind_material(kind):
         rough, metal = 0.95, 0.0
     elif kind in ("wood", "woodDark"):
         # Oak, its grain along each piece's length (the `grain` attribute: the piece's own frame).
-        gr = g.node("ShaderNodeAttribute", attribute_name="grain").outputs["Vector"]
+        gr = grain()
         wave = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="Y")
         g.link(gr, wave.inputs["Vector"])
         wave.inputs["Scale"].default_value = 26.0
@@ -250,7 +288,7 @@ def kind_material(kind):
         rough, metal = 0.72, 0.0
     elif kind == "rope":
         # Hemp: its twist across each piece's length (the `grain` attribute), fibres, dirt in the twists.
-        gr = g.node("ShaderNodeAttribute", attribute_name="grain").outputs["Vector"]
+        gr = grain()
         tw = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="DIAGONAL")
         g.link(gr, tw.inputs["Vector"])
         tw.inputs["Scale"].default_value = 60.0
@@ -275,6 +313,180 @@ def kind_material(kind):
         c = g.mix(g.rgb("#18191a"), g.rgb("#5d5f63"), g.math("MULTIPLY", edge, 0.8))
         c = g.mix(c, g.rgb("#7f7058"), g.math("MULTIPLY", low, 0.6))
         rough, metal = 0.5, 0.6
+    elif kind in WOODS:
+        # The weapons' woods (weapon.py): ash, walnut, yew's heart and sap, a gnarled branch; grain along each piece.
+        light, dark, rough_w, bands, oil = WOODS[kind]
+        gr = grain()
+        wave = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="Y")
+        g.link(gr, wave.inputs["Vector"])
+        wave.inputs["Scale"].default_value = bands
+        wave.inputs["Distortion"].default_value = 4.0
+        wave.inputs["Detail"].default_value = 3.0
+        wave.inputs["Detail Scale"].default_value = 1.6
+        lines = g.ramp(wave.outputs["Fac"], 0.3, 0.95)
+        fine = g.node("ShaderNodeMapping")
+        g.link(gr, fine.inputs[0])
+        fine.inputs["Scale"].default_value = (2.0, 90.0, 90.0)
+        fibre = g.noise(fine.outputs[0], 6.0, 6)
+        pores = g.ramp(g.noise(fine.outputs[0], 40.0, 2), 0.62, 0.75)
+        c = g.mix(g.rgb(light), g.rgb(dark), g.math("ADD", g.math("MULTIPLY", lines, 0.65), g.math("MULTIPLY", fibre, 0.35)))
+        c = g.mix(c, g.rgb(dark), g.math("MULTIPLY", pores, 0.5))
+        # Handled smooth and darker (oil and hands) here and there, scuffed paler at the edges, dirt in the corners.
+        c = g.mix(c, g.rgb(dark), g.math("MULTIPLY", g.ramp(g.noise(P, 2.0, 3), 0.5, 0.8), 0.35))
+        c = g.mix(c, g.rgb("#d0b08a"), g.math("MULTIPLY", edge, 0.35))
+        c = g.mix(c, g.rgb("#22150c"), g.math("MULTIPLY", crevice, 0.55))
+        if kind == "branch":
+            # Bark left on in patches, rough and grey-brown.
+            bark = g.ramp(g.noise(P, 3.0, 4), 0.56, 0.6)
+            c = g.mix(c, g.mix(g.rgb("#3a3128"), g.rgb("#5b4f42"), g.noise(P, 30.0, 4)), bark)
+            height = g.math("ADD", g.math("MULTIPLY", lines, 0.5), g.math("MULTIPLY", bark, g.math("MULTIPLY", g.noise(fine.outputs[0], 3.0, 5), 1.4)))
+            rough = g.math("ADD", rough_w, g.math("MULTIPLY", bark, 0.2))
+        else:
+            height = g.math("ADD", g.math("MULTIPLY", lines, 0.45), g.math("ADD", g.math("MULTIPLY", fibre, 0.3), g.math("MULTIPLY", pores, -0.3)))
+            rough = g.math("ADD", rough_w, g.math("MULTIPLY", pores, 0.15))
+        metal = 0.0
+    elif kind in ("steel", "steelDark"):
+        # Forged steel: hammered and ground, polished along its length (fine scratches along the grain), bright at
+        # its edges, a little forge scale dark in the corners, specks of rust.
+        gr = grain()
+        long = g.node("ShaderNodeMapping")
+        g.link(gr, long.inputs[0])
+        long.inputs["Scale"].default_value = (3.0, 260.0, 260.0)
+        scratch = g.ramp(g.noise(long.outputs[0], 8.0, 4), 0.45, 0.8)
+        hammer = g.noise(P, 18.0, 3)
+        base = ("#8a8e94", "#a9adb3") if kind == "steel" else ("#4b4e53", "#62666c")
+        c = g.mix(g.rgb(base[0]), g.rgb(base[1]), g.math("ADD", g.math("MULTIPLY", hammer, 0.6), g.math("MULTIPLY", scratch, 0.4)))
+        c = g.mix(c, g.rgb("#dde1e5"), g.math("MULTIPLY", edge, 0.85))
+        c = g.mix(c, g.rgb("#2c2a28"), g.math("MULTIPLY", crevice, 0.7))
+        rust = g.math("MULTIPLY", g.ramp(g.noise(P, 30.0, 5), 0.64, 0.72), g.math("ADD", 0.3, crevice))
+        c = g.mix(c, g.rgb("#6a3d22"), g.math("MINIMUM", rust, 1.0))
+        height = g.math("ADD", g.math("MULTIPLY", hammer, 0.35), g.math("ADD", g.math("MULTIPLY", scratch, 0.12), g.math("MULTIPLY", rust, 0.3)))
+        rough = g.math("ADD", 0.2 if kind == "steel" else 0.32, g.math("ADD", g.math("MULTIPLY", scratch, 0.12), g.math("MULTIPLY", rust, 0.5)))
+        metal = g.math("SUBTRACT", 1.0, g.math("MULTIPLY", rust, 0.7))
+    elif kind in ("gunmetal", "blued"):
+        # A gun's steel: blued (the musket's barrel browned) or a matt dark finish, worn bright at its edges where
+        # hands and holsters rub, faintly mottled.
+        base = ("#24272c", "#30343b") if kind == "gunmetal" else ("#3b2f27", "#4b3b2f")
+        c = g.mix(g.rgb(base[0]), g.rgb(base[1]), g.noise(P, 14.0, 4))
+        wear = g.math("MULTIPLY", edge, g.ramp(g.noise(P, 20.0, 3), 0.35, 0.6))
+        c = g.mix(c, g.rgb("#9a9da3"), g.math("MINIMUM", g.math("MULTIPLY", wear, 1.3), 1.0))
+        c = g.mix(c, g.rgb("#4a4c50"), g.math("MULTIPLY", g.ramp(g.noise(P, 4.0, 3), 0.6, 0.8), 0.3))
+        c = g.mix(c, g.rgb("#121314"), g.math("MULTIPLY", crevice, 0.6))
+        height = g.math("ADD", g.math("MULTIPLY", g.noise(P, 220.0, 2), 0.15), g.math("MULTIPLY", wear, -0.2))
+        rough = g.math("SUBTRACT", 0.5 if kind == "gunmetal" else 0.42, g.math("MULTIPLY", wear, 0.25))
+        metal = g.math("ADD", 0.75, g.math("MULTIPLY", wear, 0.25))
+    elif kind in ("polymer", "polymerOlive"):
+        # Moulded polymer: fine stipple, a slight sheen, scuffed paler at the edges.
+        base = ("#1c1d1f", "#26282b") if kind == "polymer" else ("#55573c", "#606347")
+        c = g.mix(g.rgb(base[0]), g.rgb(base[1]), g.noise(P, 10.0, 3))
+        c = g.mix(c, g.rgb("#6c6d68" if kind == "polymer" else "#8c8d70"), g.math("MULTIPLY", edge, 0.45))
+        c = g.mix(c, g.rgb("#0e0f10"), g.math("MULTIPLY", crevice, 0.5))
+        stipple = g.noise(P, 500.0, 2)
+        height = g.math("MULTIPLY", stipple, 0.5)
+        rough = g.math("ADD", 0.62, g.math("MULTIPLY", stipple, 0.15))
+        metal = 0.0
+    elif kind in ("leather", "leatherDark"):
+        # Tanned leather: pores and creases, darker where handled, its edges burnished.
+        base = ("#5d3a22", "#76492a") if kind == "leather" else ("#2e1d13", "#43291a")
+        c = g.mix(g.rgb(base[0]), g.rgb(base[1]), g.noise(P, 10.0, 4))
+        crease = g.ramp(g.noise(P, 26.0, 5, 0.7), 0.55, 0.75)
+        c = g.mix(c, g.rgb("#1d120a"), g.math("ADD", g.math("MULTIPLY", crevice, 0.6), g.math("MULTIPLY", crease, 0.25)))
+        c = g.mix(c, g.rgb("#a06c42" if kind == "leather" else "#6b4a30"), g.math("MULTIPLY", edge, 0.5))
+        height = g.math("ADD", g.math("MULTIPLY", g.noise(P, 320.0, 2), 0.35), g.math("MULTIPLY", crease, -0.5))
+        rough = g.math("SUBTRACT", 0.62, g.math("MULTIPLY", edge, 0.2))
+        metal = 0.0
+    elif kind == "flint":
+        # Knapped flint: dark and glassy, the ripples of each flake's blow, chalky cortex left in patches.
+        rings = g.node("ShaderNodeTexWave", wave_type="RINGS", rings_direction="SPHERICAL")
+        g.link(P, rings.inputs["Vector"])
+        rings.inputs["Scale"].default_value = 30.0
+        rings.inputs["Distortion"].default_value = 6.0
+        rip = g.ramp(rings.outputs["Fac"], 0.2, 0.9)
+        cortex = g.ramp(g.noise(P, 5.0, 4), 0.63, 0.68)
+        c = g.mix(g.rgb("#3a3532"), g.rgb("#5d554c"), g.noise(P, 12.0, 5))
+        c = g.mix(c, g.rgb("#8e8274"), g.math("MULTIPLY", edge, 0.6))
+        c = g.mix(c, g.mix(g.rgb("#bdb19a"), g.rgb("#d8ceb8"), g.noise(P, 40.0, 3)), cortex)
+        height = g.math("ADD", g.math("MULTIPLY", rip, 0.4), g.math("MULTIPLY", cortex, g.noise(P, 120.0, 3)))
+        rough = g.math("ADD", 0.18, g.math("MULTIPLY", cortex, 0.7))
+        metal = 0.0
+    elif kind == "resin":
+        c = g.mix(g.rgb("#22140a"), g.rgb("#3e2511"), g.noise(P, 16.0, 3))
+        height = g.math("MULTIPLY", g.noise(P, 60.0, 3), 0.4)
+        rough, metal = 0.22, 0.0
+    elif kind in ("bone", "horn"):
+        gr = grain()
+        long = g.node("ShaderNodeMapping")
+        g.link(gr, long.inputs[0])
+        long.inputs["Scale"].default_value = (2.0, 40.0, 40.0)
+        streak = g.noise(long.outputs[0], 6.0, 4)
+        base = ("#cbbd9b", "#e2d7bd") if kind == "bone" else ("#2b2119", "#6b5a44")
+        c = g.mix(g.rgb(base[0]), g.rgb(base[1]), streak)
+        c = g.mix(c, g.rgb("#4d3f2c"), g.math("MULTIPLY", crevice, 0.6))
+        height = g.math("MULTIPLY", streak, 0.4)
+        rough, metal = (0.5 if kind == "bone" else 0.35), 0.0
+    elif kind == "feather":
+        # A feather's vane: its barbs slanting off the shaft, barred grey and white.
+        gr = grain()
+        barbs = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="DIAGONAL")
+        g.link(gr, barbs.inputs["Vector"])
+        barbs.inputs["Scale"].default_value = 260.0
+        bars = g.ramp(g.noise(gr, 4.0, 2), 0.45, 0.55)
+        c = g.mix(g.rgb("#e8e3d6"), g.rgb("#77706a"), g.math("MULTIPLY", bars, 0.8))
+        c = g.mix(c, g.rgb("#4f4a44"), g.math("MULTIPLY", g.ramp(barbs.outputs["Fac"], 0.0, 0.4), 0.25))
+        height = g.math("MULTIPLY", barbs.outputs["Fac"], 0.6)
+        rough, metal = 0.85, 0.0
+    elif kind == "linen":
+        # Waxed linen thread (a bowstring, a sling's cords): twisted, pale.
+        gr = grain()
+        tw = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="DIAGONAL")
+        g.link(gr, tw.inputs["Vector"])
+        tw.inputs["Scale"].default_value = 160.0
+        twist = g.ramp(tw.outputs["Fac"], 0.2, 0.9)
+        c = g.mix(g.rgb("#9b8e70"), g.rgb("#d6caa8"), twist)
+        c = g.mix(c, g.rgb("#4a3f2c"), g.math("MULTIPLY", crevice, 0.5))
+        height = g.math("MULTIPLY", twist, 0.8)
+        rough, metal = 0.7, 0.0
+    elif kind in ("cloth", "teamPaint", "gilt"):
+        # What takes the side's colour (pale here, tinted in the game): a woven cloth, or paint on wood or iron
+        # (brush strokes, chipped at the edges to what is under it, grimy); gilt the gold paint.
+        if kind == "cloth":
+            weave = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="X")
+            g.link(P, weave.inputs["Vector"])
+            weave.inputs["Scale"].default_value = 420.0
+            weft = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="Y")
+            g.link(P, weft.inputs["Vector"])
+            weft.inputs["Scale"].default_value = 420.0
+            w = g.math("MULTIPLY", weave.outputs["Fac"], weft.outputs["Fac"])
+            c = g.mix(g.rgb("#e9e6df"), g.rgb("#c9c5bc"), g.math("ADD", g.math("MULTIPLY", w, 0.5), g.math("MULTIPLY", g.noise(P, 6.0, 3), 0.5)))
+            c = g.mix(c, g.rgb("#4c4842"), g.math("MULTIPLY", crevice, 0.6))
+            c = g.mix(c, g.rgb("#8a7d68"), g.math("MULTIPLY", g.ramp(g.noise(P, 3.0, 4), 0.6, 0.85), 0.3))
+            height = g.math("MULTIPLY", w, 0.6)
+            rough, metal = 0.95, 0.0
+        else:
+            stroke = g.node("ShaderNodeMapping")
+            g.link(grain(), stroke.inputs[0])
+            stroke.inputs["Scale"].default_value = (6.0, 140.0, 140.0)
+            brush = g.noise(stroke.outputs[0], 3.0, 3)
+            chip = g.math("MULTIPLY", g.math("ADD", edge, g.math("MULTIPLY", crevice, 0.3)), g.ramp(g.noise(P, 26.0, 4), 0.48, 0.58))
+            if kind == "gilt":
+                c = g.mix(g.rgb("#b8913f"), g.rgb("#dcb862"), brush)
+                c = g.mix(c, g.rgb("#f1dc98"), g.math("MULTIPLY", edge, 0.5))
+            else:
+                c = g.mix(g.rgb("#e2ded6"), g.rgb("#f2efe9"), brush)
+            c = g.mix(c, g.rgb("#5a4632"), chip)
+            c = g.mix(c, g.rgb("#3e3a33"), g.math("MULTIPLY", crevice, 0.55))
+            c = g.mix(c, g.rgb("#9c9078"), g.math("MULTIPLY", g.ramp(g.noise(P, 4.0, 4), 0.58, 0.8), 0.35))
+            height = g.math("ADD", g.math("MULTIPLY", brush, 0.25), g.math("MULTIPLY", chip, -0.5))
+            rough = g.math("ADD", 0.42 if kind == "gilt" else 0.5, g.math("MULTIPLY", chip, 0.3))
+            metal = g.math("MULTIPLY", g.math("SUBTRACT", 1.0, chip), 0.7) if kind == "gilt" else 0.0
+    elif kind == "webbing":
+        weave = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="DIAGONAL")
+        g.link(grain(), weave.inputs["Vector"])
+        weave.inputs["Scale"].default_value = 300.0
+        c = g.mix(g.rgb("#4b5236"), g.rgb("#5d6544"), weave.outputs["Fac"])
+        c = g.mix(c, g.rgb("#26291b"), g.math("MULTIPLY", crevice, 0.5))
+        height = g.math("MULTIPLY", weave.outputs["Fac"], 0.7)
+        rough, metal = 0.9, 0.0
     else:
         c = g.rgb("#ff00ff")
     if not isinstance(rough, bpy.types.NodeSocket):
@@ -330,7 +542,7 @@ OFFSET = [np.zeros(3)]
 class Piece:
     """A part of the game's shape (`role` "low"), of the pictures only ("detail"), or in the side's colour ("team")."""
 
-    def __init__(self, name, shape, kind, bone, role="low", bevel=None, segments=2, subdiv=0, sharp=40, grain=None, smooth=True, rig=None, prim="team"):
+    def __init__(self, name, shape, kind, bone, role="low", bevel=None, segments=2, subdiv=0, sharp=40, grain=None, smooth=True, rig=None, prim="team", tint=False, uv=None):
         b = BONES.index(bone)
         shape.paint = [kind] * len(shape.f)
         off = OFFSET[0]
@@ -342,7 +554,7 @@ class Piece:
         else:
             self.part = Part(name, shape, rig or rigid(b), subdiv=subdiv, sharp=sharp, smooth=smooth)
         self.part.finish()
-        self.kind, self.bone, self.role, self.grain = kind, b, role, grain
+        self.kind, self.bone, self.role, self.grain, self.uv = kind, b, role, grain, uv
         o = self.part.obj
         o.data.materials.clear()
         o.data.materials.append(kind_material(kind) if role != "team" else kind_material("paint"))
@@ -353,6 +565,9 @@ class Piece:
         a.data.foreach_set("value", np.zeros(len(P), dtype=np.float32))
         a = o.data.attributes.new("group", "FLOAT", "POINT")
         a.data.foreach_set("value", np.full(len(P), self.group, dtype=np.float32))
+        # (A part painted in the side's colour over its picture: its picture baked pale, tinted by the game.)
+        a = o.data.attributes.new("tint", "FLOAT", "POINT")
+        a.data.foreach_set("value", np.full(len(P), 1.0 if tint else 0.0, dtype=np.float32))
         G_ = grain(P) if grain is not None else pca_frame(P)
         a = o.data.attributes.new("grain", "FLOAT_VECTOR", "POINT")
         a.data.foreach_set("vector", np.asarray(G_, dtype=np.float32).reshape(-1))
@@ -492,15 +707,99 @@ def bake(low, highs, image, kind, samples):
         scene.world = world
         world.use_nodes = True
         world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
-        world.light_settings.distance = 0.3
+        world.light_settings.distance = AO_REACH
         bpy.ops.object.bake(type="AO")
 
 
-def unwrap(o, margin):
+def tube_uv(o, cell, axis=None):
+    """An object's uvs unrolled round `axis` (game frame; its longest when None) (its sides: round it, along it; its ends flat), in metres, cut
+    every `cell` along it into islands of their own."""
+    me = o.data
+    n = len(me.vertices)
+    P = np.empty(n * 3)
+    me.vertices.foreach_get("co", P)
+    P = P.reshape(-1, 3)
+    c = P.mean(0)
+    _, _, vt = np.linalg.svd(P - c, full_matrices=False)
+    a, e1, e2 = vt[0], vt[1], vt[2]
+    if axis is not None:
+        a = norm(g2b(np.asarray(axis, dtype=np.float64)))
+        e1 = norm(np.cross(a, [0, 0, 1.0] if abs(a[2]) < 0.9 else [1.0, 0, 0]))
+        e2 = np.cross(a, e1)
+    h = (P - c) @ a
+    d = P - c - np.outer(h, a)
+    th = np.arctan2(d @ e2, d @ e1)
+    r = np.linalg.norm(d, axis=1)
+    rm = max(float(np.median(r)), 1e-4)
+    if not me.uv_layers:
+        me.uv_layers.new(name="UVMap")
+    uvl = me.uv_layers.active.data
+    L = len(me.loops)
+    lv = np.empty(L, dtype=np.int64)
+    me.loops.foreach_get("vertex_index", lv)
+    uv = np.zeros((L, 2))
+    span = 2 * math.pi * rm + 0.02
+    for poly in me.polygons:
+        ls = list(range(poly.loop_start, poly.loop_start + poly.loop_total))
+        vs = lv[ls]
+        nrm = np.asarray(poly.normal)
+        hc = float(h[vs].mean())
+        k = math.floor((hc - h.min()) / cell) if cell else 0
+        if abs(nrm @ a) < 0.6:
+            t = th[vs].copy()
+            if t.max() - t.min() > math.pi:
+                t[t < 0] += 2 * math.pi
+            # (Inner faces, a bore's or a cone's inside, apart from the outer ones they would lie on.)
+            inward = float(nrm @ d[vs].mean(0)) < 0
+            uv[ls, 0] = t * rm + k * span + (40 if inward else 0)
+            uv[ls, 1] = h[vs] - k * (cell or 0)
+        else:
+            # (An end, flat: off to one side, each end its own island.)
+            side = 1 if nrm @ a > 0 else 2
+            uv[ls, 0] = d[vs] @ e1 + side * 10 + k * span
+            uv[ls, 1] = d[vs] @ e2 + hc * 3
+    uvl.foreach_set("uv", uv.reshape(-1).astype(np.float32))
+
+
+def unwrap_pieces(pieces, margin):
+    """Each piece's uvs by itself (see UV_PIECES), then all joined (the caller's) are evened out and packed."""
+    for p in pieces:
+        o = p.part.obj
+        if p.uv is not None:
+            tube_uv(o, UV_CELL, None if p.uv == "tube" else p.uv)
+        else:
+            select([o], o)
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.select_all(action="SELECT")
+            bpy.ops.uv.smart_project(angle_limit=math.radians(UV_ANGLE), island_margin=margin, area_weight=0.0, scale_to_bounds=False)
+            bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def pack(o, margin):
     select([o], o)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(52), island_margin=margin, area_weight=0.0, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(rotate=True, margin_method="FRACTION", margin=margin, shape_method=os.environ.get("UV_SHAPE", "CONCAVE"))
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def unwrap(o, margin):
+    if UV_CELL:
+        # Its faces in cells of a grid UV_CELL apart, cut apart where they meet (each piece an island of its own).
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        cell = {f: tuple(np.floor(np.asarray(f.calc_center_median()) / UV_CELL).astype(int)) for f in bm.faces}
+        edges = [e for e in bm.edges if len(e.link_faces) == 2 and cell[e.link_faces[0]] != cell[e.link_faces[1]]]
+        bmesh.ops.split_edges(bm, edges=edges)
+        bm.to_mesh(o.data)
+        bm.free()
+        o.data.update()
+    select([o], o)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(UV_ANGLE), island_margin=margin, area_weight=0.0, scale_to_bounds=False)
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=True, margin=margin, shape_method="CONCAVE")
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -639,7 +938,7 @@ def build(name, file, extras, link_places=None):
     bpy.context.scene.collection.objects.link(hi)
     for o in (low,):
         o.visible_camera = o.visible_diffuse = o.visible_glossy = o.visible_shadow = o.visible_transmission = o.visible_volume_scatter = False
-    unwrap(low, 1.5 / (TEX / 4))
+    unwrap(low, UV_GAP / TEX)
     bm = bpy.data.materials.new("bakem")
     bm.use_nodes = True
     nd = bm.node_tree.nodes.new("ShaderNodeTexImage")
@@ -704,13 +1003,18 @@ def build_groups(name, units, extras_all=None):
     details = [p for p in PIECES if p.role == "detail"]
     teams = [p for p in PIECES if p.role == "team"]
     offsets = {p.group: p.offset for p in PIECES}
+    if UV_PIECES:
+        unwrap_pieces(lows, UV_GAP / TEX)
     low = join([p.part.obj for p in lows], name)
     hi = low.copy()
     hi.data = low.data.copy()
     hi.name = name + "-hi"
     bpy.context.scene.collection.objects.link(hi)
     low.visible_camera = low.visible_diffuse = low.visible_glossy = low.visible_shadow = low.visible_transmission = low.visible_volume_scatter = False
-    unwrap(low, 1.5 / (TEX / 4))
+    if UV_PIECES:
+        pack(low, UV_GAP / TEX)
+    else:
+        unwrap(low, UV_GAP / TEX)
     bm = bpy.data.materials.new("bakem")
     bm.use_nodes = True
     nd = bm.node_tree.nodes.new("ShaderNodeTexImage")
@@ -734,6 +1038,7 @@ def build_groups(name, units, extras_all=None):
     P, N, U, T, vi = split_by_uv(low)
     bone = attr(low, "bone")[vi].astype(np.int64)
     group = np.round(attr(low, "group")[vi]).astype(np.int64)
+    tinted = np.round(attr(low, "tint")[vi]).astype(np.int64)
     C0 = sample(final, U)
     UV = np.stack([U[:, 0], 1 - U[:, 1]], 1)
     J = np.stack([bone, bone], 1)
@@ -745,12 +1050,14 @@ def build_groups(name, units, extras_all=None):
     for g, (file, extras) in enumerate(units):
         off = np.asarray(offsets.get(g, np.zeros(3)))
         prims = {}
-        Tm = T[group_t == g]
-        if len(Tm):
-            used = np.unique(Tm)
-            remap = -np.ones(len(P), dtype=np.int64)
-            remap[used] = np.arange(len(used))
-            prims[f"tex:{name}"] = {"P": P[used] - off, "N": N[used], "U": UV[used], "J": J[used], "W": np.ones(len(used)), "A": np.ones(len(used)), "C0": C0[used], "T": remap[Tm]}
+        # (The parts painted in the side's colour, `tint:<name>`, apart from the rest, `tex:<name>`.)
+        for prefix, t in (("tex", 0), ("tint", 1)):
+            Tm = T[(group_t == g) & (tinted[T[:, 0]] == t)]
+            if len(Tm):
+                used = np.unique(Tm)
+                remap = -np.ones(len(P), dtype=np.int64)
+                remap[used] = np.arange(len(used))
+                prims[f"{prefix}:{name}"] = {"P": P[used] - off, "N": N[used], "U": UV[used], "J": J[used], "W": np.ones(len(used)), "A": np.ones(len(used)), "C0": C0[used], "T": remap[Tm]}
         by_prim = {}
         for p in teams:
             if p.group == g:

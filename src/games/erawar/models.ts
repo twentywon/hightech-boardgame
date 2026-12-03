@@ -595,6 +595,10 @@ function skinOn(k: Kit, model: Sculpted, name: string, side: number, holder: T.O
 function sculptedWeapon(k: Kit, key: string, side: number, on: Record<string, T.Object3D>) {
   const model = k.sculpt ? sculptedModel(key) : null;
   if (!model) return false;
+  if (model.extras?.picture) {
+    wearing(k, model, key, side, on);
+    return true;
+  }
   const paintOf = (p: string) => (p === "team" || p === "teamDark" ? `${p}${side}` : p);
   for (const part of model.parts)
     model.bones.forEach((name, bone) => {
@@ -612,6 +616,46 @@ function sculptedWeapon(k: Kit, key: string, side: number, on: Record<string, T.
       holder.add(m);
     });
   return true;
+}
+/**
+ * A unit wearing its picture (weapon.py's weapons and what flies): each joint's triangles as a plain shape on the
+ * pivot named for it, in its frame; what is painted the side's colour (`tint:`) wears the picture tinted with it.
+ * Where the processor draws, the picture's colours (tinted likewise) times the light are in the vertices. Kept out of
+ * the figure's bake (their colours are their own).
+ */
+function wearing(k: Kit, model: Sculpted, key: string, side: number, on: Record<string, T.Object3D>) {
+  const picture = model.extras!.picture as string,
+    team = (k.m[`team${side}`] as T.MeshLambertMaterial).color,
+    // (The tinted parts are baked pale: the side's colour a little lifted, so that they come out as bright as it.)
+    tint = [team.r * 1.22, team.g * 1.22, team.b * 1.22];
+  for (const part of model.parts)
+    model.bones.forEach((name, bone) => {
+      const holder = on[name],
+        tinted = part.paint.startsWith("tint:"),
+        gkey = `pictured:${key}:${part.paint}:${bone}:${k.rich ? "" : "p"}${tinted && !k.rich ? side : ""}`;
+      if (!holder) return;
+      if (!(gkey in k.g)) {
+        const g = jointGeometry(k.own, part, bone, [0, 0, 0], k.rich ? undefined : 0);
+        if (!g) return;
+        if (tinted && !k.rich) {
+          const c = g.getAttribute("color") as T.BufferAttribute;
+          for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * tint[0], c.getY(i) * tint[1], c.getZ(i) * tint[2]);
+        }
+        k.g[gkey] = g;
+      }
+      const m = new T.Mesh(k.g[gkey], k.rich ? picturePaint(k, picture, tinted ? tint : undefined) : k.tinted);
+      m.castShadow = k.rich;
+      m.userData.keep = true;
+      holder.add(m);
+    });
+}
+/** What flies (an arrow, a sling stone, a cannonball, a shell, a bomb) as weapon.py made it, along +x; null if none. */
+export function sculptedShot(k: Kit, key: string): T.Group | null {
+  const model = k.sculpt ? sculptedModel(`s${key}`) : null;
+  if (!model?.extras?.picture) return null;
+  const g = new T.Group();
+  wearing(k, model, `s${key}`, 0, { shot: g });
+  return g;
 }
 /**
  * A piece of gear as turret.py made it (the slinger's stone bag, the gunner's ammunition can): plain shapes wearing
