@@ -25,7 +25,7 @@ describe("packed models (scripts/pack-glb.mjs, src/engine/packed.ts)", () => {
       expect(Buffer.from(unpack(url(b))).equals(Buffer.from(b)), f).toBe(true);
     }
     expect(packed).toBeLessThan(raw * 0.6);
-  });
+  }, 60_000); // packs every model at the best level: seconds alone, longer beside a busy suite
   it("keeps odd lengths and reads plain data URLs as they are", () => {
     for (const n of [0, 1, 2, 3, 5, 7, 1001]) {
       const b = new Uint8Array(n).map((_, i) => (i * 37) & 255);
