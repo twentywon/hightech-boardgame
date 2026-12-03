@@ -91,7 +91,7 @@ if (q.get("shots") === "1") {
     scene.add(s);
     shots.push(s);
   });
-  camera.position.set(0.15, 0.95, 2.0);
+  camera.position.set(0.1, 1.05, 3.9);
   camera.lookAt(0, 0.5, 0);
 }
 const figures: { f: ReturnType<Kit["figure"]>; phase: number }[] = [];

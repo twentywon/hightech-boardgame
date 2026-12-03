@@ -92,7 +92,9 @@ the people start from free (CC0) artist-made models, the rest from nothing.
     `EDGE`, `CREVICE`, `AO_REACH`), each piece's uvs cut on its own (`UV_PIECES`: tubes unrolled round their axis,
     the rest smart-projected) and packed tightly. A piece made with `tint=True` goes in a `tint:` part that the game
     paints in the side's colour. `sculptedWeapon`/`sculptedShot` in `models.ts` draw them as plain (unskinned)
-    meshes; without the files the code's own weapons and shots are drawn.
+    meshes; without the files the code's own weapons and shots are drawn. `lighter.py` thins each to about 2,400
+    triangles (a shot to 500), keeping its colours, joints and hard edges, as `w<era><kind>l.glb`/`s<name>l.glb`:
+    where the processor draws (`Kit.rich` false) the game takes those.
   The game skins each on its own jointed pivots (`skinOn` in `models.ts`), so poses, weapons in the hands, the rider
   and every animation are as before; `Kit(own, rich, false)` (and `lineup.html?blender=0`) builds the code's own.
 

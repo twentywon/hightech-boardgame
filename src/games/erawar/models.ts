@@ -593,7 +593,7 @@ function skinOn(k: Kit, model: Sculpted, name: string, side: number, holder: T.O
  * pivot's own frame. False when there is none (the code's own is made instead).
  */
 function sculptedWeapon(k: Kit, key: string, side: number, on: Record<string, T.Object3D>) {
-  const model = k.sculpt ? sculptedModel(key) : null;
+  const model = k.sculpt ? lightest(k, key) : null;
   if (!model) return false;
   if (model.extras?.picture) {
     wearing(k, model, key, side, on);
@@ -623,6 +623,10 @@ function sculptedWeapon(k: Kit, key: string, side: number, on: Record<string, T.
  * Where the processor draws, the picture's colours (tinted likewise) times the light are in the vertices. Kept out of
  * the figure's bake (their colours are their own).
  */
+/** A weapon or shot by its file's name; where the processor draws, its lighter copy (`<key>l`, lighter.py) if there is one. */
+function lightest(k: Kit, key: string) {
+  return (!k.rich && sculptedModel(`${key}l`)) || sculptedModel(key);
+}
 function wearing(k: Kit, model: Sculpted, key: string, side: number, on: Record<string, T.Object3D>) {
   const picture = model.extras!.picture as string,
     team = (k.m[`team${side}`] as T.MeshLambertMaterial).color,
@@ -651,7 +655,7 @@ function wearing(k: Kit, model: Sculpted, key: string, side: number, on: Record<
 }
 /** What flies (an arrow, a sling stone, a cannonball, a shell, a bomb) as weapon.py made it, along +x; null if none. */
 export function sculptedShot(k: Kit, key: string): T.Group | null {
-  const model = k.sculpt ? sculptedModel(`s${key}`) : null;
+  const model = k.sculpt ? lightest(k, `s${key}`) : null;
   if (!model?.extras?.picture) return null;
   const g = new T.Group();
   wearing(k, model, `s${key}`, 0, { shot: g });

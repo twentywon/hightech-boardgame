@@ -833,13 +833,15 @@ def shot_bomb():
 
 
 def satin(path):
-    """The steel and brass a little rougher than Blender polished them: a held blade is turned to every side of the
-    sky at once, and a mirror there shows the dark ground as often as the light (green roughness, blue metal)."""
+    """The steel and brass satin, not mirrors (green roughness, blue metal): a held blade turns to every side of the
+    sky at once, and in the game's light (the sky's reflection at about half strength, no room round it) a thin,
+    polished metal edge-on shows little but the dark below, so its metal is a third of Blender's and its roughness
+    at least 0.42; the baked colour then reads as the steel's own grey, lit, with a soft sheen."""
     from PIL import Image
     m = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
     metal = m[..., 2] / 255
-    m[..., 1] = np.maximum(m[..., 1], 255 * 0.46 * np.clip(metal * 2 - 0.4, 0, 1))
-    m[..., 2] *= 0.85
+    m[..., 1] = np.maximum(m[..., 1], 255 * 0.42 * np.clip(metal * 2 - 0.4, 0, 1))
+    m[..., 2] *= 0.35
     Image.fromarray(m.round().astype(np.uint8)).save(path)
 
 
