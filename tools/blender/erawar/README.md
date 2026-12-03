@@ -178,3 +178,12 @@ era side by side, lit as in the game, and `window.fps()` counts its frames; `sho
 takes its picture.
 `bases.html` (`?era=0..3`, `?side=0|1`, `?hurt=0..1` for its wear, `?cam=near|game|side|high|wide`, `?plain=1`,
 `?fps=1` to count frames) shows one era's base on the field as the game does.
+
+## Size in the single-file page
+
+Every GLB the game inlines (`import.meta.glob(..., { query: "?inline" })`) is packed losslessly at build time —
+four byte lanes, each byte as its difference from the one before, deflated (`scripts/pack-glb.mjs`, applied by the
+`packed-glb` plugin in `vite.config.ts`) — and read back with `unpack` (`src/engine/packed.ts`), about 57% smaller.
+A new GLB needs nothing more than reading it with `unpack(url)`. Every WebP is written with `units/webp.py`'s `save`:
+colour maps at 75 (the horse 78, the land 80), relief (`_n`) and roughness and metal (`_m`) at 60, which look the
+same in the game as at 82; `webp.py --again <dir>` makes a folder's WebPs again at those qualities.

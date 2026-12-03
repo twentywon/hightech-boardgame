@@ -11,6 +11,9 @@ import os, sys, colorsys
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "units"))
+import webp  # noqa: E402  (every map at its kind's quality)
+
 SRC, WORK, GAME = sys.argv[1:4]
 SIZE = 1024
 SIDES = ["#d2452b", "#2f6ed0"]
@@ -59,7 +62,7 @@ def hexrgb(c):
 def save(name, a):
     im = Image.fromarray(np.clip(np.round(a * 255), 0, 255).astype(np.uint8))
     im.save(os.path.join(WORK, name + ".png"))
-    im.save(os.path.join(GAME, name + ".webp"), quality=82, method=6)
+    webp.save(im, os.path.join(GAME, name + ".webp"))
 
 
 def lift(a, g=0.8):

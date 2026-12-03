@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Own } from "../goldraid/paint";
+import { unpack } from "../../engine/packed";
 
 /**
  * 시대 전쟁's units as Blender made them. The mounts, machines and weapons Blender sculpted (tools/blender/erawar/units,
@@ -47,12 +48,6 @@ interface Doc {
 const WIDTH: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const SIZE: Record<number, number> = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 
-function bytes(url: string) {
-  const text = atob(url.slice(url.indexOf(",") + 1)),
-    out = new Uint8Array(text.length);
-  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
-  return out;
-}
 /** Reads one of the units' GLBs (tools/blender/erawar/units/lib.py `write_glb`), synchronously. */
 export function readSculpted(data: Uint8Array): Sculpted {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength),
@@ -143,7 +138,7 @@ export function artistPerson(era: number, kind: number, lo: boolean): Sculpted |
   const key = `a${era}${kind}${lo ? "l" : ""}`;
   if (!cache.has(key)) {
     const url = Object.entries(people).find(([path]) => path.endsWith(`/${key}.glb`))?.[1];
-    cache.set(key, url ? readSculpted(bytes(url)) : null);
+    cache.set(key, url ? readSculpted(unpack(url)) : null);
   }
   return cache.get(key)!;
 }
@@ -205,7 +200,7 @@ export function personGeometry(own: Own, p: SculptedPart, side?: number, paint?:
 export function sculptedModel(key: string): Sculpted | null {
   if (!cache.has(key)) {
     const url = Object.entries(files).find(([path]) => path.endsWith(`/${key}.glb`))?.[1];
-    cache.set(key, url ? readSculpted(bytes(url)) : null);
+    cache.set(key, url ? readSculpted(unpack(url)) : null);
   }
   return cache.get(key)!;
 }
