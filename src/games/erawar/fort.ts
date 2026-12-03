@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { Own } from "../goldraid/paint";
 import { readSculpted, type Sculpted, type SculptedPart } from "./sculpted";
+import { unpack } from "../../engine/packed";
 
 /**
  * 시대 전쟁's bases as Blender made them (tools/blender/erawar/units/fort.py, README.md there): one GLB per era with a
@@ -32,12 +33,6 @@ export interface Fort {
   name: string;
 }
 
-function bytes(url: string) {
-  const text = atob(url.slice(url.indexOf(",") + 1)),
-    out = new Uint8Array(text.length);
-  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
-  return out;
-}
 const cache = new Map<number, Fort | null>();
 /** The base Blender made for an era, or null. */
 export function fortModel(era: number): Fort | null {
@@ -45,7 +40,7 @@ export function fortModel(era: number): Fort | null {
     const url = Object.entries(files).find(([path]) => path.endsWith(`/f${era}.glb`))?.[1];
     if (!url) cache.set(era, null);
     else {
-      const model = readSculpted(bytes(url));
+      const model = readSculpted(unpack(url));
       cache.set(era, { model, extras: model.extras as unknown as FortExtras, name: `fort${era}` });
     }
   }

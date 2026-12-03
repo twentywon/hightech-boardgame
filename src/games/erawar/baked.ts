@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Own } from "../goldraid/paint";
+import { unpack } from "../../engine/packed";
 
 /**
  * What Blender baked for 시대 전쟁 (tools/blender/erawar, README.md there).
@@ -7,12 +8,6 @@ import type { Own } from "../goldraid/paint";
  * The land behind the lane is Blender's own (`bakedLand`); the units Blender sculpted are read by `sculpted.ts`.
  */
 
-function bytes(url: string) {
-  const text = atob(url.slice(url.indexOf(",") + 1)),
-    out = new Uint8Array(text.length);
-  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
-  return out;
-}
 interface Gltf {
   nodes: { name?: string; mesh?: number }[];
   meshes: { primitives: { attributes: Record<string, number>; indices?: number }[] }[];
@@ -65,7 +60,7 @@ export function bakedLand(own: Own): T.Mesh | null {
   const glb = Object.entries(land).find(([p]) => p.endsWith(".glb"))?.[1],
     pic = Object.entries(land).find(([p]) => p.endsWith(".webp"))?.[1];
   if (!glb || !pic || typeof Image === "undefined") return null;
-  const shape = readGlb(bytes(glb)).get("Terrain");
+  const shape = readGlb(unpack(glb)).get("Terrain");
   if (!shape) return null;
   if (!landImage) {
     landImage = new Image();
