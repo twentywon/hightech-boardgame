@@ -19,8 +19,12 @@ def quality(name, colour=COLOUR):
     return MAPS if stem.endswith(("_n", "_m")) else colour
 
 
-def save(im, path, colour=COLOUR):
-    im.convert("RGB").save(path, "WEBP", quality=quality(path, colour), method=6)
+def save(im, path, colour=COLOUR, alpha=False):
+    """With `alpha` its cut-out kept (the leaves' sheet), lossless enough at the edges to cut clean."""
+    if alpha:
+        im.convert("RGBA").save(path, "WEBP", quality=quality(path, colour), alpha_quality=90, method=6)
+    else:
+        im.convert("RGB").save(path, "WEBP", quality=quality(path, colour), method=6)
     return os.path.getsize(path)
 
 

@@ -9,6 +9,8 @@ import { BASE_X, SLOTS, turretAt } from "./sim";
 import { sculptedTurret, type Kit } from "./models";
 import { bakedLand } from "./baked";
 import { fortGeometry, fortModel, fortPaint, fortPlainPaint } from "./fort";
+import { farPlaces, grassTuft, hasFarPlaces, woods, type WoodSpot } from "./scenery";
+import { capable } from "../../engine/scene-utils";
 
 /**
  * Where 시대 전쟁 is fought, all painted in code. A wide plain under a big sky, a worn dirt lane between the two bases
@@ -374,6 +376,36 @@ function rugged(seed: number) {
   return smooth(g, 1.2);
 }
 
+/**
+ * Where Blender's trees stand: stands of spruce and fir, of pine, of oak, beech and birch behind the lane (a stand
+ * one kind mostly, a few of another among it), glades between them; a few trees past either base; hazel along the
+ * woods' near edge. Each its height, its turn and its leaves' own tint.
+ */
+function standsOfTrees(): WoodSpot[] {
+  const r = stream(91),
+    spots: WoodSpot[] = [],
+    tint = (h: number, s: number, l: number) => new T.Color().setHSL(h + (r() - 0.5) * 0.03, s + (r() - 0.5) * 0.15, l + (r() - 0.5) * 0.1),
+    put = (x: number, z: number, kind: number) => {
+      const tall = [4.4, 4.0, 4.8, 3.9, 3.4, 4.4, 4.4, 1.3][kind] * (0.75 + r() * 0.5),
+        conifer = kind <= 2;
+      spots.push({ x, z, tall, kind, turn: r() * Math.PI * 2, tint: kind === 7 ? tint(0.25, 0.3, 0.55) : conifer ? tint(0.3, 0.12, 0.5) : tint(0.22 + (r() - 0.5) * 0.05, 0.25, 0.53) });
+    };
+  // Stands: their middles along the woods, a glade every so often.
+  for (let x = -52; x < 52; ) {
+    const wide = 5 + r() * 7,
+      kinds = r() < 0.45 ? [0, 0, 1, 2] : r() < 0.5 ? [3, 4, 5, 3] : [5, 6, 6, 3],
+      n = Math.round(wide * (0.9 + r() * 0.4));
+    for (let k = 0; k < n; k++) {
+      const kind = r() < 0.85 ? kinds[Math.floor(r() * kinds.length)] : Math.floor(r() * 7);
+      put(x + r() * wide, -5 - r() * 13 * (0.4 + r() * 0.6), kind);
+    }
+    x += wide + 2 + r() * 5;
+  }
+  for (let k = 0; k < 12; k++) put((r() < 0.5 ? -1 : 1) * (BASE_X + 4 + r() * 10), -2 + r() * 5, r() < 0.5 ? Math.floor(r() * 3) : 3 + Math.floor(r() * 4));
+  for (let k = 0; k < 26; k++) put(-50 + r() * 100, -4.3 - r() * 1.6, 7);
+  return spots;
+}
+
 export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): Field {
   const skies = [0, 1, 2, 3].map((e) => skyTexture(own, e));
   scene.background = skies[1];
@@ -399,19 +431,26 @@ export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): F
   lane.receiveShadow = true;
   scene.add(lane);
   // Tufts of grass along the lane's edges and on the plain before it: crossed cards, instanced.
-  const tuftMat = std({ color: "#ffffff", map: tuftTexture(own), transparent: false, alphaTest: 0.4, side: T.DoubleSide }),
-    tuftGeo = own(new T.PlaneGeometry(0.34, 0.22).translate(0, 0.1, 0)),
+  // (Blender's tuft where it is there and a graphics card draws: three cards crossed, 1 m, so drawn smaller, once a tuft.)
+  const blenderTuft = rich && capable() ? grassTuft(own) : null,
+    tuftMat = blenderTuft?.material ?? std({ color: "#ffffff", map: tuftTexture(own), transparent: false, alphaTest: 0.4, side: T.DoubleSide }),
+    tuftGeo = blenderTuft?.geometry ?? own(new T.PlaneGeometry(0.34, 0.22).translate(0, 0.1, 0)),
     // (Only with a graphics card: cut-out cards cost dear where the processor draws.)
     tuftCount = rich ? 700 : 0,
-    tufts = new T.InstancedMesh(tuftGeo, tuftMat, tuftCount * 2);
+    each = blenderTuft ? 1 : 2,
+    tufts = new T.InstancedMesh(tuftGeo, tuftMat, tuftCount * each);
   for (let k = 0; k < tuftCount; k++) {
     const x = -BASE_X - 6 + rnd() * (BASE_X * 2 + 12),
       // (Mostly behind the lane and along its near edge: none big right before the eye.)
       z = rnd() < 0.65 ? -(1.3 + rnd() * 4) : 1.3 + rnd() * 1.1,
       s = 0.6 + rnd() * 0.7,
-      a = rnd() * Math.PI;
-    tufts.setMatrixAt(k * 2, one(x, 0, z, s, s * (0.8 + rnd() * 0.5), s, a));
-    tufts.setMatrixAt(k * 2 + 1, one(x, 0, z, s, s, s, a + Math.PI / 2));
+      a = rnd() * Math.PI,
+      tall = s * (0.8 + rnd() * 0.5);
+    if (blenderTuft) tufts.setMatrixAt(k, one(x, 0, z, s * 0.6, tall * 0.45, s * 0.6, a));
+    else {
+      tufts.setMatrixAt(k * 2, one(x, 0, z, s, tall, s, a));
+      tufts.setMatrixAt(k * 2 + 1, one(x, 0, z, s, s, s, a + Math.PI / 2));
+    }
   }
   scene.add(tufts);
   // Hills, woods and mountains behind; stones in front.
@@ -452,43 +491,50 @@ export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): F
     peaksFar.setMatrixAt(k, one(-70 + k * 18 + rnd() * 8, tall / 2 - 1, -78 - rnd() * 8, tall * 1.2, tall, tall * 0.6, rnd()));
   }
   if (!blenderLand) scene.add(peaks, peaksFar, caps);
-  // Woods: instanced trunks and crowns (conifers in tiers and round trees) behind the lane and past the bases.
-  const spots: { x: number; z: number; s: number; pine: boolean }[] = [];
-  for (let k = 0; k < (rich ? 90 : 66); k++) spots.push({ x: -50 + rnd() * 100, z: -4.5 - rnd() * 14, s: 0.8 + rnd() * 0.9, pine: rnd() < 0.55 });
-  for (let k = 0; k < 12; k++) spots.push({ x: (rnd() < 0.5 ? -1 : 1) * (BASE_X + 4 + rnd() * 10), z: -2 + rnd() * 5, s: 0.8 + rnd() * 0.5, pine: rnd() < 0.5 });
-  // Crowns of painted leaves and needle sprays (`Grove`: leaf cards round a dark core, alpha-tested, a few instanced
-  // meshes in all): spruces in skirts of drooping sprays, round trees in lobed leaves. Where the processor draws, cut-out
-  // cards over one another cost it dear: there a spruce has two skirts, and only the crowns that make a tree's outline
-  // (a spruce's top skirt, a round tree's main crown) have cards; the rest are the painted cores alone (solid).
-  const trunk = new T.InstancedMesh(g.cyl, kit.m.bark, spots.length),
-    tiers = rich ? 3 : 2,
-    grove = new Grove(scene, own, { near: rich ? undefined : 0, receive: rich, bright: 1.3, lift: 1.1 }),
-    bare = rich ? grove : new Grove(scene, own, { receive: false, bright: 1.3, lift: 1.1, cards: false }),
-    // A centred cone's middle, radius and height, given as a spruce skirt's foot and size.
-    skirt = (x: number, y: number, z: number, r: number, h: number, turn: number, tint: string, top = false) =>
-      (top ? grove : bare).tier([x, y - h / 2, z], [r * 1.15, h, r * 1.15], tint, turn);
-  spots.forEach((p, i) => trunk.setMatrixAt(i, one(p.x, 0.6 * p.s, p.z, 0.12 * p.s, 1.2 * p.s, 0.12 * p.s)));
-  spots.forEach((p, i) => {
-    if (p.pine) {
-      if (tiers === 3) {
-        skirt(p.x, 1.5 * p.s, p.z, 0.95 * p.s, 1.8 * p.s, rnd() * 6, "#2f5a2c");
-        skirt(p.x, 2.25 * p.s, p.z, 0.75 * p.s, 1.5 * p.s, rnd() * 6, "#3a6a34");
-        skirt(p.x, 2.9 * p.s, p.z, 0.5 * p.s, 1.2 * p.s, rnd() * 6, "#2f5a2c", true);
+  // Woods: Blender's trees (woods.py), in stands of conifers and of broadleaves behind the lane with glades between
+  // them (the distance shows through), a few past the bases, hazel bushes along the woods' edge; else trunks and
+  // crowns painted in code.
+  const blenderWoods = woods(own, rich, standsOfTrees());
+  if (blenderWoods) scene.add(blenderWoods.group);
+  else codeWoods();
+  function codeWoods() {
+    const spots: { x: number; z: number; s: number; pine: boolean }[] = [];
+    for (let k = 0; k < (rich ? 90 : 66); k++) spots.push({ x: -50 + rnd() * 100, z: -4.5 - rnd() * 14, s: 0.8 + rnd() * 0.9, pine: rnd() < 0.55 });
+    for (let k = 0; k < 12; k++) spots.push({ x: (rnd() < 0.5 ? -1 : 1) * (BASE_X + 4 + rnd() * 10), z: -2 + rnd() * 5, s: 0.8 + rnd() * 0.5, pine: rnd() < 0.5 });
+    // Crowns of painted leaves and needle sprays (`Grove`: leaf cards round a dark core, alpha-tested, a few instanced
+    // meshes in all): spruces in skirts of drooping sprays, round trees in lobed leaves. Where the processor draws, cut-out
+    // cards over one another cost it dear: there a spruce has two skirts, and only the crowns that make a tree's outline
+    // (a spruce's top skirt, a round tree's main crown) have cards; the rest are the painted cores alone (solid).
+    const trunk = new T.InstancedMesh(g.cyl, kit.m.bark, spots.length),
+      tiers = rich ? 3 : 2,
+      grove = new Grove(scene, own, { near: rich ? undefined : 0, receive: rich, bright: 1.3, lift: 1.1 }),
+      bare = rich ? grove : new Grove(scene, own, { receive: false, bright: 1.3, lift: 1.1, cards: false }),
+      // A centred cone's middle, radius and height, given as a spruce skirt's foot and size.
+      skirt = (x: number, y: number, z: number, r: number, h: number, turn: number, tint: string, top = false) =>
+        (top ? grove : bare).tier([x, y - h / 2, z], [r * 1.15, h, r * 1.15], tint, turn);
+    spots.forEach((p, i) => trunk.setMatrixAt(i, one(p.x, 0.6 * p.s, p.z, 0.12 * p.s, 1.2 * p.s, 0.12 * p.s)));
+    spots.forEach((p, i) => {
+      if (p.pine) {
+        if (tiers === 3) {
+          skirt(p.x, 1.5 * p.s, p.z, 0.95 * p.s, 1.8 * p.s, rnd() * 6, "#2f5a2c");
+          skirt(p.x, 2.25 * p.s, p.z, 0.75 * p.s, 1.5 * p.s, rnd() * 6, "#3a6a34");
+          skirt(p.x, 2.9 * p.s, p.z, 0.5 * p.s, 1.2 * p.s, rnd() * 6, "#2f5a2c", true);
+        } else {
+          skirt(p.x, 1.7 * p.s, p.z, 0.9 * p.s, 2.2 * p.s, i, "#2f5a2c");
+          skirt(p.x, 2.6 * p.s, p.z, 0.65 * p.s, 1.6 * p.s, i + 2, "#3a6a34", true);
+        }
       } else {
-        skirt(p.x, 1.7 * p.s, p.z, 0.9 * p.s, 2.2 * p.s, i, "#2f5a2c");
-        skirt(p.x, 2.6 * p.s, p.z, 0.65 * p.s, 1.6 * p.s, i + 2, "#3a6a34", true);
+        const kind = i % 3 ? "broad" : "oak";
+        grove.crown(kind, [p.x, 1.9 * p.s, p.z], [1.1 * p.s, 0.95 * p.s, 1.1 * p.s], i % 2 ? "#4a7a2f" : "#557f33", i);
+        bare.crown(kind, [p.x + 0.45 * p.s, 1.7 * p.s, p.z + 0.2], [0.75 * p.s, 0.7 * p.s, 0.75 * p.s], "#456f2c", i + 1);
+        if (tiers === 3) grove.crown(kind, [p.x - 0.4 * p.s, 2.2 * p.s, p.z - 0.2], [0.7 * p.s, 0.65 * p.s, 0.7 * p.s], "#52813a", i + 2);
       }
-    } else {
-      const kind = i % 3 ? "broad" : "oak";
-      grove.crown(kind, [p.x, 1.9 * p.s, p.z], [1.1 * p.s, 0.95 * p.s, 1.1 * p.s], i % 2 ? "#4a7a2f" : "#557f33", i);
-      bare.crown(kind, [p.x + 0.45 * p.s, 1.7 * p.s, p.z + 0.2], [0.75 * p.s, 0.7 * p.s, 0.75 * p.s], "#456f2c", i + 1);
-      if (tiers === 3) grove.crown(kind, [p.x - 0.4 * p.s, 2.2 * p.s, p.z - 0.2], [0.7 * p.s, 0.65 * p.s, 0.7 * p.s], "#52813a", i + 2);
-    }
-  });
-  trunk.castShadow = true;
-  scene.add(trunk);
-  grove.build();
-  if (bare !== grove) bare.build();
+    });
+    trunk.castShadow = true;
+    scene.add(trunk);
+    grove.build();
+    if (bare !== grove) bare.build();
+  }
   const rockMat = std({ color: "#8d8a84", flatShading: true }),
     dodeca = own(new T.DodecahedronGeometry(1, 0)),
     pebbles = new T.InstancedMesh(dodeca, rockMat, 36);
@@ -557,11 +603,29 @@ export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): F
   const tintedFar = own(new T.MeshLambertMaterial({ vertexColors: true })),
     turning: T.Object3D[] = [],
     blinking: T.Object3D[] = [];
+  // (Each era's far places only when it comes: four eras' pictures at once would hold up the start.)
+  const farMade = new Set<number>(),
+    farFor = (era: number) => {
+      if (farMade.has(era)) return;
+      farMade.add(era);
+      // Its smoke, sails and lights the game's own.
+      const far = farPlaces(own, rich, era, smokeMap);
+      if (!far) return;
+      distance[era].add(far.group);
+      turning.push(...far.turning);
+      blinking.push(...far.blinking);
+      for (const [x, y, z, size, colour] of far.smoke) plume(distance[era], x, y, z, size, colour);
+    };
   const distance = [0, 1, 2, 3].map((era) => {
     const d = new T.Group(),
       still = new T.Group();
     d.add(still);
     d.visible = false;
+    // Blender's far places when they are there (scenery.py), made when their era first comes (`farFor`).
+    if (hasFarPlaces(era)) {
+      scene.add(d);
+      return d;
+    }
     if (era === 0) {
       // A volcano smoking far off; standing stones on a hill; hide tents by a fire.
       add(still, g.cone, rock, 26, 7, -48, 18, 16, 10);
@@ -1064,6 +1128,7 @@ export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): F
     age(era) {
       if (era !== age) {
         age = era;
+        farFor(era);
         distance.forEach((d, k) => (d.visible = k === era));
         // The city's windows light up toward evening.
         city.emissiveMap = era === 3 ? city.map : null;
@@ -1105,6 +1170,7 @@ export function buildField(scene: T.Scene, own: Own, kit: Kit, rich: boolean): F
           if (s.age > CRATER_LIFE / 2) s.mesh.visible = false;
         }
       for (const s of turning) s.rotation.z = -t * 0.8;
+      if (blenderWoods) blenderWoods.wind.value = t;
       for (const b of blinking) b.visible = Math.sin(t * 4) > 0.2;
       for (const p of plumes) {
         if (!p.group.visible) continue;

@@ -9,6 +9,9 @@
 #    turrets and the soldiers' gear -> units/t0..t3.glb, pennant.glb, stonebag.glb, ammobox.glb and
 #    units/tex/turret*.webp, props*.webp; units/fort.py: the four bases ->
 #    src/assets/models/erawar/bases/f<era>.glb and bases/tex/fort<era>(_n,_m).webp;
+#    units/woods.py: the trees and grass of the woods -> src/assets/models/erawar/scenery/trees.glb and
+#    scenery/tex/leaves(_n).webp, bark<k>(_n).webp; units/scenery.py: each era's distance -> scenery/d<era>.glb and
+#    scenery/tex/scen<era>(_n,_m,_e).webp;
 # 2. terrain.py: the land behind the lane -> src/assets/models/erawar/terrain.glb and terrain.webp;
 # 3. with <packs dir> (Quaternius' two CC0 packs unzipped, see README.md): assets/masks.py, tex.py, uniform.py,
 #    people.py: the people -> src/assets/models/erawar/people/a<era><kind>(l).glb and tex/*.webp.
@@ -36,6 +39,14 @@ python3 "$HERE/units/webp.py" "$WORK/bases/tex" "$ASSETS/bases/tex"
 TERRAIN_KEEP="${TERRAIN_KEEP:-0.25}" "$BLENDER" -b --python "$HERE/terrain.py" -- "$WORK/land" 2048 2>&1 | grep -E "TRIANGLES|DONE|Error|Traceback" || true
 cp "$WORK/land/terrain.glb" "$ASSETS/terrain.glb"
 python3 -c "import sys; sys.path.insert(0, sys.argv[1]); import webp; from PIL import Image; webp.save(Image.open(sys.argv[2]), sys.argv[3], 80)" "$HERE/units" "$WORK/land/terrain.png" "$ASSETS/terrain.webp"
+# (The woods and each era's distance, set on that land: their GLBs and pictures, the leaves' with their cut-out.)
+mkdir -p "$WORK/woods" "$WORK/scenery" "$ASSETS/scenery/tex"
+PYTHONDONTWRITEBYTECODE=1 "$BLENDER" -b --python "$HERE/units/woods.py" -- "$ASSETS/scenery" "$WORK/woods" 2>&1 | grep -E "TREE|DONE|Error|Traceback" || true
+python3 -c "import sys; sys.path.insert(0, sys.argv[1]); import webp; from PIL import Image; webp.save(Image.open(sys.argv[2]), sys.argv[3], alpha=True)" "$HERE/units" "$WORK/woods/tex/leaves.png" "$ASSETS/scenery/tex/leaves.webp"
+rm "$WORK/woods/tex/leaves.png"
+python3 "$HERE/units/webp.py" "$WORK/woods/tex" "$ASSETS/scenery/tex"
+PYTHONDONTWRITEBYTECODE=1 "$BLENDER" -b --python "$HERE/units/scenery.py" -- "$ASSETS/scenery" "$WORK/scenery" 2>&1 | grep -E "BAKING|DONE|Error|Traceback" || true
+python3 "$HERE/units/webp.py" "$WORK/scenery/tex" "$ASSETS/scenery/tex"
 if [ $# -ge 3 ]; then
   PACKS="$3"; mkdir -p "$WORK/people" "$WORK/pictures" "$ASSETS/people/tex"
   "$BLENDER" -b --python "$HERE/assets/masks.py" -- "$PACKS" "$WORK/pictures" 2>&1 | grep -E "MASK|Error|Traceback" || true

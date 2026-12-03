@@ -161,6 +161,41 @@ primitive per lot (`l<lot>`, `l<lot>t` for the side's colour: tiles, banners, th
 by the side's colour in the game) and in `asset.extras` where the fires burn (in the order they are lit), the flags
 stand, the scorch marks go, the camp fire, the floodlights' glass, the dish's pivot and the beacon.
 
+## The woods and the distance
+
+`units/woods.py` makes the woods (`scenery/trees.glb`): eight trees (a spruce, a fir, a Scots pine, two oaks, a beech, a
+birch, a hazel bush) and a tuft of grass. Their leaves are not painted: twigs are modelled leaf by leaf and needle by
+needle (lobed oak leaves in rosettes, toothed beech, birch and hazel leaves along their twigs, a spruce's spray, a
+fir's flat spray, a pine's brushes of paired needles, a tuft of grass with seed heads), laid out on one sheet of eight
+cells and rendered from straight above by Cycles: their colour, their own shade and the way each leaf faces, into one
+picture with its cut-out (`leaves`, its colour carried out past the edges so far cards are not fringed) and its relief
+(`leaves_n`). The bark is four tiles (a spruce's scaly plates, an oak's furrows, a beech's smooth grey skin, a birch's
+white bark with its black marks) baked round a turned trunk, so they tile round a trunk and, faded over their foot,
+along it (`bark<k>(_n)`). Each tree is a trunk and boughs (tubes with their bark's coordinates in whole tiles) and a
+crown of leaf cards: a spruce's in whorls of drooping boughs, three cards along each (on edge, tipped, lying) and
+sprays set upright round the stem between whorls, a Scots pine's in flat-topped clumps along its boughs, a
+broadleaf's in clusters at its boughs' ends and over its crown's shell, their normals turned out from the crown so it
+is lit as one mass. Cycles bakes each tree's shade (deep in the crown, under the boughs, at the foot) into its
+vertices. Each crown is also a solid (`t<k>h`: blobs or skirts in the leaves' own colour, shaded): without the
+lifelike look it is the crown. With the lifelike look where the processor draws, the game keeps its own woods and
+tufts (`foliage.ts`, tuned for it): even the solid crowns under every fourth card made the phone's Wi-Fi test fail
+twice in two where it passed twice without them. The grass tufts along the lane are `grass`, three cards crossed.
+
+`units/scenery.py` builds each era's distance (`scenery/d<era>.glb`), all original designs, on the game's own land
+(it reads `terrain.glb` and stands everything on it): 석기 a volcano with lava down its flank and its crater glowing,
+standing stones and a dolmen on a knoll, hide tents round a fire, a drying rack, a cairn; 중세 a castle on a rocky hill
+(curtain wall, round towers, a keep with corner turrets, a gatehouse, a road winding up), a tower windmill whose sails
+turn, cottages of wattle and daub with their timbers and thatch, a hayrick, wattle fences; 화약 a village round a
+church (nave, tower with its belfry and clock, a copper steeple), a redoubt of earth and gabions with its guns and
+palisade; 현대 a city of glass and concrete towers, a factory's sawtooth sheds and chimneys, pylons and their wires, a
+guyed radio mast. In fortlib's stuffs and its own (volcanic rock, lava, embers, thatch, daub and coloured plasters,
+terracotta and slate, copper gone green, curtain walls of glass and concrete facades with their windows lit at
+random, a mast's red and white paint, steel), baked by Cycles into one picture per era with its relief, roughness and
+metal, and what glows (`scen<era>_e`: lava and embers, lit windows). Each piece's share of the picture is weighted
+(`texel`): a building gets more for its size than a hill's broad slope. Faces turned away from the eye are left out.
+`asset.extras` says where smoke rises (and its size and colour), where the windmill's hub is (its sails, `l6`, turn
+about it) and where the lights blink.
+
 ## Making them again
 
 1. Blender 4.2 LTS (headless is enough), e.g. the portable build from download.blender.org unpacked anywhere.
@@ -191,6 +226,8 @@ era side by side, lit as in the game, and `window.fps()` counts its frames; `sho
 takes its picture.
 `bases.html` (`?era=0..3`, `?side=0|1`, `?hurt=0..1` for its wear, `?cam=near|game|side|high|wide`, `?plain=1`,
 `?fps=1` to count frames) shows one era's base on the field as the game does.
+`scenery.html` (`?era=0..3`, `?cam=game|woods|tree|far`, `?x=` the eye along the lane, `?old=1` the code's woods and
+distance, `?plain=1`, `?fps=1`) shows the field with an era's distance and the woods.
 
 ## Size in the single-file page
 
