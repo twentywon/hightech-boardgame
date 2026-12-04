@@ -21,8 +21,9 @@ npm test
 원본은 그대로 두고, 흔히 사행성으로 여겨지는 게임을 뺀 학생용 판을 따로 만듭니다. 빠지는 게임은 블랙잭, 섯다, 세븐 포커, 텍사스 홀덤, 고스톱, 코인 푸셔입니다(인디언 포커와 인형뽑기는 학생용에도 들어 있습니다)(`STUDENT_EXCLUDED`, `src/core/catalog.ts`). 나머지는 원본과 같고, 첫 화면 제목 옆에 '학생용'이 붙습니다.
 
 ```sh
-npm run build:html            # 원본: dist/world-table-games.html (모든 게임)
-npm run build:html:student    # 학생용: dist-student/world-table-games-student.html
+npm run build:html            # 원본: dist/world-table-games/ (index.html + 시대 전쟁 모델·그림 assets/)
+npm run build:html:student    # 학생용: dist-student/world-table-games-student/
+npm run build:html:one        # 예전처럼 파일 하나: dist/world-table-games.html (build:html:student:one은 학생용)
 npm run build:apk             # 학생용 html을 만든 뒤 dist-student/world-table-games-student.apk
 npm run build:apk:full        # 원본 html을 만든 뒤 dist/world-table-games.apk (앱 이름 '월드 테이블 게임')
 ```
@@ -1222,3 +1223,4 @@ npm run build:html
 - 시대 전쟁 용량 줄이기: 모델은 손실 없이 압축(약 57% 감소), 그림은 종류별 품질로 다시 저장(약 35% 감소). 한 파일 html 55.2MB → 42.7MB, 보이는 화질은 그대로입니다.
 - 시대 전쟁 무기 다시 만들기: 손에 든 무기(몽둥이·투석끈·창·칼과 방패·장궁·랜스·머스킷·소총·기관총)와 날아가는 화살·돌·탄환·포탄·폭탄을 Blender로 다시 만들었습니다. 나뭇결, 날이 닳은 강철, 가죽, 놋쇠, 플라스틱의 2K 색·요철·거칠기 지도를 구웠고, 방패·창 매듭·랜스는 편 색으로 칠해집니다. 그래픽카드 없이 그리는 기기에는 가벼운 사본을 씁니다.
 - 시대 전쟁 숲과 먼 풍경 다시 만들기: 가문비·전나무·소나무·참나무 두 종·너도밤나무·자작나무·개암나무와 풀 포기를 Blender로 잎 하나하나까지 새로 그렸고, 멀리 보이는 곳이 시대마다 달라집니다(석기 움집과 연기, 중세 성곽 마을과 풍차, 화약 시대 항구와 돛배, 현대 도시의 깜빡이는 창문). 그래픽카드 없이 그리는 기기에서는 새 먼 풍경만 쓰고 숲은 이전 모양을 그대로 씁니다.
+- 시대 전쟁 모델·그림을 html 밖으로: `npm run build:html`은 `dist/world-table-games/` 폴더(`index.html`과 시대 전쟁 모델·그림이 든 `assets/`)를 만듭니다. 폴더째 올리거나 복사해야 하며, 예전처럼 파일 하나가 필요하면 `npm run build:html:one`(`EXPORT_ONE_FILE=1`)으로 `dist/world-table-games.html`을 만듭니다. 바이트는 그대로(손실 없음)이고, 시대 전쟁을 시작할 때 "시대 전쟁 그림을 불러오는 중…"과 함께 미리 불러옵니다. html 50.4MB → 28.7MB + assets 16.2MB, APK 50.4MB → 45.0MB.
