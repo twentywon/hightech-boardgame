@@ -1,6 +1,8 @@
 import * as T from "three";
 import { cryptoRandom } from "../../core/random";
-import { block, furry, glossy } from "../../engine/scene-utils";
+import { block, capable, furry, glossy } from "../../engine/scene-utils";
+import { bakedGeometry } from "../../engine/baked-model";
+import { toyModel, toyPicture } from "./model";
 import { funfair } from "../../engine/scenery";
 import { capturing } from "../../ui/banner";
 import type { Marks } from "../points/view";
@@ -10,6 +12,18 @@ import { BONUS, DROP, MISSED, PRIZE, RELEASE, STEER, type State } from "./rules"
 import { AIM_TIME, CHUTE, DT, KINDS, LEAN, LIMBS, PIT, RAIL, REACH, SPEED, aimAt, createWorld, drop, gripOf, hubOf, lean, letGo, leverOf, press, step, surface, type Happening, type World } from "./sim";
 
 export const CLAW_COLORS: [string, string] = ["#ff6fae", "#b9b3a4"];
+/** Whether the toys are the ones Blender sewed (tools/blender/claw/toys.py) or the code's own (a look page compares them). */
+export const clawLook = { sculpted: true };
+/** The plush's colour by kind, for the sheen on the sewn toys' pile. */
+const PLUSH = ["#a86a3a", "#ffd2e4", "#ffd83a", "#5aa0f0", "#6ac85a"];
+/** A sewn toy's parts, shared by every toy of its kind. */
+interface Sewn {
+  body: T.BufferGeometry;
+  limbs: T.BufferGeometry[];
+  button: T.BufferGeometry | null;
+  fabric: T.Material;
+  shine: T.Material;
+}
 /** The cabinet: its posts' corners, the ground of the park under it, the gantry's height, and the top of the glass. */
 const CAB = { x: 2.66, z: 2.06, ground: -2.6, rail: RAIL, glass: 3.95 };
 /** The joystick, as a place a press can take hold of (not a move of the rules), and how far a drag leans it all the way. */
@@ -127,6 +141,8 @@ interface ToyModel {
   /** When it was caught by a limb (it then turns to hang from it), and whether its limbs have been laid yet. */
   hungAt: number;
   laid: boolean;
+  /** For a sewn toy, each limb's turn as it was sewn on (its feet and fins keep their side up as it swings). */
+  sewn: T.Quaternion[] | null;
 }
 /** Vectors and turns the limbs' physics works in, kept rather than made every frame. */
 const SPARE = {
@@ -140,6 +156,8 @@ const SPARE = {
   r: new T.Vector3(),
   v: new T.Vector3(),
   o: new T.Vector3(),
+  k: new T.Quaternion(),
+  w: new T.Vector3(),
 };
 /** A limb's own axis, which the limb is turned from to point the way it lies or hangs. */
 const LIMB_AXIS = new T.Vector3(0, -1, 0);
@@ -190,6 +208,8 @@ export class ClawView extends TableView<State> {
   private ticker = 0;
   /** Shapes and paints the toys share. */
   private kit: Record<string, T.BufferGeometry | T.Material>;
+  /** The sewn toys' parts by kind (null for a kind without its model, or with the code's toys). */
+  private sewn: (Sewn | null)[] = [];
   constructor(host: HTMLElement, quality: "high" | "low") {
     super(host, quality, "#1a1236");
     this.world = createWorld(1, cryptoRandom);
@@ -212,6 +232,7 @@ export class ClawView extends TableView<State> {
     this.fair = funfair(this.scene, keep, CAB.ground);
     this.cabinet(keep);
     this.kit = this.toyKit(keep);
+    if (clawLook.sculpted) this.sewn = KINDS.map((_, kind) => this.sewnKit(kind, keep));
     // The claw, its cable and the gantry it runs on.
     const chrome = keep(glossy({ color: "#d8dde4", roughness: 0.18, metalness: 0.9 }, 0.4)),
       dark = this.standard({ color: "#3a3f48", roughness: 0.4, metalness: 0.6 });
@@ -443,12 +464,55 @@ export class ClawView extends TableView<State> {
       paw: keep(new T.SphereGeometry(1, 14, 10)),
     } as Record<string, T.BufferGeometry | T.Material>;
   }
+  /**
+   * A kind's sewn parts (tools/blender/claw/toys.py): its body, its limbs each in its own frame (hanging from its joint
+   * along -y, as the pivots the physics turns hold them) and its buttons; the fabric wears the baked picture with the
+   * pile's relief and a sheen where a graphics card draws (the lighter copy where the processor does), the buttons are
+   * polished.
+   */
+  private sewnKit(kind: number, keep: <R extends { dispose(): void }>(r: R) => R): Sewn | null {
+    const rich = capable(),
+      model = toyModel(kind, !rich);
+    if (!model) return null;
+    const part = (name: string) => model.parts.find((p) => p.name === name),
+      body = part("body");
+    if (!body) return null;
+    const map = keep(toyPicture(kind));
+    const fabric = rich
+      ? new T.MeshPhysicalMaterial({
+          map,
+          normalMap: keep(toyPicture(kind, true)),
+          normalScale: new T.Vector2(1, -1),
+          roughness: 0.9,
+          sheen: 0.8,
+          sheenRoughness: 0.5,
+          sheenColor: new T.Color(PLUSH[kind]).lerp(new T.Color("#ffffff"), 0.6),
+        })
+      : new T.MeshStandardMaterial({ map, roughness: 0.92 });
+    const button = part("button");
+    return {
+      body: keep(bakedGeometry(body, { skinned: false })),
+      limbs: LIMBS[kind].map((_, i) => keep(bakedGeometry(part(`limb${i}`) ?? body, { skinned: false }))),
+      button: button ? keep(bakedGeometry(button, { skinned: false, colored: true })) : null,
+      fabric: keep(fabric),
+      // Polished dark plastic: a sharp highlight but little of the bright room laid over it all, or the buttons turn grey.
+      shine: keep(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, envMapIntensity: 0.25 })),
+    };
+  }
   /** Builds a soft toy of a kind: a plump body with a face, ears or a beak, sized to its radius. */
   /**
    * One limb as built, in units of the toy's radius: a plush capsule hanging from its joint along -y, with a paw, a
    * foot or a tail's fluke at its end. A wing, a flipper and a tail are flattened.
    */
   private limb(kind: number, i: number, fur: T.Material) {
+    const sewn = this.sewn[kind];
+    if (sewn) {
+      const pivot = new T.Group(),
+        mesh = new T.Mesh(sewn.limbs[i], sewn.fabric);
+      mesh.castShadow = true;
+      pivot.add(mesh);
+      return pivot;
+    }
     const k = this.kit,
       spec = LIMBS[kind][i],
       key = `limb${kind}-${i}`,
@@ -489,9 +553,14 @@ export class ClawView extends TableView<State> {
         body.add(mesh);
         return mesh;
       };
-    const fur = [k.fur0, k.fur1, k.fur2, k.fur3, k.fur4][kind] as T.Material;
-    if (kind === 3) part(k.ball, fur, 0, 0, 0, [1.12, 0.82, 0.95]);
+    const fur = [k.fur0, k.fur1, k.fur2, k.fur3, k.fur4][kind] as T.Material,
+      sewn = this.sewn[kind];
+    if (sewn) {
+      part(sewn.body, sewn.fabric, 0, 0, 0);
+      if (sewn.button) part(sewn.button, sewn.shine, 0, 0, 0);
+    } else if (kind === 3) part(k.ball, fur, 0, 0, 0, [1.12, 0.82, 0.95]);
     else part(k.ball, fur, 0, 0, 0, [1, 0.95, 0.92]);
+    if (sewn) return this.limbsOn(kind, r, live, root, body, sewn);
     // The face, on the front upper part.
     const eyeY = kind === 4 ? 0.62 : 0.25,
       eyeZ = kind === 4 ? 0.55 : 0.82;
@@ -540,7 +609,30 @@ export class ClawView extends TableView<State> {
         body.add(pivot);
       }
     });
-    return { root, body, limbs, hungAt: 0, laid: false };
+    return { root, body, limbs, hungAt: 0, laid: false, sewn: null };
+  }
+  /** A toy's limbs (see `toy`), and with them the turn each was sewn on with. */
+  private limbsOn(kind: number, r: number, live: boolean, root: T.Group, body: T.Group, sewn: Sewn): ToyModel {
+    body.scale.setScalar(r);
+    root.add(body);
+    this.scene.add(root);
+    const limbs: ToyModel["limbs"] = [],
+      turns: T.Quaternion[] = [];
+    LIMBS[kind].forEach((spec, i) => {
+      const pivot = this.limb(kind, i, sewn.fabric),
+        turn = new T.Quaternion().setFromUnitVectors(LIMB_AXIS, new T.Vector3(...spec.rest));
+      turns.push(turn);
+      if (live) {
+        pivot.scale.setScalar(r);
+        this.scene.add(pivot);
+        limbs.push({ pivot, tip: new T.Vector3(), was: new T.Vector3() });
+      } else {
+        pivot.position.set(...spec.joint);
+        pivot.quaternion.copy(turn);
+        body.add(pivot);
+      }
+    });
+    return { root, body, limbs, hungAt: 0, laid: false, sewn: turns };
   }
   protected subject() {
     return CLAW_SUBJECT;
@@ -700,7 +792,15 @@ export class ClawView extends TableView<State> {
         reach = way.length();
       limb.pivot.visible = !toy.gone;
       limb.pivot.position.copy(joint);
-      if (reach > 1e-5) limb.pivot.quaternion.setFromUnitVectors(LIMB_AXIS, way.divideScalar(reach));
+      if (reach > 1e-5) {
+        way.divideScalar(reach);
+        // A sewn limb is turned as it lies on the toy, then the least way on to where it points: a foot keeps its sole
+        // and a fin its flat side as they swing.
+        if (model.sewn) {
+          const lying = SPARE.w.set(...spec.rest).applyQuaternion(model.root.quaternion);
+          limb.pivot.quaternion.setFromUnitVectors(lying, way).multiply(SPARE.k.copy(model.root.quaternion).multiply(model.sewn[i]));
+        } else limb.pivot.quaternion.setFromUnitVectors(LIMB_AXIS, way);
+      }
       // Held in the prongs a plush limb stretches a little, or bunches up.
       limb.pivot.scale.set(toy.r, toy.r * (grip && i === claw.part ? Math.max(0.7, Math.min(1.5, reach / long)) : 1), toy.r);
     });

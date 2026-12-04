@@ -4,6 +4,8 @@ import type { PointConfig } from "../../ui/point-game";
 import { hexAt } from "./layout";
 import { CELLS, STAGES, hint, refusal, stageOf, trapCat, type State } from "./rules";
 import { TRAP_COLORS, TrapCatView } from "./view";
+import { TRAP_CAT_FILES } from "./model";
+import { preload } from "../../engine/assets";
 
 /**
  * A small picture of a stage: a lawn of hexes in the evening light, the stage's box bushes dotted over it (fewer as
@@ -46,11 +48,16 @@ function gardenArt(stage: number) {
   out += `<g transform="translate(${cx} ${cy}) scale(1.4) translate(${-cx} ${-cy})"><circle cx="${cx}" cy="${cy}" r="11" fill="#fff6e0" opacity="0.7"/><path d="M${cx - 8} ${cy - 3}l1 -9 6 5zM${cx + 8} ${cy - 3}l-1 -9 -6 5z" fill="#dc823d"/><circle cx="${cx}" cy="${cy}" r="8.6" fill="#e08a42"/><path d="M${cx - 2.6} ${cy - 8}v4M${cx} ${cy - 8.4}v4.4M${cx + 2.6} ${cy - 8}v4" stroke="#a9531f" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="${cx}" cy="${cy + 3.6}" rx="4.6" ry="3.2" fill="#fbeedd"/><circle cx="${cx - 3.3}" cy="${cy - 0.6}" r="1.7" fill="#8fd14f"/><circle cx="${cx + 3.3}" cy="${cy - 0.6}" r="1.7" fill="#8fd14f"/><circle cx="${cx}" cy="${cy + 2}" r="1.1" fill="#f2a3a6"/></g>`;
   return `<svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="trapcat-sky-${stage}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d9a6"/><stop offset="1" stop-color="#b9c98e"/></linearGradient></defs><rect x="6" y="6" width="128" height="128" rx="14" fill="url(#trapcat-sky-${stage})"/>${out}</svg>`;
 }
+/** The cat's model and pictures (tools/blender/trapcat), fetched before the garden is laid (`prepare`). */
+export { TRAP_CAT_FILES };
 const NAMES = ["쉬움", "보통", "어려움", "고수", "달인"],
   // No counts of moves are shown (the user asked for none in the puzzles): the stages are told in words.
   NOTES = ["덤불 많음 · 느긋한 고양이", "덤불 넉넉 · 영리한 고양이", "한 수 앞을 보는 고양이", "덤불 적음 · 꾀 많은 고양이", "덤불 거의 없음"];
 export const trapCatConfig: PointConfig<State> = {
   game: trapCat,
+  // The cat Blender sculpted ships beside the page: fetched before the garden is laid.
+  prepare: (progress) => preload(Object.values(TRAP_CAT_FILES), progress),
+  prepareText: "고양이 가두기 그림을 불러오는 중…",
   // A pot set down on the lawn: a soft thump on earth; when the cat is caught, its small 냐옹 as it crouches.
   contact: (sound, state) => {
     sound.soft(3);
