@@ -3,6 +3,9 @@ import type { PointConfig } from "../../ui/point-game";
 import { BONUS, DROP, LEVELS, MISSED, PRIZE, RELEASE, STEER, clawMachine, type State } from "./rules";
 import { AIM_TIME, KINDS } from "./sim";
 import { CLAW_COLORS, ClawView } from "./view";
+import { CLAW_FILES } from "./model";
+import { preload } from "../../engine/assets";
+export { CLAW_FILES };
 
 /** The keys: an arrow held pushes the lever that way (up is toward the back) until it is let go; space or Enter lets the claw down. */
 const ARROWS: Record<string, number> = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 };
@@ -22,6 +25,9 @@ export const clawConfig: PointConfig<State> = {
   noPanel: true,
   newGameLabel: "레벨 선택",
   view: (host, quality) => new ClawView(host, quality),
+  // The sewn toys' models and pictures ship beside the page and are fetched first.
+  prepare: (progress) => preload(Object.values(CLAW_FILES), progress),
+  prepareText: "인형뽑기 그림을 불러오는 중…",
   colors: CLAW_COLORS,
   // A key held down repeats; only its first press is a move (a held space would let the next try down at once).
   keyMove: (key, _state, repeat) => (repeat ? null : key in ARROWS ? made(STEER + ARROWS[key]) : key === " " || key === "Enter" ? made(DROP) : null),

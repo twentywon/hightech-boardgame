@@ -7,10 +7,16 @@ import type { Marks } from "../points/view";
 import { TableView, ringMesh, type Spot, type TableSubject } from "../table/view";
 import { HOP_MS, RADIUS, TILE_TOP, hexAt, hexUnder, trapSubject } from "./layout";
 import { CELLS, SIZE, colOf, isEdge, rowOf, type State } from "./rules";
+import { catModel, catPicture } from "./model";
+import { bakedGeometry } from "../../engine/baked-model";
 
 export const TRAP_COLORS: [string, string] = ["#e58a3a", "#4f7f3a"];
 /** How much larger than its model the cat is shown, so that it reads well among the hexes. */
 const CAT_SCALE = 1.45;
+/** Which cat is drawn: the Blender one (tools/blender/trapcat) or the code's own (a dev page's comparison). */
+export const trapCatLook = { sculpted: true };
+/** How far the head drops and comes forward when the cat crouches, trapped. */
+const CROUCH_HEAD = new T.Vector3(0, -0.06, 0.03);
 type Own = <R extends { dispose(): void }>(resource: R) => R;
 /** A sequence for scenery and for the little differences between bushes, the same every time. */
 const sequence = (seed: number) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -149,8 +155,12 @@ interface Cat {
   root: T.Group;
   /** Everything but the legs: lowered and flattened when it crouches. */
   torso: T.Group;
-  body: T.Mesh;
+  /** What breathes (its scale at rest kept in `breath`). */
+  body: T.Object3D;
+  breath: T.Vector3;
   head: T.Group;
+  /** Where the head sits at rest (it drops and comes forward a little when the cat crouches). */
+  headRest: T.Vector3;
   eyes: T.Group;
   ears: T.Group[];
   legs: T.Group[];
@@ -325,7 +335,7 @@ export class TrapCatView extends TableView<State> {
     this.hintGlow.visible = false;
     this.scene.add(this.cursorRing, this.hintRing, this.hintGlow);
 
-    this.cat = this.buildCat(keep);
+    this.cat = (trapCatLook.sculpted && this.sculptedCat(keep)) || this.buildCat(keep);
     this.scene.add(this.cat.root);
     this.garden(keep);
     this.begin();
@@ -429,13 +439,97 @@ export class TrapCatView extends TableView<State> {
       tail.push({ pivot, rest });
       parent = pivot;
     }
+    return { root, torso, body, breath: body.scale.clone(), head, headRest: head.position.clone(), eyes, ears, legs, tail, bubble: this.bubble(keep, root) };
+  }
+  /** The 냐옹 said when it is trapped, over its head. */
+  private bubble(keep: Own, root: T.Group) {
     const bubble = new T.Sprite(keep(new T.SpriteMaterial({ map: keep(bubbleTexture()), transparent: true, depthTest: false, depthWrite: false })));
     bubble.scale.set(0.8, 0.5, 1);
     bubble.position.set(0, 0.9, 0);
     bubble.renderOrder = 9;
     bubble.visible = false;
     root.add(bubble);
-    return { root, torso, body, head, eyes, ears, legs, tail, bubble };
+    return bubble;
+  }
+  /**
+   * The ginger tabby Blender sculpted (tools/blender/trapcat/cat.py): the shell of its fur wearing the baked picture
+   * (its relief and a sheen where a graphics card draws; a lighter copy where the processor does), its eyes and its
+   * whiskers, skinned on the same jointed pivots the code's cat moves (the torso, the chest that breathes, the head,
+   * the eyes that blink, the ears, four legs and seven joints of the tail), each where the model says. Null when there
+   * is no model.
+   */
+  private sculptedCat(keep: Own): Cat | null {
+    const rich = capable(),
+      model = catModel(!rich);
+    if (!model) return null;
+    const at = (name: string) => new T.Vector3(...(model.joints[name] ?? [0, 0, 0])),
+      root = new T.Group(),
+      torso = new T.Group(),
+      pivot = (parent: T.Object3D, name: string, from?: string) => {
+        const group = new T.Group();
+        group.position.copy(at(name));
+        if (from) group.position.sub(at(from));
+        parent.add(group);
+        return group;
+      };
+    root.add(torso);
+    const body = pivot(torso, "chest"),
+      head = pivot(torso, "head"),
+      eyes = pivot(head, "eyes", "head"),
+      ears = [0, 1].map((i) => {
+        const ear = pivot(head, `ear${i}`, "head");
+        ear.rotation.set(-0.15, 0, -(i ? 1 : -1) * 0.32);
+        return ear;
+      }),
+      legs = [0, 1, 2, 3].map((i) => pivot(root, `leg${i}`)),
+      tail: Joint[] = [];
+    let parent: T.Object3D = torso;
+    for (let k = 0; k < 7; k++) {
+      const joint = new T.Group();
+      if (k === 0) joint.position.copy(at("tail0"));
+      else joint.position.set(0, at(`tail${k}`).distanceTo(at(`tail${k - 1}`)), 0);
+      const rest = new T.Euler(k === 0 ? -1.15 : k < 3 ? 0.3 : 0.22, 0, 0);
+      joint.rotation.copy(rest);
+      parent.add(joint);
+      tail.push({ pivot: joint, rest });
+      parent = joint;
+    }
+    const named: Record<string, T.Object3D> = { root, torso, chest: body, head, eyes, ear0: ears[0], ear1: ears[1] };
+    legs.forEach((leg, i) => (named[`leg${i}`] = leg));
+    tail.forEach((joint, k) => (named[`tail${k}`] = joint.pivot));
+    root.updateMatrixWorld(true);
+    const skeleton = keep(new T.Skeleton(model.bones.map((name) => named[name] ?? root) as unknown as T.Bone[]));
+    const paint = (name: string): T.Material => {
+      if (name === "eye")
+        return keep(rich ? new T.MeshPhysicalMaterial({ map: keep(catPicture("cat_eye")), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03 }) : new T.MeshStandardMaterial({ map: keep(catPicture("cat_eye")), roughness: 0.3 }));
+      if (name === "whisker") return keep(new T.MeshStandardMaterial({ color: "#f6f2ea", roughness: 0.35 }));
+      const map = keep(catPicture("cat"));
+      if (!rich) return keep(new T.MeshStandardMaterial({ map, roughness: 0.85 }));
+      // The fur: its relief (rows turned over: the uvs' v runs down the picture) and a soft sheen at the rims.
+      return keep(
+        new T.MeshPhysicalMaterial({
+          map,
+          normalMap: keep(catPicture("cat_n", true)),
+          normalScale: new T.Vector2(1, -1),
+          roughness: 0.8,
+          sheen: 0.55,
+          sheenRoughness: 0.45,
+          sheenColor: new T.Color("#ffd2a2"),
+        }),
+      );
+    };
+    for (const part of model.parts) {
+      const mesh = new T.SkinnedMesh(keep(bakedGeometry(part)), paint(part.name));
+      mesh.castShadow = part.name !== "whisker";
+      torso.add(mesh);
+      mesh.updateMatrixWorld(true);
+      mesh.bind(skeleton, mesh.matrixWorld);
+      mesh.boundingSphere = mesh.geometry.boundingSphere!.clone();
+      mesh.boundingSphere.radius += 0.4;
+    }
+    // Bound at rest, the head is then drawn a little larger (a kitten-ish head reads better from the game's height).
+    head.scale.setScalar(1.08);
+    return { root, torso, body, breath: body.scale.clone(), head, headRest: head.position.clone(), eyes, ears, legs, tail, bubble: this.bubble(keep, root) };
   }
   /** The garden round the field, laid by a fixed sequence; nothing tall stands on the near side or casts on the field. */
   private garden(keep: Own) {
@@ -707,7 +801,8 @@ export class TrapCatView extends TableView<State> {
       ear.rotation.set(crouched ? -0.9 : -0.15, 0, crouched ? -s * 1.05 : -s * 0.32);
     });
     cat.head.rotation.set(crouched ? 0.35 : 0, 0, 0);
-    cat.head.position.set(0, crouched ? 0.39 : 0.45, crouched ? 0.3 : 0.27);
+    cat.head.position.copy(cat.headRest);
+    if (crouched) cat.head.position.add(CROUCH_HEAD);
     cat.eyes.scale.y = crouched ? 0.45 : 1;
     // A trapped cat wraps its tail round itself, low; a standing one carries it up in a curve.
     cat.tail.forEach((joint, k) => {
@@ -884,7 +979,7 @@ export class TrapCatView extends TableView<State> {
     if (!busy) {
       // Breathing.
       const b = Math.sin(t * 2.4);
-      cat.body.scale.set(0.165 * (1 + 0.012 * b), 0.155 * (1 + 0.02 * b), 0.3);
+      cat.body.scale.set(cat.breath.x * (1 + 0.012 * b), cat.breath.y * (1 + 0.02 * b), cat.breath.z);
       // Looking about: a new place to look at every few seconds, turned to smoothly.
       const gaze = this.gaze;
       if (t > gaze.next) {
