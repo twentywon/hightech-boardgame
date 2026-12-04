@@ -1,6 +1,6 @@
 import * as T from "three";
 import { cryptoRandom } from "../../core/random";
-import { aim, block, stuff, wood } from "../../engine/scene-utils";
+import { aim, block, capable, stuff, wood } from "../../engine/scene-utils";
 import { Grove, sequence } from "../../engine/foliage";
 import { capturing } from "../../ui/banner";
 import type { Marks } from "../points/view";
@@ -8,6 +8,7 @@ import { TableView, type Spot, type TableSubject } from "../table/view";
 import { DECK, HAND, ROD_LENGTH, anglerCamera } from "./layout";
 import { CAST as CAST_MOVE, HOOK, LATE, LEVEL, SCARED, SLIP, SNAP, biggest, catchMove, type State } from "./rules";
 import { CrankReader } from "./crank";
+import { bendCatch, sculptedCatch, type Catch } from "./catches";
 import {
   BOOT,
   CAN,
@@ -158,6 +159,10 @@ export class FishingView extends TableView<State> {
   private line: T.Line;
   private linePoints = new Float32Array(3 * 40);
   private fishes = new Map<number, T.Group>();
+  /** The catches Blender made (catches.ts), by kind: their joints, bent as they swim and struggle. */
+  private catches = new Map<number, Catch>();
+  /** Whether a graphics card draws: the catches' full shapes with their relief, else their light copies. */
+  private rich = capable();
   private drops: T.InstancedMesh;
   private flying: { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number }[] = [];
   private words: { sprite: T.Sprite; at: number; x: number; y: number; z: number; long: number }[] = [];
@@ -1121,9 +1126,12 @@ export class FishingView extends TableView<State> {
   private catchModel(kind: number) {
     let model = this.fishes.get(kind);
     if (model) return model;
-    model = new T.Group();
     const keep: Keep = (r) => this.own(r);
-    if (kind === CAN) {
+    // Every fish Blender made (tools/blender/fishing); the junk and the small creatures are built here.
+    const made = sculptedCatch(kind, this.rich, keep);
+    model = made ? made.group : new T.Group();
+    if (made) this.catches.set(kind, made);
+    else if (kind === CAN) {
       // A drink can of our own: a red body with a pale wave, silver ends; hung by its ring pull.
       const label = keep(
         painted(256, 128, (pen, w, h) => {
@@ -1845,6 +1853,9 @@ export class FishingView extends TableView<State> {
         // A fish hangs head up from the hook and wriggles; junk simply turns on the line.
         if (KINDS[kind].junk) model.rotation.set(0, now / 600, Math.sin(now / 300) * 0.1);
         else model.rotation.set(Math.sin(now / 90) * 0.25, 0.6 + Math.sin(now / 400) * 0.6, Math.PI / 2 + Math.sin(now / 120) * 0.15);
+        // Held up, it struggles: hard, quick flexes along its body, in fits.
+        const made = this.catches.get(kind);
+        if (made) bendCatch(made, now / 80, 0.16 + 0.12 * Math.max(0, Math.sin(now / 430)));
         if (this.label) {
           this.label.position.set(mouth.x - 0.95, mouth.y - 0.25, mouth.z);
           this.label.material.opacity = late ? Math.max(0, 1 - (w.t - (LAND_TIME - 0.5)) / 0.3) : Math.min(1, w.t / 0.3);
@@ -1858,6 +1869,9 @@ export class FishingView extends TableView<State> {
         model.scale.setScalar(scale);
         // Facing the way it pulls (the mouth, the origin, ahead): a surge away, else drawn toward the pier.
         model.rotation.set(Math.sin(now / 70) * 0.3 * (0.4 + pull), Math.PI / 2 + away + Math.sin(now / 110) * 0.35, Math.sin(now / 90) * 0.1);
+        // It swims against the line, its tail beating; a run is a faster, harder beat.
+        const made = this.catches.get(kind);
+        if (made) bendCatch(made, now / (w.surge ? 55 : 120), 0.1 + 0.2 * pull);
       }
     }
     for (const [k, fish] of this.fishes) fish.visible = fish === model && k === kind;

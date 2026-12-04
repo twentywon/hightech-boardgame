@@ -6,6 +6,8 @@ import { BOOT, CAN, GOLDEN, KINDS, LEVELS, MARLIN, SHARK, SLACK, STARFISH, TUNA,
 /** The rare big catches: a sparkle when landed, and 드물게 in the guide. */
 const RARE = [GOLDEN, TUNA, MARLIN, SHARK, WHALE];
 import { FISHING_COLORS, FishingView } from "./view";
+import { preload } from "../../engine/assets";
+import { FISHING_FILES } from "./catches";
 
 const stat = (label: string, value: string | number) => `<span class="solo-stat"><small>${label}</small><b>${value}</b></span>`;
 /**
@@ -31,6 +33,9 @@ export const fishingConfig: PointConfig<State> = {
   noPanel: true,
   newGameLabel: "장소 선택",
   view: (host, quality) => new FishingView(host, quality),
+  // The catches Blender made ship beside the page (catches.ts): fetched before the lake is laid.
+  prepare: (progress) => preload(Object.values(FISHING_FILES), progress),
+  prepareText: "낚시 그림을 불러오는 중…",
   colors: FISHING_COLORS,
   tallyHtml: (state) => [stat("점수", state.score) + stat("잡은 물고기", `${state.caught.filter((c) => !KINDS[c.kind].junk).length}마리`), ""],
   // The float lands with a plop; a strike swishes; a catch comes out with a splash (a golden carp rings over it, a
