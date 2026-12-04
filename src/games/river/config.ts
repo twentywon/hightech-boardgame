@@ -2,6 +2,8 @@ import { part, steps, notes, table } from "../../ui/guide";
 import type { PointConfig } from "../../ui/point-game";
 import { GO, hint, river, type State } from "./rules";
 import { RIVER_COLORS, RiverView } from "./view";
+import { preload } from "../../engine/assets";
+import { RIVER_FILES } from "./figures";
 
 const STAGES: [string, string][] = [["농부와 짐", "늑대·염소·양배추"], ["양과 늑대", "셋씩 · 배에 둘"], ["질투하는 부부", "세 쌍 · 배에 둘"], ["큰 무리", "무작위 · 배에 셋"]];
 /** A small picture of a stage: the river, the boat, and marks for the company on the near bank. */
@@ -16,6 +18,9 @@ export const riverConfig: PointConfig<State> = {
   solo: true,
   showMovable: false,
   view: (host, quality) => new RiverView(host, quality),
+  // The company's Blender models and pictures ship beside the page: all are fetched before the table is laid.
+  prepare: (progress) => preload(Object.values(RIVER_FILES), progress),
+  prepareText: "강 건너기 그림을 불러오는 중…",
   colors: RIVER_COLORS,
   // The keyboard walks the company and then the boat.
   keyPoints: (state) => [...state.actors.map((_, i) => ({ x: i * 1.5, z: 0 })), { x: state.actors.length * 1.5, z: 0 }],

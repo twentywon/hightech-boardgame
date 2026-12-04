@@ -29,3 +29,16 @@ Hair_SimpleParted, Hair_Long, Hair_Buzzed, Hair_Buns and Hair_Beard, and their p
 https://quaternius.itch.io/universal-base-characters — CC0 1.0
 Blender seats them, makes their faces and hands move, and adds the suits (made from the base body itself, painted by
 script) and the felt hats (original designs; tools/blender/rroulette in the source).
+
+3D models in 강 건너기 (river crossing) — the people
+====================================================
+
+The farmer, the husbands and the wives of 강 건너기 come from the same two packs by Quaternius (CC0 1.0), posed,
+trimmed, recoloured and thinned by Blender (tools/blender/river in the source), which adds the farmer's straw hat:
+
+- Universal Base Characters — the male and female base bodies, heads, eyes, eyebrows, hairstyles (Hair_Buzzed,
+  Hair_SimpleParted, Hair_Buns, Hair_Beard) and their pictures.
+- Modular Character Outfits - Fantasy — the male and female peasant outfits and their pictures (the shirt and
+  the blouse dyed in each family's colour).
+
+The animals and the farmer's loads are original, sculpted and painted by script in Blender.
