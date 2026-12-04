@@ -6,17 +6,18 @@ export const RR = {
   /** The guests' chairs from the middle, their bodies' middles and their heads, above the cloth. */
   SEAT_R: 3.55,
   BODY_Y: 0.0,
-  SHOULDER_Y: 0.42,
-  HEAD_Y: 1.08,
+  SHOULDER_Y: 0.77,
+  HEAD_Y: 1.45,
   /** The toy's size where it lies on the table at the end. */
   TOY_SCALE: 1.75,
   /**
-   * Where the toy's muzzle rests on the holder's right temple (the user asked for the toy put to the head), in the
-   * holder's own frame (x to its right, z away from the table), and how large the toy is drawn there.
+   * Where the toy's muzzle rests on the holder's right temple (the user asked for the toy put to the head): how far
+   * from the temple Blender marked on the head (figure.ts), in the holder's own frame (x to its right, z away from
+   * the table), and how large the toy is drawn there.
    */
-  TEMPLE_X: 0.37,
-  TEMPLE_UP: 0.07,
-  TEMPLE_Z: -0.03,
+  TEMPLE_X: 0.03,
+  TEMPLE_UP: 0.0,
+  TEMPLE_Z: 0.0,
   TEMPLE_SCALE: 1.05,
   /** A 펑 flings the holder off the chair (the user asked): how long the flight takes, and where it lands in its frame. */
   FLING_MS: 1250,

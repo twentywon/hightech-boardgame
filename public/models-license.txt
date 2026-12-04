@@ -19,3 +19,13 @@ The packs' licence text (License_Standard.txt in each):
   License: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication
   https://creativecommons.org/publicdomain/zero/1.0/
   Models by @Quaternius
+
+3D models in 러시안 룰렛 (Russian Roulette) — the players
+=========================================================
+
+The four players of 러시안 룰렛 are built from Quaternius' Universal Base Characters (Standard, free), dedicated to the
+public domain under CC0 1.0 Universal: the male and female base bodies with their eyes and eyebrows, the hairstyles
+Hair_SimpleParted, Hair_Long, Hair_Buzzed, Hair_Buns and Hair_Beard, and their pictures (recoloured).
+https://quaternius.itch.io/universal-base-characters — CC0 1.0
+Blender seats them, makes their faces and hands move, and adds the suits (made from the base body itself, painted by
+script) and the felt hats (original designs; tools/blender/rroulette in the source).

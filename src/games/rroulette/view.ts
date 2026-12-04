@@ -7,22 +7,19 @@ import type { Marks } from "../points/view";
 import { TableView, type Spot, type TableSubject } from "../table/view";
 import { CHAMBERS, PULL, SEATS, type State } from "./rules";
 import { RR } from "./layout";
-import { blink, buildPerson, feel, reachArm, type Look, type Person } from "./figure";
+import { blink, buildPerson, feel, gape, reachArm, type Person } from "./figure";
 
 /** The sides' colours (my party hat and the first other's), for the panel. */
 export const RR_COLORS: [string, string] = ["#e0453a", "#2f7fd8"];
 /** Each seat's party hat and shirt, as the seat sits round the table seen from my device (0 is me). */
 const HATS = ["#e0453a", "#2f7fd8", "#f2b81f", "#3fae5a"];
-/** Each seat's own person: skin, hair and its style, eyes, a jacket in the seat's colour over a shirt, and the felt hat. */
-const LOOKS: Look[] = [
-  { skin: "#f0c4a0", hair: "#3b2618", style: 0, eyes: "#5a3a22", jacket: "#8e2a24", shirt: "#f2ede4", hat: HATS[0], neck: 0, trousers: "#2a2420" },
-  { skin: "#e2a982", hair: "#7a4524", style: 1, eyes: "#3f6f8a", jacket: "#24497e", shirt: "#e9eef5", hat: HATS[1], neck: 1, trousers: "#22242c" },
-  { skin: "#c98d64", hair: "#17141a", style: 2, eyes: "#3a2516", jacket: "#9c7414", shirt: "#f4efe2", hat: HATS[2], neck: 2, trousers: "#2b2620" },
-  { skin: "#9c6646", hair: "#d8ad5c", style: 3, eyes: "#5b6a3a", jacket: "#2d6b3c", shirt: "#efe8dc", hat: HATS[3], neck: 1, trousers: "#26261f" },
-];
+/*
+ * Each seat's own person (tools/blender/rroulette: Blender's players, in figure.ts): skin, hair and its style, eyes,
+ * a suit with the jacket in the seat's colour, and the felt hat in the seat's party colour (HATS).
+ */
 const PEOPLE = ["나", "왼쪽", "맞은편", "오른쪽"];
-/** Where the felt hat sits on a head, and its tilt. */
-const HAT = { x: 0.03, y: 0.27, z: 0.02, tilt: -0.14 };
+/** Where a fallen one's hat lies beside its head (from where it sits on the head, in the head's frame), and its turn. */
+const HAT_DOWN = { x: 0.45, y: -0.25, z: 0.1, turn: -1.15 };
 const FONT = '"Inter", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 type Own = <R extends { dispose(): void }>(resource: R) => R;
 const smooth = (u: number) => u * u * (3 - 2 * u);
@@ -40,14 +37,8 @@ export function seatWay(seat: number) {
 interface Guest {
   root: T.Group;
   body: T.Group;
-  head: T.Group;
-  face: T.MeshStandardMaterial;
-  skin: T.Color;
+  head: T.Object3D;
   hat: T.Group;
-  spikes: T.Group;
-  mouth: T.Group;
-  gasp: T.Group;
-  stars: T.Group;
   person: Person;
   tag: { canvas: HTMLCanvasElement; texture: T.CanvasTexture; sprite: T.Sprite; said: string };
   chair: T.Group;
@@ -396,39 +387,38 @@ export class RRouletteView extends TableView<State> {
     this.add(grainUV(block(1.1, 1.2, 0.08, 0.03), 0.9, 1), wood, 0, RR.FLOOR_Y + 1.8, 0.66, chair);
     const body = new T.Group();
     root.add(body);
-    const person = buildPerson(body, LOOKS[seat], seat * 37 + 11, keep, this.rich, RR.HEAD_Y, RR.SHOULDER_Y);
-    const { head, face, hat, spikes, mouth, gasp, stars } = person,
-      skin = new T.Color(LOOKS[seat].skin);
+    const person = buildPerson(body, seat, HATS[seat], keep, this.rich);
+    const { head, hat } = person;
     // The name over the head.
     const { c: tagC, ctx: _tag } = canvasOf(512, 160),
       tagMap = keep(new T.CanvasTexture(tagC));
     tagMap.colorSpace = T.SRGBColorSpace;
     const sprite = new T.Sprite(this.own(new T.SpriteMaterial({ map: tagMap, depthWrite: false, transparent: true, fog: false })));
     sprite.scale.set(1.6, 0.5, 1);
-    sprite.position.set(way.x * RR.SEAT_R, RR.HEAD_Y + 1.15, way.z * RR.SEAT_R);
+    sprite.position.set(way.x * RR.SEAT_R, RR.HEAD_Y + 0.85, way.z * RR.SEAT_R);
     // Mine stands at my left, low: over my head it would cover the toy held up before me.
     if (seat === 0) {
-      sprite.position.set(-1.75, RR.HEAD_Y + 0.15, RR.SEAT_R);
+      sprite.position.set(-1.75, RR.HEAD_Y - 0.22, RR.SEAT_R);
       sprite.scale.set(1.3, 0.41, 1);
     }
     sprite.renderOrder = 10;
     this.scene.add(sprite);
-    return { root, body, head, face, skin, hat, spikes, mouth, gasp, stars, person, tag: { canvas: tagC, texture: tagMap, sprite, said: "" }, chair };
+    return { root, body, head, hat, person, tag: { canvas: tagC, texture: tagMap, sprite, said: "" }, chair };
   }
   /** Puts a guest's hands at `hands` (two places in the guest's own frame), the arms bent at the elbows to reach; `grip` closes the right. */
   private reach(g: Guest, hands: [T.Vector3, T.Vector3], grip = false) {
-    g.person.arms.forEach((arm, k) => reachArm(arm, hands[k], grip && k === 1));
+    g.person.arms.forEach((arm, k) => reachArm(arm, hands[k], grip && k === 1, g.person));
   }
-  /** Where a guest's hands rest on the table. */
+  /** Where a guest's hands rest on the table (where Blender laid them). */
   private resting(g: Guest) {
-    this.reach(g, [new T.Vector3(-0.5, 0.1, -1.05), new T.Vector3(0.5, 0.1, -1.05)]);
+    this.reach(g, [g.person.arms[0].palm, g.person.arms[1].palm]);
   }
   /** The right hand on the toy's grip (wherever the toy now stands), the left resting on the table. */
   private holdHands(g: Guest) {
     this.toy.pivot.updateMatrixWorld(true);
     g.root.updateMatrixWorld(true);
     const at = g.root.worldToLocal(this.toy.grip.getWorldPosition(new T.Vector3()));
-    this.reach(g, [new T.Vector3(-0.5, 0.1, -1.05), at], true);
+    this.reach(g, [g.person.arms[0].palm, at], true);
   }
   /** How one flung off by a shot lies on the floor: on its back with its head away to its left, its legs in the air. */
   private static readonly LYING = new T.Quaternion()
@@ -479,13 +469,10 @@ export class RRouletteView extends TableView<State> {
     g.body.visible = !empty;
     g.tag.sprite.visible = !empty && !capturing();
     // (Nothing is shown on the head of one who was shot: no soot, no wound; only the fall tells it.)
-    g.face.color.copy(g.skin);
-    g.spikes.visible = false;
-    g.stars.visible = false;
-    g.mouth.visible = !out;
-    g.gasp.visible = out;
-    g.hat.rotation.z = out ? -1.15 : HAT.tilt;
-    g.hat.position.set(out ? 0.4 : HAT.x, out ? 0.08 : HAT.y, out ? 0.12 : HAT.z);
+    gape(g.person, out ? 0.8 : 0);
+    g.hat.rotation.z = out ? HAT_DOWN.turn : 0;
+    g.hat.position.copy(g.person.hatRest);
+    if (out) g.hat.position.add(new T.Vector3(HAT_DOWN.x, HAT_DOWN.y, HAT_DOWN.z));
     feel(g.person, out ? { shock: 0.6 } : {});
     g.head.rotation.set(0, 0, 0);
     g.body.position.set(0, 0, 0);
@@ -710,7 +697,9 @@ export class RRouletteView extends TableView<State> {
     p.updateMatrixWorld(true);
     // The muzzle's middle a little out from the temple along the barrel.
     const tip = this.toy.tip.getWorldPosition(new T.Vector3()),
-      temple = g.root.localToWorld(at.barrel.clone().multiplyScalar(-0.06 * RR.TEMPLE_SCALE).add(new T.Vector3(RR.TEMPLE_X, RR.HEAD_Y + RR.TEMPLE_UP + lift, RR.TEMPLE_Z)));
+      // (The temple Blender marked on the head, wherever the head now is, a touch out to the side.)
+      onHead = g.root.worldToLocal(g.person.head.localToWorld(g.person.temple.clone())),
+      temple = g.root.localToWorld(at.barrel.clone().multiplyScalar(-0.06 * RR.TEMPLE_SCALE).add(onHead).add(new T.Vector3(RR.TEMPLE_X, RR.TEMPLE_UP + lift, RR.TEMPLE_Z)));
     p.position.copy(temple.sub(tip));
     this.toy.drum.rotation.x = (s.turn * Math.PI * 2) / CHAMBERS;
   }
@@ -1043,11 +1032,10 @@ export class RRouletteView extends TableView<State> {
         pivot.quaternion.slerpQuaternions(held.turn, fallen.turn, e);
       });
       this.tween(t + 60, 700, (p) => {
-        g.mouth.visible = p < 0.05;
-        g.gasp.visible = p >= 0.05;
+        gape(g.person, Math.min(1, Math.max(0, (p - 0.03) * 6)));
         // The hat flies off in the fall.
-        g.hat.position.set(HAT.x + 0.27 * p, HAT.y + Math.sin(p * Math.PI) * 0.6 - 0.11 * p, HAT.z);
-        g.hat.rotation.z = HAT.tilt - 0.76 * p;
+        g.hat.position.copy(g.person.hatRest).add(new T.Vector3(0.3 * p, Math.sin(p * Math.PI) * 0.6 - 0.2 * p, 0.05 * p));
+        g.hat.rotation.z = -0.76 * p;
         if (p > 0.05) feel(g.person, { shock: Math.min(1, p * 3) * (1 - 0.4 * p) });
       });
       t += 1900;

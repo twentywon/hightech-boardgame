@@ -63,6 +63,16 @@ describe("packed models (scripts/pack-glb.mjs, src/engine/packed.ts)", () => {
     const all = (dir: string): string[] =>
       readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? all(join(dir, f)) : [join(dir, f)]));
     expect(listed.sort()).toEqual(all("src/assets/models/erawar").sort());
+    // So does 러시안 룰렛 (its players): every file under its folder is on its list, and each look's preload takes its
+    // own models (fine or light) and every picture.
+    const { RUSSIAN_ROULETTE_FILES } = await import("../src/games/rroulette/config");
+    const { rrFiles } = await import("../src/games/rroulette/figure");
+    const rr = Object.keys(RUSSIAN_ROULETTE_FILES).map((p) => p.replace(/^(\.\.\/)+/, "src/"));
+    expect(rr.sort()).toEqual(all("src/assets/models/rroulette").sort());
+    const models = (rich: boolean) => rrFiles(rich).filter((u) => Object.entries(RUSSIAN_ROULETTE_FILES).some(([p, v]) => v === u && p.endsWith(".glb"))).length;
+    expect(models(true)).toBe(4);
+    expect(models(false)).toBe(4);
+    expect(rrFiles(true).length).toBe(rr.length - 4);
   }, 60_000);
   it("the build inlines models packed", async () => {
     const mod = (await import("../src/assets/models/erawar/terrain.glb?inline")) as { default: string };
