@@ -3,6 +3,15 @@ import type { PointConfig } from "../../ui/point-game";
 import { CHAMBERS, PULL, SPIN, SPINS, pullMove, rRoulette, spinMove, still, type State } from "./rules";
 import { RR_COLORS, RRouletteView } from "./view";
 import { rRouletteNet } from "./net";
+import { preload } from "../../engine/assets";
+import { lifelike } from "../../engine/lifelike";
+import { RR_FILES, rrFiles } from "./figure";
+
+/**
+ * Every file of 러시안 룰렛 shipped beside the page (its players' Blender models and pictures, `?separate`), by source
+ * path; the look's are fetched before the table is laid (`prepare`), so the view still reads them synchronously.
+ */
+export const RUSSIAN_ROULETTE_FILES: Record<string, string> = RR_FILES;
 
 /** Whether it is my turn to pull. */
 const mine = (s: State) => s.winner === null && s.seat === 0;
@@ -10,6 +19,8 @@ const mine = (s: State) => s.winner === null && s.seat === 0;
 export const rRouletteConfig: PointConfig<State> = {
   game: rRoulette,
   view: (host, quality) => new RRouletteView(host, quality),
+  prepare: (progress) => preload(rrFiles(lifelike()), progress),
+  prepareText: "러시안 룰렛 그림을 불러오는 중…",
   colors: RR_COLORS,
   // The revolver's sounds: the cylinder's ratchet as it spins (and the crane's click as a round is loaded), the
   // hammer cocked, a heartbeat as the trigger comes back, then the hammer falling on an empty chamber (철컥, the user
