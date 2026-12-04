@@ -404,7 +404,6 @@ export class EraWarView extends TableView<State> {
         }
         case "melee":
           this.sound(`melee${Math.min(3, e.extra)}`, 0.6);
-          this.fx.emit("star", x, 0.95, 0.4, 2, { speed: 1.2, up: 0.6, size: 0.3, life: 0.3 });
           break;
         case "shoot": {
           c.shots++;
@@ -449,13 +448,11 @@ export class EraWarView extends TableView<State> {
         case "rank":
           this.say(`강화 ★${e.extra}`, SIDE_COLORS[e.side]);
           this.sound("era", 0.6);
-          this.fx.emit("glint", e.side ? BASE_X : -BASE_X, 3, 0.8, 8, { speed: 2.5, up: 3, size: 0.5, life: 0.9 });
           break;
         case "era":
           c.eras++;
           this.say(`${ERAS[e.extra].name} 시대!`, SIDE_COLORS[e.side]);
           this.sound("era", 1);
-          this.fx.emit("glint", e.side ? BASE_X : -BASE_X, 3, 0.8, 12, { speed: 3, up: 3, size: 0.6, life: 1 });
           break;
         case "turret":
           this.sound("turret", 0.7);
