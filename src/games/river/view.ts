@@ -1,9 +1,11 @@
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { capable, furry, wood } from "../../engine/scene-utils";
 import { Grove } from "../../engine/foliage";
 import type { Marks } from "../points/view";
 import { TableView, ringMesh, type Spot, type TableSubject } from "../table/view";
 import { GO, type State } from "./rules";
+import { hasPicture, partGeometry, riverModel, riverPicture, type Model } from "./figures";
 
 export const RIVER_COLORS: [string, string] = ["#3f8fd0", "#b9b3a4"];
 /** Where the boat lies at either bank, the line the company's noses keep to, the water, the boat's floor, and the colours of the couples. */
@@ -12,21 +14,21 @@ const BOAT_X = 1.35,
   WATER = -0.2,
   FLOOR = -0.08,
   FAMILY = ["#d04a34", "#2f6ad0", "#3c9c56", "#e3a81f"];
-/** How far each kind reaches before and behind where it stands, and how tall it is (at scale 1). */
+/** How far each kind reaches before and behind where it stands, and how tall it is (at scale 1): their Blender models' boxes. */
 const REACH: Record<string, [number, number, number]> = {
-  farmer: [0.5, 0.5, 2.2],
+  farmer: [0.5, 0.5, 2.15],
   husband: [0.45, 0.45, 2.05],
-  wife: [0.52, 0.52, 2.15],
-  wolf: [1.45, 1.2, 1.6],
-  fox: [1.22, 1.02, 1.36],
-  cat: [0.86, 0.8, 1.1],
-  goat: [1.22, 0.68, 1.62],
-  sheep: [1.15, 0.7, 1.42],
-  mouse: [0.7, 0.66, 0.85],
-  hen: [0.66, 0.7, 1.32],
-  cabbage: [0.5, 0.5, 0.85],
-  grain: [0.48, 0.48, 1.18],
-  cheese: [0.52, 0.52, 0.6],
+  wife: [0.52, 0.52, 2.0],
+  wolf: [1.38, 0.96, 1.4],
+  fox: [1.14, 1.03, 1.2],
+  cat: [0.7, 0.66, 1.03],
+  goat: [1.17, 0.76, 1.68],
+  sheep: [1.09, 0.82, 1.4],
+  mouse: [0.72, 0.7, 0.7],
+  hen: [0.54, 0.56, 1.2],
+  cabbage: [0.54, 0.54, 0.62],
+  grain: [0.46, 0.46, 1.15],
+  cheese: [0.36, 0.36, 0.42],
 };
 const reach = (role: string) => REACH[role] ?? [0.5, 0.5, 1];
 /** A small repeatable source of numbers for laying out scenery (the platform's is left to the games). */
@@ -60,6 +62,10 @@ function draw(state: State): Plan {
   return { scale, at: state.actors.map((_, i) => ({ x: EDGE + (column(i) ? first + 0.2 : 0) + front(i) * scale, z: (row(i) - (rows - 1) / 2) * gap })) };
 }
 type Shape = "ball" | "box" | "cone" | "rod" | "wedge" | "dome";
+/** The animals with a coat (their pictures take a sheen). */
+const BEASTS = new Set(["wolf", "fox", "cat", "goat", "sheep", "mouse", "hen"]);
+/** The paints of the parts Blender added that wear no picture (the farmer's hat and its band). */
+const SCULPTED_PAINTS: Record<string, string> = { straw: "#e8cf8e", band: "#b5482f" };
 type Triple = [number, number, number];
 /**
  * A river between two wooded banks, a rowing boat at a jetty, and the
@@ -84,6 +90,9 @@ export class RiverView extends TableView<State> {
   private paints = new Map<string, T.MeshStandardMaterial>();
   /** Whether the parts being added are an animal's coat, which is furry. */
   private furring = false;
+  /** Whether a graphics card draws: the company's Blender models in full, with their pictures and relief (else their lighter copies, coloured in their vertices). */
+  private rich = capable();
+  private sculptedGeometry = new Map<string, T.BufferGeometry>();
   private clock = 0;
   private own_ = <R extends { dispose(): void }>(r: R) => this.own(r);
   constructor(host: HTMLElement, quality: "high" | "low") {
@@ -797,8 +806,126 @@ export class RiverView extends TableView<State> {
     g.add(tail);
     return tail;
   }
-  /** The model of one of the company, with its tail if it has one to wag. */
+  /** A paint of the company's Blender models (one per picture, paint and family), shared by every figure. */
+  private sculptedPaint(name: string, part: Model["parts"][number]): T.Material {
+    const key = `sculpted ${name} ${part.tint?.join() ?? ""}`;
+    let material = this.paints.get(key) as T.Material | undefined;
+    if (material) return material;
+    if (name === "eye")
+      // A glossy eye, its iris and pupil in its vertices.
+      material = this.own(new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }));
+    else if (name === "whisker") material = this.own(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }));
+    else if (!name.startsWith("tex:")) {
+      const colour = SCULPTED_PAINTS[name] ?? "#888888";
+      material = this.own(new T.MeshStandardMaterial({ color: colour, vertexColors: true, roughness: 0.85, ...(name === "straw" ? { map: this.straw() } : {}) }));
+    } else {
+      const picture = name.slice(4),
+        coat = BEASTS.has(picture),
+        relief = hasPicture(`${picture}_n`) ? `${picture}_n` : picture.startsWith("peasant") || picture === "farmer" ? "peasant_n" : null,
+        options: T.MeshPhysicalMaterialParameters = {
+          map: riverPicture(this.own_, picture),
+          vertexColors: true,
+          roughness: picture.startsWith("hair") ? 0.6 : coat ? 0.92 : 0.82,
+          color: part.tint ? new T.Color(...(part.tint as [number, number, number])) : 0xffffff,
+        };
+      if (relief) Object.assign(options, { normalMap: riverPicture(this.own_, relief, true), normalScale: new T.Vector2(1, -1) });
+      // A coat's sheen: the light caught along its strands at the edges.
+      material = this.own(coat ? new T.MeshPhysicalMaterial({ ...options, sheen: 0.6, sheenRoughness: 0.55, sheenColor: new T.Color("#ffffff"), side: T.DoubleSide }) : new T.MeshStandardMaterial(options));
+    }
+    this.paints.set(key, material as T.MeshStandardMaterial);
+    return material;
+  }
+  /** A woven straw for the farmer's hat: plaited rows, each a run of bright and shaded strands. */
+  private straw() {
+    const random = sequence(73);
+    const texture = this.painted(256, 256, (pen) => {
+      pen.fillStyle = "#e9d6a4";
+      pen.fillRect(0, 0, 256, 256);
+      for (let row = 0; row < 16; row++)
+        for (let k = 0; k < 16; k++) {
+          const x = k * 16 + (row % 2) * 8,
+            y = row * 16,
+            tone = 200 + Math.floor(random() * 40);
+          pen.fillStyle = `rgb(${tone},${tone - 22},${tone - 80})`;
+          pen.fillRect(x + 1, y + 1, 14, 14);
+          pen.fillStyle = "rgba(90,60,20,0.35)";
+          pen.fillRect(x, y, 16, 2);
+          pen.fillRect(x, y, 2, 16);
+          pen.fillStyle = "rgba(255,250,220,0.35)";
+          pen.fillRect(x + 3, y + 4, 10, 2);
+        }
+    });
+    texture.repeat.set(6, 6);
+    return texture;
+  }
+  /**
+   * One of the company as Blender made it (`figures.ts`), facing +z as the code's own do, with its tail's joint if it
+   * has one to wag; null when there is no such model.
+   */
+  private sculpted(role: string, pair: number): [T.Group, T.Object3D | null] | null {
+    const family = role === "husband" || role === "wife",
+      name = this.rich ? role : family ? `${role}${pair % FAMILY.length}l` : `${role}l`,
+      model = riverModel(name) ?? riverModel(role);
+    if (!model) return null;
+    const g = new T.Group(),
+      holder = new T.Group();
+    // (Blender's models face +x.)
+    holder.rotation.y = -Math.PI / 2;
+    g.add(holder);
+    const lit = this.rich && name === role,
+      wags = "tail" in model.joints,
+      bones = wags ? model.bones.map(() => new T.Bone()) : [];
+    bones.forEach((bone, i) => {
+      const at = model.joints[model.bones[i]] ?? [0, 0, 0];
+      if (i === 0) {
+        bone.position.set(...at);
+        holder.add(bone);
+      } else {
+        const root = model.joints[model.bones[0]] ?? [0, 0, 0];
+        bone.position.set(at[0] - root[0], at[1] - root[1], at[2] - root[2]);
+        bones[0].add(bone);
+      }
+    });
+    const meshes: T.Mesh[] = [];
+    if (lit)
+      for (const part of model.parts) {
+        const key = `${name} ${part.name}`;
+        let geometry = this.sculptedGeometry.get(key);
+        if (!geometry) this.sculptedGeometry.set(key, (geometry = partGeometry(this.own_, part, part.name === "eye" || part.name === "whisker")));
+        // (A husband's and a wife's clothes in the family's picture.)
+        const paint = part.name === "tex:peasant" || part.name === "tex:peasantF" ? `${part.name}${pair % FAMILY.length}` : part.name;
+        meshes.push(wags ? new T.SkinnedMesh(geometry, this.sculptedPaint(paint, part)) : new T.Mesh(geometry, this.sculptedPaint(paint, part)));
+      }
+    else {
+      // Where the processor draws: the lighter copy, its pictures' colours in its vertices, in one draw.
+      let geometry = this.sculptedGeometry.get(name);
+      if (!geometry) {
+        const parts = model.parts.map((part) =>
+          partGeometry((r) => r, part, true, part.name.startsWith("tex:") || part.name === "eye" || part.name === "whisker" ? undefined : new T.Color(SCULPTED_PAINTS[part.name] ?? "#888888")),
+        );
+        this.sculptedGeometry.set(name, (geometry = this.own(mergeGeometries(parts)!)));
+        for (const part of parts) part.dispose();
+      }
+      let plain = this.paints.get("sculpted plain");
+      if (!plain) this.paints.set("sculpted plain", (plain = this.own(new T.MeshLambertMaterial({ vertexColors: true })) as unknown as T.MeshStandardMaterial));
+      meshes.push(wags ? new T.SkinnedMesh(geometry, plain) : new T.Mesh(geometry, plain));
+    }
+    holder.updateMatrixWorld(true);
+    const skeleton = wags ? new T.Skeleton(bones) : null;
+    for (const mesh of meshes) {
+      mesh.castShadow = true;
+      holder.add(mesh);
+      if (skeleton && mesh instanceof T.SkinnedMesh) {
+        mesh.updateMatrixWorld(true);
+        mesh.bind(skeleton, mesh.matrixWorld);
+      }
+    }
+    return [g, wags ? bones[model.bones.indexOf("tail")] : null];
+  }
+  /** The model of one of the company, with its tail if it has one to wag: Blender's where there is one, else the code's own. */
   private model(role: string, pair: number): [T.Group, T.Object3D | null] {
+    const sculpted = this.sculpted(role, pair);
+    if (sculpted) return sculpted;
     const g = new T.Group();
     let tail: T.Object3D | null = null;
     if (role === "farmer") this.person(g, "farmer", "#3f6aa8");
