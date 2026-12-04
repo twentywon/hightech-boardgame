@@ -91,6 +91,13 @@ export interface PointConfig<S> {
    * given its room's session (`src/net/live.ts`).
    */
   view?: (host: HTMLElement, quality: "high" | "low", variant: string, mode: "local" | "ai", level: Level, net: boolean, live?: LiveSession | null) => PointView<S>;
+  /**
+   * What must be fetched before `view` is called (시대 전쟁's models and pictures, shipped beside the page: see
+   * src/engine/assets.ts). The table shows `prepareText` with how far it has come meanwhile, and an error with 다시 시도
+   * when it fails; once it has succeeded it is not waited for again.
+   */
+  prepare?: (progress: (done: number, total: number) => void) => Promise<void>;
+  prepareText?: string;
   /** What the further choice of a move is, when it is not a piece to take off. */
   extraHint?: string;
   /** What the status line says while the computer thinks, for a game where several computer sides take turns (which of them moves); the default names the computer. */
@@ -324,7 +331,9 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     stageNo = 1,
     // The points chosen so far toward a move, and the keyboard's place on the board.
     chosen: { from?: number; to?: number } = {},
-    cursor: number | null = null;
+    cursor: number | null = null,
+    // What the view needs has been fetched (`prepare`), or there is nothing to fetch.
+    prepared = !config.prepare;
   const timers = new Set<ReturnType<typeof setTimeout>>();
   /** Over Wi-Fi the computer's strength matters only where it may take a seat or stand in for someone who dropped. */
   const netLevel = !!config.net && (config.net.standIn !== false || !config.net.seats || config.net.seats(preferences.variant).some((seat) => seat.kinds.includes("computer")));
@@ -643,6 +652,38 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     if (config.pausable) $("pg-pause").onclick = togglePause;
     if (config.turnable) $("camera").onclick = () => view?.resetView?.();
     if (config.newGameLabel) $("restart").textContent = config.newGameLabel;
+    if (config.prepare && !prepared) return prepareTable($("board"));
+    lay();
+  }
+  /**
+   * What the view needs fetched first (`prepare`), told over the table meanwhile; then the table is laid, unless the
+   * screen has gone since (another game, 새 게임, 나가기). A failure says so and offers 다시 시도 (나가기 stays).
+   */
+  function prepareTable(board: HTMLElement) {
+    board.innerHTML = `<div class="webgl-error board-loading" role="status"><h2>${config.prepareText ?? "불러오는 중…"}</h2><p class="board-loading-count"></p></div>`;
+    const count = board.querySelector<HTMLElement>(".board-loading-count")!,
+      here = () => !disposed && board.isConnected && !view;
+    config.prepare!((done, total) => {
+      if (total) count.textContent = `${Math.round((done / total) * 100)}%`;
+    }).then(
+      () => {
+        prepared = true;
+        if (!here()) return;
+        board.replaceChildren();
+        lay();
+      },
+      () => {
+        if (!here()) return;
+        board.innerHTML =
+          '<div class="webgl-error" role="alert"><h2>그림을 불러오지 못했습니다</h2><p>연결을 확인한 뒤 다시 시도해 주세요. 나가기를 누르면 컬렉션으로 돌아갑니다.</p><button class="primary board-loading-retry">다시 시도</button></div>';
+        board.querySelector<HTMLButtonElement>(".board-loading-retry")!.onclick = () => {
+          if (here()) prepareTable(board);
+        };
+      },
+    );
+  }
+  /** The table itself: the game's view (or the board of points) laid in `#board` and shown the state. */
+  function lay() {
     try {
       if (config.view) view = config.view($("board"), settings.quality, variant, mode, level, !!net, live);
       else {

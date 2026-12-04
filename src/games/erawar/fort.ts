@@ -2,6 +2,7 @@ import * as T from "three";
 import type { Own } from "../goldraid/paint";
 import { readSculpted, type Sculpted, type SculptedPart } from "./sculpted";
 import { unpack } from "../../engine/packed";
+import { pictureUrl } from "../../engine/assets";
 
 /**
  * 시대 전쟁's bases as Blender made them (tools/blender/erawar/units/fort.py, README.md there): one GLB per era with a
@@ -11,8 +12,10 @@ import { unpack } from "../../engine/packed";
  * Lots: 0 stands always, 2 falls when the base breaks, 3 when it is ablaze, 4 lies about once it is broken, 5 once it
  * is ablaze, 6 turns (a radar's dish, in its own frame about `dish`).
  */
-const files = import.meta.glob<string>("../../assets/models/erawar/bases/*.glb", { query: "?inline", import: "default", eager: true }),
-  pictures = import.meta.glob<string>("../../assets/models/erawar/bases/tex/*.webp", { query: "?inline", import: "default", eager: true });
+const files = import.meta.glob<string>("../../assets/models/erawar/bases/*.glb", { query: "?separate", import: "default", eager: true }),
+  pictures = import.meta.glob<string>("../../assets/models/erawar/bases/tex/*.webp", { query: "?separate", import: "default", eager: true });
+/** The bases' files, by source path, for the preload (`ERA_WAR_FILES` in config.ts). */
+export const FORT_FILES: Record<string, string> = { ...files, ...pictures };
 
 export interface FortExtras {
   /** Where its fires burn, in the order they are lit (x, y, z). */
@@ -59,7 +62,7 @@ function picture(own: Own, name: string, data: boolean): T.Texture | null {
   let image = images.get(name);
   if (!image) {
     image = new Image();
-    image.src = url;
+    image.src = pictureUrl(url);
     images.set(name, image);
   }
   map.image = image;

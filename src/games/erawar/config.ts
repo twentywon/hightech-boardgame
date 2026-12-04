@@ -4,6 +4,17 @@ import type { PointConfig } from "../../ui/point-game";
 import { eraWar, type State } from "./rules";
 import { ABILITY_COOL, ARMY, ERAS, KILL_GOLD, MOMENTUM, QUEUE, RANK_BOOST, RANK_GOLD, RANK_MORE, SELL_BACK, SLOTS, XP_NEXT, type Level } from "./sim";
 import { ERA_WAR_COLORS, EraWarView } from "./view";
+import { preload } from "../../engine/assets";
+import { LAND_FILES } from "./baked";
+import { FORT_FILES } from "./fort";
+import { SCENERY_FILES } from "./scenery";
+import { SCULPTED_FILES } from "./sculpted";
+
+/**
+ * Every file of 시대 전쟁 shipped beside the page (its Blender models and pictures, `?separate`), by source path: all are
+ * fetched before the table is laid (`prepare`), so the view still reads them synchronously.
+ */
+export const ERA_WAR_FILES: Record<string, string> = { ...LAND_FILES, ...FORT_FILES, ...SCENERY_FILES, ...SCULPTED_FILES };
 
 const NAMES = ["1번", "2번"] as const;
 const eras = ERAS.map((e) => e.name).join(" → ");
@@ -19,6 +30,8 @@ export const eraWarConfig: PointConfig<State> = {
   noPanel: true,
   computerOnly: true,
   view: (host, quality, _variant, _mode, level, _net, live) => new EraWarView(host, quality, level as Level, live),
+  prepare: (progress) => preload(Object.values(ERA_WAR_FILES), progress),
+  prepareText: "시대 전쟁 그림을 불러오는 중…",
   // Over Wi-Fi (와이파이 여럿이) two devices each lead a base, the lane run by the host's (`src/net/live.ts`); the end is the
   // host's move alone. A dropped player's base is played by the host's computer until they come back.
   net: {

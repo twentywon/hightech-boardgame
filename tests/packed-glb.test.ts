@@ -33,19 +33,45 @@ describe("packed models (scripts/pack-glb.mjs, src/engine/packed.ts)", () => {
     }
     expect(Array.from(unpack("data:model/gltf-binary;base64,AQID"))).toEqual([1, 2, 3]);
   });
-  it("every file that inlines a GLB reads it with unpack (a plain atob would get the packed bytes)", () => {
-    const sources = (dir: string): string[] =>
-      readdirSync(dir).flatMap((f) => {
-        const p = join(dir, f);
-        return statSync(p).isDirectory() ? sources(p) : p.endsWith(".ts") ? [p] : [];
-      });
+  const sources = (dir: string): string[] =>
+    readdirSync(dir).flatMap((f) => {
+      const p = join(dir, f);
+      return statSync(p).isDirectory() ? sources(p) : p.endsWith(".ts") ? [p] : [];
+    });
+  it("every file that brings in a GLB (inlined or beside the page) reads it with unpack, never by hand", () => {
+    // A plain atob would get the packed bytes; a fetch or an XMLHttpRequest of its own would miss the preloaded
+    // files (src/engine/assets.ts), and fetch does not read the app's file:// page at all.
     const readers = sources("src").filter((f) => /\.glb[}"'?]/.test(readFileSync(f, "utf8")));
     expect(readers.length).toBeGreaterThan(0);
-    for (const f of readers) expect(readFileSync(f, "utf8"), f).toMatch(/\bunpack\(/);
+    for (const f of readers) {
+      const text = readFileSync(f, "utf8");
+      expect(text, f).toMatch(/\bunpack\(/);
+      expect(text, f).not.toMatch(/\batob\(|\bfetch\(|XMLHttpRequest/);
+    }
   });
+  it("every picture beside the page is shown through pictureUrl (the preloaded blob), every such file is preloaded", async () => {
+    const separate = sources("src").filter((f) => readFileSync(f, "utf8").includes('query: "?separate"'));
+    expect(separate.length).toBeGreaterThan(0);
+    for (const f of separate) {
+      const text = readFileSync(f, "utf8");
+      if (/\.webp/.test(text)) expect(text, f).toMatch(/\bpictureUrl\(/);
+      expect(text, f).not.toMatch(/\.src = (url|pic)\b/);
+    }
+    // 시대 전쟁 fetches all its files before its table is laid: every file under its folder is on the list.
+    const { ERA_WAR_FILES } = await import("../src/games/erawar/config");
+    const listed = Object.keys(ERA_WAR_FILES).map((p) => p.replace(/^(\.\.\/)+/, "src/"));
+    const all = (dir: string): string[] =>
+      readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? all(join(dir, f)) : [join(dir, f)]));
+    expect(listed.sort()).toEqual(all("src/assets/models/erawar").sort());
+  }, 60_000);
   it("the build inlines models packed", async () => {
     const mod = (await import("../src/assets/models/erawar/terrain.glb?inline")) as { default: string };
     expect(mod.default.startsWith(`data:${PACKED_MIME};base64,`)).toBe(true);
     expect(unpack(mod.default).length).toBe(readFileSync("src/assets/models/erawar/terrain.glb").length);
+  });
+  it("a model beside the page is a packed data URL in dev and tests (vite build makes it a file)", async () => {
+    const mod = (await import("../src/assets/models/erawar/terrain.glb?separate")) as { default: string };
+    expect(mod.default.startsWith(`data:${PACKED_MIME};base64,`)).toBe(true);
+    expect(Buffer.from(unpack(mod.default)).equals(readFileSync("src/assets/models/erawar/terrain.glb"))).toBe(true);
   });
 });

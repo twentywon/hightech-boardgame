@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { Own } from "../goldraid/paint";
 import { unpack } from "../../engine/packed";
+import { pictureUrl } from "../../engine/assets";
 
 /**
  * What Blender baked for 시대 전쟁 (tools/blender/erawar, README.md there).
@@ -46,7 +47,9 @@ function readGlb(data: Uint8Array): Map<string, T.BufferGeometry> {
   return out;
 }
 
-const land = import.meta.glob<string>("../../assets/models/erawar/terrain.{glb,webp}", { query: "?inline", import: "default", eager: true });
+const land = import.meta.glob<string>("../../assets/models/erawar/terrain.{glb,webp}", { query: "?separate", import: "default", eager: true });
+/** The land's files, by source path, for the preload (`ERA_WAR_FILES` in config.ts). */
+export const LAND_FILES: Record<string, string> = { ...land };
 let landImage: HTMLImageElement | null = null;
 /**
  * The land behind the lane as Blender made it (tools/blender/erawar/terrain.py): rolling hills rising into a snowy
@@ -64,7 +67,7 @@ export function bakedLand(own: Own): T.Mesh | null {
   if (!shape) return null;
   if (!landImage) {
     landImage = new Image();
-    landImage.src = pic;
+    landImage.src = pictureUrl(pic);
   }
   const image = landImage,
     map = own(new T.Texture(image));

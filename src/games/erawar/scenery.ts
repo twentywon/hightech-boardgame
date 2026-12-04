@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { Own } from "../goldraid/paint";
 import { unpack } from "../../engine/packed";
+import { pictureUrl } from "../../engine/assets";
 import { capable } from "../../engine/scene-utils";
 import { readSculpted, type Sculpted, type SculptedPart } from "./sculpted";
 
@@ -14,8 +15,10 @@ import { readSculpted, type Sculpted, type SculptedPart } from "./sculpted";
  * picture each (`scen<era>`: its colour with its shade, relief, roughness and metal, and what glows at dusk), with where
  * its smoke rises, its sails turn and its lights blink.
  */
-const files = import.meta.glob<string>("../../assets/models/erawar/scenery/*.glb", { query: "?inline", import: "default", eager: true }),
-  pictures = import.meta.glob<string>("../../assets/models/erawar/scenery/tex/*.webp", { query: "?inline", import: "default", eager: true });
+const files = import.meta.glob<string>("../../assets/models/erawar/scenery/*.glb", { query: "?separate", import: "default", eager: true }),
+  pictures = import.meta.glob<string>("../../assets/models/erawar/scenery/tex/*.webp", { query: "?separate", import: "default", eager: true });
+/** The scenery's files, by source path, for the preload (`ERA_WAR_FILES` in config.ts). */
+export const SCENERY_FILES: Record<string, string> = { ...files, ...pictures };
 
 /** Whether Blender's woods and distance are drawn, both or each (a dev page turns them off to compare). */
 export const SCENERY = { on: true, woods: true, far: true };
@@ -50,7 +53,7 @@ export function sceneryPicture(own: Own, name: string, data = false, repeat = fa
   let image = images.get(name);
   if (!image) {
     image = new Image();
-    image.src = url;
+    image.src = pictureUrl(url);
     images.set(name, image);
   }
   map.image = image;

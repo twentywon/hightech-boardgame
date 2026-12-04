@@ -24,7 +24,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 /**
- * The whole app: one full-screen WebView showing the student edition's single HTML file from the app's assets.
+ * The whole app: one full-screen WebView showing the exported page from the app's assets (index.html, and beside it
+ * assets/ with 시대 전쟁's models and pictures).
  * The page needs nothing from the network; links that lead out of it are not followed. For 와이파이 여럿이 the page
  * connects to other devices on the same Wi-Fi by WebRTC (no server) and may read a pairing QR code with the camera,
  * which is granted to the page only after the person allows it here. Inside the app the page needs no QR code:
@@ -65,6 +66,11 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         // The page is opened from file:// (the export works there: its Workers start from blob URLs).
         settings.setAllowFileAccess(true);
+        // 시대 전쟁's models and pictures ship as files beside the page (file:///android_asset/assets/...), read by the
+        // page with XMLHttpRequest before its table is laid (src/engine/assets.ts). From a file:// page that needs this
+        // (deprecated, still honoured). It only lets this page, our own asset, read files; the page keeps its file://
+        // origin, so its saved settings (localStorage) and the camera check below are the same as before.
+        settings.setAllowFileAccessFromFileURLs(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setTextZoom(100);
         settings.setSupportZoom(false);

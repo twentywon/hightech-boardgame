@@ -1,5 +1,5 @@
-// World Table Games as an Android app: one WebView showing the single exported HTML (copied into
-// pages/<edition>/index.html by build-apk.sh). Two flavors share the code: `student` (kr.worldtable.student, the
+// World Table Games as an Android app: one WebView showing the exported page (copied into pages/<edition>/ by
+// build-apk.sh: index.html, and assets/ with 시대 전쟁's models and pictures). Two flavors share the code: `student` (kr.worldtable.student, the
 // student edition) and `full` (kr.worldtable.games, every game). No library beyond the Android platform itself.
 import java.util.Properties
 
@@ -64,8 +64,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // The page is one large HTML file; keep it stored as it is so that it opens quickly.
+    // The page is one large HTML file, and its models (.pglb, deflated already) and pictures (.webp) gain nothing from
+    // being compressed again: all are stored as they are, so that they open quickly.
     androidResources {
-        noCompress += "html"
+        noCompress += listOf("html", "pglb", "webp")
     }
 }

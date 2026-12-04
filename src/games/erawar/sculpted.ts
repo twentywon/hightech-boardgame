@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { Own } from "../goldraid/paint";
 import { unpack } from "../../engine/packed";
+import { pictureUrl } from "../../engine/assets";
 
 /**
  * 시대 전쟁's units as Blender made them. The mounts, machines and weapons Blender sculpted (tools/blender/erawar/units,
@@ -10,7 +11,7 @@ import { unpack } from "../../engine/packed";
  * public/models-license.txt): the same kind of GLB, but each part wears the pack's own picture (or a game paint for
  * what Blender added), and its vertices carry that picture's colour for each side as well, for the processor's draw.
  */
-const files = import.meta.glob<string>("../../assets/models/erawar/units/*.glb", { query: "?inline", import: "default", eager: true });
+const files = import.meta.glob<string>("../../assets/models/erawar/units/*.glb", { query: "?separate", import: "default", eager: true });
 
 export interface SculptedPart {
   /** The game's paint ("team" and "teamDark" take the side's). */
@@ -127,8 +128,10 @@ export function readSculpted(data: Uint8Array): Sculpted {
   return { bones: doc.asset.extras?.bones ?? [], parts, joints: doc.asset.extras?.joints, extras: doc.asset.extras };
 }
 
-const people = import.meta.glob<string>("../../assets/models/erawar/people/*.glb", { query: "?inline", import: "default", eager: true }),
-  pictures = import.meta.glob<string>(["../../assets/models/erawar/people/tex/*.webp", "../../assets/models/erawar/units/tex/*.webp"], { query: "?inline", import: "default", eager: true });
+const people = import.meta.glob<string>("../../assets/models/erawar/people/*.glb", { query: "?separate", import: "default", eager: true }),
+  pictures = import.meta.glob<string>(["../../assets/models/erawar/people/tex/*.webp", "../../assets/models/erawar/units/tex/*.webp"], { query: "?separate", import: "default", eager: true });
+/** The units' and people's files, by source path, for the preload (`ERA_WAR_FILES` in config.ts). */
+export const SCULPTED_FILES: Record<string, string> = { ...files, ...people, ...pictures };
 const cache = new Map<string, Sculpted | null>();
 /**
  * A person made from artist-made models (tools/blender/erawar/assets/people.py: Quaternius' CC0 base characters and
@@ -161,7 +164,7 @@ export function personPicture(own: Own, name: string, data = false): T.Texture {
   let image = images.get(name);
   if (!image) {
     image = new Image();
-    image.src = url;
+    image.src = pictureUrl(url);
     images.set(name, image);
   }
   map.image = image;

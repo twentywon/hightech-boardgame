@@ -85,7 +85,7 @@ test("the exported single HTML runs its AI Workers when opened from disk", async
   execFileSync(process.execPath, ["scripts/export-html.mjs"], { stdio: "pipe" });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(pathToFileURL(resolve("dist/world-table-games.html")).href);
+  await page.goto(pathToFileURL(resolve("dist/world-table-games/index.html")).href);
   for (const game of ["오목", "리버시"] as const) {
     await page.getByRole("button", { name: "World Table Games 홈" }).click();
     await selectGame(page, game);
