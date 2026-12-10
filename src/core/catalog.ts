@@ -1,3 +1,5 @@
+import { applyNames } from "./names";
+
 /** Every game of the collection. */
 export const allGames = [
   {
@@ -920,6 +922,8 @@ export const allGames = [
     available: true,
   },
 ];
+// 관리자 모드 (secret; the user asked): the names changed for games, baked into the build and on this device.
+applyNames(allGames);
 
 /**
  * The student edition (built with `VITE_EDITION=student`, `npm run build:student`) leaves out the games commonly

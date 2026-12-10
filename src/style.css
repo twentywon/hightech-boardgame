@@ -1038,15 +1038,39 @@ header {
   letter-spacing: 0;
   color: var(--ink-soft);
 }
-.library .eyebrow::before {
-  content: "";
+/* The red dot before the eyebrow; pressed, it turns 관리자 모드 on and off (src/ui/admin.ts). Its touch area is wider than it looks. */
+.library .eyebrow .admin-dot {
+  position: relative;
   display: inline-block;
   width: 8px;
   height: 8px;
   margin-right: 10px;
   border-radius: 50%;
   background: var(--seal);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
+.library .eyebrow .admin-dot::after { content: ""; position: absolute; inset: -14px; }
+.library .eyebrow .admin-dot.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--seal) 30%, transparent); }
+.admin-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; }
+.admin-bar b { color: var(--seal); font-weight: 600; }
+.rename-game {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: 6px;
+  vertical-align: middle;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.admin-dialog .admin-field { display: grid; gap: 6px; }
+.admin-dialog input, .admin-dialog textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; }
+.admin-dialog textarea { font-family: var(--mono); font-size: 13px; }
+.admin-note { font-size: 13px; opacity: 0.75; }
 /* The student edition's mark beside the eyebrow (`EDITION` in src/core/catalog.ts). */
 .library .edition-mark {
   display: inline-block;
