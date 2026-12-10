@@ -7,4 +7,5 @@ export const BAKED_NAMES: Record<string, string> = {
   "LIGHTS ON": "라이트아웃",
   "ARCHER DUEL": "주몽게임",
   "ERA WAR": "전쟁시대",
+  "TACTICAL BATTLE": "택틱스코어",
 };

@@ -271,9 +271,9 @@ test("tactical battle by codes: the side of the unit to act moves on its own dev
   const a = await device(browser, info),
     b = await device(browser, info),
     pages = [a.page, b.page];
-  await lobby(a.page, "전술 대전", "방장");
+  await lobby(a.page, "택틱스코어", "방장");
   await a.page.locator("#net-host").click();
-  await pair(a.page, b.page, "전술 대전", "민수");
+  await pair(a.page, b.page, "택틱스코어", "민수");
   await start(a.page, pages);
   for (let n = 1; n <= 6; n++) {
     const page = await mover(pages),
