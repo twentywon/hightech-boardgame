@@ -37,7 +37,7 @@ async function sit(page: Page, mode: "ai" | "local") {
   page.on("pageerror", (e) => errors.push(e.message));
   await fastClock(page);
   await page.goto("/");
-  await selectGame(page, "활잡이 결투");
+  await selectGame(page, "주몽게임");
   await page.getByLabel(mode === "ai" ? "컴퓨터 대전" : "로컬 2인", { exact: true }).check();
   // One field only: the windy one was taken out, so there is nothing to choose.
   await expect(page.locator("#pg-variant")).toHaveCount(0);
@@ -146,7 +146,7 @@ async function device(browser: Browser, info: TestInfo) {
   return { page, errors };
 }
 async function lobby(page: Page, name: string) {
-  await selectGame(page, "활잡이 결투");
+  await selectGame(page, "주몽게임");
   await page.getByLabel("와이파이 여럿이", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();

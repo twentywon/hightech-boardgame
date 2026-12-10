@@ -18,7 +18,7 @@ async function sit(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "시대 전쟁");
+  await selectGame(page, "전쟁시대");
   // No kinds of match to choose: there is no time limit (the user asked for it gone).
   await expect(page.locator("#pg-variant")).toHaveCount(0);
   await page.locator("#pg-level").selectOption("easy");
@@ -117,7 +117,7 @@ async function device(browser: Browser, info: TestInfo) {
   return { page, errors };
 }
 async function lobby(page: Page, name: string) {
-  await selectGame(page, "시대 전쟁");
+  await selectGame(page, "전쟁시대");
   await page.getByLabel("와이파이 여럿이", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();

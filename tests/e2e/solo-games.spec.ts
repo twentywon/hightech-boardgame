@@ -561,7 +561,7 @@ async function tapLamp(page: Page, size: number, cell: number, mobile: boolean) 
 }
 test("lights on: a board laid at random is lit in the fewest presses", async ({ page }, info) => {
   const random = await seeded(page, 31),
-    errors = await sit(page, "불 켜기");
+    errors = await sit(page, "라이트아웃");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(5);
   await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "4×4" }).click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
