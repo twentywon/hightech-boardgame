@@ -1,0 +1,44 @@
+3D models in 시대 전쟁 (era war) — the people
+=============================================
+
+The soldiers of 시대 전쟁 are built from these artist-made models, all by Quaternius (https://quaternius.com),
+dedicated to the public domain under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+Blender poses, trims, recolours and thins them, and adds the helms, hats, vests, belts and side bands
+(tools/blender/erawar/assets in the source). The gunpowder era's coats and the modern era's combat uniforms are
+made in Blender from the Universal Base Characters body itself (original designs, painted by script).
+
+- Universal Base Characters (Standard, free) — the male base body, head, eyes, eyebrows, hairstyles
+  (Hair_Long, Hair_Buzzed, Hair_SimpleParted, Hair_Beard) and their pictures.
+  https://quaternius.itch.io/universal-base-characters — CC0 1.0
+- Modular Character Outfits - Fantasy (Standard, free) — the male peasant and ranger outfits and their pictures
+  (the peasant's shirt and sleeves and the ranger's greens dyed in each side's colour, the peasant also in olive drab).
+  https://quaternius.itch.io/modular-character-outfits-fantasy — CC0 1.0
+
+The packs' licence text (License_Standard.txt in each):
+
+  License: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication
+  https://creativecommons.org/publicdomain/zero/1.0/
+  Models by @Quaternius
+
+3D models in 러시안 룰렛 (Russian Roulette) — the players
+=========================================================
+
+The four players of 러시안 룰렛 are built from Quaternius' Universal Base Characters (Standard, free), dedicated to the
+public domain under CC0 1.0 Universal: the male and female base bodies with their eyes and eyebrows, the hairstyles
+Hair_SimpleParted, Hair_Long, Hair_Buzzed, Hair_Buns and Hair_Beard, and their pictures (recoloured).
+https://quaternius.itch.io/universal-base-characters — CC0 1.0
+Blender seats them, makes their faces and hands move, and adds the suits (made from the base body itself, painted by
+script) and the felt hats (original designs; tools/blender/rroulette in the source).
+
+3D models in 강 건너기 (river crossing) — the people
+====================================================
+
+The farmer, the husbands and the wives of 강 건너기 come from the same two packs by Quaternius (CC0 1.0), posed,
+trimmed, recoloured and thinned by Blender (tools/blender/river in the source), which adds the farmer's straw hat:
+
+- Universal Base Characters — the male and female base bodies, heads, eyes, eyebrows, hairstyles (Hair_Buzzed,
+  Hair_SimpleParted, Hair_Buns, Hair_Beard) and their pictures.
+- Modular Character Outfits - Fantasy — the male and female peasant outfits and their pictures (the shirt and
+  the blouse dyed in each family's colour).
+
+The animals and the farmer's loads are original, sculpted and painted by script in Blender.
