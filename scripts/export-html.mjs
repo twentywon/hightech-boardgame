@@ -5,8 +5,9 @@ import { dataUrl, mimeOf } from "./separate-files.mjs";
 // Export the pinned Vite build as an offline page, including its AI Workers. Two ways:
 // - split (the default): `<name>/index.html` with the code, styles and Workers inside, and beside it `<name>/assets/`
 //   with the files the build keeps apart (models and pictures, `?separate`: see scripts/separate-files.mjs),
-//   so that no file comes near GitHub's 100 MB. This folder is what GitHub Pages and the Android app (build-apk.sh) get.
-// - EXPORT_ONE_FILE=1: the old single `<name>.html`, those files put back in as data URLs, to hand over as one file.
+//   so that no file comes near GitHub's 100 MB. The Android app (build-apk.sh) packages this folder.
+// - EXPORT_ONE_FILE=1: a single `<name>.html`, those files put back in as data URLs, to hand over as one file.
+// scripts/export-pages.mjs takes that single file and splits out startup modules for GitHub Pages.
 // Refuse unknown loader formats rather than silently shipping broken Worker URLs.
 // `EXPORT_DIR` and `EXPORT_NAME` override the input directory and output filename.
 const root = resolve(process.env.EXPORT_DIR || "dist");

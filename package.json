@@ -12,6 +12,7 @@
     "ai:evaluate": "vitest run --config evaluation.config.ts",
     "reversi:evaluate": "vitest run --config reversi-evaluation.config.ts",
     "build:html": "npm run build && node scripts/export-html.mjs",
+    "build:pages": "npm run build:html:one && node scripts/export-pages.mjs",
     "build:html:one": "npm run build && EXPORT_ONE_FILE=1 node scripts/export-html.mjs",
     "build:apk": "npm run build:html && bash android/build-apk.sh",
     "build:apk:full": "npm run build:apk",

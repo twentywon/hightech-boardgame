@@ -49,10 +49,11 @@ npm test
 ```sh
 npm run build:html       # dist/world-table-games/ 안에 그림과 모형을 포함한 index.html 생성
 npm run build:html:one   # dist/world-table-games.html 한 파일로 내보내기
+npm run build:pages      # dist/world-table-games-pages/에 공개 웹용 파일 생성
 npm run build:apk        # dist/world-table-games.apk 생성
 ```
 
-공개 웹은 `share` 저장소의 `full/`에 웹 빌드 폴더의 내용을 올립니다. 루트의 안내 페이지는 그대로 둡니다. `npm run build:apk:full`도 같은 APK를 만듭니다.
+공개 웹은 `npm run build:pages`로 만든 `dist/world-table-games-pages/`의 내용을 `share` 저장소의 `full/`에 올립니다. 업로드 크기 제한에 맞춰 그림과 모형을 자바스크립트 파일에 나눠 담고, 첫 화면에서 모두 불러옵니다. 단일 HTML과 앱에는 같은 데이터를 파일 안에 담습니다. 루트의 안내 페이지는 그대로 둡니다. `npm run build:apk:full`도 같은 APK를 만듭니다.
 
 안드로이드 앱은 월드 테이블 게임(`kr.worldtable.games`) 하나입니다. 가로 화면 WebView에서 실행하고 와이파이 여럿이와 QR 코드 읽기 기능을 지원합니다. JDK 17 이상, Gradle 8.13 이상, Android SDK(platform 35, build-tools 35)가 필요하고 `ANDROID_HOME`으로 SDK 위치를 알려 줍니다. 서명 키는 `WTG_KEYSTORE`, `WTG_KEYSTORE_PASSWORD`, `WTG_KEY_ALIAS`로 주고, 없으면 `~/.wtg/`에 한 번 만들어 씁니다. 앱을 업데이트해 덮어 설치하려면 같은 키로 서명해야 하므로 그 키를 잘 보관하세요. 게임 중 휴대폰의 뒤로 가기 키를 누르면 일시정지 메뉴가 열립니다. 앱 첫 화면(컬렉션)에서 누르면 바로 꺼지지 않고 앱을 종료할지 묻습니다.
 
