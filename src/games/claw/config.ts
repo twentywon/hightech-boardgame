@@ -3,7 +3,7 @@ import type { PointConfig } from "../../ui/point-game";
 import { BONUS, DROP, LEVELS, MISSED, PRIZE, RELEASE, STEER, clawMachine, type State } from "./rules";
 import { AIM_TIME, KINDS } from "./sim";
 import { CLAW_COLORS, ClawView } from "./view";
-import { CLAW_FILES } from "./model";
+import { CLAW_FILES, clawFiles } from "./model";
 import { preload } from "../../engine/assets";
 import { capable } from "../../engine/scene-utils";
 export { CLAW_FILES };
@@ -27,14 +27,7 @@ export const clawConfig: PointConfig<State> = {
   newGameLabel: "레벨 선택",
   view: (host, quality) => new ClawView(host, quality),
   // The sewn toys' models and pictures ship beside the page and are fetched first.
-  prepare: (progress) => {
-    // Only fetch the mesh and textures the renderer will actually use.
-    const rich = capable();
-    const files = Object.entries(CLAW_FILES).filter(([path]) =>
-      path.endsWith(".glb") ? /\/toyl\d+\.glb$/.test(path) !== rich : rich || !path.endsWith("_n.webp"),
-    );
-    return preload(files.map(([, url]) => url), progress);
-  },
+  prepare: (progress) => preload(clawFiles(capable()), progress),
   prepareText: "인형뽑기 그림을 불러오는 중…",
   colors: CLAW_COLORS,
   // A key held down repeats; only its first press is a move (a held space would let the next try down at once).

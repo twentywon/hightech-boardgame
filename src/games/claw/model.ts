@@ -15,6 +15,14 @@ const models = import.meta.glob<string>("../../assets/models/claw/*.glb", { quer
 /** The toys' files by source path, for the preload. */
 export const CLAW_FILES: Record<string, string> = { ...models, ...pictures };
 
+/** Only fetch the mesh and textures used to render each toy. */
+export function clawFiles(rich: boolean) {
+  const files = Object.entries(CLAW_FILES).filter(([path]) =>
+    path.endsWith(".glb") ? /\/toyl\d+\.glb$/.test(path) !== rich : rich || !path.endsWith("_n.webp"),
+  );
+  return files.map(([, url]) => url);
+}
+
 const byName = (files: Record<string, string>, name: string) => Object.entries(files).find(([path]) => path.endsWith(`/${name}`))?.[1];
 const read = new Map<string, BakedModel | null>();
 /** A kind of toy (`light`: the processor's copy), or null when there is none. */

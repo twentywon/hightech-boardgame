@@ -15,6 +15,15 @@ describe("the models Blender made for 고양이 가두기 and 인형뽑기 (tool
     const { CLAW_FILES } = await import("../src/games/claw/config");
     expect(listed(TRAP_CAT_FILES).sort()).toEqual(all("src/assets/models/trapcat").sort());
     expect(listed(CLAW_FILES).sort()).toEqual(all("src/assets/models/claw").sort());
+    const { clawFiles } = await import("../src/games/claw/model");
+    for (const rich of [false, true]) {
+      const selected = new Set(clawFiles(rich));
+      for (const [path, url] of Object.entries(CLAW_FILES)) {
+        const file = path.split("/").pop()!;
+        const needed = file.endsWith(".webp") ? rich || !file.includes("_n") : file.startsWith("toyl") === !rich;
+        expect(selected.has(url), file).toBe(needed);
+      }
+    }
   }, 60_000);
   it("the cat has its parts and the joints its view moves, each vertex on two of them", () => {
     for (const name of ["cat.glb", "catl.glb"]) {
