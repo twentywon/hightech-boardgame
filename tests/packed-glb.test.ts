@@ -49,13 +49,18 @@ describe("packed models (scripts/pack-glb.mjs, src/engine/packed.ts)", () => {
       expect(text, f).not.toMatch(/\batob\(|\bfetch\(|XMLHttpRequest/);
     }
   });
-  it("every picture beside the page is shown through pictureUrl (the preloaded blob), every such file is preloaded", async () => {
-    const separate = sources("src").filter((f) => readFileSync(f, "utf8").includes('query: "?separate"'));
-    expect(separate.length).toBeGreaterThan(0);
-    for (const f of separate) {
-      const text = readFileSync(f, "utf8");
-      if (/\.webp/.test(text)) expect(text, f).toMatch(/\bpictureUrl\(/);
-      expect(text, f).not.toMatch(/\.src = (url|pic)\b/);
+  it("embeds the model and image bytes of all five 3D games without launch-time requests", async () => {
+    const groups = [
+      (await import("../src/games/claw/model")).CLAW_FILES,
+      (await import("../src/games/trapcat/model")).TRAP_CAT_FILES,
+      (await import("../src/games/river/figures")).RIVER_FILES,
+      (await import("../src/games/fishing/catches")).FISHING_FILES,
+      (await import("../src/games/rroulette/figure")).RR_FILES,
+    ];
+    for (const files of groups) {
+      expect(Object.keys(files).length).toBeGreaterThan(0);
+      for (const [name, url] of Object.entries(files))
+        expect(url.startsWith(name.endsWith(".glb") ? `data:${PACKED_MIME};base64,` : "data:image/"), name).toBe(true);
     }
     const all = (dir: string): string[] =>
       readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? all(join(dir, f)) : [join(dir, f)]));

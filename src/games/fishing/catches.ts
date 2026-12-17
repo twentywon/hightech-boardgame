@@ -1,6 +1,5 @@
 import * as T from "three";
 import { unpack } from "../../engine/packed";
-import { pictureUrl } from "../../engine/assets";
 import { YELLOWTAIL, CARP, CATFISH, CRUCIAN, EEL, FLATFISH, GOLDEN, HORSE_MACKEREL, MACKEREL, MARLIN, PORGY, ROCKFISH, SHARK, TROUT, TUNA, WHALE } from "./sim";
 
 /**
@@ -9,12 +8,11 @@ import { YELLOWTAIL, CARP, CATFISH, CRUCIAN, EEL, FLATFISH, GOLDEN, HORSE_MACKER
  * 2048 px. One GLB per kind in the shared packed layout (tools/blender/erawar/units/machine.py's `write_glb`): a
  * primitive for the body (eyes and barbels with it) and one for the fins, each vertex carrying two of the eight
  * joints along the body that bend it, and the picture's colour; `<key>l.glb` is a lighter copy for where the
- * processor draws. They ship beside the page (`?separate`) and are fetched before the lake is laid (`FISHING_FILES`,
- * config.ts).
+ * processor draws.
  */
-const models = import.meta.glob<string>("../../assets/models/fishing/*.glb", { query: "?separate", import: "default", eager: true }),
-  pictures = import.meta.glob<string>("../../assets/models/fishing/tex/*.webp", { query: "?separate", import: "default", eager: true });
-/** Every file of the catches, by source path, for the preload. */
+const models = import.meta.glob<string>("../../assets/models/fishing/*.glb", { query: "?inline", import: "default", eager: true }),
+  pictures = import.meta.glob<string>("../../assets/models/fishing/tex/*.webp", { query: "?inline", import: "default", eager: true });
+/** Every file of the catches, by source path, embedded in the app. */
 export const FISHING_FILES: Record<string, string> = { ...models, ...pictures };
 
 /** Each kind's file, by its number in `KINDS` (sim.ts); kinds without one are built by the view's own code. */
@@ -135,7 +133,7 @@ function picture(own: Own, name: string, data = false): T.Texture | null {
   let image = images.get(name);
   if (!image) {
     image = new Image();
-    image.src = pictureUrl(url);
+    image.src = url;
     images.set(name, image);
   }
   map.image = image;

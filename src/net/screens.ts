@@ -186,9 +186,10 @@ export function conquestOptions(start: StartInfo, players: number): conquest.Opt
   const mode = pick(o.mode, ["conquest", "capitals", "turns"] as const, "conquest");
   return {
     players,
-    world: o.map !== "random",
-    size: pick(o.size, ["small", "medium", "large"] as const, "small"),
-    start: pick(o.start, ["claim", "random"] as const, "claim"),
+    // Older room options must not re-enable random maps or skip territory selection.
+    world: true,
+    size: "small",
+    start: "claim",
     move: pick(o.move, ["adjacent", "connected"] as const, "adjacent"),
     mode,
     rounds: conquest.ROUND_CHOICES.includes(Number(o.rounds)) ? Number(o.rounds) : conquest.ROUND_CHOICES[1],

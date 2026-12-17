@@ -16,7 +16,6 @@ export type Mode = "conquest" | "missions" | "capitals" | "turns";
 export const MODES: Record<Mode, string> = { conquest: "세계 정복", missions: "비밀 임무", capitals: "수도 점령", turns: "턴 제한" };
 /** How the game begins: territories claimed in turn, or dealt and filled at random. */
 export type Start = "claim" | "random";
-export const STARTS: Record<Start, string> = { claim: "영토 고르기", random: "무작위 배치" };
 /** How far the move at the end of a turn may go: to a neighbour (the classic rule), or along a path of one's own. */
 export type MoveRule = "adjacent" | "connected";
 export const MOVE_RULES: Record<MoveRule, string> = { adjacent: "고전 (이웃 한 칸)", connected: "연결된 길" };

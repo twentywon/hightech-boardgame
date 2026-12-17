@@ -1,6 +1,5 @@
 import * as T from "three";
 import { unpack } from "../../engine/packed";
-import { pictureUrl } from "../../engine/assets";
 
 /*
  * 러시안 룰렛's players as Blender made them (tools/blender/rroulette, README.md there): Quaternius' CC0 base characters
@@ -15,9 +14,9 @@ import { pictureUrl } from "../../engine/assets";
 
 type Own = <R extends { dispose(): void }>(resource: R) => R;
 
-const models = import.meta.glob<string>("../../assets/models/rroulette/*.glb", { query: "?separate", import: "default", eager: true }),
-  pictures = import.meta.glob<string>("../../assets/models/rroulette/tex/*.webp", { query: "?separate", import: "default", eager: true });
-/** The players' files, by source path, for the preload (config.ts). */
+const models = import.meta.glob<string>("../../assets/models/rroulette/*.glb", { query: "?inline", import: "default", eager: true }),
+  pictures = import.meta.glob<string>("../../assets/models/rroulette/tex/*.webp", { query: "?inline", import: "default", eager: true });
+/** The players' files, by source path, embedded in the app. */
 export const RR_FILES: Record<string, string> = { ...models, ...pictures };
 /** The files a look needs: its models (the fine ones, or the light ones where the processor draws) and every picture. */
 export function rrFiles(rich: boolean): string[] {
@@ -175,7 +174,7 @@ function picture(own: Own, name: string, data = false): T.Texture {
   let image = images.get(name);
   if (!image) {
     image = new Image();
-    image.src = pictureUrl(url);
+    image.src = url;
     images.set(name, image);
   }
   map.image = image;

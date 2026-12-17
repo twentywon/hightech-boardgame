@@ -80,9 +80,7 @@ test("continent conquest: on the world map against two computers, claim by taps,
   // One person against two computers on the world map, claiming by turns, is what the window opens on.
   await expect(dialog.locator("#cq-humans")).toHaveValue("1");
   await expect(dialog.locator("#cq-opponents")).toHaveValue("2");
-  await expect(dialog.locator("#cq-map")).toHaveValue("world");
-  await expect(dialog.locator("#cq-size")).toHaveCount(0);
-  await expect(dialog.locator("#cq-setup")).toHaveValue("claim");
+  await expect(dialog.locator("#cq-map, #cq-size, #cq-setup")).toHaveCount(0);
   await expect(dialog.locator("#cq-move")).toHaveValue("adjacent");
   await expect(dialog.locator("#cq-mode")).toHaveValue("conquest");
   await dialog.locator(".cq-name").fill("<장군>");
@@ -134,7 +132,7 @@ test("continent conquest: on the world map against two computers, claim by taps,
   expect(errors).toEqual([]);
 });
 
-test("continent conquest: a small random map dealt at random, with a secret mission shown only to me", async ({ page }, info) => {
+test("continent conquest: a secret mission on the world map after automatic placement", async ({ page }, info) => {
   test.setTimeout(240000);
   const mobile = info.project.name === "mobile",
     errors: string[] = [];
@@ -142,13 +140,11 @@ test("continent conquest: a small random map dealt at random, with a secret miss
   await page.goto("/");
   await selectGame(page, "주사위 대륙 쟁탈전");
   const dialog = page.locator("dialog.entry");
-  await dialog.locator("#cq-map").selectOption("random", { force: true });
-  await expect(dialog.locator("#cq-size")).toHaveCount(1);
-  await dialog.locator("#cq-size").selectOption("small", { force: true });
-  await dialog.locator("#cq-setup").selectOption("random", { force: true });
   await dialog.locator("#cq-mode").selectOption("missions", { force: true });
   await begin(page);
-  await expect(board(page)).toHaveAttribute("data-phase", "reinforce");
+  await myClaim(page);
+  await page.locator("#cq-auto").click();
+  await expect(board(page)).toHaveAttribute("data-phase", "reinforce", { timeout: 180000 });
   // My mission, behind its own button; the others' never reach the page.
   await expect(page.locator("#cq-mission")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("탈락시키세요");

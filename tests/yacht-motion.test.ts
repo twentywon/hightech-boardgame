@@ -4,7 +4,7 @@ import { frameTray, keptSpot } from "../src/games/yacht/layout";
 import { Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3, Quaternion } from "three";
 import { expect, it } from "vitest";
 import { SIZE, CUP } from "../src/games/yacht/dice";
-import { END_MS, LOAD_MS, cupAt, reload, packed, sample, support, throwDice, upright, type Pose } from "../src/games/yacht/throw";
+import { END_MS, LOAD_MS, POUR_X, cupAt, reload, packed, sample, support, throwDice, upright, type Pose } from "../src/games/yacht/throw";
 const y = new Vector3(0, 1, 0);
 function gap(a: Pose, b: Pose) {
   const delta = a.at.clone().sub(b.at);
@@ -83,7 +83,7 @@ it("keeps the dice separate inside the cup, in flight, and on the way back", () 
     for (let ms = 824; ms < END_MS; ms += 4) {
       const dice = all.map((i) => sample(i, ms, paths.get(i)!));
       for (const [j, a] of dice.entries()) {
-        if (ms < 975 && a.scale > 0.71) lip = Math.min(lip, 2.88 - CUP.height - a.at.x - support(a, new Vector3(1, 0, 0)));
+        if (ms < 975 && a.scale > 0.71) lip = Math.min(lip, POUR_X - CUP.height - a.at.x - support(a, new Vector3(1, 0, 0)));
         for (const b of dice.slice(j + 1)) {
           if (a.at.distanceTo(b.at) > 1.5) continue;
           worst = Math.min(worst, gap(a, b));
@@ -148,4 +148,24 @@ it("resolves a tap on the actual die after rolling, keeping and rolling again", 
   }
   shape.dispose();
   face.dispose();
+});
+
+it("spreads full and partial rolls on both sides of the centre", () => {
+  for (const count of [1, 3, 5]) {
+    let seed = 77, left = 0, totalX = 0, span = 0;
+    const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const trials = 60;
+    for (let n = 0; n < trials; n++) {
+      const ids = Array.from({ length: count }, (_, i) => (n + i) % 5);
+      const faces = all.map(() => Math.floor(random() * 6) + 1);
+      const paths = throwDice(ids, faces, random);
+      const xs = ids.map((i) => paths.get(i)!.at(-1)!.at.x);
+      left += xs.filter((x) => x < 0).length;
+      totalX += xs.reduce((a, b) => a + b, 0);
+      span += Math.max(...xs) - Math.min(...xs);
+    }
+    expect(Math.abs(totalX / (count * trials))).toBeLessThan(0.28);
+    expect(Math.abs(left / (count * trials) - 0.5)).toBeLessThan(0.15);
+    if (count === 5) expect(span / trials).toBeGreaterThan(2.65);
+  }
 });

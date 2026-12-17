@@ -184,3 +184,70 @@ describe("claw machine", () => {
     expect(bodyPrizes / byBody).toBeGreaterThan(0.8);
   });
 });
+
+describe("claw contact and release", () => {
+  test("the drawn fingertips follow the simulation gap", () => {
+    const f = cs.FINGER;
+    for (const open of [0, 0.16, 0.5, 0.8, 1]) {
+      const angle = cs.fingerAngle(open);
+      const radius = f.hinge + f.upper * Math.sin(angle) + f.lower * Math.sin(angle - f.bend);
+      expect(radius - f.pad).toBeCloseTo(open * (f.spread - f.pad), 6);
+    }
+  });
+
+  test("winch accelerates, brakes and opens around a toy before releasing it with its momentum", () => {
+    const openings: number[] = [];
+    for (const kind of [2, 3]) {
+      const world = cs.createWorld(1, seededRandom(51));
+      const { claw } = world;
+      const r = cs.KINDS[kind].r;
+      const toy = { ...world.toys[0], kind, x: 1.1, z: -0.55, y: 0.9 * r, r };
+      world.toys = [toy];
+      claw.x = toy.x;
+      claw.z = toy.z;
+      cs.drop(world);
+      let released = false, fastest = 0, prizes = 0;
+      for (let i = 0; i < 600; i++) {
+        const held = toy.held, dx = toy.dx, dz = toy.dz, open = claw.open, speed = claw.vy;
+        const events = cs.step(world);
+        prizes += events.filter((event) => event.kind === "prize" && !event.bonus).length;
+        expect(events.some((event) => event.kind === "missed")).toBe(false);
+        fastest = Math.max(fastest, -claw.vy);
+        expect(Math.abs(claw.open - open)).toBeLessThan(0.1);
+        expect(Math.abs(claw.vy - speed)).toBeLessThan(0.45);
+        if (events.some((event) => event.kind === "closed")) {
+          expect(toy.held).toBe(true);
+          openings.push(claw.open);
+        }
+        if (held && !toy.held) {
+          expect(toy.won).toBe(true);
+          expect(claw.open).toBeGreaterThan(claw.aperture);
+          expect(toy.dx).toBeCloseTo(dx);
+          expect(toy.dz).toBeCloseTo(dz);
+          expect(toy.vy).toBeLessThan(0);
+          released = true;
+        }
+        if (claw.phase === "aim") break;
+      }
+      expect(released).toBe(true);
+      expect(fastest).toBeGreaterThan(1.8);
+      expect(prizes).toBe(1);
+      expect(claw.open).toBe(1);
+    }
+    expect(openings[1]).toBeGreaterThan(openings[0]);
+  });
+
+  test("a dropped toy rebounds softly and comes to rest", () => {
+    const world = cs.createWorld(1, seededRandom(3));
+    const toy = { ...world.toys[0], x: 0, y: 1.9, z: 0, vy: 0 };
+    world.toys = [toy];
+    let bounced = false;
+    for (let i = 0; i < 120; i++) {
+      cs.step(world);
+      if (toy.vy > 0 && toy.squash > 0) bounced = true;
+    }
+    expect(bounced).toBe(true);
+    expect(toy.vy).toBeNull();
+    expect(toy.y).toBeCloseTo(toy.r * 0.9);
+  });
+});

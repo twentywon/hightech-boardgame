@@ -161,9 +161,9 @@ describe("moves of the dice screens as a room sends them", () => {
     const start = (options: StartInfo["options"]): StartInfo => ({ round: 1, variant: "", options, seed: 9, seats: [] });
     expect(conquestOptions(start({ map: "random", size: "large", start: "random", move: "connected", mode: "turns", rounds: 16 }), 3)).toEqual({
       players: 3,
-      world: false,
-      size: "large",
-      start: "random",
+      world: true,
+      size: "small",
+      start: "claim",
       move: "connected",
       mode: "turns",
       rounds: 16,
@@ -345,7 +345,9 @@ describe("continent conquest over a room", () => {
     expect(s0.seats).toEqual([0, 1, 2, 3]);
     expect(s0.game.mode).toBe("conquest");
     expect(s0.game.seats.every((seat) => seat.mission === null)).toBe(true);
-    // The world itself was drawn from the shared stream: every device has the same map.
+    // Even older hosts' saved random options open the fixed world on every device.
+    expect(s0.game.map.size).toBe("world");
+    expect(s0.game.phase).toBe("claim");
     expect(r.guests[1].guest.match!.state.game.map).toEqual(s0.game.map);
     const random = seeded(4);
     const pick = (s: Seated<conquest.State>) => conquestMove(conquestDecide(s.game, "normal", random));

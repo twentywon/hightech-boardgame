@@ -5,7 +5,6 @@ import { cheer, mirrorStatus } from "./banner";
 import { guideDialog, modal, setupDialog } from "./dialog";
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
-import { SIZES, type Size } from "../games/conquest/map";
 import {
   CARD_BONUS,
   CARD_NAMES,
@@ -14,7 +13,6 @@ import {
   MOVE_RULES,
   MUST_TRADE,
   ROUND_CHOICES,
-  STARTS,
   TAKEN_TRADE,
   armiesOf,
   bonusTerritories,
@@ -35,7 +33,6 @@ import {
   type Mission,
   type Mode,
   type MoveRule,
-  type Start,
   type State,
 } from "../games/conquest/rules";
 import { LEVELS, decide, type Level } from "../games/conquest/ai";
@@ -43,17 +40,11 @@ import { COLOR_NAMES, ConquestView, seatColor, type Selection } from "../games/c
 import { NetTable } from "./net-table";
 import { conquestMove, conquestNet, type Seated } from "../net/screens";
 
-export type MapChoice = "world" | "random";
 export interface ConquestOptions {
   /** People at the table (one to six, taking turns on this screen), computers after them, and the names given. */
   humans: number;
   opponents: number;
   names: string[];
-  /** The map of the real world, or a world made anew of `size`. */
-  map: MapChoice;
-  size: Size;
-  /** How the game begins, and how far the move at the end of a turn may go. */
-  start: Start;
   move: MoveRule;
   mode: Mode;
   rounds: number;
@@ -61,8 +52,7 @@ export interface ConquestOptions {
   /** Played over one Wi-Fi (와이파이 여럿이): each device plays its own colour, seats and names from the room. */
   wifi?: boolean;
 }
-export const CONQUEST_DEFAULTS: ConquestOptions = { humans: 1, opponents: 2, names: [], map: "world", size: "small", start: "claim", move: "adjacent", mode: "conquest", rounds: ROUND_CHOICES[1], level: "normal" };
-const MAPS: Record<MapChoice, string> = { world: "세계 지도", random: "무작위 지도" };
+export const CONQUEST_DEFAULTS: ConquestOptions = { humans: 1, opponents: 2, names: [], move: "adjacent", mode: "conquest", rounds: ROUND_CHOICES[1], level: "normal" };
 interface Navigation {
   header: () => string;
   bindHeader: () => void;
@@ -96,7 +86,7 @@ const CARD_ART = [
   // 와일드: a star.
   `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 5 4.3 9.6 10.4 1-7.8 7 2.3 10.2L20 27.5l-9.2 5.3 2.3-10.2-7.8-7 10.4-1z" fill="currentColor"/></svg>`,
 ];
-/** Mounts 대륙 쟁탈전. `random` draws the world, the dice and the cards. */
+/** Mounts 대륙 쟁탈전. `random` rolls dice and shuffles cards. */
 export function mountConquest(root: HTMLElement, nav: Navigation, random: Random = cryptoRandom): ConquestController {
   const sound = new Sound();
   let preferences: ConquestOptions = { ...CONQUEST_DEFAULTS, ...nav.preferences },
@@ -155,7 +145,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     net: conquestNet,
     title: "주사위 대륙 쟁탈전",
     // The host's own choices; secret missions are hidden information and wait for a later stage.
-    options: () => ({ map: preferences.map, size: preferences.size, start: preferences.start, move: preferences.move, mode: preferences.mode === "missions" ? "conquest" : preferences.mode, rounds: preferences.rounds, level: preferences.level }),
+    options: () => ({ move: preferences.move, mode: preferences.mode === "missions" ? "conquest" : preferences.mode, rounds: preferences.rounds, level: preferences.level }),
     begin(next, fresh) {
       wifi = true;
       played = next;
@@ -213,8 +203,8 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
       players = h + computers,
       number = "86",
       option = (value: string | number, label: string, chosen: boolean) => `<option value="${value}" ${chosen ? "selected" : ""}>${label}</option>`,
-      armies = `처음 병력 ${players}명이면 각자 ${CLASSIC_ARMIES[Math.max(2, players)]}${preferences.map === "random" ? " (지도 크기에 맞게 조절)" : ""}`;
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. ${number} — WORLD CONQUEST</span><h2>주사위 대륙 쟁탈전 <span>Continent Conquest</span></h2><p>실제 세계를 우리 방식으로 나눈 지도에서 영토를 고르고, 병력을 늘리고, 주사위로 싸워 대륙을 차지하세요.<br>보드게임 ‘리스크’의 고전 규칙을 따르는 세계 정복 게임입니다.${players === 2 ? "<br>두 명이 하면 회색 중립군이 영토를 나눠 갖고 지키기만 합니다." : ""}</p><div class="game-meta">2–6명 (사람 1–6명, 나머지는 컴퓨터) · ${armies}${players === 2 ? " · 중립군과 함께" : ""}</div><div class="mode-select"><label><input type="radio" name="cq-way" value="local" ${room ? "" : "checked"}> 한 화면에서</label><label><input type="radio" name="cq-way" value="net" ${room ? "checked" : ""}> 와이파이 여럿이</label></div>${room ? `<small id="cq-net" class="session-note">같은 와이파이의 기기 2–6대가 각자 자기 색으로 싸웁니다. 자리와 이름, 컴퓨터는 방에서 정합니다. 비밀 임무는 아직 와이파이로 할 수 없습니다.</small>` : ""}<div class="ai-options">${room ? "" : `<label>사람 수<select id="cq-humans">${[1, 2, 3, 4, 5, 6].map((n) => option(n, `${n}명`, n === h)).join("")}</select></label><label>컴퓨터 수<select id="cq-opponents">${Array.from({ length: SEATS - h - (h === 1 ? 1 : 0) + 1 }, (_, k) => k + (h === 1 ? 1 : 0)).map((n) => option(n, n ? `컴퓨터 ${n}명` : "없음", n === computers)).join("")}</select></label>`}<label>지도<select id="cq-map">${(Object.keys(MAPS) as MapChoice[]).map((m) => option(m, MAPS[m], m === preferences.map)).join("")}</select></label>${preferences.map === "random" ? `<label>지도 크기<select id="cq-size">${(Object.keys(SIZES) as Size[]).map((s) => option(s, `${SIZES[s].label} (영토 약 ${SIZES[s].territories})`, s === preferences.size)).join("")}</select></label>` : ""}<label>시작<select id="cq-setup">${(Object.keys(STARTS) as Start[]).map((s) => option(s, STARTS[s], s === preferences.start)).join("")}</select></label><label>이동 규칙<select id="cq-move">${(Object.keys(MOVE_RULES) as MoveRule[]).map((m) => option(m, MOVE_RULES[m], m === preferences.move)).join("")}</select></label><label>승리 조건<select id="cq-mode">${(Object.keys(MODES) as Mode[]).filter((m) => !room || m !== "missions").map((m) => option(m, MODES[m], m === preferences.mode)).join("")}</select></label>${preferences.mode === "turns" ? `<label>라운드 수<select id="cq-rounds">${ROUND_CHOICES.map((r) => option(r, `${r}라운드`, r === preferences.rounds)).join("")}</select></label>` : ""}${computers || room ? `<label>컴퓨터 난이도<select id="cq-difficulty">${(Object.keys(LEVELS) as Level[]).map((l) => option(l, LEVELS[l].label, l === preferences.level)).join("")}</select></label>` : ""}</div><div class="tour-names" role="group" aria-label="플레이어 이름" ${room ? "hidden" : ""}>${Array.from({ length: h }, (_, i) => `<label>${h === 1 ? "내 이름" : `플레이어 ${i + 1} 이름`}<input class="cq-name" data-seat="${i}" maxlength="8" autocomplete="off" placeholder="${h === 1 ? "나" : `플레이어 ${i + 1}`}" value="${escape(preferences.names[i] ?? "")}"></label>`).join("")}</div><button id="cq-start" class="primary">작전 시작 <span>↗</span></button></div><div class="feature-art cq-art" role="img" aria-label="대륙 쟁탈전 지도 미리보기"><div class="cq-mini"><i></i><i></i><i></i><i></i></div><span>CLAIM, REINFORCE, ATTACK, MOVE</span></div></section>`;
+      armies = `처음 병력 ${players}명이면 각자 ${CLASSIC_ARMIES[Math.max(2, players)]}`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. ${number} — WORLD CONQUEST</span><h2>주사위 대륙 쟁탈전 <span>Continent Conquest</span></h2><p>실제 세계를 우리 방식으로 나눈 지도에서 영토를 고르고, 병력을 늘리고, 주사위로 싸워 대륙을 차지하세요.<br>보드게임 ‘리스크’의 고전 규칙을 따르는 세계 정복 게임입니다.${players === 2 ? "<br>두 명이 하면 회색 중립군이 영토를 나눠 갖고 지키기만 합니다." : ""}</p><div class="game-meta">2–6명 (사람 1–6명, 나머지는 컴퓨터) · ${armies}${players === 2 ? " · 중립군과 함께" : ""}</div><div class="mode-select"><label><input type="radio" name="cq-way" value="local" ${room ? "" : "checked"}> 한 화면에서</label><label><input type="radio" name="cq-way" value="net" ${room ? "checked" : ""}> 와이파이 여럿이</label></div>${room ? `<small id="cq-net" class="session-note">같은 와이파이의 기기 2–6대가 각자 자기 색으로 싸웁니다. 자리와 이름, 컴퓨터는 방에서 정합니다. 비밀 임무는 아직 와이파이로 할 수 없습니다.</small>` : ""}<div class="ai-options">${room ? "" : `<label>사람 수<select id="cq-humans">${[1, 2, 3, 4, 5, 6].map((n) => option(n, `${n}명`, n === h)).join("")}</select></label><label>컴퓨터 수<select id="cq-opponents">${Array.from({ length: SEATS - h - (h === 1 ? 1 : 0) + 1 }, (_, k) => k + (h === 1 ? 1 : 0)).map((n) => option(n, n ? `컴퓨터 ${n}명` : "없음", n === computers)).join("")}</select></label>`}<label>이동 규칙<select id="cq-move">${(Object.keys(MOVE_RULES) as MoveRule[]).map((m) => option(m, MOVE_RULES[m], m === preferences.move)).join("")}</select></label><label>승리 조건<select id="cq-mode">${(Object.keys(MODES) as Mode[]).filter((m) => !room || m !== "missions").map((m) => option(m, MODES[m], m === preferences.mode)).join("")}</select></label>${preferences.mode === "turns" ? `<label>라운드 수<select id="cq-rounds">${ROUND_CHOICES.map((r) => option(r, `${r}라운드`, r === preferences.rounds)).join("")}</select></label>` : ""}${computers || room ? `<label>컴퓨터 난이도<select id="cq-difficulty">${(Object.keys(LEVELS) as Level[]).map((l) => option(l, LEVELS[l].label, l === preferences.level)).join("")}</select></label>` : ""}</div><div class="tour-names" role="group" aria-label="플레이어 이름" ${room ? "hidden" : ""}>${Array.from({ length: h }, (_, i) => `<label>${h === 1 ? "내 이름" : `플레이어 ${i + 1} 이름`}<input class="cq-name" data-seat="${i}" maxlength="8" autocomplete="off" placeholder="${h === 1 ? "나" : `플레이어 ${i + 1}`}" value="${escape(preferences.names[i] ?? "")}"></label>`).join("")}</div><button id="cq-start" class="primary">작전 시작 <span>↗</span></button></div><div class="feature-art cq-art" role="img" aria-label="대륙 쟁탈전 지도 미리보기"><div class="cq-mini"><i></i><i></i><i></i><i></i></div><span>CLAIM, REINFORCE, ATTACK, MOVE</span></div></section>`;
     const field = <E extends HTMLElement>(id: string) => host.querySelector<E>(`#${id}`);
     const read = () => {
       const typed = [...host.querySelectorAll<HTMLInputElement>(".cq-name")].map((input) => input.value);
@@ -222,9 +212,6 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
         humans: Number(field<HTMLSelectElement>("cq-humans")?.value ?? preferences.humans),
         opponents: Number(field<HTMLSelectElement>("cq-opponents")?.value ?? preferences.opponents),
         names: [...typed, ...preferences.names.slice(typed.length)],
-        map: (field<HTMLSelectElement>("cq-map")?.value ?? preferences.map) as MapChoice,
-        size: (field<HTMLSelectElement>("cq-size")?.value ?? preferences.size) as Size,
-        start: (field<HTMLSelectElement>("cq-setup")?.value ?? preferences.start) as Start,
         move: (field<HTMLSelectElement>("cq-move")?.value ?? preferences.move) as MoveRule,
         mode: (field<HTMLSelectElement>("cq-mode")?.value ?? preferences.mode) as Mode,
         rounds: Number(field<HTMLSelectElement>("cq-rounds")?.value ?? preferences.rounds),
@@ -243,12 +230,12 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
       const button = field<HTMLButtonElement>("cq-start");
       if (button && begin) button.textContent = begin;
     };
-    for (const id of ["cq-humans", "cq-opponents", "cq-mode", "cq-map"]) {
+    for (const id of ["cq-humans", "cq-opponents", "cq-mode"]) {
       const select = field<HTMLSelectElement>(id);
       if (select) select.onchange = redraw;
     }
     host.querySelectorAll<HTMLInputElement>("input[name=cq-way]").forEach((input) => (input.onchange = redraw));
-    for (const id of ["cq-size", "cq-setup", "cq-move", "cq-rounds", "cq-difficulty"]) {
+    for (const id of ["cq-move", "cq-rounds", "cq-difficulty"]) {
       const select = field<HTMLSelectElement>(id);
       if (select) select.onchange = read;
     }
@@ -272,7 +259,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
       ...Array.from({ length: computers }, (_, i) => `컴퓨터 ${i + 1}`),
     ];
     state = shown = createGame(
-      { players: humans + computers, world: preferences.map === "world", size: preferences.size, start: preferences.start, move: preferences.move, mode: preferences.mode, rounds: preferences.rounds, people: humans },
+      { players: humans + computers, world: true, size: "small", start: "claim", move: preferences.move, mode: preferences.mode, rounds: preferences.rounds, people: humans },
       random,
     );
     if (state.neutral >= 0) names[state.neutral] = "중립";
@@ -290,7 +277,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
   }
   /** What the board's small print says about the game's settings. */
   const settingsLine = (s: State) =>
-    `${s.map.size === "world" ? "세계 지도" : `${SIZES[s.map.size].label} 지도`} · 영토 ${s.map.territories.length} · ${MODES[s.mode]}${s.mode === "turns" ? ` ${s.rounds}라운드` : ""} · ${STARTS[s.start]} · 이동 ${s.move === "adjacent" ? "이웃 한 칸" : "연결된 길"}${s.neutral >= 0 ? " · 중립군" : ""}`;
+    `세계 지도 · 영토 ${s.map.territories.length} · ${MODES[s.mode]}${s.mode === "turns" ? ` ${s.rounds}라운드` : ""} · 이동 ${s.move === "adjacent" ? "이웃 한 칸" : "연결된 길"}${s.neutral >= 0 ? " · 중립군" : ""}`;
   function screen() {
     stop();
     const s = state!;
@@ -935,7 +922,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
       part(
         "기본 규칙",
         steps(
-          "세계 지도는 실제 세계를 이 게임만의 방식으로 나눈 48개 영토, 여섯 대륙입니다. 무작위 지도를 고르면 판마다 새 세계가 그려집니다.",
+          "세계 지도는 실제 세계를 이 게임만의 방식으로 나눈 48개 영토, 여섯 대륙입니다.",
           "<b>준비</b>: 차례대로 빈 영토 하나에 병력 1을 놓아 차지합니다. 영토가 다 차면 내 영토에 병력을 1씩 번갈아 놓아 처음 병력을 모두 씁니다.",
           "<b>증원</b>: 차례가 오면 받은 병력을 내 영토에 모두 놓습니다.",
           "<b>공격</b>: 병력이 2 이상인 내 영토에서 이웃한 남의 영토를 주사위로 공격합니다. 원하는 만큼 공격합니다.",
@@ -946,9 +933,8 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
         part(
           "준비",
           table(
-            ["처음 병력", `2명 ${CLASSIC_ARMIES[2]}, 3명 ${CLASSIC_ARMIES[3]}, 4명 ${CLASSIC_ARMIES[4]}, 5명 ${CLASSIC_ARMIES[5]}, 6명 ${CLASSIC_ARMIES[6]}씩. 무작위 지도에서는 영토 수에 맞게 줄거나 늡니다.`],
+            ["처음 병력", `2명 ${CLASSIC_ARMIES[2]}, 3명 ${CLASSIC_ARMIES[3]}, 4명 ${CLASSIC_ARMIES[4]}, 5명 ${CLASSIC_ARMIES[5]}, 6명 ${CLASSIC_ARMIES[6]}씩.`],
             ["영토 고르기", "빈 영토를 눌러 병력 1로 차지합니다. 다 차면 내 영토를 눌러 1씩 놓습니다. 자동 배치를 누르면 나머지를 컴퓨터가 대신 놓습니다."],
-            ["무작위 배치", "영토를 무작위로 나누고 처음 병력도 저절로 놓습니다."],
             ["2명일 때", `회색 중립군이 함께합니다. 영토는 카드로 셋이 나눠 가지며, 준비 동안 내 차례마다 내 병력 2와 중립 영토 하나에 중립 병력 1을 놓습니다. 중립군은 공격하지도 증원하지도 않고 지키기만 합니다.`],
           ),
         ) +

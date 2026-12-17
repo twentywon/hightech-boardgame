@@ -11,7 +11,7 @@ import type { Marks } from "../points/view";
 import { TableView, ringMesh, type Spot } from "../table/view";
 import { AIM_HEIGHT, BUTTON, CLAW_SUBJECT, DECK, STICK } from "./layout";
 import { BONUS, DROP, MISSED, PRIZE, RELEASE, STEER, type State } from "./rules";
-import { AIM_TIME, CHUTE, DT, KINDS, LEAN, LIMBS, PIT, RAIL, REACH, SPEED, aimAt, createWorld, drop, gripOf, hubOf, lean, letGo, leverOf, press, step, surface, type Happening, type World } from "./sim";
+import { AIM_TIME, CHUTE, DT, FINGER, KINDS, LEAN, LIMBS, PIT, RAIL, REACH, SPEED, aimAt, createWorld, drop, fingerAngle, gripOf, hubOf, lean, letGo, leverOf, press, step, surface, type Happening, type World } from "./sim";
 
 export const CLAW_COLORS: [string, string] = ["#7050cd", "#b9b3a4"];
 /** Whether the toys are the ones Blender sewed (tools/blender/claw/toys.py) or the code's own (a look page compares them). */
@@ -209,26 +209,27 @@ export class ClawView extends TableView<State> {
       dark = this.standard({ color: "#473c88", roughness: 0.4, metalness: 0.6 });
     this.add(new T.CylinderGeometry(0.16, 0.2, 0.26, 20), chrome, 0, 0, 0, this.hub);
     this.add(new T.SphereGeometry(0.1, 14, 10), chrome, 0, 0.16, 0, this.hub);
-    const upper = keep(new T.CylinderGeometry(0.046, 0.04, 0.42, 8)),
-      lower = keep(new T.CylinderGeometry(0.04, 0.033, 0.24, 8)),
-      ball = keep(new T.SphereGeometry(0.05, 10, 8));
+    const upper = keep(new T.CylinderGeometry(0.046, 0.04, FINGER.upper, 12)),
+      lower = keep(new T.CylinderGeometry(0.04, 0.033, FINGER.lower, 12)),
+      ball = keep(new T.SphereGeometry(FINGER.pad, 12, 10)),
+      rubber = this.standard({ color: "#0c5363", roughness: 0.88 });
     for (let k = 0; k < 3; k++) {
       const a = (k * Math.PI * 2) / 3,
         arm = new T.Group(),
         hinge = new T.Group();
-      hinge.position.set(Math.cos(a) * 0.12, -0.13, Math.sin(a) * 0.12);
+      hinge.position.set(Math.cos(a) * FINGER.hinge, -0.13, Math.sin(a) * FINGER.hinge);
       hinge.rotation.y = -a;
       hinge.add(arm);
       // Down and outward, then the tip bent back in.
       const top = new T.Mesh(upper, chrome);
-      top.position.y = -0.21;
+      top.position.y = -FINGER.upper / 2;
       const tip = new T.Group();
-      tip.position.y = -0.42;
-      tip.rotation.z = -0.8;
+      tip.position.y = -FINGER.upper;
+      tip.rotation.z = -FINGER.bend;
       const end = new T.Mesh(lower, chrome);
-      end.position.y = -0.12;
-      const knob = new T.Mesh(ball, chrome);
-      knob.position.y = -0.24;
+      end.position.y = -FINGER.lower / 2;
+      const knob = new T.Mesh(ball, rubber);
+      knob.position.y = -FINGER.lower;
       tip.add(end, knob);
       arm.add(top, tip);
       arm.traverse((o) => ((o as T.Mesh).castShadow = true));
@@ -671,7 +672,7 @@ export class ClawView extends TableView<State> {
       moving = running && (claw.phase === "aim" || claw.phase === "home"),
       winding = running && (claw.phase === "drop" || claw.phase === "lift");
     this.onKnock?.("motor", moving ? Math.min(1, Math.hypot(claw.vx, claw.vz) / SPEED) : 0);
-    this.onKnock?.(claw.phase === "lift" ? "raise" : "lower", winding ? 1 : 0);
+    this.onKnock?.(claw.phase === "lift" ? "raise" : "lower", winding ? Math.min(1, Math.abs(claw.vy) / 1.6) : 0);
     // The prongs open over the chute with a lighter clack than they close with.
     if (running && claw.phase === "release" && this.heardPhase !== "release") this.onKnock?.("clasp", 0.6);
     this.heardPhase = claw.phase;
@@ -797,7 +798,7 @@ export class ClawView extends TableView<State> {
       swayX = Math.atan2(claw.sz, length);
     // Models for toys laid since the last time (a new game lays a new pit).
     while (this.toys.length < toys.length) this.toys.push(this.toy(toys[this.toys.length].kind, toys[this.toys.length].r));
-    const dt = Math.min(0.05, Math.max(0, (now - this.limbClock) / 1000));
+    const dt = this.running() ? Math.min(0.05, Math.max(0, (now - this.limbClock) / 1000)) : 0;
     this.limbClock = now;
     toys.forEach((toy, i) => {
       const model = this.toys[i];
@@ -806,8 +807,11 @@ export class ClawView extends TableView<State> {
       const byLimb = toy.held && claw.holding === i && claw.hang !== null;
       // Lying, a toy leans back to look up out of the pit. Lifted by its body it rises just so, swinging with the
       // claw and hanging over on the side it was caught by; by a limb it turns to hang from it; falling, it tumbles.
-      if (toy.vy !== null) model.root.rotation.set(LEAN + 0.05 + (now / 140) % (Math.PI * 2), toy.turn, 0.3);
-      else if (byLimb) {
+      if (toy.vy !== null && !this.reducedMotion) {
+        // Continue from the carried orientation. Lateral momentum gives a slipped toy its tumble.
+        model.root.rotateX(dt * toy.dz / toy.r);
+        model.root.rotateZ(-dt * toy.dx / toy.r);
+      } else if (byLimb) {
         model.hungAt ||= now;
         const flat = SPARE.q.setFromEuler(SPARE.e.set(LEAN, toy.turn, 0)),
           joint = SPARE.a.set(...LIMBS[toy.kind][claw.part].joint).normalize().applyQuaternion(flat),
@@ -819,11 +823,14 @@ export class ClawView extends TableView<State> {
       } else if (toy.held) {
         const { offset } = claw;
         model.root.rotation.set(LEAN - swayX + offset.z * 0.9, toy.turn, swayZ - offset.x * 0.9);
-      } else model.root.rotation.set(LEAN, toy.turn, 0);
-      // A plush compresses in the grip and pulls long when lifted by a limb.
-      const stretch = this.reducedMotion ? 0 : toy.held ? (byLimb?.109:.068) : 0;
-      const length = T.MathUtils.damp(model.root.scale.y,1+stretch,13,dt);
-      model.root.scale.set(1/Math.sqrt(length),length,1/Math.sqrt(length));
+      } else {
+        const flat = SPARE.q.setFromEuler(SPARE.e.set(LEAN, toy.turn, 0));
+        model.root.quaternion.slerp(flat, model.laid && !this.reducedMotion ? 1 - Math.exp(-13 * dt) : 1);
+      }
+      // Preserve approximate volume as soft fabric stretches under load and compresses on impact.
+      const stretch = this.reducedMotion ? 0 : toy.held ? (byLimb ? 0.109 : 0.068) : -toy.squash;
+      const length = T.MathUtils.damp(model.root.scale.y, 1 + stretch, toy.squash ? 26 : 13, dt);
+      model.root.scale.set(1 / Math.sqrt(length), length, 1 / Math.sqrt(length));
       if (!byLimb) model.hungAt = 0;
       this.limbs(model, toy, i, dt);
     });
@@ -834,7 +841,7 @@ export class ClawView extends TableView<State> {
     this.hub.rotation.set(-swayX, aimLean, swayZ);
     this.effects(now,claw,!this.reducedMotion);
     // Holding a toy the prongs close only as far as the toy lets them.
-    const open = 0.08 + Math.max(claw.open, claw.holding === null ? 0 : claw.hang ? 0.15 : 0.4) * 0.5;
+    const open = fingerAngle(claw.open);
     for (const arm of this.prongs) arm.rotation.z = open;
     const top = new T.Vector3(claw.x, CAB.rail - 0.16, claw.z),
       end = new T.Vector3(hub.x, claw.y + 0.16, hub.z),

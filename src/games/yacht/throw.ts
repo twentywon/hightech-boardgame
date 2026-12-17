@@ -13,7 +13,9 @@ export const smooth = (n: number) => {
 const half = SIZE / 2;
 export const PACKED = 0.71;
 export const REST = new Vector3(FAR.cupX, TOP, FAR.z);
-const up = new Vector3(2.88, 2.29, 0.84);
+// Tip the cup over the right rail so the throw travels through the centre of the felt.
+export const POUR_X = 3.68;
+const up = new Vector3(POUR_X, 2.29, 0.84);
 const tip = new Quaternion().setFromAxisAngle(Z, Math.PI / 2);
 const lift = 260,
   shake = 530,
@@ -165,19 +167,21 @@ function collide(a: Body, b: Body, spread: number) {
   if (a.free) a.w.add(torque);
   if (b.free) b.w.sub(torque);
 }
-function confine(b: Body, dt: number) {
-  wall(b, "x", -3.47, 3.47, X, dt);
+function confine(b: Body, dt: number, right: number) {
+  wall(b, "x", -3.47, right, X, dt);
   wall(b, "z", -0.78, 2.73, Z, dt);
   wall(b, "y", 0, Infinity, Y, dt);
 }
 export function throwDice(indices: number[], faces: number[], rnd = Math.random) {
   if (!indices.length) return new Map<number, Pose[]>();
+  // A full cup imparts extra momentum as dice push past each other at the mouth.
+  const launch = 1.29 + (5 - indices.length) * 0.27;
   const bodies: Body[] = indices.map((i) => {
     const sign = i < 2 ? -1 : 1;
     return {
       ...packed(i, pour),
       index: i,
-      v: new Vector3(-5.2 - rnd() * 4.4 - (i === 4 ? 1 : 0), 0.15 + rnd() * 2.35, sign * (1.1 + rnd() * 3.7)),
+      v: new Vector3(-launch - rnd() * 4.6 - (i === 4 ? 0.35 : 0), 0.15 + rnd() * 2.35, sign * (1.1 + rnd() * 3.7)),
       w: new Vector3(sign * (4 + rnd() * 10), 12 * rnd() - 6, 14 + rnd() * 12),
       target: new Quaternion().setFromAxisAngle(Y, ((rnd() - 0.5) * Math.PI) / 2).multiply(upright(faces[i])),
       landed: false,
@@ -189,6 +193,9 @@ export function throwDice(indices: number[], faces: number[], rnd = Math.random)
   // Frame drops and the number of visible dice never change a roll.
   for (let frame = 0; frame <= samples; frame++) {
     const ms = pour + 1000 * step * frame;
+    // A slow die may turn a corner back into the lip until the cup lifts clear.
+    const lip = POUR_X - CUP.height - 0.018;
+    const right = lip + (3.47 - lip) * smooth((ms - clear) / 200);
     for (const b of bodies) {
       const age = ms - release(b.index);
       if (age <= 0) {
@@ -211,7 +218,7 @@ export function throwDice(indices: number[], faces: number[], rnd = Math.random)
       // Damped final rocking to the assigned face as the cube runs out of momentum.
       if (age > 462) b.turn.slerp(b.target, Math.max(smooth((ms - END_MS + 230) / 150), (age - 462) / 6000 + dt * 0.7));
 
-      confine(b, dt);
+      confine(b, dt, right);
     }
     // In the last fifth of a second let an edge-balanced die slide off
     // its neighbour, so that the final readout never hides another die.
@@ -236,7 +243,7 @@ export function throwDice(indices: number[], faces: number[], rnd = Math.random)
       for (let j = 0; j < bodies.length; j++) {
         for (let k = 0; k < j; k++) collide(bodies[k], bodies[j], spread);
       }
-      for (const b of bodies) if (b.free) confine(b, 0);
+      for (const b of bodies) if (b.free) confine(b, 0, right);
     }
     for (const b of bodies) {
       if (settle) b.at.y += (support(b, Y) - b.at.y) * smooth((ms - END_MS + 210) / 210);

@@ -1,6 +1,5 @@
 import * as T from "three";
 import { unpack } from "../../engine/packed";
-import { pictureUrl } from "../../engine/assets";
 
 /**
  * 강 건너기's company as Blender made them (tools/blender/river, README.md there): the people from Quaternius' CC0 base
@@ -10,9 +9,9 @@ import { pictureUrl } from "../../engine/assets";
  * Cycles' baked light, and its picture's colour for the processor's drawing; a lighter copy of each (`<name>l`, the
  * family's own for a husband or a wife) for where the processor draws.
  */
-const models = import.meta.glob<string>("../../assets/models/river/*.glb", { query: "?separate", import: "default", eager: true }),
-  pictures = import.meta.glob<string>("../../assets/models/river/tex/*.webp", { query: "?separate", import: "default", eager: true });
-/** Every file of the company, by source path, for the preload (`prepare` in config.ts). */
+const models = import.meta.glob<string>("../../assets/models/river/*.glb", { query: "?inline", import: "default", eager: true }),
+  pictures = import.meta.glob<string>("../../assets/models/river/tex/*.webp", { query: "?inline", import: "default", eager: true });
+/** Every file of the company, by source path, embedded in the app. */
 export const RIVER_FILES: Record<string, string> = { ...models, ...pictures };
 
 interface Part {
@@ -131,7 +130,7 @@ export function riverPicture(own: Own, name: string, data = false): T.Texture {
   let image = images.get(name);
   if (!image) {
     image = new Image();
-    image.src = pictureUrl(url);
+    image.src = url;
     images.set(name, image);
   }
   map.image = image;

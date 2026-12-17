@@ -38,6 +38,15 @@ export const TOP = 3.0,
  * cable), how much of the trolley's starts and stops it feels, how fast a swing dies away, and the widest it goes.
  */
 export const SWING = { gravity: 30, jolt: 0.5, damping: 1.2, widest: 0.34 };
+/** Radial distances from the cable to a fingertip. The two rigid links curl inwards at the knuckle. */
+export const FINGER = { hinge: 0.12, upper: 0.42, lower: 0.24, bend: 0.8, pad: 0.05, spread: 0.51 };
+const extension = FINGER.upper + FINGER.lower * Math.cos(FINGER.bend);
+const curl = FINGER.lower * Math.sin(FINGER.bend);
+export function fingerAngle(open: number) {
+  const radius = FINGER.pad + (FINGER.spread - FINGER.pad) * open;
+  return Math.atan2(curl, extension) + Math.asin((radius - FINGER.hinge) / Math.hypot(extension, curl));
+}
+
 /** The toys: their name, size and how well a claw holds them (larger ones less well). */
 export const KINDS = [
   { name: "곰", r: 0.42, grip: 0.82 },
@@ -123,6 +132,8 @@ export interface Toy {
   vy: number | null;
   dx: number;
   dz: number;
+  /** Brief compression on impact, relative to the uncompressed height. */
+  squash: number;
   gone: boolean;
   /** Let go by the claw over the chute: its fall is the try's prize (any other toy that falls in is a bonus). */
   won: boolean;
@@ -139,8 +150,11 @@ export interface Claw {
   sz: number;
   wx: number;
   wz: number;
-  /** The height of the claw's hub. */
+  /** Cable speed is positive when winding up. */
   y: number;
+  vy: number;
+  /** How far the fingers can close around the current plush. */
+  aperture: number;
   /** 1 open, 0 closed. */
   open: number;
   phase: Phase;
@@ -212,7 +226,7 @@ export function lay(random: Random): Toy[] {
   const toys: Toy[] = [];
   const add = (x: number, z: number, y: number) => {
     const kind = Math.floor(random() * KINDS.length) % KINDS.length;
-    toys.push({ id: toys.length, kind, x, y, z, r: KINDS[kind].r, turn: (random() - 0.5) * 1.6, held: false, vy: null, dx: 0, dz: 0, gone: false, won: false });
+    toys.push({ id: toys.length, kind, x, y, z, r: KINDS[kind].r, turn: (random() - 0.5) * 1.6, held: false, vy: null, dx: 0, dz: 0, squash: 0, gone: false, won: false });
   };
   for (let row = 0; row < 4; row++)
     for (let col = 0; col < 5; col++) {
@@ -234,7 +248,7 @@ export function lay(random: Random): Toy[] {
 export function createWorld(level: number, random: Random): World {
   return {
     toys: lay(random),
-    claw: { x: HOME.x, z: HOME.z, vx: 0, vz: 0, sx: 0, sz: 0, wx: 0, wz: 0, y: TOP, open: 1, phase: "aim", t: 0, target: null, holding: null, offset: { x: 0, y: 0, z: 0 }, part: -1, hang: null, slip: null, trip: 0, grip: 0 },
+    claw: { x: HOME.x, z: HOME.z, vx: 0, vz: 0, sx: 0, sz: 0, wx: 0, wz: 0, y: TOP, vy: 0, aperture: 0, open: 1, phase: "aim", t: 0, target: null, holding: null, offset: { x: 0, y: 0, z: 0 }, part: -1, hang: null, slip: null, trip: 0, grip: 0 },
     aimLeft: AIM_TIME,
     level: clamp(Math.round(level) || 1, 1, GRIP.length),
     random,
@@ -247,7 +261,7 @@ const keep = (x: number, z: number) => ({ x: clamp(x, PIT.x0 + 0.35, PIT.x1 - 0.
 /** Where the claw's hub is: under the trolley, as far off as it has swung. */
 export const hubOf = (claw: Claw) => ({ x: claw.x + claw.sx, z: claw.z + claw.sz });
 /** Where the closed prongs hold a limb: between their tips, under the hub. */
-export const gripOf = (claw: Claw) => ({ ...hubOf(claw), y: claw.y - REACH * 0.8 });
+export const gripOf = (claw: Claw) => ({ ...hubOf(claw), y: claw.y - REACH * 1.2 });
 /** The lever pushed one way (0 to the back, 1 right, 2 to the front, 3 left) or let go of that way. */
 export function press(world: World, dir: number, down: boolean) {
   if (dir >= 0 && dir < 4) world.lever[dir] = down;
@@ -276,8 +290,33 @@ export function aimAt(world: World, x: number, z: number) {
 }
 /** The button: the claw goes down where it is. */
 export function drop(world: World) {
-  if (world.claw.phase === "aim") [world.claw.phase, world.claw.t] = ["drop", 0];
+  if (world.claw.phase !== "aim") return;
+  world.claw.target = null;
+  world.claw.phase = "drop";
+  world.claw.t = 0;
 }
+/** The drum ramps up and brakes over the remaining cable length. */
+function wind(claw: Claw, stop: number, speed: number, acceleration: number) {
+  const distance = stop - claw.y;
+  // Reserve one integration step of travel before measuring the braking distance.
+  const change = acceleration * DT;
+  const braking = Math.sqrt(change * change + 2 * acceleration * Math.abs(distance)) - change;
+  const wanted = Math.sign(distance) * Math.min(speed, braking);
+  claw.vy += clamp(wanted - claw.vy, -change, change);
+  if (Math.abs(distance) <= Math.abs(claw.vy * DT) + 0.0001) {
+    claw.y = stop;
+    claw.vy = 0;
+    return true;
+  }
+  claw.y += claw.vy * DT;
+  return false;
+}
+
+function ease(t: number) {
+  const x = clamp(t, 0, 1);
+  return x * x * (3 - 2 * x);
+}
+
 /** The trolley's speed brought toward (vx, vz): gathering speed gently, losing it sharply. Returns its acceleration. */
 function drive(claw: Claw, vx: number, vz: number) {
   const dvx = vx - claw.vx,
@@ -342,9 +381,12 @@ function slipOut(world: World, toy: Toy) {
     hang = claw.hang,
     far = Math.hypot(claw.offset.x, claw.offset.z);
   toy.held = false;
-  toy.vy = 0;
-  if (hang) [toy.dx, toy.dz] = [hang.wx * 0.6, hang.wz * 0.6];
-  else [toy.dx, toy.dz] = far > 1e-3 ? [(claw.offset.x / far) * 0.7, (claw.offset.z / far) * 0.7] : [0, 0];
+  toy.vy = claw.vy;
+  // The slipping plush keeps the velocity of the moving grip and rolls off the lower finger.
+  if (!hang && far > 1e-3) {
+    toy.dx += (claw.offset.x / far) * 0.55;
+    toy.dz += (claw.offset.z / far) * 0.55;
+  }
   claw.holding = null;
   claw.slip = null;
   claw.part = -1;
@@ -432,7 +474,7 @@ export function step(world: World): Happening[] {
       jolt = drive(claw, lever.x * SPEED, lever.z * SPEED);
     } else jolt = claw.target ? seek(claw, claw.target.x, claw.target.z, SPEED) : drive(claw, 0, 0);
     world.aimLeft -= DT;
-    if (world.aimLeft <= 0) [claw.phase, claw.t] = ["drop", 0];
+    if (world.aimLeft <= 0) drop(world);
   } else if (claw.phase === "home") {
     jolt = seek(claw, HOME.x, HOME.z, SPEED * 0.8);
     // On the way to the chute, at its share of the way, a toy not held fast is dropped.
@@ -441,12 +483,17 @@ export function step(world: World): Happening[] {
     if (arrived(claw, HOME.x, HOME.z)) [claw.phase, claw.t] = ["release", 0];
   } else jolt = drive(claw, 0, 0);
   if (claw.phase === "drop") {
-    claw.y -= 1.9 * DT;
-    // It stops on what it meets: a toy's top, or the floor.
     const hub = hubOf(claw);
-    if (claw.y - REACH <= surface(world.toys, hub.x, hub.z) + 0.05 || claw.y - REACH <= 0.05) [claw.phase, claw.t] = ["close", 0];
+    // The open fingers straddle the plush. Stop the hub above its crown, leaving room for the curled tips.
+    const contact = Math.max(0.77, surface(world.toys, hub.x, hub.z) + 0.25);
+    if (wind(claw, Math.min(contact, claw.y), 2.12, 8.8)) {
+      claw.phase = "close";
+      claw.t = 0;
+      const target = caught(world);
+      claw.aperture = target ? (target.part < 0 ? 0.8 * target.toy.r / (FINGER.spread - FINGER.pad) : 0.16) : 0;
+    }
   } else if (claw.phase === "close") {
-    claw.open = Math.max(0, 1 - claw.t / 0.5);
+    claw.open = 1 - (1 - claw.aperture) * ease((claw.t - 0.04) / 0.42);
     if (claw.t >= 0.5) {
       out.push({ kind: "closed" });
       const found = caught(world);
@@ -477,8 +524,8 @@ export function step(world: World): Happening[] {
       [claw.phase, claw.t] = ["lift", 0];
     }
   } else if (claw.phase === "lift") {
-    claw.y = Math.min(TOP, claw.y + 1.5 * DT);
-    if (claw.y >= TOP) {
+    const load = held ? (held.r / 0.4) ** 3 : 0;
+    if (wind(claw, TOP, 1.86 - 0.25 * load, 7.2 / (1 + 0.35 * load))) {
       // All the way up: a toy to be dropped at the top is (so is one held squarely, now and then, on a mean
       // machine); one to be dropped on the way is, if the way is long enough to drop it on.
       claw.trip = Math.hypot(HOME.x - claw.x, HOME.z - claw.z);
@@ -487,54 +534,87 @@ export function step(world: World): Happening[] {
       [claw.phase, claw.t] = ["home", 0];
     }
   } else if (claw.phase === "release") {
-    claw.open = Math.min(1, claw.t / 0.35);
-    if (claw.t >= 0.35) {
-      const still = claw.holding === null ? null : world.toys[claw.holding];
-      if (still) {
-        still.held = false;
-        still.vy = 0;
-        still.won = true;
+    // Settle the trolley, then spread the fingers. Let the toy fall as soon as the gap clears it.
+    const gap = ease((claw.t - 0.1) / 0.38);
+    const pinch = held ? claw.aperture : 0;
+    claw.open = pinch + (1 - pinch) * gap;
+    const clear = held ? (claw.hang ? 0.37 : held.r / (FINGER.spread - FINGER.pad)) : 1;
+    if (claw.open >= clear) {
+      if (held) {
+        held.held = false;
+        held.vy = claw.vy;
+        held.won = true;
         claw.holding = null;
         claw.part = -1;
         claw.hang = null;
       } else out.push({ kind: "missed" });
       [claw.phase, claw.t] = ["rest", 0];
     }
-  } else if (claw.phase === "rest" && claw.t >= 0.9) {
-    // Ready for the next try, from over the chute.
-    [claw.phase, claw.t] = ["aim", 0];
-    claw.target = null;
-    world.aimLeft = AIM_TIME;
+  } else if (claw.phase === "rest") {
+    claw.open = Math.min(1, claw.open + DT * 3.2);
+    if (claw.t >= 0.96) {
+      [claw.phase, claw.t] = ["aim", 0];
+      claw.target = null;
+      world.aimLeft = AIM_TIME;
+    }
   }
-  // Resting on what it touched the claw does not swing; elsewhere it hangs and swings.
+  if (claw.holding === null && (claw.phase === "home" || claw.phase === "lift")) {
+    claw.open = Math.max(0, claw.open - DT * 3.5);
+  }
   if (claw.phase === "close") [claw.wx, claw.wz] = [0, 0];
   else swing(claw, jolt.ax, jolt.az);
   const now = world.toys[claw.holding ?? -1];
-  if (now && claw.hang) dangle(world, now, jolt.ax, jolt.az);
-  else if (now) {
-    const hub = hubOf(claw);
-    now.x = hub.x + claw.offset.x;
-    now.z = hub.z + claw.offset.z;
-    now.y = claw.y + claw.offset.y;
+  if (now) {
+    const x = now.x, z = now.z;
+    if (claw.hang) dangle(world, now, jolt.ax, jolt.az);
+    else {
+      const hub = hubOf(claw);
+      now.x = hub.x + claw.offset.x;
+      now.z = hub.z + claw.offset.z;
+      now.y = claw.y + claw.offset.y;
+    }
+    // Keep a short velocity history even while carried, including motion from swinging on a limb.
+    now.dx += (clamp((now.x - x) / DT, -3, 3) - now.dx) * 0.45;
+    now.dz += (clamp((now.z - z) / DT, -3, 3) - now.dz) * 0.45;
   }
-  // Toys let go fall (one slipping out slides off sideways); into the chute they are a prize.
   for (const toy of world.toys) {
+    toy.squash *= 0.81;
     if (toy.vy === null || toy.gone) continue;
     toy.vy -= 9.8 * DT;
     toy.y += toy.vy * DT;
-    if (toy.won) {
-      // Let go over the chute, its funnel takes it in.
-      toy.x += (clamp(toy.x, CHUTE.x0 + 0.25, CHUTE.x1 - 0.25) - toy.x) * Math.min(1, 8 * DT);
-      toy.z += (clamp(toy.z, CHUTE.z0 + 0.25, CHUTE.z1 - 0.25) - toy.z) * Math.min(1, 8 * DT);
-    } else if (toy.dx || toy.dz) {
-      toy.x = clamp(toy.x + toy.dx * DT, PIT.x0 + toy.r * 0.8, PIT.x1 - toy.r * 0.8);
-      toy.z = clamp(toy.z + toy.dz * DT, PIT.z0 + toy.r * 0.8, PIT.z1 - toy.r * 0.8);
-    }
-    const rest = restingHeight(world.toys, toy);
-    if (toy.y <= rest) {
-      toy.y = rest;
-      toy.vy = null;
-      toy.dx = toy.dz = 0;
+    toy.x += toy.dx * DT;
+    toy.z += toy.dz * DT;
+    // The chute walls guide a prize only once it reaches their height.
+    const chute = toy.won && toy.y < 0.9;
+    const bounds = chute ? CHUTE : PIT;
+    const margin = toy.r * (chute ? 0.58 : 0.8);
+    const x = clamp(toy.x, bounds.x0 + margin, bounds.x1 - margin);
+    const z = clamp(toy.z, bounds.z0 + margin, bounds.z1 - margin);
+    if (toy.x !== x) toy.dx *= -0.24;
+    if (toy.z !== z) toy.dz *= -0.24;
+    toy.x = x;
+    toy.z = z;
+    const rest = toy.won ? -10 : restingHeight(world.toys, toy);
+    if (toy.y <= rest && toy.vy < 0) {
+      const impact = -toy.vy;
+      // If another toy settles directly below us, decompress over several steps instead of
+      // snapping to the newly raised surface in a single frame.
+      const depth = rest - toy.y;
+      toy.y += Math.min(depth, 2.4 * DT);
+      toy.squash = Math.min(0.21, Math.max(toy.squash, impact * 0.04, depth / (2 * toy.r)));
+      if (toy.y < rest - 0.001) {
+        toy.vy = 0;
+        toy.dx *= 0.6;
+        toy.dz *= 0.6;
+      } else if (impact > 1.6) {
+        // Soft cloth dissipates most of the speed on the first bounce.
+        toy.vy = impact * 0.19;
+        toy.dx *= 0.38;
+        toy.dz *= 0.38;
+      } else {
+        toy.vy = null;
+        toy.dx = toy.dz = 0;
+      }
     } else if (toy.y < -1.4) {
       toy.gone = true;
       toy.vy = null;
