@@ -281,6 +281,14 @@ export const games = [
     available: true,
   },
   {
+    name: "인디언 포커",
+    en: "INDIAN POKER",
+    category: "카드게임",
+    players: "2인용",
+    icon: "♧",
+    available: true,
+  },
+  {
     name: "원카드",
     en: "ONE CARD",
     category: "카드게임",

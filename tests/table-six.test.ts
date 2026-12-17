@@ -1,3 +1,4 @@
+import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, test } from "vitest";
 import { seededRandom } from "../src/core/ai";
 import * as amz from "../src/games/amazons/rules";
@@ -124,6 +125,29 @@ describe("one card", () => {
   });
 });
 describe("old maid", () => {
+  test("both side players' eyes and the offered fan stay on screen in landscape", () => {
+    for (const aspect of [1.25, 1.44, 1.78, 863 / 360, 2.6]) {
+      const camera = new PerspectiveCamera(50, aspect, .1, 120);
+      oml.lodgeCamera(camera);
+      for (let seat = 1; seat <= 3; seat++) {
+        const {x, z, fx, fz} = oml.OLDMAID.SEATS[seat];
+        for (const sign of [1,-1]) {
+          const eye = new Vector3(.634 * sign, 4.92 + .25, 1.38 + .2);
+          eye.applyAxisAngle(new Vector3(0,1,0), Math.atan2(fx, fz) - fx * .4).add(new Vector3(x, 0, z));
+          eye.project(camera);
+          expect(Math.abs(eye.x)).toBeLessThan(1);
+          expect(Math.abs(eye.y)).toBeLessThan(.94);
+        }
+        const fan = oml.holdOf(seat, 0);
+        for (let i = 0; i < 9; i++) {
+          const centre = oml.fanCard(fan, i, 9).centre.project(camera);
+          expect(Math.abs(centre.x)).toBeLessThan(1);
+          expect(Math.abs(centre.y)).toBeLessThan(1);
+        }
+      }
+    }
+  });
+
   test("every card dealt, pairs laid down at once, and the game ends with the joker in one hand", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const random = seededRandom(seed);

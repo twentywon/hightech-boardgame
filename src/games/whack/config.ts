@@ -41,7 +41,7 @@ export const whackConfig: PointConfig<State> = {
   name: "두더지 잡기",
   english: "Whack-a-Mole",
   number: "NO. 66 — KNOCK THEM BACK",
-  intro: `<p>오락실의 두더지 잡기 기계 앞에 섭니다.<br>일곱 구멍에서 두더지가 불쑥 튀어나오면 뿅망치로 재빨리 내리치세요. ${ROUND}초 동안 몇 점을 낼 수 있을까요?</p>`,
+  intro: `<p>버섯 숲에서 두더지를 잡습니다.<br>일곱 구멍에서 두더지가 불쑥 튀어나오면 뿅망치로 재빨리 내리치세요. ${ROUND}초 동안 몇 점을 낼 수 있을까요?</p>`,
   meta: `1인 · 구멍 7개 · ${ROUND}초 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>KNOCK THEM BACK</span>`,
   artClass: "hexa-art",

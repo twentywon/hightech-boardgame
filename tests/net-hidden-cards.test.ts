@@ -13,12 +13,14 @@ import { BUST, DRAW, SEATS as ONE_SEATS, type State as OneState } from "../src/g
 import { netBust } from "../src/games/onecard/net";
 import { oldMaidConfig } from "../src/games/oldmaid/config";
 import { JOKER, source, type State as MaidState } from "../src/games/oldmaid/rules";
+import { indianConfig } from "../src/games/indian/config";
+import { CALL, DECIDE, NEXT, READY, UP, type State as IndianState } from "../src/games/indian/rules";
 
 /*
  * 와이파이 여럿이 for the card games with hidden hands (`src/net/hidden.ts`, `src/games/deck/blind.ts`): one card, old
- * maid. Simulated devices joined by links in memory, each playing only its own seat from its
+ * maid, and Indian poker. Simulated devices joined by links in memory, each playing only its own seat from its
  * own view, its moves put back in the room's terms. Every device must reach the same state, and no view may hold a
- * card its seat may not see.
+ * card its seat may not see (in Indian poker: exactly its own).
  */
 const settle = async () => {
   for (let i = 0; i < 40; i++) await Promise.resolve();
@@ -229,5 +231,67 @@ describe("도둑잡기 over Wi-Fi", () => {
     for (let seat = 0; seat < 4; seat++) expect(outcome(end, seat)).toBe(seat === end.thief ? "lose" : "win");
     // At the end the joker is in sight of everyone.
     expect(hidden.view(end, (end.thief! + 1) % 4).hands[3]).toEqual([JOKER]);
+  });
+});
+
+describe("인디언 포커 over Wi-Fi", () => {
+  const hidden = hiddenOf(indianConfig),
+    key = (to: number): Move => ({ from: -1, to, extra: -1 });
+  /** Exactly the seat's own card is left out (and the other's before the cards are raised), until the round is shown. */
+  function secret(view: IndianState, seat: number, real: IndianState) {
+    const mine = real.cards[seat],
+      theirs = real.cards[seat ? 0 : 1];
+    if (real.phase === "show") expect(view.cards).toEqual([mine, theirs]);
+    else {
+      expect(view.cards[0]).toBe(0);
+      expect(view.cards[1]).toBe(real.phase === "ready" ? 0 : theirs);
+    }
+    expect(view.deck).toEqual(real.deck.map(() => 0));
+    expect(view.chips).toEqual([real.chips[seat], real.chips[seat ? 0 : 1]]);
+  }
+  test("the guest sees the host's card and never its own; 1번 raises the cards and bets first", async () => {
+    const { host, devices } = await room(indianConfig, 1),
+      guest = devices[1] as GuestRoom<IndianState>;
+    expect(guest.match!.state).toEqual(host.match!.state);
+    secret(hidden.view(guest.match!.state, 1), 1, guest.match!.state);
+    expect(host.match!.toMove).toBe(0);
+    expect(guest.play(key(READY))).not.toBeNull();
+    expect(send(indianConfig, host, 0, key(READY))).toBeNull();
+    await settle();
+    const real = host.match!.state;
+    expect(real.phase).toBe("bet");
+    const view = hidden.view(guest.match!.state, 1);
+    secret(view, 1, real);
+    expect(view.cards[1]).toBe(real.cards[0]);
+    expect(view.turn).toBe(1);
+    // The host sets a bet of one more and makes it; the guest calls; the round is shown to both.
+    expect(send(indianConfig, host, 0, key(UP))).toBeNull();
+    expect(send(indianConfig, host, 0, key(DECIDE))).toBeNull();
+    await settle();
+    expect(hidden.view(guest.match!.state, 1).turn).toBe(0);
+    expect(send(indianConfig, guest, 1, key(CALL))).toBeNull();
+    await settle();
+    const shown = host.match!.state;
+    expect(shown.phase).toBe("show");
+    expect(guest.match!.state).toEqual(shown);
+    secret(hidden.view(shown, 1), 1, shown);
+    // The round's words are the guest's own: 나 is the guest.
+    const words = hidden.view(shown, 1).result,
+      hostWords = hidden.view(shown, 0).result;
+    if (shown.cards[0] !== shown.cards[1]) expect(words.startsWith("나의") || words.startsWith("상대의")).toBe(true);
+    if (shown.cards[0] > shown.cards[1]) expect([hostWords, words]).toEqual(["나의 카드가 높습니다.", "상대의 카드가 높습니다."]);
+    // While the host has the next round to deal, the guest is told the round.
+    expect(hidden.waiting!(shown, 1)).toContain(`내 카드 ${shown.cards[1]}, 상대 카드 ${shown.cards[0]}`);
+    expect(send(indianConfig, host, 0, key(NEXT))).toBeNull();
+    await settle();
+    // The next round is raised and opened by 2번.
+    expect(host.match!.toMove).toBe(1);
+    expect(host.match!.state.first).toBe(1);
+  });
+  test("played out to the end of the pack by a person's device and a computer, each from its own view", async () => {
+    const { host, devices } = await room(indianConfig, 1);
+    await playOut(indianConfig, host, devices, 800, secret);
+    expect(host.match!.toMove).toBe(NOBODY);
+    expect(host.match!.state.winner).not.toBeNull();
   });
 });

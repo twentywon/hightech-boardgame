@@ -1,16 +1,17 @@
+import { garden } from "./garden";
 import { Confetti } from "../../engine/confetti";
 import * as T from "three";
 import { cryptoRandom } from "../../core/random";
 import { aim, block, glossy } from "../../engine/scene-utils";
 import { capturing } from "../../ui/banner";
-import { funfair } from "../../engine/scenery";
+import { stage } from "../table/arcade";
 import type { Marks } from "../points/view";
 import { TableView, type Spot } from "../table/view";
 import { FIELD, WHACK_SUBJECT } from "./layout";
 import { CLINK, ESCAPE, HIT, MISS, ROUND, TICK, type State } from "./rules";
 import { DT, GOLDEN, HELMET, HOLES, HOLE_R, createWorld, holeAt, retire, step, whack, type Happening, type World } from "./sim";
 
-export const WHACK_COLORS: [string, string] = ["#1f5fd0", "#b9b3a4"];
+export const WHACK_COLORS: [string, string] = ["#763a25", "#b9b3a4"];
 /**
  * The mallet: the handle's length from the hand to the head, the head's radius and drum, the handle's slope at the
  * blow (the hand a little above the head), how far it is raised between blows, where the hand is held from the point
@@ -52,7 +53,7 @@ function bubbly(pen: CanvasRenderingContext2D, text: string, x: number, y: numbe
   pen.textBaseline = "middle";
   pen.lineJoin = "round";
   pen.lineWidth = size * 0.34;
-  pen.strokeStyle = "#1a2a6a";
+  pen.strokeStyle = "#421921";
   pen.strokeText(text, 0, 0);
   pen.lineWidth = size * 0.16;
   pen.strokeStyle = "#ffffff";
@@ -78,7 +79,7 @@ function cartoonMole(pen: CanvasRenderingContext2D, x: number, y: number, s: num
   pen.beginPath();
   pen.ellipse(x, y + s * 0.18, s * 0.32, s * 0.24, 0, 0, Math.PI * 2);
   pen.fill();
-  pen.fillStyle = "#ff7a9a";
+  pen.fillStyle = "#ff555f";
   pen.beginPath();
   pen.arc(x, y + s * 0.06, s * 0.1, 0, Math.PI * 2);
   pen.fill();
@@ -100,78 +101,33 @@ function cartoonMole(pen: CanvasRenderingContext2D, x: number, y: number, s: num
     pen.fill();
   }
 }
-/** A meadow under a sky, the ground below a share `low` of the height, with flowers and moles here and there. */
-function meadow(pen: CanvasRenderingContext2D, w: number, h: number, low: number, seed: number, moles: [number, number, number][]) {
-  const random = sequence(seed),
-    sky = pen.createLinearGradient(0, 0, 0, h * low);
-  sky.addColorStop(0, "#4fb4ff");
-  sky.addColorStop(1, "#bfe8ff");
-  pen.fillStyle = sky;
-  pen.fillRect(0, 0, w, h);
-  pen.fillStyle = "rgba(255,255,255,0.9)";
-  for (let k = 0; k < 5; k++) {
-    const cx = random() * w,
-      cy = random() * h * low * 0.6 + h * 0.05;
-    for (let b = 0; b < 4; b++) {
-      pen.beginPath();
-      pen.ellipse(cx + (b - 1.5) * w * 0.035, cy + Math.sin(b * 2) * h * 0.01, w * 0.05, h * 0.035, 0, 0, Math.PI * 2);
-      pen.fill();
-    }
+function bark(g:CanvasRenderingContext2D,w:number,h:number){
+  const rand=sequence(15);
+  const glaze=g.createLinearGradient(0,0,0,h);
+  glaze.addColorStop(0,"#c67432");glaze.addColorStop(.58,"#763521");glaze.addColorStop(1,"#482019");
+  g.fillStyle=glaze;g.fillRect(0,0,w,h);
+  for(let i=0;i<65;i++){
+    const y=rand()*h;g.beginPath();g.moveTo(0,y);
+    g.bezierCurveTo(w*.4,y+rand()*68-34,w*.6,y+rand()*74-37,w,y+rand()*23);
+    g.lineWidth=rand()*7;g.strokeStyle=i%2?"#35182343":"#ffb35132";g.stroke();
   }
-  // Two rolling hills, then the grass.
-  for (const [colour, rise, phase] of [["#7ad05a", 0.08, 1.3], ["#5ab848", 0.0, 0.2]] as const) {
-    pen.fillStyle = colour;
-    pen.beginPath();
-    pen.moveTo(0, h);
-    for (let x = 0; x <= w; x += 8) pen.lineTo(x, h * (low - rise) + Math.sin(x / w * 6 + phase) * h * 0.04);
-    pen.lineTo(w, h);
-    pen.closePath();
-    pen.fill();
-  }
-  for (let k = 0; k < 40; k++) {
-    const fx = random() * w,
-      fy = h * low + random() * h * (1 - low) * 0.95,
-      r = 4 + random() * 7;
-    pen.fillStyle = ["#ffffff", "#ff6aa8", "#ffd23a", "#8ad0ff"][k % 4];
-    for (let p = 0; p < 5; p++) {
-      const a = (p * Math.PI * 2) / 5;
-      pen.beginPath();
-      pen.arc(fx + Math.cos(a) * r, fy + Math.sin(a) * r, r * 0.62, 0, Math.PI * 2);
-      pen.fill();
-    }
-    pen.fillStyle = "#ffb000";
-    pen.beginPath();
-    pen.arc(fx, fy, r * 0.5, 0, Math.PI * 2);
-    pen.fill();
-  }
-  for (const [mx, my, ms] of moles) cartoonMole(pen, mx * w, my * h, ms * h, true);
+  g.beginPath();g.lineWidth=9;g.strokeStyle="#ffbc56";g.roundRect(18,18,w-36,h-36,28);g.stroke();
 }
-/** The front of the cabinet: the meadow with moles, the name, and a coin slot plate painted at the right. */
-const frontArt = () =>
-  panel(1024, 300, (pen, w, h) => {
-    meadow(pen, w, h, 0.42, 3, [[0.12, 0.62, 0.22], [0.36, 0.72, 0.16], [0.6, 0.66, 0.2]]);
-    bubbly(pen, "두더지 잡기", w * 0.38, h * 0.22, 74, "#ffd23a", -0.04);
-  });
-/** The cabinet's sides: the meadow again, other moles, and stars. */
-const sideArt = () =>
-  panel(768, 300, (pen, w, h) => {
-    meadow(pen, w, h, 0.4, 9, [[0.25, 0.7, 0.2], [0.7, 0.62, 0.24]]);
-    bubbly(pen, "WHACK!", w * 0.5, h * 0.2, 64, "#ff6a3a", 0.05);
-  });
-/** The sign at the back: a big meadow scene with three moles and the name in large bubbly letters. */
-const marqueeArt = () =>
-  panel(1024, 480, (pen, w, h) => {
-    meadow(pen, w, h, 0.55, 17, [[0.2, 0.72, 0.2], [0.5, 0.78, 0.25], [0.8, 0.7, 0.2]]);
-    // A rainbow arching over the name (painted first, so that the name stands clear in front of it).
-    ["#ff5a5a", "#ffb03a", "#ffe23a", "#5ad06a", "#4aa8ff", "#a86aff"].forEach((colour, i) => {
-      pen.strokeStyle = colour;
-      pen.lineWidth = 9;
-      pen.beginPath();
-      pen.arc(w * 0.71, h * 0.56, 205 - i * 9, Math.PI * 1.1, Math.PI * 1.9);
-      pen.stroke();
-    });
-    bubbly(pen, "두더지 잡기", w * 0.71, h * 0.4, 78, "#ff4a5a", -0.03);
-  });
+const frontArt=()=>panel(1024,300,(g,w,h)=>{
+  bark(g,w,h);cartoonMole(g,w*.21,h*.57,95,true);
+  for(let i=0;i<5;i++){g.fillStyle="#f4c84a";star(g,396+i*83,142,29,i*.4);g.fill()}
+});
+const sideArt=()=>panel(768,300,bark);
+const marqueeArt=()=>panel(1024,480,(g,w,h)=>{
+  bark(g,w,h);
+  bubbly(g,"두더지 잡기",749,124,74,"#ffea7d",-.035);
+  for(let i=0;i<9;i++){
+    g.fillStyle=["#244e33","#548135","#709937"][i%3];
+    g.beginPath();g.ellipse(i*143,482,178,99+28*Math.sin(i),0,0,Math.PI*2);g.fill();
+  }
+  for(let i=0;i<3;i++)cartoonMole(g,205+306*i,367-i%2*21,85+i%2*15,true);
+  for(let i=0;i<8;i++){g.fillStyle="#ffd666";star(g,77+i*122,272+24*Math.sin(i),17,i);g.fill()}
+});
 /** The deck: green, with a pale pattern of little stars and a darker ring under each hole's rim. */
 function deckPrint() {
   const W = 2048,
@@ -181,12 +137,19 @@ function deckPrint() {
       px = (x: number) => ((x + FIELD.w / 2) / FIELD.w) * W,
       pz = (z: number) => ((z + FIELD.d / 2) / FIELD.d) * H,
       scale = W / FIELD.w;
-    pen.fillStyle = "#3aa84a";
-    pen.fillRect(0, 0, W, H);
-    pen.fillStyle = "rgba(255,255,255,0.07)";
-    for (let k = 0; k < 160; k++) {
-      star(pen, random() * W, random() * H, 10 + random() * 16, random());
-      pen.fill();
+    const lawn=pen.createRadialGradient(W/2,H/2,120,W/2,H/2,W*.62);
+    lawn.addColorStop(0,"#98cd4e");lawn.addColorStop(.8,"#529333");lawn.addColorStop(1,"#205c30");
+    pen.fillStyle=lawn;
+    pen.fillRect(0,0,W,H);
+    for(let i=0;i<5500;i++){
+      const x=random()*W,y=random()*H;
+      pen.fillStyle=i%2?"#d8ff7254":"#0e502b57";
+      pen.beginPath();pen.ellipse(x,y,4,7+random()*14,random()*2-1,0,6.29);pen.fill();
+      if(i%99===0)for(let j=0;j<6;j++){
+        const a=j*Math.PI*.4;
+        pen.fillStyle=j===5?"#ffac1c":"#fff9d3";
+        pen.beginPath();pen.arc(x+(j===5?0:13*Math.sin(a)),y+(j===5?0:13*Math.cos(a)),9,0,6.29);pen.fill();
+      }
     }
     for (const [hx, hz] of HOLES) {
       const halo = pen.createRadialGradient(px(hx), pz(hz), HOLE_R * scale * 0.95, px(hx), pz(hz), HOLE_R * scale * 1.5);
@@ -231,7 +194,6 @@ export class WhackView extends TableView<State> {
   private led: { canvas: HTMLCanvasElement; texture: T.CanvasTexture; said: string };
   private words: { sprite: T.Sprite; at: number; x: number; y: number; z: number }[] = [];
   private paused = false;
-  private fair: { wheel: T.Group; bulbs: T.MeshStandardMaterial[] };
   /** Hard hats knocked off and flying, each from where it came off (kept here, not as tweens: a new state drops tweens). */
   private hats: { hat: T.Object3D; from: T.Vector3; at: number }[] = [];
   /** The mallet's cable to the cabinet, and where its end was when the cable was last laid. */
@@ -243,6 +205,8 @@ export class WhackView extends TableView<State> {
   private ticker = 0;
   private striker = new T.Raycaster();
   /** Shared shapes and paints of the moles. */
+  private fireflies: ReturnType<typeof garden>;
+  private costumes = new Map<number,MoleModel>();
   private kit: { [name: string]: T.BufferGeometry | T.Material };
   private confetti = new Confetti(this.scene, (r) => this.own(r), ["#fff094", "#ffb021", "#ff5941", "#c6faff"]);
   constructor(host: HTMLElement, quality: "high" | "low") {
@@ -259,8 +223,8 @@ export class WhackView extends TableView<State> {
     this.own(sun.shadow);
     this.scene.add(sun);
     const keep = <R extends { dispose(): void }>(r: R) => this.own(r);
-    // An amusement park round the machine (the user asked); its big wheel turns and its bulbs twinkle.
-    this.fair = funfair(this.scene, keep, FIELD.ground);
+    stage(this.scene, keep, FIELD.ground, "grove");
+    this.fireflies=garden(this.scene,keep);
     this.cabinet(keep);
     this.kit = this.moleKit(keep);
     this.malletModel(keep);
@@ -303,8 +267,8 @@ export class WhackView extends TableView<State> {
    */
   private cabinet(keep: <R extends { dispose(): void }>(r: R) => R) {
     const { w, d, trim, well, ground } = FIELD,
-      blue = keep(glossy({ color: "#1f5fd0", roughness: 0.38 }, 0.4)),
-      chrome = this.standard({ color: "#d8dee6", roughness: 0.25, metalness: 0.8 }),
+      blue = keep(glossy({ color: "#763a25", roughness: 0.38 }, 0.4)),
+      chrome = this.standard({ color: "#ffb555", roughness: 0.25, metalness: 0.8 }),
       dark = this.standard({ color: "#16182a", roughness: 0.6 }),
       outer = { w: w + 2 * trim, d: d + 2 * trim },
       tall = -ground;
@@ -357,7 +321,7 @@ export class WhackView extends TableView<State> {
     for (const [x, z] of HOLES) {
       this.add(wall, inside, x, -well / 2, z).castShadow = false;
       this.add(bottom, floorPaint, x, -well + 0.01, z).castShadow = false;
-      const paint = keep(glossy({ color: "#5ccf5a", emissive: "#ffe23a", emissiveIntensity: 0, roughness: 0.3 }, 0.5));
+      const paint = keep(glossy({ color: "#6f321f", emissive: "#ffe23a", emissiveIntensity: 0, roughness: 0.3 }, 0.5));
       this.rims.push(paint);
       this.add(rim, paint, x, 0.07, z);
     }
@@ -367,8 +331,8 @@ export class WhackView extends TableView<State> {
     const { w, d, trim, marquee } = FIELD,
       width = w + 2 * trim,
       back = -d / 2 - trim,
-      red = keep(glossy({ color: "#e8323a", roughness: 0.4 }, 0.4)),
-      blue = keep(glossy({ color: "#1f5fd0", roughness: 0.38 }, 0.4)),
+      red = keep(glossy({ color: "#553323", roughness: 0.4 }, 0.4)),
+      blue = keep(glossy({ color: "#763a25", roughness: 0.38 }, 0.4)),
       dark = this.standard({ color: "#16182a", roughness: 0.6 });
     const strip = 0.8;
     this.add(block(width, strip, 0.5, 0.06), red, 0, strip / 2, back - 0.25);
@@ -413,10 +377,10 @@ export class WhackView extends TableView<State> {
     pen.font = '900 128px "Courier New", monospace';
     pen.shadowColor = "#ff3a20";
     pen.shadowBlur = 24;
-    pen.fillStyle = "#ff4a2a";
+    pen.fillStyle = "#ffcc60";
     pen.textAlign = "left";
     pen.fillText(String(state.score).padStart(4, "0"), 34, 166);
-    pen.fillStyle = state.left <= 10 && state.winner === null ? "#ffe23a" : "#ff4a2a";
+    pen.fillStyle = state.left <= 10 && state.winner === null ? "#ffe23a" : "#ffcc60";
     pen.textAlign = "right";
     pen.fillText(String(Math.max(0, state.left)).padStart(2, "0"), 990, 166);
     pen.shadowBlur = 0;
@@ -439,10 +403,12 @@ export class WhackView extends TableView<State> {
       lamp: keep(new T.CylinderGeometry(0.08, 0.09, 0.08, 14)),
       star: keep(new T.ExtrudeGeometry(this.starShape(0.09), { depth: 0.03, bevelEnabled: false })),
       muzzle: this.standard({ color: "#e8c39a", roughness: 0.7 }),
-      pink: this.standard({ color: "#ff7a9a", roughness: 0.5 }),
+      pink: this.standard({ color: "#ff555f", roughness: 0.5 }),
       white: this.standard({ color: "#ffffff", roughness: 0.3 }),
       black: this.standard({ color: "#141018", roughness: 0.3 }),
       blush: this.own(new T.MeshBasicMaterial({ color: "#ff9ab0", transparent: true, opacity: 0.7 })),
+      scarf:this.standard({color:"#da382b"}),
+      leaf:this.standard({color:"#7bca27"}),
       hard: keep(glossy({ color: "#ffcc1a", roughness: 0.3 }, 0.6)),
       gold: this.standard({ color: "#ffd84a", emissive: "#ffb400", emissiveIntensity: 0.6, roughness: 0.3 }),
     };
@@ -461,7 +427,7 @@ export class WhackView extends TableView<State> {
   private mole(kind: number): MoleModel {
     const k = this.kit as Record<string, never>,
       fur = this.standard(
-        kind === GOLDEN ? { color: "#e8b628", emissive: "#6a4a00", emissiveIntensity: 0.4, roughness: 0.28, metalness: 0.55 } : { color: "#7a5234", roughness: 0.85 },
+        kind === GOLDEN ? { color: "#e8b628", emissive: "#6a4a00", emissiveIntensity: 0.4, roughness: 0.28, metalness: 0.55 } : { color: "#6d4443", roughness: 0.85 },
       ),
       root = new T.Group(),
       part = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number, parent: T.Object3D = root) => {
@@ -480,12 +446,25 @@ export class WhackView extends TableView<State> {
       cheek.rotation.y = s * 0.55;
       cheek.castShadow = false;
     }
+    // Round ears, whiskers, a kerchief and two little leaves.
+    for(const s of [-1,1]){
+      part(k.paw,fur,s*.373,.65,.025).scale.set(1.08,1.25,1);
+      part(k.cheek,k.pink,s*.388,.664,.155);
+      for (const a of [-.23,.23])part(k.cross,k.muzzle,s*.389,.163+a*.19,.508).scale.set(1.41,.41,.38);
+      part(k.paw,k.scarf,s*.153,-.071,.56).scale.set(1.26,.64,.63);
+      if(kind!==HELMET){
+        const leaf=part(k.paw,kind===GOLDEN?k.gold:k.leaf,s*.105,.97,.03);
+        leaf.scale.set(.49,1.16,.53);leaf.rotation.z=-s*.89;
+      }
+    }
+    part(k.nose,k.gold,0,-.065,.632);
     // Eyes open, and crossed for when it is knocked.
     const open = new T.Group(),
       dazed = new T.Group();
     for (const s of [-1, 1]) {
       part(k.eye, k.white, s * 0.18, 0.46, 0.43, open).scale.set(1, 1.2, 0.8);
-      part(k.pupil, k.black, s * 0.17, 0.45, 0.52, open);
+      part(k.pupil, k.black, s * 0.17, 0.45, 0.52, open).scale.setScalar(1.21);
+      part(k.pupil,k.white,s*.17-.02,.482,.596,open).scale.setScalar(.37);
       for (const turn of [0.8, -0.8]) {
         const bar = part(k.cross, k.black, s * 0.17, 0.44, 0.5, dazed);
         bar.rotation.z = turn;
@@ -513,7 +492,6 @@ export class WhackView extends TableView<State> {
     stars.position.y = 1.0;
     stars.visible = false;
     root.add(stars);
-    this.scene.add(root);
     return { root, hat, open, dazed, stars, fur, kind };
   }
   /** A soft mallet: a red padded head with pale ends on a wooden handle that runs toward the near right. */
@@ -524,9 +502,9 @@ export class WhackView extends TableView<State> {
    */
   private malletModel(keep: <R extends { dispose(): void }>(r: R) => R) {
     // A padded beige head on a blue handle, as on such machines, tied to the cabinet by a white cable.
-    const pad = this.standard({ color: "#e9c690", roughness: 0.75 }),
-      cap = this.standard({ color: "#d9ae72", roughness: 0.75 }),
-      wood = keep(glossy({ color: "#2f6ad8", roughness: 0.35 }, 0.5)),
+    const pad = this.standard({ color: "#d43230", roughness: 0.75 }),
+      cap = this.standard({ color: "#ffce54", roughness: 0.75 }),
+      wood = keep(glossy({ color: "#855028", roughness: 0.35 }, 0.5)),
       grip = this.standard({ color: "#f2f2f2", roughness: 0.6 }),
       { length } = MALLET;
     const handle = new T.Mesh(keep(new T.CylinderGeometry(0.07, 0.085, length, 14).rotateX(Math.PI / 2)), wood);
@@ -540,6 +518,10 @@ export class WhackView extends TableView<State> {
       const end = new T.Mesh(ends, cap);
       end.position.y = s * (MALLET.drum / 2 + 0.04);
       this.head.add(end);
+    }
+    for(const d of [-1,1]){
+      const ring=new T.Mesh(keep(new T.TorusGeometry(.347,.032,8,28).rotateX(Math.PI/2)),cap);
+      ring.position.y=d*.25;this.head.add(ring);
     }
     this.mallet.add(handle, wrap, this.head);
     this.mallet.traverse((o) => ((o as T.Mesh).castShadow = true));
@@ -686,6 +668,7 @@ export class WhackView extends TableView<State> {
   }
   /** Puts everything where the machine has it: moles, rims, mallet, words. */
   private pose(now: number) {
+    this.fireflies(this.reducedMotion?0:now);
     if (!this.paused) this.confetti.render(now);
     const live = this.running() || this.paused;
     this.world.moles.forEach((mole, hole) => {
@@ -697,7 +680,10 @@ export class WhackView extends TableView<State> {
       // A mole of another kind than the one built for this hole is built afresh.
       if (!model || model.kind !== mole.kind) {
         model?.root.removeFromParent();
-        model = this.moles[hole] = this.mole(mole.kind);
+        const key = hole*10+mole.kind;
+        model = this.moles[hole] = this.costumes.get(key) ?? this.mole(mole.kind);
+        this.costumes.set(key,model);
+        this.scene.add(model.root);
       }
       const [x, z] = HOLES[hole],
         dazed = mole.phase === "bonked";
@@ -712,6 +698,16 @@ export class WhackView extends TableView<State> {
       if (!this.reducedMotion && !dazed) {
         model.root.rotation.z = 0.08 * Math.sin(now / 220 + hole * 2.1);
         model.root.position.y += 0.03 * Math.cos(now / 150 + hole);
+      }
+      const blink=!this.reducedMotion && Math.sin(now/206+hole*4.6)>.965;
+      model.open.scale.y=blink?.13:1;
+      model.open.position.y=blink?.394:0;
+      if(!this.reducedMotion){
+        const kick=mole.phase==="up"?Math.exp(-mole.t*11)*Math.sin(mole.t*27):0;
+        model.root.position.y+=kick*.21;
+        model.root.rotation.z+=dazed?.36*Math.sin(mole.t*22):kick*.36;
+        model.root.rotation.x+=mole.phase==="sink"?.37*(1-mole.height):-.17*kick;
+        model.stars.scale.setScalar(1+Math.sin(Math.min(1,mole.t*6)*Math.PI)*.59);
       }
       model.open.visible = !dazed;
       model.dazed.visible = dazed;
@@ -768,11 +764,6 @@ export class WhackView extends TableView<State> {
       flight.hat.rotation.set(-0.12 + p * 6, 0, p * 3);
       return true;
     });
-    // The park: the big wheel turns slowly (its gondolas hang upright) and the bulbs twinkle.
-    const { wheel, bulbs } = this.fair;
-    wheel.rotation.z = now / 9000;
-    for (const car of wheel.children) if (car.userData.gondola) car.rotation.z = -wheel.rotation.z;
-    bulbs.forEach((bulb, k) => (bulb.emissiveIntensity = (k + Math.floor(now / 300)) % 3 === 0 ? 1.4 : 0.5));
     // Words rise and fade.
     this.words = this.words.filter((word) => {
       const p = (now - word.at) / 850;

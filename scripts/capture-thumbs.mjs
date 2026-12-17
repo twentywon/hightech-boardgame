@@ -194,6 +194,12 @@ const play = {
       await wait(900);
     }
   },
+  "indian-poker": async () => {
+    // The cards are raised before the picture is taken.
+    await wait(600);
+    await page.evaluate(() => [...document.querySelectorAll(".pg-tools button")].find((b) => b.textContent.includes("이마에 얹기"))?.click());
+    await wait(1800);
+  },
   "table-soccer": async () => {
     await wait(2600);
   },

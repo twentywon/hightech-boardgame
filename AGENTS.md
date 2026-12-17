@@ -1,6 +1,6 @@
 # Development instructions
 
-- The current catalog has 105 titles. The user retired `blackjack`, `seotda`, `seven-poker`, `indian-poker`, `texas-holdem`, `go-stop`, `roulette` and `slot-machine`. Earlier notes on those titles are historical. Keep `russian-roulette`, `hula` and `slot-car`.
+- The current catalog has 106 titles. The user retired `blackjack`, `seotda`, `seven-poker`, `texas-holdem`, `go-stop`, `roulette` and `slot-machine`. Earlier notes on those titles are historical. The user restored `indian-poker`. Keep `russian-roulette`, `hula` and `slot-car`.
 
 - Use the existing checkout. Cloud tasks are isolated; do not create a worktree unless explicitly requested.
 - Use Node.js 24 LTS and npm. Install with `npm ci` (in this cloud, `--cache /tmp/wtg-npm` if needed).

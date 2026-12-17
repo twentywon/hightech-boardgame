@@ -1,7 +1,8 @@
+import { arena } from "./arena";
 import { Confetti } from "../../engine/confetti";
 import * as T from "three";
 import { aim as aimRay, block, capable, glossy } from "../../engine/scene-utils";
-import { funfair } from "../../engine/scenery";
+import { stage } from "../table/arcade";
 import { capturing } from "../../ui/banner";
 import type { Marks } from "../points/view";
 import { TableView, type Spot, type TableSubject } from "../table/view";
@@ -41,7 +42,7 @@ function ballSkin() {
     bump = relief.getContext("2d")!,
     random = sequence(7);
   // The leather: a warm orange, a little darker and lighter in broad patches.
-  ctx.fillStyle = "#cf5a1c";
+  ctx.fillStyle = "#ec6419";
   ctx.fillRect(0, 0, W, H);
   for (let k = 0; k < 90; k++) {
     const g = ctx.createRadialGradient(random() * W, random() * H, 0, random() * W, random() * H, 60 + random() * 120);
@@ -144,7 +145,7 @@ function courtTexture() {
     ctx.fillRect(random() * W, random() * H, 1 + random() * 2, 8 + random() * 30);
   }
   // The key under the hoop and its circle, toward the top of the picture (the far end).
-  ctx.fillStyle = "rgba(232,100,28,0.55)";
+  ctx.fillStyle = "rgba(20,65,162,0.90)";
   ctx.fillRect(W * 0.3, 0, W * 0.4, H * 0.3);
   ctx.strokeStyle = "rgba(255,255,255,0.9)";
   ctx.lineWidth = 8;
@@ -155,6 +156,15 @@ function courtTexture() {
   ctx.beginPath();
   ctx.arc(W / 2, H * 0.12, W * 0.62, 0.2, Math.PI - 0.2);
   ctx.stroke();
+  ctx.fillStyle="#13214e";ctx.fillRect(0,805,512,187);
+  ctx.lineWidth=10;ctx.strokeStyle="#ff7332";ctx.strokeRect(0,816,512,165);
+  ctx.fillStyle="#f6f6ea";
+  ctx.font="italic 900 72px sans-serif";ctx.textAlign="center";
+  ctx.fillText("ALL STARS",256,925);
+  for(let i=0;i<2;i++){
+    ctx.fillStyle="#112257";ctx.fillRect(491*i,0,21,H);
+    ctx.fillStyle="#ff8c35";ctx.fillRect(i?483:21,0,8,H);
+  }
   return canvasTexture(c);
 }
 /** The cabinet's sides: deep blue with orange flashes, stars and a ball flying through them. */
@@ -217,8 +227,8 @@ function backdrop() {
   ctx.fillRect(0, 0, W, H);
   for (const x of [0.15, 0.5, 0.85]) {
     const g = ctx.createRadialGradient(x * W, 0, 4, x * W, 0, 220);
-    g.addColorStop(0, "rgba(255,240,200,0.55)");
-    g.addColorStop(1, "rgba(255,240,200,0)");
+    g.addColorStop(0, "rgba(21,130,230,0.39)");
+    g.addColorStop(1, "rgba(16,38,108,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
@@ -241,7 +251,7 @@ function boardFace() {
   c.height = H;
   const ctx = c.getContext("2d")!,
     unit = W / (BOARD.half * 2);
-  ctx.fillStyle = "rgba(220,235,255,0.22)";
+  ctx.fillStyle = "rgba(26,59,123,0.61)";
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 14;
@@ -258,7 +268,7 @@ interface Word {
   y: number;
 }
 /**
- * A basketball shooting machine in the amusement park (with the other arcade machines), seen from where the player
+ * An arcade basketball court in a floodlit arena, seen from where the player
  * stands: a tray of balls at the front, a lane of maple boards rising to a hoop on a clear backboard, nets at the
  * sides and over the top, and a lit sign with the score and the clock. A swipe up throws the ready ball; the view
  * plays the machine in real time (`sim.ts`) and reports throws, baskets, misses and seconds as moves.
@@ -278,13 +288,13 @@ export class BasketballView extends TableView<State> {
   /** Where each ball was drawn last frame, for its roll. */
   private drawn: T.Vector3[] = [];
   private ballPaint: T.MeshStandardMaterial;
+  private effects:ReturnType<typeof arena>;
   private hoop = new T.Group();
   private net: T.Mesh;
   private cords: Float32Array;
   private rimPaint: T.MeshStandardMaterial;
   private dots: T.Mesh[] = [];
   private led: { canvas: HTMLCanvasElement; texture: T.CanvasTexture; said: string };
-  private fair: { wheel: T.Group; bulbs: T.MeshStandardMaterial[] };
   private lamps: T.MeshStandardMaterial[] = [];
   private words: Word[] = [];
   /** The swipe under way (where it began, in page pixels), the keyboard's charge and turn, and how far the ready ball is lifted. */
@@ -314,14 +324,15 @@ export class BasketballView extends TableView<State> {
     this.own(sun.shadow);
     this.scene.add(sun);
     // A lamp under the roof net lights the hoop and the lane.
-    const lamp = new T.PointLight("#fff4dc", 9, 9, 1.6);
+    const lamp = new T.PointLight("#eaf3ff", 5, 9, 1.6);
     lamp.position.set(0, LANE.roof - 0.3, -2.6);
     this.scene.add(lamp);
     const keep = <R extends { dispose(): void }>(r: R) => this.own(r);
-    this.fair = funfair(this.scene, keep, GROUND);
+    stage(this.scene, keep, GROUND, "court");
     this.cabinet(keep);
+    this.effects=arena(this.scene,this.hoop,keep,this.world.balls.length);
     // The hoop: backboard, rim, net and the bracket, moving together from side to side.
-    this.rimPaint = keep(glossy({ color: "#f05a14", roughness: 0.35, metalness: 0.4, emissive: "#ff4a00", emissiveIntensity: 0 }, 0.4));
+    this.rimPaint = keep(glossy({ color: "#ff6433", roughness: 0.35, metalness: 0.4, emissive: "#ff4a00", emissiveIntensity: 0 }, 0.4));
     const boardDepth = 0.06,
       face = this.add(new T.PlaneGeometry(BOARD.half * 2, BOARD.top - BOARD.bottom), keep(new T.MeshStandardMaterial({ map: keep(boardFace()), transparent: true, roughness: 0.05, metalness: 0.1, depthWrite: false })), 0, (BOARD.top + BOARD.bottom) / 2, BOARD.z + 0.002, this.hoop);
     face.castShadow = false;
@@ -380,10 +391,10 @@ export class BasketballView extends TableView<State> {
    * back, printed side panels below the side nets, chrome posts, the roof net and the arena painted on the back wall.
    */
   private cabinet(keep: <R extends { dispose(): void }>(r: R) => R) {
-    const body = this.standard({ color: "#1f4fae", roughness: 0.45 }),
+    const body = this.standard({ color: "#141f48", roughness: 0.45 }),
       dark = this.standard({ color: "#121722", roughness: 0.6 }),
       chrome = this.standard({ color: "#d7dde4", roughness: 0.25, metalness: 0.85 }),
-      pad = this.standard({ color: "#e8641c", roughness: 0.55 }),
+      pad = this.standard({ color: "#302054", roughness: 0.55 }),
       half = LANE.half,
       wall = 0.12,
       back = LANE.back,
@@ -433,7 +444,7 @@ export class BasketballView extends TableView<State> {
     // A row of bulbs along the front of the roof, twinkling with the park's.
     const bulbShape = keep(new T.SphereGeometry(0.07, 10, 8));
     for (let k = 0; k < 11; k++) {
-      const colour = k % 2 ? "#fff3a0" : "#ff9a3a",
+      const colour = k % 2 ? "#57ebff" : "#ff6926",
         paint = this.standard({ color: colour, emissive: colour, emissiveIntensity: 0.8, roughness: 0.4 });
       this.lamps.push(paint);
       const bulb = new T.Mesh(bulbShape, paint);
@@ -455,7 +466,14 @@ export class BasketballView extends TableView<State> {
     glow.addColorStop(1, "#0a163f");
     pen.fillStyle = glow;
     pen.fillRect(0, 0, 1024, 200);
-    pen.font = 'italic 900 128px "Inter", Arial, sans-serif';
+    for(const d of [1,-1]){
+      for(let j=0;j<3;j++){
+        const x=512+d*(369+j*45);
+        pen.strokeStyle=j%2?"#63edff":"#ff6a21";pen.lineWidth=21;
+        pen.beginPath();pen.moveTo(x,32);pen.lineTo(x+d*34,100);pen.lineTo(x,168);pen.stroke();
+      }
+    }
+    pen.font = 'italic 900 100px "Inter", Arial, sans-serif';
     pen.textAlign = "center";
     pen.textBaseline = "middle";
     const letters = pen.createLinearGradient(0, 40, 0, 170);
@@ -669,6 +687,7 @@ export class BasketballView extends TableView<State> {
       while (this.left >= DT) {
         this.left -= DT;
         const events = step(this.world);
+        if(!this.reducedMotion)this.effects.sample(this.world);
         if (running && this.state?.winner === null) this.report(events, now);
       }
     }
@@ -691,15 +710,16 @@ export class BasketballView extends TableView<State> {
     const vertices = this.net.geometry.attributes.position;
     for (let i = 0; i < vertices.count; i++) {
       const index = 3 * i, y = this.cords[index + 1], depth = -y / 0.6,
-        wave = swing ? Math.sin(since * 25 - depth * 2.4) * depth * swing : 0,
-        bulge = 1 + wave * 0.38;
+        wave = swing ? Math.sin(since * 24 - depth * 3.7) * depth * swing : 0,
+        bulge = 1 + wave * 0.47 + swing*.3*Math.exp(-((depth-since*3.2)**2)*22);
       vertices.setXYZ(i, this.cords[index] * bulge + wave * 0.11, y - depth * swing * 0.21, this.cords[index + 2] * bulge);
     }
     vertices.needsUpdate = true;
     const fire = !!this.state && onFire(this.state),
       glow = fire ? 0.55 + 0.25 * Math.sin(now / 90) : 0;
-    this.ballPaint.emissiveIntensity = glow * 0.6;
-    this.rimPaint.emissiveIntensity = glow + swing * 1.4;
+    this.effects.pose(world,fire,!this.reducedMotion);
+    this.ballPaint.emissiveIntensity = .085 + glow * .6;
+    this.rimPaint.emissiveIntensity = .47 + glow + swing * 1.4;
     // The ball taken up (chosen when the press or the charge began) is lifted straight up where it lay.
     const holding = this.running() && (!!this.press || !!this.charge),
       aim = holding ? this.aiming(now) : null;
@@ -733,11 +753,6 @@ export class BasketballView extends TableView<State> {
         dot.scale.setScalar((1.15 - 0.05 * k) * (1 + pulse));
       }
     });
-    // The park's wheel turns and the bulbs twinkle.
-    const { wheel, bulbs } = this.fair;
-    wheel.rotation.z = now / 9000;
-    for (const car of wheel.children) if (car.userData.gondola) car.rotation.z = -wheel.rotation.z;
-    bulbs.forEach((bulb, k) => (bulb.emissiveIntensity = (k + Math.floor(now / 300)) % 3 === 0 ? 1.4 : 0.5));
     this.lamps.forEach((bulb, k) => (bulb.emissiveIntensity = fire ? ((k + Math.floor(now / 90)) % 2 ? 1.8 : 0.4) : (k + Math.floor(now / 400)) % 3 === 0 ? 1.5 : 0.6));
     this.words = this.words.filter((word) => {
       const p = (now - word.at) / 900;

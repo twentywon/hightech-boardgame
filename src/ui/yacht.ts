@@ -1,3 +1,4 @@
+import { HIT_MS, LOAD_MS } from "../games/yacht/throw";
 import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
@@ -201,8 +202,6 @@ export function mountYacht(
     };
     try {
       view = new YachtView($("board"), autoQuality());
-      // The roll has one recorded sound of its own; landings add nothing.
-      view.onContact = () => {};
       view.onSettled = present;
       // The pad on the table is written in pencil; a tap on the cup throws the dice when a roll may be made.
       view.onWrite = () => sound.paper(2);
@@ -226,7 +225,7 @@ export function mountYacht(
     !!document.querySelector("dialog[open]");
   function apply(next: State, animate = true) {
     // The dice rattle while they fly and are heard landing where the view's first hop comes down.
-    if (next.rollId !== state.rollId) sound.dice(next.rolled.filter(Boolean).length, animate && view ? 0.47 : 0);
+    if (next.rollId !== state.rollId) sound.dice(next.rolled.filter(Boolean).length, animate && view ? (HIT_MS + (hasRolled(state) ? LOAD_MS : 0)) / 1000 : 0);
     state = next;
     if (view) view.sync(state, animate);
     else present();

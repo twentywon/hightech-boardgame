@@ -1,3 +1,4 @@
+import { ferry } from "./autumn";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { capable, furry, wood } from "../../engine/scene-utils";
@@ -75,6 +76,7 @@ type Triple = [number, number, number];
  * table waits.
  */
 export class RiverView extends TableView<State> {
+  private season: ReturnType<typeof ferry>;
   private figures: T.Group[] = [];
   private tails: (T.Object3D | null)[] = [];
   private built = "";
@@ -97,13 +99,14 @@ export class RiverView extends TableView<State> {
   private clock = 0;
   private own_ = <R extends { dispose(): void }>(r: R) => this.own(r);
   constructor(host: HTMLElement, quality: "high" | "low") {
-    super(host, quality, "#7db85a");
-    this.daylight("#ffffff", "#8fbf6a", "#fff1cf", 12, 2.4);
+    super(host, quality, "#c6914c");
+    this.daylight("#ffffff", "#d98854", "#fff1cf", 12, 2.4);
     this.land();
     this.water();
     this.greenery();
     this.jetties();
     this.launch();
+    this.season = ferry(this.scene, this.boat, this.own_);
     this.cursor = ringMesh(this.own_, 0.5, 0.62, "#3f8cff");
     // The arrow of a hint, leaning back so that it is seen from above.
     const gold = this.own(new T.MeshBasicMaterial({ color: "#ffb21f", depthTest: false, transparent: true, opacity: 0.97, side: T.DoubleSide })),
@@ -311,7 +314,7 @@ export class RiverView extends TableView<State> {
   private land() {
     const random = sequence(11),
       grass = this.painted(512, 512, (pen) => {
-        pen.fillStyle = "#7dba58";
+        pen.fillStyle = "#deb067";
         pen.fillRect(0, 0, 512, 512);
         // Soft patches of lighter and darker green, then short blades; everything is drawn again past the edges so that the tile joins.
         const wrapped = (x: number, y: number, each: (x: number, y: number) => void) => {
@@ -321,7 +324,7 @@ export class RiverView extends TableView<State> {
           const x = random() * 512,
             y = random() * 512,
             r = 14 + random() * 46;
-          pen.fillStyle = ["rgba(98,160,66,0.10)", "rgba(150,205,96,0.10)", "rgba(84,146,62,0.08)", "rgba(176,214,110,0.07)"][i % 4];
+          pen.fillStyle = ["rgba(141,71,24,0.10)", "rgba(255,223,126,0.10)", "rgba(164,103,55,0.08)", "rgba(250,191,82,0.07)"][i % 4];
           wrapped(x, y, (px, py) => {
             pen.beginPath();
             pen.arc(px, py, r, 0, Math.PI * 2);
@@ -333,7 +336,7 @@ export class RiverView extends TableView<State> {
           const x = random() * 512,
             y = random() * 512,
             lean = (random() - 0.5) * 5;
-          pen.strokeStyle = i % 3 ? "rgba(70,132,52,0.32)" : "rgba(170,214,112,0.34)";
+          pen.strokeStyle = i % 3 ? "rgba(136,80,23,0.32)" : "rgba(255,207,114,0.34)";
           pen.beginPath();
           pen.moveTo(x, y);
           pen.lineTo(x + lean, y - 4 - random() * 5);
@@ -355,7 +358,7 @@ export class RiverView extends TableView<State> {
     const random = sequence(23),
       current = this.painted(256, 512, (pen) => {
         const across = pen.createLinearGradient(0, 0, 256, 0);
-        for (const [stop, color] of [[0, "#a9dfe2"], [0.07, "#64ccbf"], [0.28, "#169eae"], [0.5, "#116f93"], [0.72, "#169eae"], [0.93, "#64ccbf"], [1, "#a9dfe2"]] as const) across.addColorStop(stop, color);
+        for (const [stop, color] of [[0, "#a9dfe2"], [0.07, "#64ccbf"], [0.28, "#138998"], [0.5, "#0b4467"], [0.72, "#138998"], [0.93, "#64ccbf"], [1, "#a9dfe2"]] as const) across.addColorStop(stop, color);
         pen.fillStyle = across;
         pen.fillRect(0, 0, 256, 512);
         pen.lineCap = "round";
@@ -441,7 +444,7 @@ export class RiverView extends TableView<State> {
       Object.assign(surface, { normalMap: fine, normalScale: new T.Vector2(0.55, 0.55) });
       this.flows.push({ texture: fine, speed: 0.11 }, { texture: broad, speed: 0.05 });
       // The broad swells shade a faint layer laid over the first.
-      const swell = this.add(new T.PlaneGeometry(5.2, 68), this.own(new T.MeshStandardMaterial({ color: "#116f93", transparent: true, opacity: 0.14, roughness: 0.1, normalMap: broad, normalScale: new T.Vector2(0.9, 0.9), depthWrite: false })), 0, WATER + 0.006, -12);
+      const swell = this.add(new T.PlaneGeometry(5.2, 68), this.own(new T.MeshStandardMaterial({ color: "#0b4467", transparent: true, opacity: 0.14, roughness: 0.1, normalMap: broad, normalScale: new T.Vector2(0.9, 0.9), depthWrite: false })), 0, WATER + 0.006, -12);
       swell.rotation.x = -Math.PI / 2;
       swell.castShadow = false;
     }
@@ -503,9 +506,9 @@ export class RiverView extends TableView<State> {
         trunks.push({ at: [side * x, 0.6 * size, z], size: [0.3 * size, 1.2 * size, 0.3 * size], color: random() < 0.5 ? "#7a5330" : "#8a6038" });
         if (random() < 0.45)
           // A pine: three skirts, the darkest lowest.
-          for (let layer = 0; layer < 3; layer++) cones.push({ at: [side * x, (1.5 + layer * 0.85) * size, z], size: [(2 - layer * 0.5) * size, 1.5 * size, (2 - layer * 0.5) * size], turn: random() * 6, color: ["#2f7a45", "#398a4e", "#459a58"][layer] });
+          for (let layer = 0; layer < 3; layer++) cones.push({ at: [side * x, (1.5 + layer * 0.85) * size, z], size: [(2 - layer * 0.5) * size, 1.5 * size, (2 - layer * 0.5) * size], turn: random() * 6, color: ["#254344", "#2e6561", "#469387"][layer] });
         else {
-          const shade = ["#4f9f48", "#5fae4c", "#6fb957", "#86c25a"];
+          const shade = ["#8b2726", "#c63c19", "#ed6a14", "#ffbd36"];
           leaves.push({ at: [side * x, 2.1 * size, z], size: [2.3 * size, 2 * size, 2.3 * size], color: shade[Math.floor(random() * 2)] });
           for (let puff = 0; puff < 3; puff++) {
             const angle = random() * 6.28;
@@ -518,7 +521,7 @@ export class RiverView extends TableView<State> {
           z = -20 + random() * 30,
           size = 0.5 + random() * 0.5;
         if (busy(x, z, 0.3)) continue;
-        leaves.push({ at: [side * x, 0.28 * size, z], size: [1.5 * size, 0.9 * size, 1.3 * size], color: ["#4c9a46", "#5aa64c", "#6db354"][i % 3] });
+        leaves.push({ at: [side * x, 0.28 * size, z], size: [1.5 * size, 0.9 * size, 1.3 * size], color: ["#9c4315", "#ac6324", "#dfa333"][i % 3] });
       }
       for (let i = 0; i < 34; i++) {
         // Stones on the sand and in the shallows, and a few in the grass.
@@ -560,7 +563,7 @@ export class RiverView extends TableView<State> {
     // a pine's skirts are spruce tiers standing where its cones stood, a round crown is a ball of broad leaves.
     const grove = new Grove(this.scene, this.own_, { near: 16, centre: [0, -4], lift: 1.1 });
     for (const { at: [x, y, z], size: [w, h], turn = 0, color = "#3f8a4a" } of cones) grove.tier([x, y - h / 2, z], [w / 2, h, w / 2], color, turn);
-    leaves.forEach(({ at, size: [w, h, d], color = "#5fae4c" }, i) => grove.crown(h < w * 0.7 ? "oak" : "broad", at, [w * 0.52, h * 0.52, d * 0.52], color, i));
+    leaves.forEach(({ at, size: [w, h, d], color = "#c63c19" }, i) => grove.crown(h < w * 0.7 ? "oak" : "broad", at, [w * 0.52, h * 0.52, d * 0.52], color, i));
     grove.build();
     this.scatter(new T.DodecahedronGeometry(0.5, 0), this.standard({ color: "#ffffff", roughness: 1, flatShading: true }), stones);
     this.scatter(new T.SphereGeometry(0.5, 8, 6), white, blooms, false);
@@ -588,11 +591,11 @@ export class RiverView extends TableView<State> {
   private launch() {
     // Clinker planking outside and in, a floor of boards with their grain, and a rail of darker wood (the user asked for the boat's texture).
     const strakes = this.strakes(),
-      outside = this.standard({ map: strakes, color: "#9a643a", roughness: 0.7 }),
+      outside = this.standard({ map: strakes, color: "#8a3625", roughness: 0.7 }),
       inside = this.standard({ map: strakes, color: "#d9a86e", roughness: 0.85, side: T.BackSide }),
       grain = this.own(wood(false)),
       boards = this.standard({ map: grain, color: "#ecc48e", roughness: 0.85 }),
-      rail = this.standard({ map: this.own(wood(true)), color: "#a8744a", roughness: 0.6 }),
+      rail = this.standard({ map: this.own(wood(true)), color: "#68271e", roughness: 0.6 }),
       shell = new T.SphereGeometry(1, 40, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
       points = shell.getAttribute("position");
     // The half ball is drawn out to a point fore and aft.
@@ -649,6 +652,7 @@ export class RiverView extends TableView<State> {
     if (this.disposed) return;
     this.clock = requestAnimationFrame(this.idle);
     const t = now / 1000;
+    this.season.wind(t);
     this.koi.forEach(({ body, tail }, i) => {
       const phase = t * (0.47 + i * 0.038) + i * 2.12, sign = i % 2 ? 1 : -1;
       body.position.x = 1.82 * Math.cos(phase);
@@ -1058,7 +1062,12 @@ export class RiverView extends TableView<State> {
   }
   private put(i: number, at: { x: number; y: number; z: number; face: number }) {
     this.figures[i].position.set(at.x, at.y, at.z);
-    this.figures[i].rotation.y = (at.face * Math.PI) / 2;
+    this.figures[i].rotation.set(0, (at.face * Math.PI) / 2, 0);
+  }
+  private leap(i: number, a: ReturnType<RiverView["spot"]>, b: ReturnType<RiverView["spot"]>, p: number, height: number) {
+    const u = p*p*(3-2*p), jump = 4*p*(1-p);
+    this.put(i,{x:a.x+(b.x-a.x)*u, y:a.y+(b.y-a.y)*u+jump*height, z:a.z+(b.z-a.z)*u,face:a.face+(b.face-a.face)*u});
+    this.figures[i].rotation.x = -.2*Math.sin(p*Math.PI*2)*height;
   }
   /** Raises the marks over those a failure is about, or takes them down. */
   private warn(state: State | null) {
@@ -1074,7 +1083,8 @@ export class RiverView extends TableView<State> {
   }
   protected place(state: State) {
     this.cast(state);
-    this.boat.position.x = (state.boat ? 1 : -1) * BOAT_X;
+    this.season.splash(0,0);
+    this.boat.position.set((state.boat ? 1 : -1) * BOAT_X,.12,0);
     this.boat.rotation.z = 0;
     this.ship();
     state.actors.forEach((_, i) => this.put(i, this.spot(state, i)));
@@ -1091,12 +1101,12 @@ export class RiverView extends TableView<State> {
       if (!moved.length || before.boat !== state.boat) return false;
       this.place(before);
       this.warn(null);
-      this.tween(0, 280, (p) => {
+      this.tween(0, 370, (p) => {
         for (const i of moved) {
           const a = this.spot(before, i),
             b = this.spot(state, i),
             hop = before.aboard.includes(i) !== state.aboard.includes(i) ? 0.75 : 0.15;
-          this.put(i, { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p + Math.sin(p * Math.PI) * hop, z: a.z + (b.z - a.z) * p, face: p < 0.5 ? a.face : b.face });
+          this.leap(i,a,b,p,hop);
         }
         if (p === 1) this.onContact();
       });
@@ -1112,8 +1122,10 @@ export class RiverView extends TableView<State> {
       const ease = p * p * (3 - 2 * p),
         shift = -2 * from * ease,
         stroke = Math.sin(p * Math.PI * 6);
-      this.boat.position.x = from + shift;
-      this.boat.rotation.z = stroke * 0.025;
+      const bend = Math.sin(Math.PI*p), bob = bend * (.055 + .048 * stroke);
+      this.boat.position.set(from+shift, .12+bob, .29*bend);
+      this.boat.rotation.z = stroke * .048;
+      this.season.splash(p, Math.sign(from));
       // The oars swing out, pull, and are laid back along the boat as it comes in.
       const out = Math.min(1, p * 6, (1 - p) * 6);
       for (const oar of this.oars) {
@@ -1121,15 +1133,15 @@ export class RiverView extends TableView<State> {
         oar.rotation.y = -side * 1.32 * (1 - out) + side * stroke * 0.5 * (last.from ? 1 : -1) * out;
         oar.children[0].rotation.z = -side * (Math.PI / 2 - 0.06 + 0.21 * out);
       }
-      last.riders.forEach((i, k) => this.put(i, { ...seats[k], x: seats[k].x + shift, y: FLOOR + Math.abs(stroke) * 0.025 }));
+      last.riders.forEach((i, k) => this.put(i, { ...seats[k], x: seats[k].x + shift, y: FLOOR + bob + (seats[k].x-from)*this.boat.rotation.z, z: seats[k].z+this.boat.position.z }));
     });
-    this.tween(1200, 340, (p) => {
+    this.tween(1200, 450, (p) => {
       this.boat.rotation.z = 0;
       this.ship();
       last.riders.forEach((i, k) => {
         const a = { ...seats[k], x: seats[k].x - 2 * from },
           b = this.spot(state, i);
-        this.put(i, { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p + Math.sin(p * Math.PI) * 0.8, z: a.z + (b.z - a.z) * p, face: p < 0.6 ? a.face : b.face });
+        this.leap(i, a, b, T.MathUtils.clamp((p - .23*k/Math.max(1,crew-1))/.77, 0,1), .79);
       });
       if (p === 1) this.onContact();
     });

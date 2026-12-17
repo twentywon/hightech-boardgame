@@ -61,7 +61,7 @@ export const clawConfig: PointConfig<State> = {
   name: "인형뽑기",
   english: "Claw Machine",
   number: "NO. 67 — CATCH A PRIZE",
-  intro: `<p>놀이공원의 인형뽑기 기계 앞에 섭니다.<br>집게를 인형 위로 옮겨 버튼을 누르면 집게가 내려가 인형을 집어 올립니다. 왼쪽 앞 구멍에 떨어뜨리면 내 것!</p>`,
+  intro: `<p>별이 빛나는 오락실에서 인형을 뽑습니다.<br>집게를 인형 위로 옮겨 버튼을 누르면 집게가 내려가 인형을 집어 올립니다. 왼쪽 앞 구멍에 떨어뜨리면 내 것!</p>`,
   meta: `1인 · 인형 ${KINDS.length}가지 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>CATCH A PRIZE</span>`,
   artClass: "hexa-art",

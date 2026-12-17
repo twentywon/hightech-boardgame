@@ -5,7 +5,8 @@ import { fastClock, selectGame } from "./library";
  * 와이파이 여럿이 for the card games with hidden hands (`src/net/hidden.ts`, `src/games/deck/blind.ts`): two pages of
  * one browser, each its own device, joined by pasted pairing codes. Each device shows only its own seat: in one card
  * its own hand near and the other's blind (`data-blind`, `data-open` on the canvas: the cards lying blind, and the
- * other's cards known, none before the end).
+ * other's cards known, none before the end); in Indian poker the other's card on the figure's forehead and never its
+ * own until the round is shown (`data-theirs`, `data-mine`).
  */
 test.setTimeout(300000);
 
@@ -151,6 +152,55 @@ test("one card by codes: each holds its own hand, the other's lies blind; they p
     expect(guestMine).toBe(hostTheirs);
     for (const p of pages) await expect(canvas(p)).toHaveAttribute("data-open", "0");
   }
+  expect(a.errors).toEqual([]);
+  expect(b.errors).toEqual([]);
+});
+
+test("Indian poker by codes: each sees the other's card and never its own until the round is shown", async ({ browser }, info) => {
+  const a = await device(browser, info),
+    b = await device(browser, info),
+    pages = [a.page, b.page],
+    [host, guest] = pages;
+  await pair(host, guest, "인디언 포커", "민수");
+  await start(host, pages);
+  // Dealt face down: nothing is known before the cards are raised.
+  for (const page of pages) {
+    await expect(canvas(page)).toHaveAttribute("data-theirs", "");
+    await expect(canvas(page)).toHaveAttribute("data-mine", "");
+  }
+  await expect(turn(guest)).toContainText("상대가 카드를 이마에 얹기를 기다립니다");
+  await expect(tool(guest, "이마에 얹기")).toBeDisabled();
+  await press(host, "이마에 얹기");
+  await agree(pages, 1);
+  // Each sees the other's card on the figure's forehead, and not its own.
+  for (const page of pages) {
+    await expect(canvas(page)).toHaveAttribute("data-theirs", /^\d+$/);
+    await expect(canvas(page)).toHaveAttribute("data-mine", "");
+  }
+  const hostSees = await canvas(host).getAttribute("data-theirs"),
+    guestSees = await canvas(guest).getAttribute("data-theirs");
+  await expect(turn(host)).toContainText(`나 (1번) 차례 — 1/10판 · 상대 카드는 ${hostSees}입니다`);
+  await expect(turn(guest)).toContainText("방장 (1번) 차례입니다");
+  // The host checks, the guest checks: the round is shown to both.
+  await press(host, "결정");
+  await agree(pages, 2);
+  await expect(turn(guest)).toContainText(`나 (2번) 차례 — 1/10판 · 상대 카드는 ${guestSees}입니다`);
+  await press(guest, "결정");
+  await agree(pages, 3);
+  // Now each knows its own card: the one the other saw.
+  await expect(canvas(host)).toHaveAttribute("data-mine", guestSees!);
+  await expect(canvas(guest)).toHaveAttribute("data-mine", hostSees!);
+  await expect(turn(host)).toContainText(`내 카드 ${guestSees}, 상대 카드 ${hostSees}`);
+  await expect(turn(guest)).toContainText(`내 카드 ${hostSees}, 상대 카드 ${guestSees}. 상대가 다음 판을 받기를 기다립니다`);
+  // The host deals the next round; 2번 raises its cards and bets first.
+  await press(host, "다음 판");
+  await agree(pages, 4);
+  for (const page of pages) await expect(canvas(page)).toHaveAttribute("data-mine", "");
+  await expect(turn(host)).toContainText("상대가 카드를 이마에 얹기를 기다립니다");
+  await press(guest, "이마에 얹기");
+  await agree(pages, 5);
+  await expect(turn(guest)).toContainText("나 (2번) 차례 — 2/10판");
+  for (const page of pages) await expect(canvas(page)).toHaveAttribute("data-mine", "");
   expect(a.errors).toEqual([]);
   expect(b.errors).toEqual([]);
 });

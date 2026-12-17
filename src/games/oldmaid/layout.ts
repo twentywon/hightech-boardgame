@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3 } from "three";
+import { type PerspectiveCamera, Matrix4, Quaternion, Vector3 } from "three";
 import { CARD_H } from "../deck/cards";
 
 /**
@@ -25,6 +25,20 @@ export const OLDMAID = {
   THEIRS: 1.25,
   OFFERED: 1.5,
 };
+/** Give wide landscape screens headroom above the animals' eyes, while
+ * keeping the offered hand close enough to select a card on a phone. */
+export function lodgeCamera(camera: PerspectiveCamera) {
+  const aspect = camera.aspect || 1.5;
+  const across = 360 * Math.atan(Math.tan(45.5 * Math.PI / 180) / aspect) / Math.PI;
+  camera.fov = Math.max(62, across);
+  camera.updateProjectionMatrix();
+  camera.position.copy(OLDMAID.EYE);
+  const target = OLDMAID.LOOK.clone();
+  target.y += Math.min(.72, Math.max(0, (aspect - 1.45) * 2));
+  camera.lookAt(target);
+  camera.updateMatrixWorld();
+}
+
 const UP = new Vector3(0, 1, 0);
 /** A seat's eyes. */
 export function eyeOf(seat: number) {

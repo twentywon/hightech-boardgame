@@ -2,12 +2,13 @@ import { foilBack } from "../cards/faces";
 import * as T from "three";
 import type { Marks } from "../points/view";
 import { ringMesh, type Spot, type TableSubject } from "../table/view";
-import { DeckView, type CardPose } from "../deck/view";
+import { turnOf, DeckView, type CardPose } from "../deck/view";
 import { rankOf } from "../deck/cards";
-import { classroom } from "../../engine/scenery";
+import { friend, coats, knits, lodge } from "./club";
+import { Miniature } from "../../engine/miniatures";
 import { capturing } from "../../ui/banner";
 import { JOKER, SEATS, source, type State } from "./rules";
-import { OLDMAID as L, fanCard, fanSpot, holdOf, rightOf, type Hold } from "./layout";
+import { OLDMAID as L, lodgeCamera, fanCard, fanSpot, holdOf, rightOf, type Hold } from "./layout";
 
 export const OLDMAID_COLORS: [string, string] = ["#c8321f", "#22355c"];
 /** My hand in order of rank, the joker at the end. */
@@ -32,29 +33,19 @@ function resting(seat: number): Grip {
     right = new T.Vector3().crossVectors(forward, UP);
   return { at: new T.Vector3(s.x + s.fx * 3.0, 0.3, s.z + s.fz * 3.0), q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, forward, UP)) };
 }
-/** The students who play with me: the colour of their hair and clothes, and how their hair is done. */
-const STUDENTS = [
-  null,
-  { hair: "#2a1d16", skin: "#f1c9a5", style: "short", glasses: false },
-  { hair: "#3a2416", skin: "#f3cfae", style: "long", glasses: false },
-  { hair: "#1a1714", skin: "#e8bb93", style: "short", glasses: true },
-] as const;
-/**
- * Old Maid in the first person, in a classroom (the user asked): four desks pushed together, three students holding
- * their cards in fans before them, and my own fan held up in my hands at the bottom of the view, faces toward me.
- * The one whose cards are being drawn holds them out to the one who draws; the pairs are laid in the middle.
- */
+/** Four players at the lodge table, viewed from the near seat. */
 export class OldMaidView extends DeckView<State> {
   private frames: T.Mesh[] = [];
   private cursor: T.Mesh;
   /** Each seat's hands, in the frame of the fan they hold. */
   private grips: T.Group[] = [];
   private arms: { seat: number; side: number; shoulder: T.Vector3; upper: T.Mesh; fore: T.Mesh; elbow: T.Mesh }[] = [];
+  private heads: T.Group[] = [];
   private held: Grip[] = [];
   /** `net`: over Wi-Fi, where the cards out of my sight are blind ones (`deck/blind.ts`). */
   constructor(host: HTMLElement, quality: "high" | "low", net = false) {
-    super(host, quality, 53, false, net, foilBack("#3d75a1", "#132d56", "#ffe599"));
-    this.renderer.setClearColor("#ece6d6");
+    super(host, quality, 53, false, net, foilBack("#b83d57", "#56254e", "#ffe0a0"));
+    this.renderer.setClearColor("#392232");
     // Daylight from the windows at the left, and the room's even light from above.
     this.scene.add(new T.HemisphereLight("#fffaf0", "#8a7660", 1.7));
     const sun = new T.DirectionalLight("#fff0d6", 2.1);
@@ -72,7 +63,7 @@ export class OldMaidView extends DeckView<State> {
     fill.position.set(4, 20, 10);
     this.scene.add(fill);
     const own = <R extends { dispose(): void }>(r: R) => this.own(r);
-    classroom(this.scene, own, L.HALF_X, L.HALF_Z, L.SEATS);
+    lodge(this.scene, own);
     for (let seat = 0; seat < SEATS; seat++) {
       const grip = new T.Group();
       this.grips.push(grip);
@@ -103,61 +94,13 @@ export class OldMaidView extends DeckView<State> {
     parent.add(mesh);
     return mesh;
   }
-  /** A student in a navy school blazer, sitting at its side of the desks, both hands on the fan it holds. */
   private student(seat: number, grip: T.Group) {
-    const look = STUDENTS[seat]!,
-      at = L.SEATS[seat],
-      body = new T.Group(),
-      blazer = this.standard({ color: ["", "#1f3255", "#663355", "#145251"][seat], roughness: 0.85 }),
-      shirt = this.standard({ color: "#f4f4f0", roughness: 0.8 }),
-      tie = this.standard({ color: seat === 2 ? "#b8263a" : "#7a1f2a", roughness: 0.6 }),
-      skin = this.standard({ color: look.skin, roughness: 0.65 }),
-      hair = this.standard({ color: look.hair, roughness: 0.75 }),
-      dark = this.standard({ color: "#1b1715", roughness: 0.4 }),
-      blush = this.standard({ color: "#f2a5a0", roughness: 0.8 }),
-      part = (g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => this.part(body, g, m, x, y, z);
-    part(new T.CapsuleGeometry(1.45, 3.0, 8, 20), blazer, 0, 0.9, 0).scale.set(1, 1, 0.66);
-    const brass = this.standard({ color: "#f6c461", metalness: 0.4, roughness: 0.33 });
-    for (const side of [-1, 1]) {
-      const lapel = part(new T.ConeGeometry(0.26, 1.48, 3), blazer, side * 0.52, 3.16, 0.92);
-      lapel.rotation.z = Math.PI - side * 0.5;
-      lapel.scale.z = 0.5;
-    }
-    for (const y of [1.62, 2.12]) part(new T.SphereGeometry(0.092, 12, 8), brass, 0, y, 0.97);
-    part(new T.TorusGeometry(0.155, 0.037, 6, 18), brass, 0.81, 2.88, 0.87);
-    part(new T.OctahedronGeometry(0.112), shirt, 0.81, 2.88, 0.87);
-    // The shirt's collar and the tie (a ribbon for the girl) in the opening of the blazer.
-    part(new T.ConeGeometry(0.62, 1.3, 3), shirt, 0, 3.3, 0.86).rotation.set(Math.PI, Math.PI / 6, 0);
-    if (look.style === "long") {
-      for (const side of [-1, 1]) part(new T.ConeGeometry(0.22, 0.5, 8), tie, side * 0.24, 3.55, 1.02).rotation.z = (side * Math.PI) / 2;
-      part(new T.SphereGeometry(0.13, 10, 8), tie, 0, 3.55, 1.05);
-    } else part(new T.BoxGeometry(0.28, 1.1, 0.1), tie, 0, 3.05, 1.0);
-    part(new T.CylinderGeometry(0.42, 0.48, 0.6, 14), skin, 0, 4.05, 0.05);
-    part(new T.SphereGeometry(1.12, 28, 20), skin, 0, 5.15, 0.1).scale.set(0.95, 1.02, 0.95);
-    // Hair: a cap over the head, longer behind; long hair falls to the shoulders with a fringe over the brow.
-    const cap = part(new T.SphereGeometry(1.2, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), hair, 0, 5.2, 0.02);
-    cap.scale.set(1, 1.04, 1);
-    cap.rotation.x = -0.28;
-    if (look.style === "long") {
-      part(new T.CapsuleGeometry(1.1, 1.4, 6, 16), hair, 0, 4.4, -0.42).scale.set(1.08, 1, 0.55);
-      part(new T.BoxGeometry(1.7, 0.42, 0.4), hair, 0, 5.85, 0.95).rotation.x = 0.35;
-    } else part(new T.SphereGeometry(1.15, 20, 12, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.3), hair, 0, 5.15, -0.08).scale.set(1.02, 1, 1.02);
-    // A face: eyes, cheeks and a small smile; glasses on one.
-    for (const side of [-1, 1]) {
-      part(new T.SphereGeometry(0.12, 10, 8), dark, side * 0.38, 5.2, 1.06).scale.set(1, 1.25, 0.6);
-      part(new T.SphereGeometry(0.17, 10, 8), blush, side * 0.62, 4.88, 0.93).scale.set(1, 0.6, 0.4);
-      part(new T.SphereGeometry(0.042, 8, 6), shirt, side * 0.38 - 0.032, 5.255, 1.127);
-      part(new T.SphereGeometry(0.22, 12, 8), skin, side * 1.02, 5.02, 0.14).scale.set(0.8, 1.35, 0.66);
-      part(new T.CapsuleGeometry(0.036, 0.19, 3, 8), hair, side * 0.4, 5.51, 1.04).rotation.z = Math.PI / 2 + side * 0.12;
-      if (look.glasses) {
-        part(new T.TorusGeometry(0.28, 0.035, 6, 20), dark, side * 0.38, 5.2, 1.12);
-        part(new T.CylinderGeometry(0.03, 0.03, 0.9, 6).rotateX(Math.PI / 2), dark, side * 0.95, 5.25, 0.7);
-      }
-    }
-    if (look.glasses) part(new T.CylinderGeometry(0.03, 0.03, 0.22, 6).rotateZ(Math.PI / 2), dark, 0, 5.22, 1.14);
-    part(new T.TorusGeometry(0.2, 0.035, 6, 14, Math.PI), dark, 0, 4.72, 1.03).rotation.z = Math.PI;
+    const at = L.SEATS[seat], body = new T.Group();
+    const blazer = this.standard({ color: knits[seat], roughness: .91 });
+    const skin = this.standard({ color: coats[seat], roughness: .87 });
+    this.heads[seat] = friend(body, seat, r => this.own(r));
     body.position.set(at.x, 0, at.z);
-    body.rotation.y = Math.atan2(at.fx, at.fz);
+    body.rotation.y = Math.atan2(at.fx, at.fz) - at.fx * .4;
     this.scene.add(body);
     // The arms: a sleeve from each shoulder to the elbow and on to the hand, which holds the fan's foot.
     const right = new T.Vector3(at.fx, 0, at.fz).cross(UP);
@@ -174,62 +117,40 @@ export class OldMaidView extends DeckView<State> {
       this.part(grip, new T.CapsuleGeometry(0.09, 0.3, 4, 8), skin, side * 0.16, 0.12, -0.05).rotation.z = side * 0.6;
     }
   }
-  /** My own two hands holding my fan, as in a photograph of a hand of cards: the left one's fingers across the foot of the fan, the right thumb at its side. */
   private myHands(grip: T.Group) {
-    const skin = this.standard({ color: "#f0c4a2", roughness: 0.6 }),
-      nail = this.standard({ color: "#f7dcd2", roughness: 0.3 }),
-      knit = this.standard({ color: "#9a9ea6", roughness: 0.95 }),
-      at = (x: number, y: number, z: number) => new T.Vector3(x, y, z),
-      // A rounded piece laid from one point to another in the fan's frame (x my right, y up the fan, z toward me).
-      limb = (a: T.Vector3, b: T.Vector3, radius: number, material: T.Material) => {
-        const mesh = this.part(grip, new T.CapsuleGeometry(radius, Math.max(0.01, a.distanceTo(b)), 6, 12), material, 0, 0, 0);
-        mesh.position.copy(a).add(b).multiplyScalar(0.5);
-        mesh.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize());
-        return mesh;
-      },
-      tip = (a: T.Vector3, b: T.Vector3) => {
-        const way = b.clone().sub(a).normalize(),
-          n = this.part(grip, new T.SphereGeometry(0.062, 12, 8), nail, 0, 0, 0);
-        n.position.copy(b).addScaledVector(way, 0.02).add(at(0, 0, 0.06));
-        n.quaternion.setFromUnitVectors(UP, way);
-        n.scale.set(0.95, 1.1, 0.35);
-      };
-    // The left hand: the palm behind the foot of the fan, four fingers coming round its left edge and lying across the front.
-    this.part(grip, new T.SphereGeometry(0.4, 16, 12), skin, -0.42, -0.2, -0.16).scale.set(1.1, 1.05, 0.45);
-    [0.16, 0.0, -0.16, -0.31].forEach((y, k) => {
-      const root = at(-0.66, y - 0.04, -0.02),
-        knuckle = at(-0.5, y, 0.14),
-        end = at(-0.08 - k * 0.07, y + 0.03, 0.17);
-      limb(root, knuckle, 0.088, skin);
-      limb(knuckle, end, 0.084, skin);
-      tip(knuckle, end);
+    const paws = new Miniature(r => this.own(r));
+    for (const side of [-1,1]) {
+      paws.rod(knits[0],[side*.6,-.42,0],[side*1.5,-3.8,.85],.43);
+      paws.oval("#eebe77",side*.65,-.18,.08,.46,.59,.26,-side*.25);
+      for (let i=0;i<3;i++) paws.oval("#ffe5ba",side*(.46+i*.16),.035-i*.08,.25,.155,.228,.14,-side*.38);
+      paws.oval("#faf1da",side*.82,-.75,.03,.53,.26,.48,side*.24);
+    }
+    paws.build(grip,true);
+  }
+  /** Lift the drawn card clear of the fan, then flick down the two matching cards. */
+  protected override fly(id:number, a:CardPose, b:CardPose, delay:number, duration:number, heard:boolean) {
+    const card = this.cards[id], start=turnOf(a), end=turnOf(b), dropping=!b.q;
+    const dist=Math.hypot(b.x-a.x,b.z-a.z,b.y-a.y);
+    const arc=Math.min(1,dist/3);
+    this.tween(delay,duration,p=>{
+      const t=p*p*(3-2*p), lift=Math.sin(Math.PI*p)*arc;
+      card.visible=true;
+      card.position.set(a.x+(b.x-a.x)*t + (id%2 ? 1 : -1)*.28*lift,
+        a.y+(b.y-a.y)*t+lift*(dropping?.9:1.08),a.z+(b.z-a.z)*t);
+      card.quaternion.slerpQuaternions(start,end,t);
+      card.rotateY(lift*(dropping?.46:-.14));
+      card.rotateX(lift*(dropping?.28:.09));
+      card.scale.setScalar(T.MathUtils.lerp(a.s??1,b.s??1,t)*(1+.085*lift));
+      if(p===1 && heard)this.onContact();
     });
-    // Its wrist and the sleeve of a grey jumper, going down out of sight.
-    limb(at(-0.62, -0.45, -0.08), at(-0.95, -1.5, 0.25), 0.27, skin);
-    limb(at(-0.98, -1.45, 0.25), at(-1.35, -3.6, 0.7), 0.4, knit);
-    // The right hand: the palm behind the right of the fan, the thumb lying along the front toward the middle.
-    this.part(grip, new T.SphereGeometry(0.42, 16, 12), skin, 0.62, 0.05, -0.16).scale.set(1.0, 1.1, 0.42);
-    const base = at(0.82, -0.12, 0.02),
-      joint = at(0.66, 0.16, 0.15),
-      end = at(0.46, 0.42, 0.18);
-    limb(base, joint, 0.11, skin);
-    limb(joint, end, 0.095, skin);
-    tip(joint, end);
-    limb(at(0.78, -0.35, -0.1), at(1.05, -1.45, 0.2), 0.27, skin);
-    limb(at(1.08, -1.4, 0.2), at(1.45, -3.6, 0.65), 0.4, knit);
   }
   protected subject(): TableSubject {
     return { half: L.HALF_X, halfZ: L.HALF_Z, height: 0.4, lookY: 0, tilt: 1.0 };
   }
-  /** The view from my seat: as wide as needed to keep the students at the left and right in sight. */
+  /** The view from my seat: keep the players on both sides in sight. */
   protected resize() {
     super.resize();
-    const aspect = this.camera.aspect || 1.5,
-      across = (2 * Math.atan(Math.tan((42 * Math.PI) / 180) / aspect) * 180) / Math.PI;
-    this.camera.fov = Math.max(50, across);
-    this.camera.updateProjectionMatrix();
-    this.camera.position.copy(L.EYE);
-    this.camera.lookAt(L.LOOK);
+    lodgeCamera(this.camera);
     this.redraw();
   }
   /** The order a seat's cards are shown in: mine by rank, the others as they are held. */
@@ -307,6 +228,7 @@ export class OldMaidView extends DeckView<State> {
   protected place(s: State) {
     super.place(s);
     this.lifted = -1;
+    this.heads.forEach(head => { head.rotation.set(0,0,0); head.position.y = 4.92; });
     this.pose(this.gripsOf(s));
     // My hands go out of sight when I hold no cards.
     this.grips[0].visible = s.winner === null && s.hands[0].length > 0;
@@ -322,6 +244,15 @@ export class OldMaidView extends DeckView<State> {
     const a = from.get(card),
       b = to.get(card);
     if (!a || !b) return false;
+    this.tween(0, 1000, p => {
+      this.heads.forEach((head, k) => {
+        const beat = Math.sin(Math.PI * p);
+        head.rotation.x = beat * (k === seat ? .29 : .13);
+        head.rotation.y = beat * (seat === k ? 0 : .31 * Math.sin((seat-k) * Math.PI / 2));
+        head.rotation.z = beat * Math.sin(2*Math.PI*p) * (laid.length ? .21 : .07);
+        head.position.y = 4.92 + (k === seat && laid.length ? .25 * Math.sin(2*Math.PI*p)**2 : 0);
+      });
+    });
     // The drawn card goes from the hand held out to the one who drew it, and on to the middle when it makes a pair.
     if (laid.includes(card)) {
       const hold = holdOf(seat, null),

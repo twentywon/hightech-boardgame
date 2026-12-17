@@ -1,10 +1,11 @@
+import { orbit } from "./orbit";
 import { Confetti } from "../../engine/confetti";
 import * as T from "three";
 import { cryptoRandom } from "../../core/random";
 import { block, capable, furry, glossy } from "../../engine/scene-utils";
 import { bakedGeometry } from "../../engine/baked-model";
 import { toyModel, toyPicture } from "./model";
-import { funfair } from "../../engine/scenery";
+import { stage } from "../table/arcade";
 import { capturing } from "../../ui/banner";
 import type { Marks } from "../points/view";
 import { TableView, ringMesh, type Spot } from "../table/view";
@@ -12,7 +13,7 @@ import { AIM_HEIGHT, BUTTON, CLAW_SUBJECT, DECK, STICK } from "./layout";
 import { BONUS, DROP, MISSED, PRIZE, RELEASE, STEER, type State } from "./rules";
 import { AIM_TIME, CHUTE, DT, KINDS, LEAN, LIMBS, PIT, RAIL, REACH, SPEED, aimAt, createWorld, drop, gripOf, hubOf, lean, letGo, leverOf, press, step, surface, type Happening, type World } from "./sim";
 
-export const CLAW_COLORS: [string, string] = ["#ff6fae", "#b9b3a4"];
+export const CLAW_COLORS: [string, string] = ["#7050cd", "#b9b3a4"];
 /** Whether the toys are the ones Blender sewed (tools/blender/claw/toys.py) or the code's own (a look page compares them). */
 export const clawLook = { sculpted: true };
 /** The plush's colour by kind, for the sheen on the sewn toys' pile. */
@@ -44,53 +45,30 @@ function painted(w: number, h: number, paint: (pen: CanvasRenderingContext2D) =>
   texture.anisotropy = 4;
   return texture;
 }
-/** A heart, as a path. */
-function heart(pen: CanvasRenderingContext2D, x: number, y: number, s: number) {
-  pen.beginPath();
-  pen.moveTo(x, y + s * 0.35);
-  pen.bezierCurveTo(x - s, y - s * 0.3, x - s * 0.45, y - s, x, y - s * 0.45);
-  pen.bezierCurveTo(x + s * 0.45, y - s, x + s, y - s * 0.3, x, y + s * 0.35);
-  pen.fill();
-}
-/** The backdrop at the back of the cabinet: pastel, with hearts, stars and the machine's name. */
-const backdrop = () =>
-  painted(1024, 768, (pen) => {
-    const sky = pen.createLinearGradient(0, 0, 0, 768);
-    sky.addColorStop(0, "#c9b6ff");
-    sky.addColorStop(1, "#ffc3e0");
-    pen.fillStyle = sky;
-    pen.fillRect(0, 0, 1024, 768);
-    const random = sequence(12);
-    for (let k = 0; k < 40; k++) {
-      pen.fillStyle = ["rgba(255,255,255,0.7)", "rgba(255,120,180,0.55)", "rgba(120,170,255,0.5)"][k % 3];
-      if (k % 2) heart(pen, random() * 1024, random() * 768, 18 + random() * 22);
-      else {
-        const x = random() * 1024,
-          y = random() * 768,
-          r = 10 + random() * 16;
-        pen.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const a = -Math.PI / 2 + (i * Math.PI) / 5,
-            rr = i % 2 ? r * 0.45 : r;
-          pen.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-        }
-        pen.fill();
-      }
-    }
-    pen.font = '900 120px "Inter", "Noto Sans KR", sans-serif';
-    pen.textAlign = "center";
-    pen.textBaseline = "middle";
-    pen.lineJoin = "round";
-    pen.lineWidth = 26;
-    pen.strokeStyle = "#ffffff";
-    pen.strokeText("PRIZE CATCHER", 512, 330);
-    pen.fillStyle = "#ff4f9a";
-    pen.fillText("PRIZE CATCHER", 512, 330);
-  });
+/** Clouds behind the plush toys and a crescent high above the pit. */
+const backdrop = () => painted(1024,768,(g)=>{
+  const light=g.createLinearGradient(0,0,0,768),rand=sequence(12);
+  light.addColorStop(0,"#241450");light.addColorStop(.53,"#664bbd");light.addColorStop(1,"#fa98dc");
+  g.fillStyle=light;g.fillRect(0,0,1024,768);
+  for(let i=0;i<164;i++){
+    const x=rand()*1024,y=rand()*768,r=2+rand()**4*13;
+    g.fillStyle=["#ffd380","#90efff","#fff1e2"][i%3];
+    g.beginPath();
+    for(let j=0;j<8;j++){const a=j*Math.PI/4,l=j%2?r*.27:r;g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l)}
+    g.fill();
+  }
+  g.shadowColor="#ffc280";g.shadowBlur=24;g.fillStyle="#ffe59b";
+  g.beginPath();g.arc(754,243,102,.22,4.41);g.arc(802,195,97,4.0,1.18,true);g.fill();
+  g.shadowBlur=0;
+  for(let j=0;j<3;j++)for(let x=0;x<1200;x+=96){
+    g.fillStyle=["#a089ff","#7ecdff","#efc2ff"][j];
+    g.beginPath();g.arc(x,500+j*81,68+rand()*86,0,6.29);g.fill();
+  }
+});
 /** The pit's floor: soft pink pile. */
 const plush = () =>
   painted(512, 512, (pen) => {
-    pen.fillStyle = "#ffb3d1";
+    pen.fillStyle = "#8b69d7";
     pen.fillRect(0, 0, 512, 512);
     const random = sequence(4);
     for (let k = 0; k < 9000; k++) {
@@ -101,14 +79,14 @@ const plush = () =>
 /** The display case's sign: what is in it, in bubbly letters. */
 const caseSign = () =>
   painted(512, 160, (pen) => {
-    pen.fillStyle = "#ff6fae";
+    pen.fillStyle = "#7050cd";
     pen.fillRect(0, 0, 512, 160);
     pen.font = '900 84px "Inter", "Noto Sans KR", sans-serif';
     pen.textAlign = "center";
     pen.textBaseline = "middle";
     pen.lineJoin = "round";
     pen.lineWidth = 16;
-    pen.strokeStyle = "#7a1450";
+    pen.strokeStyle = "#2c1f64";
     pen.strokeText("내 인형", 256, 84);
     pen.fillStyle = "#fff6c0";
     pen.fillText("내 인형", 256, 84);
@@ -119,8 +97,8 @@ const SHOWCASE = { x0: -3.82, z: 1.75, turn: 0.42, width: 1.15, depth: 0.55, she
 const signFace = () =>
   painted(1024, 220, (pen) => {
     const paint = pen.createLinearGradient(0, 0, 0, 220);
-    paint.addColorStop(0, "#ff86c0");
-    paint.addColorStop(1, "#e2408c");
+    paint.addColorStop(0, "#9872dc");
+    paint.addColorStop(1, "#5739a1");
     pen.fillStyle = paint;
     pen.fillRect(0, 0, 1024, 220);
     pen.font = '900 128px "Inter", "Noto Sans KR", sans-serif';
@@ -128,7 +106,7 @@ const signFace = () =>
     pen.textBaseline = "middle";
     pen.lineJoin = "round";
     pen.lineWidth = 22;
-    pen.strokeStyle = "#7a1450";
+    pen.strokeStyle = "#2c1f64";
     pen.strokeText("인형뽑기", 512, 116);
     pen.fillStyle = "#fff6c0";
     pen.fillText("인형뽑기", 512, 116);
@@ -164,7 +142,7 @@ const SPARE = {
 const LIMB_AXIS = new T.Vector3(0, -1, 0);
 const GRAVITY = new T.Vector3(0, -9.8, 0);
 /**
- * A claw machine in an amusement park, seen from where a player stands before it: a glass cabinet on a pink
+ * A claw machine in a starlit arcade, seen from where a player stands before it: a glass cabinet on a pink
  * frame, a pit of soft toys, the claw hanging by a cable from a gantry under the sign (it swings as the trolley
  * starts and stops), a chute in the front left corner behind a clear wall, and the control deck below the glass
  * with the lights, the joystick and the big button. The view plays the machine in real time (see `sim.ts`): the
@@ -174,6 +152,7 @@ const GRAVITY = new T.Vector3(0, -9.8, 0);
 export class ClawView extends TableView<State> {
   private world: World;
   private toys: ToyModel[] = [];
+  private effects: ReturnType<typeof orbit>;
   private hub = new T.Group();
   private prongs: T.Group[] = [];
   private cable: T.Mesh;
@@ -190,7 +169,6 @@ export class ClawView extends TableView<State> {
   private shelf = new T.Group();
   private shelved = -1;
   private bulbs: T.MeshStandardMaterial[] = [];
-  private fair: { wheel: T.Group; bulbs: T.MeshStandardMaterial[] };
   /** Where a press on the joystick began, while it is held. */
   private grasp: { x: number; z: number } | null = null;
   private words: { sprite: T.Sprite; at: number }[] = [];
@@ -232,18 +210,17 @@ export class ClawView extends TableView<State> {
     lamp.position.set(0, CAB.glass - 0.2, 0.4);
     this.scene.add(lamp);
     const keep = <R extends { dispose(): void }>(r: R) => this.own(r);
-    // The same amusement park as the whack-a-mole machine's (the user asked); its wheel turns and its bulbs twinkle.
-    this.fair = funfair(this.scene, keep, CAB.ground);
+    stage(this.scene, keep, CAB.ground, "moon");
     this.cabinet(keep);
     this.kit = this.toyKit(keep);
     if (clawLook.sculpted) this.sewn = KINDS.map((_, kind) => this.sewnKit(kind, keep));
     // The claw, its cable and the gantry it runs on.
-    const chrome = keep(glossy({ color: "#d8dde4", roughness: 0.18, metalness: 0.9 }, 0.4)),
-      dark = this.standard({ color: "#3a3f48", roughness: 0.4, metalness: 0.6 });
+    const chrome = keep(glossy({ color: "#fafbff", roughness: 0.22, metalness: 0.48 }, 0.4)),
+      dark = this.standard({ color: "#473c88", roughness: 0.4, metalness: 0.6 });
     this.add(new T.CylinderGeometry(0.16, 0.2, 0.26, 20), chrome, 0, 0, 0, this.hub);
     this.add(new T.SphereGeometry(0.1, 14, 10), chrome, 0, 0.16, 0, this.hub);
-    const upper = keep(new T.CylinderGeometry(0.035, 0.035, 0.42, 8)),
-      lower = keep(new T.CylinderGeometry(0.035, 0.028, 0.24, 8)),
+    const upper = keep(new T.CylinderGeometry(0.046, 0.04, 0.42, 8)),
+      lower = keep(new T.CylinderGeometry(0.04, 0.033, 0.24, 8)),
       ball = keep(new T.SphereGeometry(0.05, 10, 8));
     for (let k = 0; k < 3; k++) {
       const a = (k * Math.PI * 2) / 3,
@@ -269,11 +246,12 @@ export class ClawView extends TableView<State> {
       this.prongs.push(arm);
     }
     this.scene.add(this.hub);
+    this.effects=orbit(this.scene,this.hub,keep);
     this.cable = this.add(new T.CylinderGeometry(0.018, 0.018, 1, 6).translate(0, 0.5, 0), dark, 0, 0, 0);
     this.bridge = this.add(block(2 * PIT.x1 + 0.4, 0.1, 0.14, 0.03), dark, 0, CAB.rail, 0);
     this.trolley = this.add(block(0.34, 0.16, 0.34, 0.04), chrome, 0, CAB.rail - 0.08, 0);
     // A red ring on whatever lies under the claw while it is being steered.
-    this.target = ringMesh((r) => this.own(r), 0.16, 0.24, "#ff2a5a");
+    this.target = ringMesh((r) => this.own(r), 0.16, 0.24, "#fe3861");
     this.scene.add(this.target);
     const cyan = this.own(new T.MeshBasicMaterial({ color: "#7fffff", transparent: true, opacity: 0.6, depthWrite: false }));
     this.plumb = this.add(new T.CylinderGeometry(0.012, 0.023, 1, 8), cyan, 0, 0, 0);
@@ -296,8 +274,8 @@ export class ClawView extends TableView<State> {
   }
   /** The cabinet: base, posts, the pit's floor with the chute cut out, the glass, the backdrop and the sign with bulbs. */
   private cabinet(keep: <R extends { dispose(): void }>(r: R) => R) {
-    const pink = keep(glossy({ color: "#ff6fae", roughness: 0.3 }, 0.5)),
-      white = this.standard({ color: "#fbf4f8", roughness: 0.4 }),
+    const pink = keep(glossy({ color: "#7050cd", roughness: 0.3 }, 0.5)),
+      white = this.standard({ color: "#373074", roughness: 0.4 }),
       { x: X, z: Z, ground } = CAB;
     // The base under the pit, white with a pink stripe: solid below the chute's shaft, walls round the rest
     // (a solid top would close the chute's mouth).
@@ -369,14 +347,14 @@ export class ClawView extends TableView<State> {
       this.add(bulb, paint, x, CAB.glass + 0.12, Z + 0.17).castShadow = false;
     }
     // The gantry's two rails along the sides, under the roof.
-    const rail = this.standard({ color: "#3a3f48", roughness: 0.4, metalness: 0.6 });
+    const rail = this.standard({ color: "#473c88", roughness: 0.4, metalness: 0.6 });
     for (const side of [-1, 1]) this.add(block(0.12, 0.12, 2 * PIT.z1 + 0.4, 0.03), rail, side * (PIT.x1 + 0.12), CAB.rail, 0);
   }
   /** The control deck under the glass: the lights (tries, seconds, prizes), the joystick, the big button and a tray for prizes. */
   private controls(keep: <R extends { dispose(): void }>(r: R) => R) {
     const deck = new T.Group(),
       top = this.standard({ color: "#2a2340", roughness: 0.5 }),
-      pink = keep(glossy({ color: "#ff6fae", roughness: 0.3 }, 0.5));
+      pink = keep(glossy({ color: "#7050cd", roughness: 0.3 }, 0.5));
     deck.position.set(0, DECK.y, DECK.z);
     deck.rotation.x = DECK.tilt;
     this.scene.add(deck);
@@ -406,8 +384,8 @@ export class ClawView extends TableView<State> {
    * on top. The toys caught stand on its shelves, four to a shelf (`stock`).
    */
   private showcase(keep: <R extends { dispose(): void }>(r: R) => R) {
-    const pink = keep(glossy({ color: "#ff6fae", roughness: 0.3 }, 0.5)),
-      white = this.standard({ color: "#fbf4f8", roughness: 0.45 }),
+    const pink = keep(glossy({ color: "#7050cd", roughness: 0.3 }, 0.5)),
+      white = this.standard({ color: "#373074", roughness: 0.45 }),
       { x0, z, turn, width, depth, shelves } = SHOWCASE,
       top = shelves[shelves.length - 1] + 0.75;
     this.case.position.set(x0, 0, z);
@@ -735,7 +713,7 @@ export class ClawView extends TableView<State> {
       pen.textBaseline = "middle";
       pen.lineJoin = "round";
       pen.lineWidth = 16;
-      pen.strokeStyle = "#7a1450";
+      pen.strokeStyle = "#2c1f64";
       pen.strokeText(text, 160, 66);
       pen.fillStyle = "#fff36a";
       pen.fillText(text, 160, 66);
@@ -852,13 +830,19 @@ export class ClawView extends TableView<State> {
         const { offset } = claw;
         model.root.rotation.set(LEAN - swayX + offset.z * 0.9, toy.turn, swayZ - offset.x * 0.9);
       } else model.root.rotation.set(LEAN, toy.turn, 0);
+      // A plush compresses in the grip and pulls long when lifted by a limb.
+      const stretch = this.reducedMotion ? 0 : toy.held ? (byLimb?.109:.068) : 0;
+      const length = T.MathUtils.damp(model.root.scale.y,1+stretch,13,dt);
+      model.root.scale.set(1/Math.sqrt(length),length,1/Math.sqrt(length));
       if (!byLimb) model.hungAt = 0;
       this.limbs(model, toy, i, dt);
     });
     // The claw hangs from the trolley on its cable, tilted as far as it has swung; the trolley runs on its bridge.
     const hub = hubOf(claw);
     this.hub.position.set(hub.x, claw.y, hub.z);
-    this.hub.rotation.set(-swayX, 0, swayZ);
+    const aimLean=this.reducedMotion?0:T.MathUtils.clamp(.05*claw.vx,-.2,.2);
+    this.hub.rotation.set(-swayX, aimLean, swayZ);
+    this.effects(now,claw,!this.reducedMotion);
     // Holding a toy the prongs close only as far as the toy lets them.
     const open = 0.08 + Math.max(claw.open, claw.holding === null ? 0 : claw.hang ? 0.15 : 0.4) * 0.5;
     for (const arm of this.prongs) arm.rotation.z = open;
@@ -874,6 +858,7 @@ export class ClawView extends TableView<State> {
     const aiming = claw.phase === "aim" && !capturing() && this.state?.winner === null;
     this.plumb.visible = this.target.visible = aiming;
     if (aiming) {
+      this.target.rotation.z=this.reducedMotion?0:now*.00086;
       this.target.position.set(hub.x, surface(toys, hub.x, hub.z) + 0.03, hub.z);
       this.target.scale.setScalar(this.reducedMotion ? 1 : 1 + 0.09 * Math.sin(now / 175));
       this.plumb.position.set(hub.x, (this.target.position.y + claw.y) / 2, hub.z);
@@ -886,13 +871,17 @@ export class ClawView extends TableView<State> {
     this.stick.rotation.set(0.38 * lz, 0, -0.38 * lx);
     const pressing = now - this.pressed < 180;
     this.button.position.y = pressing ? 0.0 : 0.05;
-    // The park: the big wheel turns slowly (its gondolas hang upright) and the bulbs twinkle.
-    const { wheel, bulbs } = this.fair;
-    wheel.rotation.z = now / 9000;
-    for (const car of wheel.children) if (car.userData.gondola) car.rotation.z = -wheel.rotation.z;
-    bulbs.forEach((bulb, k) => (bulb.emissiveIntensity = (k + Math.floor(now / 300)) % 3 === 0 ? 1.4 : 0.5));
     // The sign's bulbs chase round.
-    this.bulbs.forEach((bulb, k) => (bulb.emissiveIntensity = (k + Math.floor(now / 160)) % 3 === 0 ? 1.6 : 0.35));
+    this.bulbs.forEach((bulb,k)=>{
+      bulb.emissive.set(claw.holding!==null?"#4dfce3":k%2?"#ff97d5":"#ffe45d");
+      bulb.emissiveIntensity=this.reducedMotion?1:(k+Math.floor(now/(claw.holding!==null?69:170)))%3===0?1.68:.41;
+    });
+    for(const prize of this.shelf.children)if(prize.userData.landed){
+      const t=T.MathUtils.clamp((now-prize.userData.landed)/650,0,1);
+      prize.scale.setScalar(1-(1-t)**3*Math.cos(t*10));
+      prize.rotation.z=(1-t)*.42*Math.sin(t*11);
+      if(t===1)delete prize.userData.landed;
+    }
     this.words = this.words.filter((word) => {
       const p = (now - word.at) / 1100;
       if (p >= 1) {
@@ -921,6 +910,7 @@ export class ClawView extends TableView<State> {
       model.root.removeFromParent();
       model.root.position.set(-width / 2 + (width / each) * (slot + 0.5), shelves[row] + r * 0.92, 0.04);
       model.root.rotation.set(-0.12, (slot - 1.5) * 0.12, 0);
+      if(i===state.prizes.length-1 && !this.reducedMotion)model.root.userData.landed=performance.now();
       this.shelf.add(model.root);
     });
   }
