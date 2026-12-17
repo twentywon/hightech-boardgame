@@ -8,7 +8,7 @@ import { dataUrl, mimeOf } from "./separate-files.mjs";
 //   so that no file comes near GitHub's 100 MB. This folder is what GitHub Pages and the Android app (build-apk.sh) get.
 // - EXPORT_ONE_FILE=1: the old single `<name>.html`, those files put back in as data URLs, to hand over as one file.
 // Refuse unknown loader formats rather than silently shipping broken Worker URLs.
-// `EXPORT_DIR` and `EXPORT_NAME` let the student edition be exported from its own build (`npm run build:html:student`).
+// `EXPORT_DIR` and `EXPORT_NAME` override the input directory and output filename.
 const root = resolve(process.env.EXPORT_DIR || "dist");
 const name = process.env.EXPORT_NAME || "world-table-games.html";
 const oneFile = !!process.env.EXPORT_ONE_FILE && process.env.EXPORT_ONE_FILE !== "0";

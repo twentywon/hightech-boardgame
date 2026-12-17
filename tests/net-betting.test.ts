@@ -6,7 +6,7 @@ import type { Move } from "../src/games/points/types";
 import type { Seated } from "../src/net/screens";
 import { ACTIONS, BET, actMove, chooseMove, dealMove, holdemNet, pokerNet, seotdaNet, type BettingNet } from "../src/net/betting";
 import { OWN_WIFI } from "../src/net/route";
-import { STUDENT_EXCLUDED } from "../src/core/catalog";
+import { games } from "../src/core/catalog";
 import { streamFor } from "../src/net/random";
 import * as seotdaRules from "../src/games/seotda/rules";
 import * as pokerRules from "../src/games/poker/rules";
@@ -109,9 +109,9 @@ describe("betting moves as a room sends them", () => {
     }
   });
 
-  test("the three games have Wi-Fi play and stay out of the student edition", () => {
+  test("the three games have Wi-Fi play and appear in the catalog", () => {
     for (const id of ["seotda", "seven-poker", "texas-holdem"]) expect(OWN_WIFI).toContain(id);
-    for (const name of ["SEOTDA", "SEVEN POKER", "TEXAS HOLDEM"]) expect(STUDENT_EXCLUDED).toContain(name);
+    for (const name of ["SEOTDA", "SEVEN POKER", "TEXAS HOLDEM"]) expect(games.some((game) => game.en === name)).toBe(true);
   });
 });
 

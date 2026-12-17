@@ -1,4 +1,4 @@
-package kr.worldtable.student;
+package kr.worldtable.games;
 
 import android.app.Activity;
 import android.os.Handler;

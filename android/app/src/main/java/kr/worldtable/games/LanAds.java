@@ -1,4 +1,4 @@
-package kr.worldtable.student;
+package kr.worldtable.games;
 
 import android.content.Context;
 import android.net.nsd.NsdManager;

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { allGames } from "../src/core/catalog";
+import { games } from "../src/core/catalog";
 import { autoQuality } from "../src/engine/quality";
 import { dealPose } from "../src/games/cards/deal";
 
 describe("table refresh", () => {
   it("keeps identifiers stable while updating titles and removing retired games", () => {
-    const names = Object.fromEntries(allGames.map((game) => [game.en, game.name]));
+    const names = Object.fromEntries(games.map((game) => [game.en, game.name]));
     expect(names).toMatchObject({ "NUMBER CODE": "다빈치 코드", "TRAIN TRACKS": "기찻길 퍼즐", "MARBLE PUSH": "아발론", "ARCHER DUEL": "주몽게임" });
     expect(names).not.toHaveProperty("COIN PUSHER");
     expect(names).not.toHaveProperty("ERA WAR");

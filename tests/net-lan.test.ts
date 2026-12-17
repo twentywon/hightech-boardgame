@@ -283,14 +283,14 @@ describe("rooms announced on the Wi-Fi", () => {
     lan.find();
     lan.receive(found("a", {}));
     lan.receive(found("b", { app: "2025.01-old" }));
-    lan.receive(found("c", { ed: "student" }));
+    lan.receive(found("c", { ed: "legacy" }));
     lan.receive(found("d", { g: "gomoku", t: "오목" }));
     lan.receive(found("e", { wtg: "0" }));
     // Something else on the Wi-Fi with the same type but none of our attributes.
     lan.receive({ e: "found", name: "x", address: "10.0.0.8", port: 1, attrs: {} });
     const rooms = lan.list("chess");
     expect(rooms.map((r) => r.name)).toEqual(["a", "b", "c", "e", "d"]);
-    expect(rooms.map((r) => joinProblem(r, SELF, "chess"))).toEqual([null, "버전이 다릅니다", "버전이 다릅니다 (학생용 앱)", "버전이 다릅니다", "다른 게임: 오목"]);
+    expect(rooms.map((r) => joinProblem(r, SELF, "chess"))).toEqual([null, "버전이 다릅니다", "버전이 다릅니다", "버전이 다릅니다", "다른 게임: 오목"]);
     // The address from the announcement's own attribute where it gives one, else the resolved host and port.
     expect(adOf({ e: "found", name: "z", address: "fe80::1", port: 5, attrs: { app: "x", g: "chess", id: "z", a: "192.168.0.5:47297" } })!.address).toBe("192.168.0.5:47297");
     expect(rooms[0].address).toBe(`10.0.0.9:${LAN_PORT}`);
@@ -356,7 +356,7 @@ describe("the room's QR code (QR 찍기)", () => {
     expect(check(roomCode(at, SELF, "tic-tac-toe"))).toBeNull();
     expect(check(roomCode(at, SELF, "gomoku"))).toBe("다른 게임: 오목");
     expect(check(roomCode(at, { ...SELF, app: "2025.01-old" }, "tic-tac-toe"))).toBe("버전이 다릅니다");
-    expect(check(roomCode(at, { ...SELF, edition: "student" }, "tic-tac-toe"))).toBe("버전이 다릅니다 (학생용 앱)");
+    expect(check(roomCode(at, { ...SELF, edition: "legacy" }, "tic-tac-toe"))).toBe("버전이 다릅니다");
     expect(check(roomCode(at, SELF, "tic-tac-toe").replace(`/${PROTOCOL}/`, `/${PROTOCOL + 1}/`))).toBe("버전이 다릅니다");
   });
 });

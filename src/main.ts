@@ -1,10 +1,7 @@
 import "./style.css";
 import "./ui/app";
 import { music } from "./engine/music";
-import { EDITION } from "./core/catalog";
 import { confirmLeave } from "./ui/dialog";
-
-if (EDITION === "student") document.title = "World Table Games 학생용";
 
 const root = document.querySelector<HTMLElement>("#app")!;
 

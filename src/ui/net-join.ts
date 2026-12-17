@@ -2,10 +2,8 @@ import { cleanName } from "../net/room";
 import { webrtcAvailable } from "../net/peer";
 import { cameraProblem, scan, type CameraTrouble } from "../net/scan";
 import { codeProblem, PREFIX } from "../net/sdp";
-import { APP_VERSION } from "../net/protocol";
-import { appLan, readRoomCode, typedAddress, LAN_PORT, type RoomAd } from "../net/lan";
+import { LOCAL_APP, appLan, readRoomCode, typedAddress, LAN_PORT, type RoomAd } from "../net/lan";
 import { routeRoom, routeText, type Playable } from "../net/route";
-import { EDITION } from "../core/catalog";
 import { keepName, openQuietly, typedName, type JoinPlan } from "./net-lobby";
 
 /**
@@ -14,20 +12,20 @@ import { keepName, openQuietly, typedName, type JoinPlan } from "./net-lobby";
  * Wi-Fi mode as a guest, with no setup window between (the host decides the variant and options).
  *
  * Inside the Android app (`window.wtgNet`): QR 찍기 reads the host's room code (`roomCode`), and below it every
- * room on the Wi-Fi is listed whatever its game (another version's, edition's or a game this edition lacks greyed
+ * room on the Wi-Fi is listed whatever its game (incompatible or unrecognized games greyed
  * with the reason); a pasted room code or the address of a listed room joins too. In a plain browser the guest's side
  * of the two-way QR: the host's invite (which names its game, `tagInvite`) read by the camera or pasted; the answer
  * is then shown in that game's room window. The window only routes: `go` opens the game, and its room window joins
  * by the `JoinPlan` (`planJoin`).
  */
 export interface JoinWindow {
-  /** The games of this edition and whether each has Wi-Fi play. */
+  /** The games in the catalog and whether each has Wi-Fi play. */
   games: Playable[];
   /** A room was chosen: open its game as a guest that joins it at once. */
   go(plan: JoinPlan): void;
 }
 /** Whether this page can take part in a room from the collection (the app's rooms, or the two-way QR way). */
-export const canJoin = () => !!appLan({ app: APP_VERSION, edition: EDITION }) || webrtcAvailable();
+export const canJoin = () => !!appLan(LOCAL_APP) || webrtcAvailable();
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const ELSEWHERE = "아래 방 목록에서 방을 누르거나, 방장의 기기에 나온 주소를 주소 입력에 넣어 주세요.";
@@ -41,7 +39,7 @@ const CAMERA_WORDS: Record<CameraTrouble, string> = {
 export const QR_MARK = `<svg class="net-qr-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h7v7H3zm2 2v3h3V5zm9-2h7v7h-7zm2 2v3h3V5zM3 14h7v7H3zm2 2v3h3v-3zm9-2h2v2h-2zm2 2h2v2h-2zm2-2h3v2h-3zm-4 4h2v3h-2zm4 0h3v3h-3zm-2 2h2v1h-2z"/></svg>`;
 
 export function openJoin(o: JoinWindow) {
-  const lan = appLan({ app: APP_VERSION, edition: EDITION });
+  const lan = appLan(LOCAL_APP);
   let closed = false,
     scanning = false,
     note = "",
@@ -120,7 +118,7 @@ export function openJoin(o: JoinWindow) {
   }
   /** A scanned or pasted code: its game opened, or the words why not. */
   function take(text: string) {
-    const taken = routeText(text, { app: APP_VERSION, edition: EDITION }, o.games);
+    const taken = routeText(text, LOCAL_APP, o.games);
     if (taken.kind === "room") {
       if (!lan) return say("방 주소 QR 코드는 앱끼리만 씁니다. 방장의 기기에서 다음 사람 연결을 누르고 그 초대 QR 코드를 읽어 주세요.");
       return go({ game: taken.game, address: taken.address });

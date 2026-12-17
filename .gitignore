@@ -4,7 +4,6 @@ test-results/
 playwright-report/
 *.log
 .env*
-dist-student/
 android/.gradle/
 android/app/build/
 android/build/

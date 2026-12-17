@@ -5,9 +5,9 @@ import { codeProblem, gameTag, readInvite, PREFIX } from "../net/sdp";
 import { cameraProblem, scan, type CameraTrouble } from "../net/scan";
 import type { NetRules } from "../net/match";
 import type { Camps } from "../net/points";
-import { APP_VERSION, type SeatInfo, type SeatKind } from "../net/protocol";
-import { appLan, joinProblem, readRoomCode, roomCode, typedAddress, LAN_PORT, type RoomAd } from "../net/lan";
-import { allGames, EDITION } from "../core/catalog";
+import type { SeatInfo, SeatKind } from "../net/protocol";
+import { LOCAL_APP, appLan, joinProblem, readRoomCode, roomCode, typedAddress, LAN_PORT, type RoomAd } from "../net/lan";
+import { games } from "../core/catalog";
 import { idOf } from "../net/route";
 import type { GameOptions } from "../games/points/types";
 import { getPlayerName, setPlayerName } from "../core/storage";
@@ -104,7 +104,7 @@ export const joinPending = () => !!planned;
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const KIND_WORD: Partial<Record<SeatKind, string>> = { open: "비어 있음", computer: "컴퓨터", closed: "닫힘" };
 /** A game's Korean title from its id (the catalog's English name in lower case, spaces as hyphens). */
-const titleOf = (id: string) => allGames.find((g) => idOf(g.en) === id)?.name ?? id;
+const titleOf = (id: string) => games.find((g) => idOf(g.en) === id)?.name ?? id;
 /** Where a guest whose camera cannot read the room's code turns instead. */
 const ELSEWHERE = "위 방 목록에서 방을 누르거나, 방장의 기기에 나온 주소를 주소 입력에 넣어 주세요.";
 const CAMERA_WORDS: Record<CameraTrouble, string> = {
@@ -139,7 +139,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     pairNote = "",
     busy = false;
   // The app's Wi-Fi rooms (null in a plain browser), whether the QR way is chosen there, and the search for rooms.
-  const lan = appLan({ app: APP_VERSION, edition: EDITION });
+  const lan = appLan(LOCAL_APP);
   let qr = !lan,
     stopFind: (() => void) | null = null,
     // A guest's camera is reading the host's room code (QR 찍기).
@@ -678,7 +678,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     // An invite names its game: one of another game is not answered here.
     const tag = readInvite(code).tag;
     if (tag && tag !== gameTag(o.game)) {
-      const other = allGames.find((g) => gameTag(idOf(g.en)) === tag)?.name ?? tag;
+      const other = games.find((g) => gameTag(idOf(g.en)) === tag)?.name ?? tag;
       return note(`다른 게임의 초대 코드입니다: ${other}. 첫 화면(게임 컬렉션)의 참가하기에서 넣으면 그 게임으로 바로 들어갑니다.`);
     }
     busy = true;

@@ -1,4 +1,4 @@
-package kr.worldtable.student;
+package kr.worldtable.games;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;

@@ -1,8 +1,4 @@
-// World Table Games as an Android app: one WebView showing the exported page (copied into pages/<edition>/ by
-// build-apk.sh: index.html, and assets/ with the games' models and pictures). Two flavors share the code: `student` (kr.worldtable.student, the
-// student edition) and `full` (kr.worldtable.games, every game). No library beyond the Android platform itself.
-import java.util.Properties
-
+// One Android WebView packaging the generated HTML and its local assets.
 plugins {
     id("com.android.application")
 }
@@ -11,11 +7,11 @@ plugins {
 val keystore: String? = System.getenv("WTG_KEYSTORE")
 
 android {
-    namespace = "kr.worldtable.student"
+    namespace = "kr.worldtable.games"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "kr.worldtable.student"
+        applicationId = "kr.worldtable.games"
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("WTG_VERSION_CODE") ?: "1").toInt()
@@ -27,29 +23,14 @@ android {
             create("release") {
                 storeFile = file(keystore)
                 storePassword = System.getenv("WTG_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("WTG_KEY_ALIAS") ?: "student"
+                keyAlias = System.getenv("WTG_KEY_ALIAS") ?: "games"
                 keyPassword = System.getenv("WTG_KEYSTORE_PASSWORD")
             }
         }
     }
 
-    // One app per edition, installable side by side; both are signed with the same key.
-    flavorDimensions += "edition"
-    productFlavors {
-        create("student") {
-            dimension = "edition"
-            applicationId = "kr.worldtable.student"
-        }
-        create("full") {
-            dimension = "edition"
-            applicationId = "kr.worldtable.games"
-        }
-    }
-    // Each edition's page lives outside the sources (it is a build product); main has no assets of its own.
     sourceSets {
-        getByName("main").assets.setSrcDirs(listOf<String>())
-        getByName("student").assets.setSrcDirs(listOf("../pages/student"))
-        getByName("full").assets.setSrcDirs(listOf("../pages/full"))
+        getByName("main").assets.setSrcDirs(listOf("../pages/full"))
     }
 
     buildTypes {

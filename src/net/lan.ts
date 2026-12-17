@@ -1,5 +1,5 @@
 import type { HostRoom, Link } from "./room";
-import { PROTOCOL } from "./protocol";
+import { APP_VERSION, PROTOCOL } from "./protocol";
 
 /**
  * Wi-Fi play inside the Android app, with no QR code: the host's app opens a room on a small TCP server of its own
@@ -7,7 +7,7 @@ import { PROTOCOL } from "./protocol";
  * they find and join with one tap (or by scanning the host's room QR code, `roomCode`, or by a typed address where
  * announcements are filtered). Free of the page and of
  * Three.js, like the rest of `src/net/`: the app is reached through a `LanBridge` (`window.wtgNet`, see
- * `android/app/src/main/java/kr/worldtable/student/LanBridge.java`), whose events come back through `receive`
+ * `android/app/src/main/java/kr/worldtable/games/LanBridge.java`), whose events come back through `receive`
  * (`window.wtgNetEvent`). Every connection is a `Link`, so `HostRoom` and `GuestRoom` play over it as over WebRTC.
  *
  * Messages travel as lines of UTF-8 (a room's messages are JSON, which never holds a raw line break); the app keeps
@@ -78,6 +78,9 @@ export interface LanSelf {
   edition: string;
 }
 
+/** Keep the existing FULL field in room codes so installed clients can still join. */
+export const LOCAL_APP: LanSelf = { app: APP_VERSION, edition: "full" };
+
 const int = (text: string | undefined, fallback = 0) => {
   const n = Number(text);
   return Number.isFinite(n) ? Math.floor(n) : fallback;
@@ -122,7 +125,7 @@ export function adAttrs(room: HostRoom<unknown>, self: LanSelf): Record<string, 
 export function joinProblem(ad: Pick<RoomAd, "protocol" | "app" | "edition" | "game" | "title">, self: LanSelf, game: string): string | null {
   // A room's QR code carries the version in capitals (`roomCode`).
   if (ad.protocol !== PROTOCOL || ad.app.toUpperCase() !== self.app.toUpperCase()) return "버전이 다릅니다";
-  if (ad.edition !== self.edition) return `버전이 다릅니다 (${ad.edition === "student" ? "학생용" : "일반"} 앱)`;
+  if (ad.edition !== self.edition) return "버전이 다릅니다";
   if (ad.game !== game) return `다른 게임: ${ad.title}`;
   return null;
 }
