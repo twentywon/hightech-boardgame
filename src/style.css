@@ -1769,31 +1769,33 @@ header, .library, dialog { font-synthesis: weight; }
   .yut-mini { transform: scale(0.8) rotateX(30deg) rotateZ(-8deg); }
 }
 
-/* The status line repeated inside the game screen, on the player's side. */
+/* Reserve equal space for pause and the right-hand controls. A message never catches a tap. */
 .board-hint {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 38px;
-  width: fit-content;
-  max-width: calc(100% - 32px);
-  margin: 0 auto;
-  z-index: 2;
-  padding: 9px 18px;
-  border-radius: 999px;
-  background: #101a17d9;
-  color: #fff6dc;
-  font: 700 15px/1.35 var(--sans);
-  text-align: center;
-  text-wrap: balance;
-  pointer-events: none;
-  box-shadow: 0 6px 18px #0005;
+  position:absolute;
+  z-index:3;
+  width:fit-content;
+  margin-inline:auto;
+  pointer-events:none;
+  font:700 clamp(15px,1.15vw,17px)/1.52 var(--sans);
+  letter-spacing:.005em;
+  color:#fff;
+  background:rgba(16,26,38,.95);
+  text-align:center;
+  text-wrap:balance;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  border-radius:12px;
+  box-shadow:0 3px 12px #0003, inset 0 0 0 1px #ffffff20;
 }
-.board-hint[hidden] { display: none; }
-/* Small screens have no free strip below the player's cards: it goes on top. */
-@media (max-width: 760px) {
-  .board-hint { top: 40px; bottom: auto; padding: 6px 14px; border-radius: 14px; font-size: 13px; }
+.board-hint strong { font-weight:800;color:#a5efda; }
+.board-hint[data-tone="warning"] { background:#432319f7;color:#ffedbd; }
+.board-hint[data-tone="warning"] strong { color:#ffda82; }
+.board-hint[hidden] { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .board-hint:not([hidden]) { animation:notice-in .14s ease-out both; }
 }
+@keyframes notice-in { from { opacity:0; } to { opacity:1; } }
+
 
 /* ── Point-board games: setup art ─────────────────────────── */
 .hexa-art { background: radial-gradient(ellipse at 45% 40%, #2f4854, #141b20); }
@@ -2117,8 +2119,15 @@ html { -webkit-tap-highlight-color: transparent; }
 .board-area .board-icon:focus-visible { outline:3px solid var(--brass, #c9a85c);outline-offset:2px; }
 .board-area .board-label { left:106px; }
 /* The status line: at the top, between the corner buttons. */
-.board-area > .board-hint, .game-layout .board-area > .board-hint { display:block !important;top:12px;bottom:auto;left:106px !important;right:106px !important;max-width:calc(100% - 212px);padding:7px 16px;font-size:14px; }
-.game-layout:not(.yacht-game) .board-area > .board-hint { right:150px !important;max-width:calc(100% - 256px); }
+.game-layout .board-area > .board-hint {
+  --gutter:150px;
+  display:block !important;top:max(10px, env(safe-area-inset-top));bottom:auto;
+  left:var(--gutter) !important;right:var(--gutter) !important;
+  max-width:min(38em, calc(100% - 2 * var(--gutter)));padding:9px 18px;
+}
+.game-layout.yacht-game .board-area > .board-hint { --gutter:58px; }
+.game-layout .board-area:has(.board-finale) > .board-hint,
+.game-layout[data-menu-paused] .board-area > .board-hint,
 .board-area > .board-hint[hidden] { display:none !important; }
 .board-area .board-label { top:56px; }
 .game-layout:not(.yacht-game) .board-area .board-controls { top:56px; }
@@ -2128,8 +2137,11 @@ html { -webkit-tap-highlight-color: transparent; }
   .game-layout .game-top { height:auto;min-height:0;margin-bottom:4px; }
   .board-area .board-icon { width:32px;height:32px;font-size:16px; }
   .board-area .board-nav { left:6px;top:6px; }
-  .board-area > .board-hint, .game-layout .board-area > .board-hint { top:6px;left:84px !important;right:84px !important;max-width:calc(100% - 168px);padding:5px 12px;font-size:12.5px; }
-  .game-layout:not(.yacht-game) .board-area > .board-hint { right:116px !important;max-width:calc(100% - 200px); }
+  .game-layout .board-area > .board-hint {
+    --gutter:min(116px, 19vw);
+    top:max(6px, env(safe-area-inset-top));font-size:clamp(13px,1.78vw,15px);
+    padding:6px 13px;line-height:1.42;border-radius:10px;
+  }
   .board-area .board-label { display:none; }
   .game-layout:not(.yacht-game) .board-area .board-controls { top:44px; }
 }
@@ -2449,7 +2461,6 @@ dialog .result-art + p:not(.result-text)::first-line { font-size:24px;font-weigh
 #pz-restart, #restart, #pg-again, #yut-again, #jg-again, #yd-again, #pc-again { --button-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7'/%3E%3Cpath d='M3 4v5h5'/%3E%3C/svg%3E"); }
 
 /* ── Words are never broken in the middle: the status line over the table and the stage cards ───────── */
-.board-area > .board-hint { word-break:keep-all;text-wrap:balance; }
 dialog .stage-card small, dialog .stage-card b { word-break:keep-all; }
 @media (orientation: landscape) and (max-height: 540px) {
   dialog .stage-card small { white-space:nowrap; }
@@ -2852,7 +2863,7 @@ html[data-game="table-tennis"] .game-layout.hud.panel-scoreboard aside.game-side
 html[data-capture] .tt-tip { display:none !important; }
 /* 배드민턴: the jump button at the lower left of the court (the user asked), pressed before a swipe for a smash. */
 .bd-jump { position:absolute;left:max(16px, env(safe-area-inset-left));bottom:max(18px, env(safe-area-inset-bottom));z-index:4;width:clamp(64px, 11vmin, 92px);height:clamp(64px, 11vmin, 92px);border-radius:50%;display:grid;place-items:center;align-content:center;gap:0;padding:0;border:2px solid rgba(255,255,255,.75);background:radial-gradient(circle at 40% 32%, rgba(255,140,90,.95), rgba(200,52,38,.92));color:#fff;font:800 clamp(12px, 2vmin, 15px)/1 "Inter", "Noto Sans KR", sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35), inset 0 -4px 10px rgba(0,0,0,.25);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;transition:transform .12s, filter .12s; }
-.tt-tip.bd-tip { bottom:14%; }
+.tt-tip.bd-tip { bottom:14%;max-width:72%;white-space:normal;word-break:keep-all;text-wrap:balance;text-align:center;background:#101a26ed;border-radius:12px;line-height:1.45; }
 /*
  * 배드민턴's scoreboard: small in the top-left corner like a broadcast's (the user asked; table tennis keeps its big
  * board): a row a player, its colour bar, its name, the games it has won and its points, a dot by the server's, and a
@@ -3044,7 +3055,6 @@ html[data-capture] .fish-hud { display:none !important; }
    stands in the upper right, as on the chess boards, with the status line kept to its left. */
 html[data-game="laser-chess"] .game-layout .board-area .board-controls { top:12px;bottom:auto;width:128px; }
 html[data-game="laser-chess"] .game-layout .board-area .board-controls button { flex-basis:100% !important;max-width:none; }
-html[data-game="laser-chess"] .game-layout .board-area > .board-hint { right:150px !important;max-width:calc(100% - 256px); }
 /* The two turns are hidden tools for the keyboard (a tap on the buttons over a piece does the same): a pixel each,
    left of the corner button, so that neither catches a press meant for 무르기. */
 html[data-game="laser-chess"] .board-area .board-controls .pg-tool.sr-only { position:absolute !important;top:0;width:1px !important;height:1px !important;min-height:0 !important;max-width:none !important;padding:0 !important;flex:none !important; }
@@ -3052,7 +3062,6 @@ html[data-game="laser-chess"] .board-area .board-controls #pg-tool-0 { left:-16p
 html[data-game="laser-chess"] .board-area .board-controls #pg-tool-1 { left:-19px; }
 @media (orientation: landscape) and (max-height: 540px) {
   html[data-game="laser-chess"] .game-layout .board-area .board-controls { top:6px;width:104px; }
-  html[data-game="laser-chess"] .game-layout .board-area > .board-hint { right:116px !important;max-width:calc(100% - 200px); }
 }
 /* 다빈치 코드 (number code): the lettering its view draws over the table: the names by the racks, the 추리 도우미's
    numbers under hidden tiles, the number said last, the number picker and the go-on-or-stop bubble. */
@@ -3110,7 +3119,6 @@ html[data-game="number-code"] .board-area .board-controls .pg-tool.sr-only { pos
 /* Not in the upper right with the other board games' buttons: the lower right is the table under the dice tray. */
 html[data-game="continent-conquest"] .game-layout .board-area .board-controls:not(#_) { top:auto;bottom:12px;width:auto;max-width:calc(100% - 300px); }
 html[data-game="continent-conquest"] .game-layout .board-area .board-controls:not(#_) button { flex-basis:auto !important;max-width:none; }
-html[data-game="continent-conquest"] .game-layout .board-area > .board-hint:not(#_) { right:150px !important; }
 .board-area .board-controls > .cq-controls { display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:none; }
 .board-area .board-controls > .cq-controls > * { pointer-events:auto; }
 .cq-controls [hidden] { display:none !important; }
@@ -3171,7 +3179,6 @@ html[data-game="continent-conquest"] .game-layout .board-area > .board-hint:not(
 #cq-again { --button-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7'/%3E%3Cpath d='M3 4v5h5'/%3E%3C/svg%3E"); }
 @media (orientation: landscape) and (max-height: 540px) {
   html[data-game="continent-conquest"] .game-layout .board-area .board-controls:not(#_) { bottom:6px;max-width:calc(100% - 200px); }
-  html[data-game="continent-conquest"] .game-layout .board-area > .board-hint:not(#_) { right:110px !important; }
   .board-area .cq-corner { right:8px;top:6px;gap:5px; }
   .board-area .cq-hand { padding:4px 10px 4px 6px;font-size:12px; }
   .cq-phases li { padding:4px 7px;font-size:11.5px; }

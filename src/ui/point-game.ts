@@ -1057,7 +1057,6 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   }
   function update() {
     if (disposed || !document.getElementById("pg-undo")) return;
-    mirrorStatus();
     const s = shown,
       waiting = busy(),
       bot = computerTurn(s),
@@ -1105,6 +1104,14 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
               : warned && warned.state === s
                 ? `${who(turn) ? `${who(turn)} 차례 — ` : ""}${warned.text}`
                 : `${who(turn) ? `${who(turn)} 차례 — ` : ""}${game.hint(s)}`;
+    // A moving piece is visible already. Explicit hints and forced choices stay until the next action.
+    const cue = paused || done ? undefined
+      : config.puzzle && hinted ? "prompt"
+      : warned?.state === s ? "warning"
+      : !solo && state !== shown ? "motion"
+      : next?.field === "extra" ? "prompt"
+      : !net && bot && !config.thinkingText ? "thinking" : undefined;
+    mirrorStatus(cue);
     const tally = game.tally(s);
     // Keep illustrated tallies (a fleet, a sports clock) separate from plain score columns.
     const drawn = config.tallyHtml?.(s, mode, net ? net.room.mySeat : undefined);

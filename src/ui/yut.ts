@@ -359,7 +359,6 @@ export function mountYut(
   }
   function update() {
     if (disposed || !document.getElementById("yut-throw")) return;
-    mirrorStatus();
     const s = shown,
       waiting = busy(),
       bot = computerTurn(s),
@@ -374,6 +373,7 @@ export function mountYut(
     const thrown = s.thrown ? `${RESULT_NAMES[s.thrown]}!` : "";
     const others = wifi() && !over && state === shown && !mineNow() ? (net.line(played!) ?? `${name} 차례…`) : null,
       gaveUp = s.forfeited.length ? `${s.forfeited.map((r) => RESULT_NAMES[r]).join("·")}는 쓸 말이 없어 넘어갑니다. ` : "";
+    mirrorStatus(state !== shown ? "motion" : !over && !bot && s.throwsLeft === 0 ? "prompt" : undefined);
     turn.textContent = over
       ? "판이 끝났습니다."
       : state !== shown

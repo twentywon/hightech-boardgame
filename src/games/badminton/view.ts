@@ -198,7 +198,6 @@ export class BadmintonView extends TableView<State> {
     this.tip = document.createElement("div");
     this.tip.className = "tt-tip bd-tip";
     this.tip.setAttribute("aria-hidden", "true");
-    this.tip.textContent = "화면을 위로 밀어 서브하세요 · 빠를수록 멀리 갑니다";
     this.tip.hidden = true;
     host.append(this.tip);
     // The jump button at the lower left: pressed, my player jumps; a swipe in the air is a smash.
@@ -594,13 +593,16 @@ export class BadmintonView extends TableView<State> {
       (word.sprite.material as T.SpriteMaterial).opacity = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
       return true;
     });
-    // The word over the court: my serve; or, for a shuttle coming high over me, the jump that smashes it.
+    // Keep the court clear during the rally. The jump button itself gives the timing cue.
     const mine = this.playing && w.phase === "ready" && w.server === this.mine,
       high = this.playing && this.running() && smashable(w, this.mine) && !airborne(w, this.mine);
     // The jump button pulses only when a jump begun now meets the shuttle in the air (the moment for the smash).
     const now_ = high && jumpNow(w, this.mine);
-    this.tip.textContent = mine ? "화면을 위로 밀어 서브하세요 · 빠를수록 멀리 갑니다" : now_ ? "지금 점프! 그리고 밀면 스매싱" : "높이 떴습니다! 점프 버튼이 깜박이면 뛰세요";
-    this.tip.hidden = !(this.running() && (mine || high)) || capturing();
+    if (mine) {
+      const tip = this.shown ? "위로 밀어 서브하세요" : "위로 밀어 서브하세요 · 빠르게 밀수록 멀리 갑니다";
+      if (this.tip.textContent !== tip) this.tip.textContent = tip;
+    }
+    this.tip.hidden = !this.running() || !mine || capturing();
     const canJump = this.playing && this.running() && flying && !airborne(w, this.mine);
     this.jumpButton.classList.toggle("hint", now_ && !capturing());
     this.jumpButton.classList.toggle("on", airborne(w, this.mine));

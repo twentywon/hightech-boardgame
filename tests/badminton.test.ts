@@ -107,7 +107,7 @@ describe("badminton court", () => {
     expect(w.phase).toBe("flying");
     expect(w.served).toBe(true);
     // The computer is told to leave it, to see where it lands.
-    w.plan = { from: 0, leave: true, smash: false, miss: false };
+    w.plan = { from: 0, leave: true, smash: false };
     const end = S.landing(w.shuttle);
     expect(end.net).toBe(false);
     expect(S.goodServe(w, end.x, end.z)).toBe(true);
@@ -162,13 +162,13 @@ describe("badminton court", () => {
   test("a shuttle into the net is the striker's point lost; one left to fall out is the striker's too", () => {
     const w = S.createWorld(3);
     S.serve(w, 1, true);
-    Object.assign(w, { phase: "flying", hitter: 0, served: false, plan: { from: 0, leave: true, smash: false, miss: false } });
+    Object.assign(w, { phase: "flying", hitter: 0, served: false, plan: { from: 0, leave: true, smash: false } });
     w.shuttle = { x: 0, y: 1, z: 2, vx: 0, vy: 0, vz: -10 };
     const net = points(run(w, 4, (_, h) => h.some((e) => e.kind === "point")));
     expect(net[0]).toEqual({ kind: "point", to: 1, why: S.NET });
     const v = S.createWorld(3);
     S.serve(v, 1, true);
-    Object.assign(v, { phase: "flying", hitter: 0, served: false, plan: { from: 0, leave: true, smash: false, miss: false } });
+    Object.assign(v, { phase: "flying", hitter: 0, served: false, plan: { from: 0, leave: true, smash: false } });
     v.shuttle = { x: 0, y: 2, z: 3.5, vx: 0, vy: 40, vz: -60 };
     const out = points(run(v, 6, (_, h) => h.some((e) => e.kind === "point")));
     expect(out[0]).toEqual({ kind: "point", to: 1, why: S.OUT });
@@ -376,5 +376,68 @@ describe("shuttle flight and racket view", () => {
     const jump = eyeAt({ x:0, y:.55, z:4 }, 2).y-eyeAt({x:0,y:0,z:4}, 2).y;
     expect(jump).toBeGreaterThan(0);
     expect(jump).toBeLessThan(.3);
+  });
+});
+
+describe("computer defence at the body", () => {
+  function drive(receiver: 0 | 1, seed: number, fast: boolean) {
+    const w = S.createWorld(seed);
+    const direction = receiver === 1 ? -1 : 1;
+    w.people = [receiver === 1, receiver === 0];
+    w.phase = "flying";
+    w.hitter = receiver === 1 ? 0 : 1;
+    w.smash = fast;
+    const z = (fast ? 1.35 : S.BASE) * direction;
+    Object.assign(w.players[receiver], {z, goal:{x:0,z}});
+    w.shuttle = fast
+      ? { x:.2, y:2.3, z:-direction*.6, vx:0, vy:-6.5, vz:direction*29 }
+      : { x:0, y:1.9, z:-direction*.8, vx:0, vy:2, vz:direction*14 };
+    return w;
+  }
+  for (const level of ["easy","normal","hard"] as const) {
+    test(`${level} protects both sides without a random miss or a premature cross-net hit`, () => {
+      for (const cpu of [0,1] as const) for (const fast of [true,false]) for (const seed of [1,4000,125567,938772]) {
+        const w = drive(cpu, seed, fast);
+        expect(Math.abs(S.landing(w.shuttle).z)).toBeLessThan(S.HALF_L);
+        const events = run(w,2, state => state.hitter === cpu, level);
+        expect(events.some(e=>e.kind==="whiff")).toBe(false);
+        expect(events.filter(e=>e.kind==="hit")).toHaveLength(1);
+        expect(S.sideOf(w.shuttle.z)).toBe(cpu);
+        expect(Math.hypot(w.shuttle.x-w.players[cpu].x,w.shuttle.z-w.players[cpu].z)).toBeLessThanOrEqual(S.REACH);
+        if (fast) {
+          expect(w.time).toBeLessThan(S.LEVELS[level].react);
+          expect(S.landing(w.shuttle).net).toBe(false);
+        }
+      }
+    });
+  }
+  test("central returns clear the tape and stay in court, including for a substitute on the near side", () => {
+    for (const cpu of [0,1] as const) for (const level of ["easy","normal","hard"] as const) {
+      for (const [velocity, vy, x, depth] of [[14,-2,.34,3.6],[19,-5.7,-.5,3.6],[23,-4,0,4.4],[23,-4,-.27,4.4]]) {
+        const w = drive(cpu, 1, false);
+        const dir = cpu === 1 ? -1 : 1;
+        const z = dir * depth;
+        Object.assign(w.players[cpu], {z, goal:{x:0,z}});
+        w.shuttle = {x, y:2.55, z:-dir*.85, vx:0, vy, vz:dir*velocity};
+        run(w,2,state => state.hitter===cpu,level);
+        expect(w.hitter).toBe(cpu);
+        const reply = S.landing(w.shuttle);
+        expect(reply.net).toBe(false);
+        expect(S.sideOf(reply.z)).not.toBe(cpu);
+        expect(Math.abs(reply.z)).toBeLessThan(S.HALF_L);
+        expect(Math.abs(reply.x)).toBeLessThan(S.HALF_W);
+      }
+    }
+  });
+  test("a wide shot, a net fault and a human receiver get no automatic block", () => {
+    for (const mode of ["wide","net","human"]) {
+      const w = drive(1,1,true);
+      if (mode==="wide") w.shuttle.x=2.25;
+      if (mode==="net") w.shuttle.y=1.2;
+      if (mode==="human") w.people=[true,true];
+      const events = run(w,2,state => state.phase==="dead","easy");
+      expect(events.some(e=>e.kind==="hit")).toBe(false);
+      expect(points(events)[0]?.to).toBe(mode==="net" ? 1 : 0);
+    }
   });
 });

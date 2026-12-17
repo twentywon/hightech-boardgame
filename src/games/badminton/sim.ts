@@ -81,9 +81,9 @@ export const acrossOf = (from: number, yaw: number) => inside(Math.max(-0.5, Mat
 export const smashSpeed = (p: number) => 34 + 30 * Math.max(0, Math.min(1.3, p));
 
 export const LEVELS = {
-  easy: { speed: 3.3, react: 0.34, error: 0.85, blunder: 0.12, whiff: 0.1, smash: 0.12, judge: 0, pace: 0.8 },
-  normal: { speed: 4.3, react: 0.22, error: 0.5, blunder: 0.05, whiff: 0.04, smash: 0.45, judge: 0.35, pace: 1 },
-  hard: { speed: 5.4, react: 0.13, error: 0.24, blunder: 0.018, whiff: 0.012, smash: 0.85, judge: 0.12, pace: 1.12 },
+  easy: { speed: 3.3, react: 0.34, error: 0.85, blunder: 0.12, smash: 0.12, judge: 0, pace: 0.8 },
+  normal: { speed: 4.3, react: 0.22, error: 0.5, blunder: 0.05, smash: 0.45, judge: 0.35, pace: 1 },
+  hard: { speed: 5.4, react: 0.13, error: 0.24, blunder: 0.018, smash: 0.85, judge: 0.12, pace: 1.12 },
 };
 export type Level = keyof typeof LEVELS;
 /** Why a point ended (a move's `extra`). */
@@ -139,7 +139,7 @@ export interface World {
   dead: number;
   wait: number;
   /** The computer's plan for the shuttle coming to it: when it starts to run, whether it lets the shuttle go, and its stroke. */
-  plan: { from: number; leave: boolean; smash: boolean; miss: boolean } | null;
+  plan: { from: number; leave: boolean; smash: boolean } | null;
   /** Where the shuttle came down last (for the view's mark). */
   landed: { x: number; z: number; in: boolean } | null;
   /**
@@ -166,6 +166,8 @@ export function draw(world: World) {
   return (world.seed - 1) / 2147483646;
 }
 const gauss = (world: World) => (draw(world) + draw(world) + draw(world) - 1.5) * 1.41;
+// A compact block needs no running start. Keep the ordinary reach check as the final contact test.
+const BLOCK_RADIUS = 0.92;
 const forward = (side: 0 | 1) => (side === 0 ? -1 : 1);
 /** Which half a place across the court is on. */
 export const sideOf = (z: number): 0 | 1 => (z >= 0 ? 0 : 1);
@@ -478,7 +480,7 @@ function strike(world: World, side: 0 | 1, power: number, yaw: number, smash: bo
  * my back line, a drop over the net or a drive between, aimed away from where I stand; with its level's error, and now
  * and then a blunder.
  */
-function computerStroke(world: World, level: Level, side: 0 | 1 = 1) {
+function computerStroke(world: World, level: Level, side: 0 | 1, block: boolean) {
   const L = LEVELS[level],
     s = world.shuttle,
     me = world.players[1 - side],
@@ -486,6 +488,13 @@ function computerStroke(world: World, level: Level, side: 0 | 1 = 1) {
   // Depths are measured from the net into the other half (`forward` turns them to the court's z at the end).
   let tx = -Math.sign(me.x || draw(world) - 0.5) * (0.7 + draw(world) * 1.55),
     tz: number;
+  if (block) {
+    // Absorb a fast drive with a short lift into open court. Give up some angle for clearance.
+    const depth = 4.4 + draw(world) * 1.25;
+    aimAt(world, s, tx * .68, depth * forward(side), s.y < 1.2 ? .92 : .65);
+    begin(world, side, false);
+    return;
+  }
   if (smash) tz = 2.4 + draw(world) * 3.2;
   else {
     const r = draw(world),
@@ -496,8 +505,9 @@ function computerStroke(world: World, level: Level, side: 0 | 1 = 1) {
   // Its error never carries a shot out (the user asked: no outs); it may fall short.
   tx = inside(tx + gauss(world) * L.error);
   tz = Math.max(0.6, Math.min(HALF_L - IN_BACK, tz + gauss(world) * L.error));
-  // A blunder: short into the net (never out).
-  if (draw(world) < L.blunder) tz = 0.4;
+  // An awkward stretch can produce a weak shot. A routine body return never gets this penalty.
+  const stretched = Math.abs(s.x - world.players[side].x) > BLOCK_RADIUS;
+  if (stretched && draw(world) < L.blunder) tz = .4;
   tz *= forward(side);
   const dx = tx - s.x,
     dz = tz - s.z,
@@ -509,7 +519,7 @@ function computerStroke(world: World, level: Level, side: 0 | 1 = 1) {
     smashIn(world, s, tx, tz, dir, distance, speed);
   } else {
     // A drop goes up gently and falls short; a clear goes high; a drive flat. Raised if it would meet the net.
-    let elevation = tz < 3.3 ? 0.42 : tz > 5 ? 0.72 : 0.28;
+    let elevation = Math.abs(tz) < 3.3 ? 0.42 : Math.abs(tz) > 5 ? 0.72 : 0.28;
     if (s.y < 1.2) elevation += 0.3;
     for (let k = 0; k < 4; k++) {
       const next = sent(s, elevation, dir, distance);
@@ -519,6 +529,11 @@ function computerStroke(world: World, level: Level, side: 0 | 1 = 1) {
       }
       elevation += 0.14;
     }
+    // A shallow cross-court drop can need more speed to clear the net than the sideline allows.
+    // Choose a deeper, straighter lift in that case, including when filling in for the near player.
+    const end = landing(world.shuttle);
+    if ((!stretched && end.net) || Math.abs(end.x) > HALF_W - .1 || Math.abs(end.z) > HALF_L - .1)
+      aimAt(world, s, tx * .6, 4.5 * forward(side), .8);
   }
   begin(world, side, smash);
 }
@@ -624,8 +639,12 @@ function steer(world: World, level: Level) {
         // The computer reads the stroke: it lets a shuttle go that it judges out, and decides whether to smash it.
         const end = landing(world.shuttle),
           out = Math.abs(end.x) - HALF_W > L.judge || Math.abs(end.z) - HALF_L > L.judge,
-          high = path(world).some((q) => q.y > 3.2 && sideOf(q.z) === side);
-        world.plan = { from: world.time + L.react, leave: L.judge > 0 && out && !end.net, smash: high && draw(world) < L.smash, miss: draw(world) < L.whiff };
+          flight = path(world),
+          high = flight.some((q) => q.y > 3.2 && sideOf(q.z) === side);
+        // Stop recovering towards the middle if that would carry us past the incoming shuttle.
+        if (flight.some(q => q.t <= L.react + .1 && sideOf(q.z) === side && q.y >= LOW && q.y <= TOP &&
+            Math.hypot(q.x-p.x, q.z-p.z) <= BLOCK_RADIUS)) p.goal = { x: p.x, z: p.z };
+        world.plan = { from: world.time + L.react, leave: L.judge > 0 && out && !end.net, smash: high && draw(world) < L.smash };
       }
       if (world.time < world.plan.from) continue;
       if (world.plan.leave) {
@@ -731,24 +750,23 @@ export function step(world: World, level: Level): Happening[] {
   const cpu = (1 - world.hitter) as 0 | 1,
     them = world.players[cpu],
     plan = world.plan;
-  if (world.phase === "flying" && !world.people[cpu] && plan && !plan.leave && world.time >= plan.from) {
+  if (world.phase === "flying" && !world.people[cpu] && plan && !plan.leave) {
+    const ready = world.time >= plan.from;
+    const distance = Math.hypot(s.x - them.x, s.z - them.z);
+    const close = distance <= BLOCK_RADIUS;
     // A smash is played from a jump, begun as the shuttle comes down toward the jump's reach above the computer.
-    if (plan.smash && !airborne(world, cpu) && s.vy < 0 && s.y < TOP + 1.3 && s.y > TOP && Math.hypot(s.x - them.x, s.z - them.z) < REACH) {
+    if (ready && plan.smash && !airborne(world, cpu) && s.vy < 0 && s.y < TOP + 1.3 && s.y > TOP && distance < REACH) {
       them.vy = JUMP;
       out.push({ kind: "jump", side: cpu });
     }
-    const wanted = plan.smash && airborne(world, cpu) ? true : s.y < TOP - 0.25 || s.vy < 0;
-    if (inReach(world, cpu) && wanted) {
-      if (plan.miss) {
-        // A misjudged stroke: the racket goes through, the shuttle on past it.
-        world.plan = { ...plan, leave: true };
-        them.struck = world.time;
-        out.push({ kind: "whiff", side: cpu });
-      } else {
-        if (!airborne(world, cpu)) world.plan = { ...plan, smash: false };
-        computerStroke(world, level, cpu);
-        out.push({ kind: "hit", side: cpu, smash: world.smash, strength: Math.min(1, Math.hypot(world.shuttle.vx, world.shuttle.vy, world.shuttle.vz) / 60) });
-      }
+    // Footwork takes longer than bringing up the racket. Only a body shot can be blocked before
+    // the normal reaction delay, and only after crossing the net and entering actual racket reach.
+    const block = close && !airborne(world, cpu) && world.time >= plan.from - L.react + .055;
+    const wanted = (plan.smash && airborne(world, cpu)) || s.y < TOP - .25 || s.vy < 0;
+    if ((block || (ready && wanted)) && inReach(world, cpu)) {
+      if (!airborne(world, cpu)) plan.smash = false;
+      computerStroke(world, level, cpu, block && (!ready || world.smash || Math.abs(s.vz) > 10));
+      out.push({ kind: "hit", side: cpu, smash: world.smash, strength: Math.min(1, Math.hypot(world.shuttle.vx, world.shuttle.vy, world.shuttle.vz) / 60) });
     }
   }
   return out;

@@ -1,27 +1,96 @@
-/**
- * Repeats the status line inside the game screen, on the player's side of
- * the table, so the game can be followed without looking at the side panel.
- * The panel's live region remains the accessible source; this copy is hidden
- * from assistive technology.
- */
 /** True while the collection's thumbnails are being captured: tables are shown without selection marks. */
 export const capturing = () => document.documentElement.dataset.capture === "1";
-export function mirrorStatus() {
+
+type Cue = "normal" | "motion" | "thinking" | "warning" | "prompt";
+function cueFor(text: string): Cue {
+  if (!text || /^일시정지|^(게임|대국|판|여행)이 끝났습니다\.$/.test(text)) return "motion";
+  if (/생각(하는)? 중(…|\.{3})$/.test(text)) return "thinking";
+  if (/중(…|\.{3})$/.test(text) && !/기다리|연결|불러오/.test(text)) return "motion";
+  if (/금수|둘 수 없|오류|실패|끊겼|불가능/.test(text)) return "warning";
+  if (/힌트|체크|장군|수락|거절|무늬를 고르|다시 시도|기다리|연결|선택해야/.test(text)) return "prompt";
+  return "normal";
+}
+
+/** One notice per table. The sidebar's live region keeps the full, immediate status. */
+export class TableNotice {
+  private current = "";
+  private timer?: ReturnType<typeof setTimeout>;
+  private recent = new Map<string, number>();
+  private readonly show: (text: string, cue: Cue) => void;
+  constructor(show: (text: string, cue: Cue) => void) {
+    this.show = show;
+  }
+
+  update(text: string, cue = cueFor(text)) {
+    const key = cue + "\n" + text;
+    if (this.current === key) return;
+    this.current = key;
+    clearTimeout(this.timer);
+    if (cue === "motion") {
+      this.show("", cue);
+      return;
+    }
+    // Avoid flashing an instruction every time a piece is selected, or after every computer move.
+    const routine = cue === "normal" || cue === "thinking";
+    if (routine && (this.recent.get(text) ?? 0) > Date.now()) {
+      this.show("", cue);
+      return;
+    }
+    const display = () => {
+      this.show(text, cue);
+      if (cue === "prompt" || cue === "thinking") return;
+      const reading = Math.min(8500, Math.max(3200, 1700 + text.length * 110));
+      if (routine) {
+        const now = Date.now();
+        for (const [message, until] of this.recent) if (until <= now) this.recent.delete(message);
+        this.recent.set(text, now + 18000);
+      }
+      this.timer = setTimeout(() => {
+        this.show("", cue);
+        if (cue === "warning") this.current = "";
+      }, cue === "warning" ? Math.max(4600, reading) : reading);
+    };
+    if (!routine) return display();
+    // Fast turns pass silently. Changing a value several times produces just its final reading.
+    if (cue === "thinking") this.show("", cue);
+    this.timer = setTimeout(display, cue === "thinking" ? 1200 : 180);
+  }
+}
+
+const notices = new WeakMap<HTMLElement, TableNotice>();
+
+export function mirrorStatus(cue?: Cue) {
+  const host = document.querySelector<HTMLElement>(".board-area");
+  if (!host) return;
   queueMicrotask(() => {
-    const host = document.querySelector(".board-area"),
-      text = document.getElementById("turn")?.textContent ?? "";
-    if (!host) return;
-    let hint = host.querySelector<HTMLElement>(".board-hint");
-    if (!hint) {
-      hint = document.createElement("div");
+    if (!host.isConnected) return;
+    const text = document.getElementById("turn")?.textContent?.trim() ?? "";
+    let notice = notices.get(host);
+    if (!notice) {
+      const hint = document.createElement("div");
       hint.className = "board-hint";
       hint.setAttribute("aria-hidden", "true");
+      hint.hidden = true;
       host.append(hint);
+      notice = new TableNotice((line, tone) => {
+        if (!host.isConnected) return;
+        hint.hidden = !line;
+        if (!line) return;
+        hint.dataset.tone = tone;
+        // Highlight whose turn it is while keeping the instruction and its accessible text intact.
+        const split = line.indexOf(" — ");
+        if (split > 0 && split < 30) {
+          const who = document.createElement("strong");
+          who.textContent = line.slice(0, split);
+          hint.replaceChildren(who, line.slice(split));
+        } else hint.textContent = line;
+      });
+      notices.set(host, notice);
     }
-    if (hint.textContent !== text) hint.textContent = text;
-    hint.hidden = !text;
+    notice.update(text, capturing() || !text ? "motion" : cue);
   });
 }
+
 
 /**
  * A short, showy line in the middle of the table for something worth a

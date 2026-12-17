@@ -328,7 +328,6 @@ export function mountYacht(
   }
   function update() {
     if (disposed || !document.getElementById("yd-roll")) return;
-    mirrorStatus();
     const s = shown,
       waiting = busy(),
       bot = computerTurn(s),
@@ -338,6 +337,7 @@ export function mountYacht(
     const turn = $("turn");
     turn.dataset.player = String(s.turn);
     const name = s.cards.length > 1 ? `${who(s.turn)} 차례 — ` : "";
+    mirrorStatus(!s.over && state !== shown ? "motion" : !s.over && !bot && s.rollsLeft === 0 ? "prompt" : undefined);
     turn.textContent = s.over
       ? "게임이 끝났습니다."
       : state !== shown
