@@ -13,16 +13,12 @@ import { BUST, DRAW, SEATS as ONE_SEATS, type State as OneState } from "../src/g
 import { netBust } from "../src/games/onecard/net";
 import { oldMaidConfig } from "../src/games/oldmaid/config";
 import { JOKER, source, type State as MaidState } from "../src/games/oldmaid/rules";
-import { indianConfig } from "../src/games/indian/config";
-import { CALL, DECIDE, NEXT, READY, UP, type State as IndianState } from "../src/games/indian/rules";
-import { gostopConfig } from "../src/games/gostop/config";
-import { CARDS, GO, STOP, YES, type State as GoState } from "../src/games/gostop/rules";
 
 /*
  * 와이파이 여럿이 for the card games with hidden hands (`src/net/hidden.ts`, `src/games/deck/blind.ts`): one card, old
- * maid, Indian poker and go-stop. Simulated devices joined by links in memory, each playing only its own seat from its
+ * maid. Simulated devices joined by links in memory, each playing only its own seat from its
  * own view, its moves put back in the room's terms. Every device must reach the same state, and no view may hold a
- * card its seat may not see (in Indian poker: exactly its own).
+ * card its seat may not see.
  */
 const settle = async () => {
   for (let i = 0; i < 40; i++) await Promise.resolve();
@@ -233,125 +229,5 @@ describe("도둑잡기 over Wi-Fi", () => {
     for (let seat = 0; seat < 4; seat++) expect(outcome(end, seat)).toBe(seat === end.thief ? "lose" : "win");
     // At the end the joker is in sight of everyone.
     expect(hidden.view(end, (end.thief! + 1) % 4).hands[3]).toEqual([JOKER]);
-  });
-});
-
-describe("인디언 포커 over Wi-Fi", () => {
-  const hidden = hiddenOf(indianConfig),
-    key = (to: number): Move => ({ from: -1, to, extra: -1 });
-  /** Exactly the seat's own card is left out (and the other's before the cards are raised), until the round is shown. */
-  function secret(view: IndianState, seat: number, real: IndianState) {
-    const mine = real.cards[seat],
-      theirs = real.cards[seat ? 0 : 1];
-    if (real.phase === "show") expect(view.cards).toEqual([mine, theirs]);
-    else {
-      expect(view.cards[0]).toBe(0);
-      expect(view.cards[1]).toBe(real.phase === "ready" ? 0 : theirs);
-    }
-    expect(view.deck).toEqual(real.deck.map(() => 0));
-    expect(view.chips).toEqual([real.chips[seat], real.chips[seat ? 0 : 1]]);
-  }
-  test("the guest sees the host's card and never its own; 1번 raises the cards and bets first", async () => {
-    const { host, devices } = await room(indianConfig, 1),
-      guest = devices[1] as GuestRoom<IndianState>;
-    expect(guest.match!.state).toEqual(host.match!.state);
-    secret(hidden.view(guest.match!.state, 1), 1, guest.match!.state);
-    expect(host.match!.toMove).toBe(0);
-    expect(guest.play(key(READY))).not.toBeNull();
-    expect(send(indianConfig, host, 0, key(READY))).toBeNull();
-    await settle();
-    const real = host.match!.state;
-    expect(real.phase).toBe("bet");
-    const view = hidden.view(guest.match!.state, 1);
-    secret(view, 1, real);
-    expect(view.cards[1]).toBe(real.cards[0]);
-    expect(view.turn).toBe(1);
-    // The host sets a bet of one more and makes it; the guest calls; the round is shown to both.
-    expect(send(indianConfig, host, 0, key(UP))).toBeNull();
-    expect(send(indianConfig, host, 0, key(DECIDE))).toBeNull();
-    await settle();
-    expect(hidden.view(guest.match!.state, 1).turn).toBe(0);
-    expect(send(indianConfig, guest, 1, key(CALL))).toBeNull();
-    await settle();
-    const shown = host.match!.state;
-    expect(shown.phase).toBe("show");
-    expect(guest.match!.state).toEqual(shown);
-    secret(hidden.view(shown, 1), 1, shown);
-    // The round's words are the guest's own: 나 is the guest.
-    const words = hidden.view(shown, 1).result,
-      hostWords = hidden.view(shown, 0).result;
-    if (shown.cards[0] !== shown.cards[1]) expect(words.startsWith("나의") || words.startsWith("상대의")).toBe(true);
-    if (shown.cards[0] > shown.cards[1]) expect([hostWords, words]).toEqual(["나의 카드가 높습니다.", "상대의 카드가 높습니다."]);
-    // While the host has the next round to deal, the guest is told the round.
-    expect(hidden.waiting!(shown, 1)).toContain(`내 카드 ${shown.cards[1]}, 상대 카드 ${shown.cards[0]}`);
-    expect(send(indianConfig, host, 0, key(NEXT))).toBeNull();
-    await settle();
-    // The next round is raised and opened by 2번.
-    expect(host.match!.toMove).toBe(1);
-    expect(host.match!.state.first).toBe(1);
-  });
-  test("played out to the end of the pack by a person's device and a computer, each from its own view", async () => {
-    const { host, devices } = await room(indianConfig, 1);
-    await playOut(indianConfig, host, devices, 800, secret);
-    expect(host.match!.toMove).toBe(NOBODY);
-    expect(host.match!.state.winner).not.toBeNull();
-  });
-});
-
-describe("고스톱 over Wi-Fi", () => {
-  const hidden = hiddenOf(gostopConfig);
-  function secret(view: GoState, seat: number, real: GoState) {
-    const other = seat ? 0 : 1;
-    expect([...view.hands[0]]).toEqual(real.hands[seat]);
-    expect(view.floor).toEqual(real.floor);
-    expect(view.taken).toEqual([real.taken[seat], real.taken[other]]);
-    expect(allBlind(view.pile)).toBe(true);
-    if (real.winner === null) {
-      const lifted = real.pending !== null && (real.phase === "declare" || real.phase === "choose") ? [real.pending] : [];
-      // Only the card being played (lifted) and the three shown when shaking are in sight of the other hand.
-      view.hands[1].forEach((id, i) => expect(isBlind(id) || lifted.includes(id) || !!real.last?.shown.includes(id), `card ${i}`).toBe(true));
-      for (const id of [...real.pile]) expect(view.blinds![id]).toBeUndefined();
-    } else expect(view.hands[1]).toEqual(real.hands[other]);
-    // The turn as this seat sees it.
-    expect(view.turn).toBe(real.turn === seat ? 0 : 1);
-    expect(view.net).toBeUndefined();
-  }
-  test("both devices agree on the deal; each sees its own ten near and the other's hand and the pile blind", async () => {
-    const { host, devices } = await room(gostopConfig, 1);
-    const real = host.match!.state;
-    expect(devices[1].match!.state).toEqual(real);
-    expect(real.hands.map((h) => h.length)).toEqual([10, 10]);
-    expect(host.match!.toMove).toBe(0);
-    for (const d of devices) secret(hidden.view(d.match!.state, d.mySeat!), d.mySeat!, real);
-    expect(hidden.view(real, 1).hands[1].every((id) => id >= BLIND && id < BLIND + CARDS)).toBe(true);
-  });
-  test("played out by the two devices, every choice (go or stop, shaking, which card) made on the deciding seat's own", async () => {
-    let decided = 0;
-    // Three games, each dealt from its room's own seed.
-    for (let game = 0; game < 3; game++) {
-      const { host, devices } = await room(gostopConfig, 1);
-      await playOut(gostopConfig, host, devices, 400, (view, seat, real) => {
-        secret(view, seat, real);
-        // A choice waits for the seat whose turn it is: only that seat may move.
-        if (["decide", "declare", "choose", "gukjin"].includes(real.phase) && real.winner === null) {
-          expect(host.match!.movers).toEqual([real.turn]);
-          if (seat === real.turn) {
-            expect(gostopConfig.game.moves(view).length).toBeGreaterThan(0);
-            decided++;
-          }
-        }
-      });
-      expect(host.match!.toMove).toBe(NOBODY);
-    }
-    expect(decided).toBeGreaterThan(0);
-  });
-  test("the other seat's choice is refused: go or stop belongs to the one who scored", () => {
-    const real = gostopConfig.net!.create!("", {}, [true, true], streamFor(9, 9)),
-      deciding = { ...real, phase: "decide" as const, turn: 1 as const },
-      rules = rulesOf(gostopConfig);
-    expect(rules.play(deciding, { from: -1, to: STOP, extra: -1 }, () => 0.5, 0)).toBeNull();
-    expect(rules.play(deciding, { from: -1, to: GO, extra: -1 }, () => 0.5, 1)).not.toBeNull();
-    const shaking = { ...real, phase: "declare" as const, pending: real.hands[0][0], offer: "shake" as const };
-    expect(rules.play(shaking, { from: -1, to: YES, extra: -1 }, () => 0.5, 1)).toBeNull();
   });
 });

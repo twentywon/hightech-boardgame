@@ -44,7 +44,7 @@ export const oneCardConfig: PointConfig<State> = {
   intro: `<p>무늬나 숫자를 맞춰 카드를 내고, 공격 카드로 다음 사람에게 카드를 떠넘기는 한국식 카드놀이.<br>침대 위에서 컴퓨터 셋과 넷이서, 먼저 손의 카드를 모두 내면 이깁니다.</p>`,
   meta: `나 대 컴퓨터 셋 · 카드 54장(조커 2장) · ${HAND}장씩`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>MATCH THE SUIT OR THE RANK</span>`,
-  artClass: "indian-art",
+  artClass: "cards-art",
   artLabel: "원카드 미리보기",
   tableLabel: "ON THE BED",
   tableNote: () => `넷이서 · ${HAND}장씩 · 내가 먼저`,

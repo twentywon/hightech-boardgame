@@ -2,7 +2,6 @@ import { autoQuality } from "../engine/quality";
 import { mirrorStatus } from "./banner";
 import { RESULT_WINDOWS, dress, finale, resultArt } from "./chrome";
 import { mountChess, type ChessController } from "./chess";
-import { mountBlackjack, type BlackjackController } from "./blackjack";
 import { mountYacht, type YachtController, type YachtOptions } from "./yacht";
 import { mountYut, type YutController, type YutOptions } from "./yut";
 import { mountPointGame, type PointController, type PointOptions } from "./point-game";
@@ -27,8 +26,6 @@ import { tileRummyConfig } from "../games/tilerummy/config";
 import { starHopConfig } from "../games/starhop/config";
 import { ludoConfig } from "../games/ludo/config";
 import { poolConfig } from "../games/pool/config";
-import { indianConfig } from "../games/indian/config";
-import { gostopConfig } from "../games/gostop/config";
 import { foosballConfig } from "../games/foosball/config";
 import { blocksConfig } from "../games/blocks/config";
 import { mergeConfig } from "../games/merge/config";
@@ -49,7 +46,6 @@ import { snakeConfig } from "../games/snake/config";
 import { whackConfig } from "../games/whack/config";
 import { fishingConfig } from "../games/fishing/config";
 import { valetConfig } from "../games/valet/config";
-import { slotMachineConfig } from "../games/slots/config";
 import { tictactoeConfig } from "../games/tictactoe/config";
 import { airHockeyConfig } from "../games/airhockey/config";
 import { tableTennisConfig } from "../games/pingpong/config";
@@ -94,7 +90,6 @@ import { caromConfig } from "../games/carom/config";
 import { laserChessConfig } from "../games/laserchess/config";
 import { archeryConfig } from "../games/archery/config";
 import { tuhoConfig } from "../games/tuho/config";
-import { rouletteConfig } from "../games/roulette/config";
 import { shootingConfig } from "../games/shooting/config";
 import { marblePushConfig } from "../games/push/config";
 import { hexConquestConfig } from "../games/hexconquest/config";
@@ -112,14 +107,6 @@ import { klondikeConfig, type KlondikeOptions } from "../games/klondike/config";
 import { freecellConfig, type FreeCellOptions } from "../games/freecell/config";
 import { mountTour, type TourController, type TourOptions } from "./tour";
 import { CONQUEST_DEFAULTS, mountConquest, type ConquestController, type ConquestOptions } from "./conquest";
-import {
-  mountBettingGame,
-  type BettingController,
-  type BettingOptions,
-} from "./betting-game";
-import { seotdaConfig } from "../games/seotda/skin";
-import { pokerConfig } from "../games/poker/skin";
-import { holdemConfig } from "../games/holdem/skin";
 import { mountJanggi, type JanggiController, type JanggiOptions } from "./janggi";
 import { mountReversi, type ReversiController } from "./reversi";
 import { getOptions as getReversiOptions, setOptions as setReversiOptions } from "../games/reversi/storage";
@@ -150,7 +137,6 @@ import {
 } from "../games/gomoku/ai/difficulty";
 import { BoardView } from "../engine/board-view";
 import { Sound } from "../engine/sound";
-import { music } from "../engine/music";
 import { NetTable } from "./net-table";
 import { canJoin, openJoin, QR_MARK } from "./net-join";
 import { joinPending, planJoin, type JoinPlan } from "./net-lobby";
@@ -167,9 +153,7 @@ let state = createGame(),
 let resultPending = false;
 let reversi: ReversiController | null = null;
 let chess: ChessController | null = null;
-let blackjack: BlackjackController | null = null;
 let yacht: YachtController | null = null;
-let betting: BettingController | null = null;
 let janggi: JanggiController | null = null;
 let janggiOptions: JanggiOptions = {
   mode: "local",
@@ -177,12 +161,6 @@ let janggiOptions: JanggiOptions = {
   color: "black",
   formation: "NENE",
   rivalFormation: "NENE",
-};
-// Kept for this page only, per betting game.
-const bettingOptions: Record<string, BettingOptions> = {
-  seotda: { opponents: 2, variant: "two" },
-  "seven-poker": { opponents: 3 },
-  "texas-holdem": { opponents: 3 },
 };
 // Kept for this page only, like the chess preferences.
 let yachtOptions: YachtOptions = { mode: "solo" };
@@ -223,8 +201,6 @@ const pointGames: Record<string, { config: PointConfig<any>; options: PointOptio
   "chinese-checkers": { config: starHopConfig, options: { mode: "ai", variant: "", level: "normal" } },
   ludo: { config: ludoConfig, options: { mode: "ai", variant: "", level: "normal" } },
   "pocket-ball": { config: poolConfig, options: { mode: "ai", variant: "", level: "normal" } },
-  "indian-poker": { config: indianConfig, options: { mode: "ai", variant: "", level: "normal" } },
-  "go-stop": { config: gostopConfig, options: { mode: "ai", variant: "", level: "normal" } },
   "table-soccer": { config: foosballConfig, options: { mode: "ai", variant: "", level: "normal" } },
   "falling-blocks": { config: blocksConfig, options: { mode: "ai", variant: "1", level: "normal" } },
   "2048": { config: mergeConfig, options: { mode: "ai", variant: "", level: "normal" } },
@@ -245,7 +221,6 @@ const pointGames: Record<string, { config: PointConfig<any>; options: PointOptio
   "whack-a-mole": { config: whackConfig, options: { mode: "ai", variant: "1", level: "normal" } },
   fishing: { config: fishingConfig, options: { mode: "ai", variant: "1", level: "normal" } },
   "valet-parking": { config: valetConfig, options: { mode: "ai", variant: "1", level: "normal" } },
-  "slot-machine": { config: slotMachineConfig, options: { mode: "ai", variant: "1000", level: "normal" } },
   "tic-tac-toe": { config: tictactoeConfig, options: { mode: "ai", variant: "classic", level: "normal" } },
   "air-hockey": { config: airHockeyConfig, options: { mode: "ai", variant: "", level: "normal" } },
   "table-tennis": { config: tableTennisConfig, options: { mode: "ai", variant: "1", level: "normal" } },
@@ -291,7 +266,6 @@ const pointGames: Record<string, { config: PointConfig<any>; options: PointOptio
   "laser-chess": { config: laserChessConfig, options: { mode: "ai", variant: "classic", level: "normal" } },
   archery: { config: archeryConfig, options: { mode: "ai", variant: "match", level: "normal" } },
   tuho: { config: tuhoConfig, options: { mode: "ai", variant: "1", level: "normal" } },
-  roulette: { config: rouletteConfig, options: { mode: "ai", variant: "", level: "normal" } },
   shooting: { config: shootingConfig, options: { mode: "ai", variant: "bb", level: "normal" } },
   "marble-push": { config: marblePushConfig, options: { mode: "ai", variant: "standard", level: "normal" } },
   // 헥스 정복전 is a territory game like 대륙 쟁탈전, played on the point-game screen.
@@ -391,7 +365,6 @@ function aiForm() {
   return `<div id="ai-options" class="ai-options" ${mode === "ai" ? "" : "hidden"}><label>AI 난이도<select id="ai-difficulty">${difficultyOptions(aiOptions.difficulty)}</select></label><label>플레이어 색상<select id="ai-color"><option value="black" ${aiOptions.color === "black" ? "selected" : ""}>흑돌</option><option value="white" ${aiOptions.color === "white" ? "selected" : ""}>백돌</option><option value="random" ${aiOptions.color === "random" ? "selected" : ""}>무작위</option></select></label><small>선택한 설정은 새 대국부터 적용됩니다.</small><small id="ai-stats" class="stats"></small></div>`;
 }
 const sound = new Sound();
-music.attach();
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 function header() {
@@ -403,8 +376,6 @@ function bindHeader() {
 function clear() {
   janggi?.dispose();
   janggi = null;
-  betting?.dispose();
-  betting = null;
   yacht?.dispose();
   yacht = null;
   yut?.dispose();
@@ -419,8 +390,6 @@ function clear() {
   tour = null;
   conquest?.dispose();
   conquest = null;
-  blackjack?.dispose();
-  blackjack = null;
   chess?.dispose();
   chess = null;
   reversi?.dispose();
@@ -440,11 +409,7 @@ type GameSelection =
   | "gomoku"
   | "reversi"
   | "chess"
-  | "blackjack"
   | "yacht-dice"
-  | "seotda"
-  | "seven-poker"
-  | "texas-holdem"
   | "janggi"
   | "yut-nori"
   | "hexa-germ-war"
@@ -474,8 +439,6 @@ type GameSelection =
   | "chinese-checkers"
   | "ludo"
   | "pocket-ball"
-  | "indian-poker"
-  | "go-stop"
   | "table-soccer"
   | "falling-blocks"
   | "2048"
@@ -496,7 +459,6 @@ type GameSelection =
   | "whack-a-mole"
   | "fishing"
   | "valet-parking"
-  | "slot-machine"
   | "tic-tac-toe"
   | "air-hockey"
   | "table-tennis"
@@ -541,7 +503,6 @@ type GameSelection =
   | "laser-chess"
   | "archery"
   | "tuho"
-  | "roulette"
   | "shooting"
   | "marble-push"
   | "slot-car"
@@ -625,7 +586,7 @@ function enter(id: Exclude<GameSelection, null>, category: string, people: strin
   panel.removeAttribute("role");
   panel.removeAttribute("aria-label");
   // The window offers the game's own 게임 방법 too (the user asked), over it, and back to it when closed.
-  const rules = id === "gomoku" ? showRules : (reversi ?? chess ?? betting ?? janggi ?? spider ?? patience ?? tour ?? conquest ?? points ?? yut ?? yacht ?? blackjack)?.rules;
+  const rules = id === "gomoku" ? showRules : (reversi ?? chess ?? janggi ?? spider ?? patience ?? tour ?? conquest ?? points ?? yut ?? yacht)?.rules;
   app.innerHTML = `<main class="entry-backdrop" aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
   entryDialog(game.name, `${game.name} 대국 설정`, [panel], leave, rules);
 }
@@ -669,10 +630,7 @@ function leave() {
   entry.querySelector<HTMLButtonElement>(".game-card")?.focus({ preventScroll: true });
 }
 function menu(selected: GameSelection = null, category = "전체", people = "전체") {
-  // The table sat down at from here plays this game's music (Korean or Indian for some, arcade pop or rock for some
-  // arcade games, jazz for the rest).
   if (selected) {
-    music.game = selected;
     // The table sat down at knows which game it is (its information is laid over the table for some).
     document.documentElement.dataset.game = selected;
   }
@@ -738,18 +696,6 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
       remember: (options) => { chessOptions = options; },
     });
   }
-  if (selected === "seotda" || selected === "seven-poker" || selected === "texas-holdem") {
-    const nav = {
-      header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: bettingOptions[selected],
-      remember: (options: BettingOptions) => { bettingOptions[selected] = options; },
-    };
-    betting = selected === "seotda"
-      ? mountBettingGame(app, nav, seotdaConfig)
-      : selected === "texas-holdem"
-        ? mountBettingGame(app, nav, holdemConfig)
-        : mountBettingGame(app, nav, pokerConfig);
-  }
   if (selected === "janggi") {
     janggi = mountJanggi(app, {
       header, bindHeader, back: leave,
@@ -810,12 +756,6 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
       header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: yachtOptions,
       remember: (options) => { yachtOptions = options; },
-    });
-  }
-  if (selected === "blackjack") {
-    blackjack = mountBlackjack(app, {
-      header, bindHeader, back: leave,
-      setupHost: $("game-detail"),
     });
   }
   if (selected === "gomoku") bindGomokuSetup();

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { selectGame } from "./library";
-import { loadShuffles } from "./betting-helpers";
+import { loadShuffles } from "./shuffles";
 
 const die = (...faces: number[]) => faces.map((f) => (f - 0.5) / 6);
 

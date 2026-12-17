@@ -22,10 +22,6 @@ export const SUBJECTS = {
   reversi: { half: 3.15, height: 0.35, lookY: 0 },
   // The taken pieces stand beside the board at each player's right, so the view is wider than the board.
   chess: { half: 5.25, halfZ: 3.525, height: 1.45, lookY: 0.1 },
-  // Blackjack lays its cards out wide on landscape screens and tall on
-  // portrait ones, and looks down more steeply so card faces stay readable.
-  blackjackWide: { half: 4.6, halfZ: 3.95, height: 0.3, lookY: 0, tilt: 1.1 },
-  blackjackTall: { half: 2.9, halfZ: 3.95, height: 0.3, lookY: 0, tilt: 1.1 },
   // Yacht dice: a tray with a row for the roll and a row for dice set aside.
   // The subject is wider than the tray so the cabin round it stays in view.
   yacht: { half: 4.35, halfZ: 3.75, height: 0.9, lookY: 0, tilt: 1.02 },

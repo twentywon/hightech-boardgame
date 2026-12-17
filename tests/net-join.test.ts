@@ -82,7 +82,7 @@ describe("the invite names its game", () => {
     expect(routeText(tagInvite(code, "nine-men's-morris"), full, playable())).toEqual({ kind: "invite", game: "nine-men's-morris", code });
     const old = routeText(code, full, playable());
     expect(old.kind === "problem" && old.problem).toContain("게임이 적혀 있지 않습니다");
-    expect(routeText(tagInvite(code, "seotda"), full, playable())).toEqual({ kind: "invite", game: "seotda", code });
+    expect(routeText(tagInvite(code, "seotda"), full, playable())).toMatchObject({ kind: "problem" });
     const unknown = routeText(tagInvite(code, "space-chess"), full, playable());
     expect(unknown.kind === "problem" && unknown.problem).toContain("없는 게임의 초대 코드");
   });

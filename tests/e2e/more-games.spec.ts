@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { selectGame } from "./library";
-import { loadShuffles } from "./betting-helpers";
+import { loadShuffles } from "./shuffles";
 import { FOV, cameraDistance, type Subject } from "../../src/engine/camera";
 import { checkersBoard } from "../../src/games/checkers/board";
 import { dotsPoints } from "../../src/games/dots/config";

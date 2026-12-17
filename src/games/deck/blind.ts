@@ -1,6 +1,6 @@
 /**
  * Cards out of a device's sight over one Wi-Fi (와이파이 여럿이, `src/net/hidden.ts`): the card games (one card, old
- * maid, go-stop) show each device a view in which every card its seat may not see (another's hand, the pile) is a
+ * maid, hula) show each device a view in which every card its seat may not see (another's hand, the pile) is a
  * blind card, `BLIND + masks[id]`, that has a back on both faces. `masks` is a random order of the pack laid with the
  * room's game (`masksFor`), so a blind card says nothing of the card it stands for, and it keeps its number as it
  * goes from the pile to a hand or from hand to hand, so that the table can fly it as before.

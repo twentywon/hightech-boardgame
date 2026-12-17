@@ -82,10 +82,10 @@ for (const match of html.matchAll(cssTag)) {
   const css = await readFile(resolve(root, match[1]), "utf8");
   html = html.replace(match[0], () => `<style>${css}</style>`);
 }
-// Third-party notices travel with the page: chess.js, the hwatu images and the rest, and the world map's data.
+// Third-party notices travel with the page: chess.js, the card images and the rest, and the world map's data.
 const notice = (
   await Promise.all(
-    ["chess-license.txt", "hwatu-license.txt", "cards-license.txt", "sound-license.txt", "emoji-license.txt", "textures-license.txt", "map-license.txt", "qr-license.txt", "models-license.txt"].map((name) =>
+    ["chess-license.txt", "cards-license.txt", "sound-license.txt", "emoji-license.txt", "textures-license.txt", "map-license.txt", "qr-license.txt", "models-license.txt"].map((name) =>
       readFile(resolve(root, name), "utf8"),
     ),
   )

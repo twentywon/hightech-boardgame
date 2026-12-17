@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { fastClock, selectGame } from "./library";
-import { loadShuffles } from "./betting-helpers";
+import { loadShuffles } from "./shuffles";
 import { throwValues } from "../yut-fixtures";
 import { FOV, SUBJECTS, cameraDistance } from "../../src/engine/camera";
 import { EXIT, stationAt } from "../../src/games/yut/view";

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { selectGame } from "./library";
-import { loadShuffles } from "./betting-helpers";
+import { loadShuffles } from "./shuffles";
 import * as K from "../../src/games/klondike/rules";
 import * as F from "../../src/games/freecell/rules";
 import { klondikeLayout, stockSpot } from "../../src/games/klondike/layout";

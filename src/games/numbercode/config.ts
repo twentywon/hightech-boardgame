@@ -101,7 +101,7 @@ export const numberCodeConfig: PointConfig<State> = {
   intro: `<p>검은 타일과 흰 타일에 숨은 숫자를 추리해 맞히는 게임.<br>작은 수부터 늘어선 상대의 타일을 하나씩 짚어 숫자를 말하고, 모두의 코드를 먼저 풀어내세요.</p>`,
   meta: "나 대 컴퓨터 1~3명 · 와이파이 2~4인 · 타일 24장과 조커 2장",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>CRACK THE CODE</span>`,
-  artClass: "indian-art",
+  artClass: "cards-art",
   artLabel: "다빈치 코드 미리보기",
   tableLabel: "THE CODE TABLE",
   tableNote: (_variant, options) => {

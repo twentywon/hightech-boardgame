@@ -333,7 +333,7 @@ export class Sound {
   paper(which = 1) {
     if (!this.piece("paper", which, 0.4)) this.tap();
   }
-  /** A card or a hwatu landing on the felt. */
+  /** A card landing on the felt. */
   card() {
     if (!this.sample("card", 0.5)) this.tap();
   }

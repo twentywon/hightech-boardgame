@@ -52,16 +52,6 @@ const bars = (n: number, of: number) =>
     18,
     Array.from({ length: of }, (_, k) => `<rect x="${1 + k * 6}" y="${16 - (k + 1) * (14 / of)}" width="4" height="${(k + 1) * (14 / of)}" rx="1" fill="currentColor" opacity="${k < n ? 1 : 0.22}"/>`).join(""),
   );
-/** Hwatu cards fanned, `n` of them. */
-const cards = (n: number) =>
-  svg(
-    44,
-    28,
-    Array.from({ length: n }, (_, k) => {
-      const turn = (k - (n - 1) / 2) * 16;
-      return `<g transform="rotate(${turn} 22 30)"><rect x="16" y="3" width="12" height="18" rx="2" fill="#b3261e" stroke="#fff" stroke-width="1.2"/><rect x="18.3" y="5.3" width="7.4" height="13.4" rx="1" fill="none" stroke="#f3d27a" stroke-width="0.9"/></g>`;
-    }).join(""),
-  );
 /** Playing cards turned up from a stock, `n` of them fanned: how many a turn brings in Klondike. */
 const turned = (n: number) =>
   svg(
@@ -152,13 +142,12 @@ export function choiceIcon(select: string, value: string, label: string, game = 
   if (select === "tour-humans" || select === "yut-players" || select === "cq-humans" || (select === "pg-set-people" && game === "hex-conquest")) return { svg: people(Number(value)), only: true };
   if (select === "cq-opponents" && Number(value) > 0) return { svg: computers(Number(value)), only: true };
   if (select === "pg-set-computers" && game === "hex-conquest" && Number(value) > 0) return { svg: computers(Number(value)), only: true };
-  if ((select === "tour-opponents" || select === "bg-opponents" || select === "pg-set-rivals") && Number(value) > 0) return { svg: computers(Number(value)), only: true };
+  if ((select === "tour-opponents" || select === "pg-set-rivals") && Number(value) > 0) return { svg: computers(Number(value)), only: true };
   // A janggi formation: its four pieces in order, 馬 and 象.
   if (select === "jg-formation" || select === "jg-formation-2")
     return { svg: svg(52, 16, [...value].map((c, k) => piece(7 + k * 12.6, 8, 6.4, c === "N" ? "馬" : "象", "#3b2a14")).join("")), only: false };
   if (select === "sp-suits") return { svg: suits(Number(value)), only: false };
   if (select === "kl-draw") return { svg: turned(Number(value)), only: false };
-  if (select === "bg-variant" && /두 장|세 장/.test(label)) return { svg: cards(label.includes("세 장") ? 3 : 2), only: false };
   if (select === "pg-variant" && game === "tic-tac-toe" && TTT[value]) return { svg: TTT[value], only: false };
   if (select === "pg-variant" && game === "dots-and-boxes" && Number(value) > 1) return { svg: dots(Number(value)), only: false };
   if (select === "pg-variant" && game === "nim" && NIM[value]) return { svg: NIM[value], only: false };

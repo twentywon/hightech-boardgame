@@ -125,11 +125,11 @@ export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, confi
       .join("");
     root.innerHTML =
       nav.header() +
-      `<main class="game-layout yacht-game spider-game patience-game ${config.id}-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>${config.title} <small>${config.en}</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>${config.en}</span><span>${config.mode(preferences)}</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar yd-sidebar sp-sidebar pc-sidebar"><div id="turn" role="status" aria-live="polite"></div><dl class="bj-money">${stats}</dl><div class="yd-controls"><div class="bj-row"><button id="pc-undo">무르기</button><button id="pc-hint">힌트</button></div><p class="input-help">카드를 끌어서 놓을 곳에 놓으세요. 카드를 두 번 누르면 갈 수 있는 곳으로 보냅니다.</p></div><div id="pc-result" class="yd-result" data-outcome="win" hidden><p id="pc-final"></p><button id="pc-again" class="primary">새 게임</button></div></aside></div></main>`;
+      `<main class="game-layout yacht-game spider-game patience-game ${config.id}-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>${config.title} <small>${config.en}</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>${config.en}</span><span>${config.mode(preferences)}</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar yd-sidebar sp-sidebar pc-sidebar"><div id="turn" role="status" aria-live="polite"></div><dl class="solitaire-stats">${stats}</dl><div class="yd-controls"><div class="action-row"><button id="pc-undo">무르기</button><button id="pc-hint">힌트</button></div><p class="input-help">카드를 끌어서 놓을 곳에 놓으세요. 카드를 두 번 누르면 갈 수 있는 곳으로 보냅니다.</p></div><div id="pc-result" class="yd-result" data-outcome="win" hidden><p id="pc-final"></p><button id="pc-again" class="primary">새 게임</button></div></aside></div></main>`;
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = config.rules;
-    dress(setup, [".yd-controls .bj-row"]);
+    dress(setup, [".yd-controls .action-row"]);
     $("pc-again").onclick = () => setupDialog(setup);
     $("pc-undo").onclick = undo;
     $("pc-hint").onclick = showHint;

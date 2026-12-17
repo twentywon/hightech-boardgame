@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { selectGame } from "./library";
-import { loadShuffles } from "./betting-helpers";
+import { loadShuffles } from "./shuffles";
 
 const die = (...faces: number[]) => faces.map((f) => (f - 0.5) / 6);
 /** The golden key card that sends a traveller to 우주여행 (the 16th of 31). */

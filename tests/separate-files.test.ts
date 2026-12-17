@@ -106,7 +106,7 @@ describe("export (scripts/export-html.mjs)", () => {
     writeFileSync(join(root, "assets/index-b.css"), "body{margin:0}");
     writeFileSync(join(root, model.fileName), model.source);
     writeFileSync(join(root, picture.fileName), picture.source);
-    for (const n of ["chess", "hwatu", "cards", "sound", "emoji", "textures", "map", "qr", "models"]) writeFileSync(join(root, `${n}-license.txt`), `${n} notice`);
+    for (const n of ["chess", "cards", "sound", "emoji", "textures", "map", "qr", "models"]) writeFileSync(join(root, `${n}-license.txt`), `${n} notice`);
   }
   const run = (env: Record<string, string> = {}) =>
     execFileSync(process.execPath, ["scripts/export-html.mjs"], { env: { ...process.env, EXPORT_DIR: root, EXPORT_NAME: "page.html", ...env }, stdio: "pipe" });

@@ -73,7 +73,7 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
   box.className = "board-controls";
   for (const selector of controls) side.querySelectorAll<HTMLElement>(selector).forEach((el) => box.append(el));
   // Buttons a screen already laid over its table join them, so that all stand in one corner.
-  board.querySelectorAll<HTMLElement>(":scope > .pg-tools, :scope > .bg-acting, :scope > .tour-end").forEach((el) => box.append(el));
+  board.querySelectorAll<HTMLElement>(":scope > .pg-tools, :scope > .tour-end").forEach((el) => box.append(el));
   board.append(box);
   pauseMenu(main, board, onPause);
   // No English title and no small print over the table: what the game was set up as is told in the panel.
@@ -131,7 +131,7 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
  * table's lower left as plain lettering, as in chess and janggi (the user asked). `INK` games have a light
  * table and take dark letters.
  */
-const HUD = new Set(["gomoku", "reversi", "chess", "blackjack", "seotda", "seven-poker", "texas-holdem", "janggi", "yut-nori", "hexa-germ-war", "dots-and-boxes", "mancala", "spider", "klondike", "freecell", "world-tour", "battleship", "indian-poker", "table-soccer", "air-hockey", "table-tennis", "badminton", "falling-blocks", "brick-breaker", "minesweeper", "fruit-merge", "meat-grill", "go", "darts", "nim", "tactical-battle", "carom-billiards", "laser-chess", "continent-conquest", "hex-conquest", "hula"]),
+const HUD = new Set(["gomoku", "reversi", "chess", "janggi", "yut-nori", "hexa-germ-war", "dots-and-boxes", "mancala", "spider", "klondike", "freecell", "world-tour", "battleship", "table-soccer", "air-hockey", "table-tennis", "badminton", "falling-blocks", "brick-breaker", "minesweeper", "fruit-merge", "meat-grill", "go", "darts", "nim", "tactical-battle", "carom-billiards", "laser-chess", "continent-conquest", "hex-conquest", "hula"]),
   INK = new Set(["minesweeper", "fruit-merge", "falling-blocks", "mancala"]);
 
 /**

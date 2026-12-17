@@ -1,7 +1,6 @@
 import * as T from "three";
 import { afterGPUFrame, aim, disposeScene, realism, fitCanvas } from "../../engine/scene-utils";
-import { CARD, drawBack, drawFace } from "../cards/faces";
-import { roundRect } from "../cards/table-view";
+import { CARD, drawBack, drawFace, roundRect } from "../cards/faces";
 import { capturing } from "../../ui/banner";
 import { faceOf, type Card } from "../spider/rules";
 import { UP, cameraFor, type PatienceLayout, type Slot, type Spot } from "./layout";

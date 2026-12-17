@@ -1,9 +1,10 @@
 import "./style.css";
 import "./ui/app";
-import { music } from "./engine/music";
+import { attachLobbyMusic } from "./engine/music";
 import { confirmLeave } from "./ui/dialog";
 
 const root = document.querySelector<HTMLElement>("#app")!;
+const syncLobbyMusic = attachLobbyMusic(() => !!root.querySelector(":scope > main.library"));
 
 // Phones play in landscape. A page cannot turn the screen by itself except in full screen, and not on every phone:
 // the button tries that, and where it is refused the notice asks for the phone to be turned.
@@ -36,8 +37,7 @@ const remember = () => {
   }
 };
 new MutationObserver(() => {
-  // The collection and a table have each their own music.
-  music.scene(atTable() ? "table" : "lobby");
+  syncLobbyMusic();
   if (atTable()) remember();
   // Left by the table's own button: the entry that stood for the table is used up.
   else if (history.state?.table) history.back();

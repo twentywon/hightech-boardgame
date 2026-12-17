@@ -55,42 +55,9 @@ const play = {
       await wait(1400);
     }
   },
-  blackjack: async () => {
-    await press("#bj-add-100");
-    // The stake's chip slides in first; the deal button may wait for it.
-    await wait(900);
-    await page.locator("#bj-deal").first().click({ timeout: 5000 }).catch(() => {});
-    await wait(3500);
-  },
   "yacht-dice": async () => {
     await press("#yd-roll");
     await wait(2200);
-  },
-  // The deal button is a pixel (a tap on the deck deals), so it is pressed from the page.
-  seotda: async () => {
-    await page.evaluate(() => document.querySelector("#bg-deal")?.click());
-    await wait(3500);
-  },
-  "seven-poker": async () => {
-    await page.evaluate(() => document.querySelector("#bg-deal")?.click());
-    await wait(3500);
-    // The card to show is tapped on the table, so its button is a pixel too.
-    await page.evaluate(() => document.querySelector("#bg-prompt button")?.click());
-    for (let i = 0; i < 10; i++) {
-      await wait(1200);
-      await press("#bg-call");
-    }
-  },
-  // The deal button is a pixel (a tap on the deck deals), so it is pressed from the page; a few calls bring out
-  // the flop and more.
-  "texas-holdem": async () => {
-    await page.evaluate(() => document.querySelector("#bg-deal")?.click());
-    for (let i = 0; i < 30; i++) {
-      await wait(1000);
-      const flop = (await page.locator("#bg-board .bj-card").count()) >= 3;
-      if (flop && (await page.locator("#board").getAttribute("data-animating")) === "false") break;
-      if (!flop) await press("#bg-call");
-    }
   },
   "yut-nori": async () => {
     for (let i = 0; i < 12; i++) {
@@ -225,19 +192,6 @@ const play = {
     for (let i = 0; i < 40; i++) {
       await press("#pg-tool-0");
       await wait(900);
-    }
-  },
-  "indian-poker": async () => {
-    // The cards are raised before the picture is taken.
-    await wait(600);
-    await page.evaluate(() => [...document.querySelectorAll(".pg-tools button")].find((b) => b.textContent.includes("이마에 얹기"))?.click());
-    await wait(1800);
-  },
-  "go-stop": async () => {
-    // A few cards played, so that something has been taken on both sides.
-    for (let i = 0; i < 4; i++) {
-      await keys(["ArrowRight", "Enter"]);
-      await wait(3200);
     }
   },
   "table-soccer": async () => {
@@ -624,22 +578,6 @@ const play = {
     await page.keyboard.press(" ");
     await wait(1250);
     await page.keyboard.press("p");
-  },
-  // 슬롯머신: one spin let run to its end (the reels at rest, the credits shown), then the lever pulled again and the
-  // picture taken with the reels turning.
-  "slot-machine": async () => {
-    await page.locator("canvas").focus();
-    await page.keyboard.press(" ");
-    await wait(3600);
-    await page.keyboard.press(" ");
-    await wait(700);
-    await page.keyboard.press("p");
-  },
-  // 룰렛: a few chips laid by the keyboard (25s round 17, 100s on a corner and a street), the wheel beside the layout.
-  roulette: async () => {
-    await page.locator("canvas").focus();
-    await keys(["3", "Enter", "ArrowRight", "ArrowRight", "Enter", "ArrowUp", "Enter", "4", "ArrowLeft", "Enter", "ArrowDown", "ArrowDown", "Enter"], 160);
-    await wait(600);
   },
   // 사격 (the BB booth, the default): a few lit targets shot by hand, each press held until the sights are near a line and
   // let go on the target, so that the displays show a score and other targets are lit; then paused at rest.

@@ -42,7 +42,7 @@ export const oldMaidConfig: PointConfig<State> = {
   intro: `<p>교실 책상 네 개를 붙여 놓고, 컴퓨터 셋과 넷이서 서로의 카드를 한 장씩 뽑아 짝을 맞춥니다.<br>마지막까지 조커를 들고 있는 사람이 도둑입니다.</p>`,
   meta: "나 대 컴퓨터 셋 · 카드 53장(조커 1장)",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>DON'T BE LEFT WITH THE JOKER</span>`,
-  artClass: "indian-art",
+  artClass: "cards-art",
   artLabel: "도둑잡기 미리보기",
   tableLabel: "AFTER CLASS",
   tableNote: () => "넷이서 · 조커 1장",

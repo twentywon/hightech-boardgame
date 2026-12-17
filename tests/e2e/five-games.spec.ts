@@ -71,35 +71,6 @@ test("pocket ball: the cue ball is pulled back and let go", async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
-test("indian poker: I see only the other card, and a call ends the round", async ({ page }) => {
-  const errors = await sit(page, "인디언 포커");
-  await expect(page.getByLabel("로컬 2인", { exact: true })).toBeHidden();
-  // The round begins when I raise my card to my forehead; until then the other card is not told.
-  await expect(page.locator("#turn")).toContainText("이마에 얹기");
-  await expect(page.locator("#turn")).not.toContainText("상대 카드는");
-  await page.locator(".board-area .pg-tools").getByRole("button", { name: "이마에 얹기" }).click();
-  await expect(page.locator("#turn")).toContainText("상대 카드는", { timeout: 20000 });
-  // My own card is nowhere in the page while the betting lasts.
-  expect(await page.locator("#turn").innerHTML()).not.toContain("내 카드");
-  expect(await page.locator(".yut-sides").innerHTML()).not.toContain("내 카드");
-  await expect(page.getByRole("button", { name: "무르기", exact: true })).toBeHidden();
-  // The bet is set up and down, and nothing is made of it until 결정 is pressed.
-  const tools = page.locator(".board-area .pg-tools"),
-    decide = tools.getByRole("button", { name: /^결정/ }),
-    moved = await count(page).innerText();
-  await expect(decide).toHaveText("결정 · 체크");
-  await expect(tools.getByRole("button", { name: "− 베팅 내리기" })).toBeDisabled();
-  for (let i = 0; i < 3; i++) await tools.getByRole("button", { name: "+ 베팅 올리기" }).click();
-  await tools.getByRole("button", { name: "− 베팅 내리기" }).click();
-  await expect(decide).toHaveText("결정 · 베팅 2");
-  await expect(page.locator("#turn")).toContainText("내 베팅 2");
-  await expect(count(page)).toHaveText(moved);
-  await decide.click();
-  await expect(count(page)).not.toHaveText(moved, { timeout: 30000 });
-  await rest(page);
-  expect(errors).toEqual([]);
-});
-
 test("pocket ball: after the white ball goes down the next player sets it where they like", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

@@ -97,9 +97,11 @@ What each file is:
 Changes to all of these: cut, pitched, mixed, faded, levelled and converted
 to 22.05 kHz mono MP3 (src/engine/sounds/).
 
-Recorded music (src/engine/tracks/)
+Lobby music (src/engine/tracks/lounge.mp3)
 
-- home.mp3 (the collection's music) and korea.mp3 (the Korean tables' music) are
-  recordings the app's owner supplied for these places; they are not CC0 and
-  not part of the packs above. Changes: re-encoded to 44.1 kHz stereo MP3
-  (112 or 128 kbit/s) without their tags.
+Windows on the Square — original 32-bar arrangement for upright piano,
+pizzicato double bass and synthesized brushes and cymbals, 84 bpm.
+Instrument samples from Versilian Studios Chamber Orchestra 2, Community
+Edition (Upright Nr1 and Solo Contrabass), CC0 1.0.
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
+https://creativecommons.org/publicdomain/zero/1.0/

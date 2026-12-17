@@ -1,0 +1,57 @@
+import { test, expect } from "@playwright/test";
+import { leaveTable, selectGame } from "./library";
+
+declare global {
+  interface Window {
+    lobbyTracks: Set<HTMLMediaElement>;
+  }
+}
+
+test("the collection plays one jazz loop that pauses from game entry until return", async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  // Watch actual decoded audio. Keep Chromium's play() implementation and autoplay rules.
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    const tracks = new Set<HTMLMediaElement>();
+    window.lobbyTracks = tracks;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.loop) tracks.add(this);
+      return play.call(this);
+    };
+  });
+  const music = () => page.evaluate(() => {
+    const tracks = [...window.lobbyTracks];
+    const track = tracks[0];
+    return { count: tracks.length, time: track?.currentTime ?? 0, paused: track?.paused, duration: track?.duration };
+  });
+
+  await page.goto("/");
+  await expect(page.locator(".collection-heading h2")).toContainText("105 / 105");
+  const ids = await page.locator(".game-entry").evaluateAll(entries => entries.map(e => e.getAttribute("data-game")));
+  expect(ids).toHaveLength(105);
+  for (const id of ["seotda", "indian-poker", "seven-poker", "texas-holdem", "go-stop", "blackjack", "roulette", "slot-machine"]) {
+    expect(ids).not.toContain(id);
+  }
+  expect(ids).toEqual(expect.arrayContaining(["russian-roulette", "hula", "slot-car"]));
+  expect((await music()).count).toBe(0);
+  await page.getByRole("button", { name: "카드게임", exact: true }).click();
+  await expect(page.getByRole("button", { name: "훌라 살펴보기" })).toBeVisible();
+  await expect.poll(async () => (await music()).time, { timeout: 15000 }).toBeGreaterThan(0.35);
+  expect((await music()).duration).toBeGreaterThan(90);
+  await page.screenshot({ path: info.outputPath("cards.png"), animations: "disabled" });
+  await page.getByRole("button", { name: "전체", exact: true }).click();
+  await page.screenshot({ path: info.outputPath("collection.png"), animations: "disabled" });
+
+  await selectGame(page);
+  expect(await music()).toMatchObject({ count: 1, paused: true });
+  const stopped = (await music()).time;
+  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 20000 });
+  expect(await music()).toMatchObject({ count: 1, paused: true, time: stopped });
+  await leaveTable(page);
+  await expect(page.locator("main.library")).toBeVisible();
+  await expect.poll(async () => (await music()).time).toBeGreaterThan(stopped + 0.1);
+  expect(await music()).toMatchObject({ count: 1, paused: false });
+  expect(errors).toEqual([]);
+});
