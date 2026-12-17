@@ -1227,14 +1227,14 @@ describe("game guides as shown", () => {
       expect(shown).not.toMatch(/일시\s?정지/);
     }
   });
-  test("the grill keeps its rules, modes, wraps and advice, without the chooser row", () => {
-    const shown = shownGuide(grillConfig.rules, "meat-grill");
-    expect(titles(shown)).toEqual(["기본 규칙", "모드", "쌈 싸기", "처음이라면"]);
-    expect(shown).not.toContain("<dt>고르기</dt>");
-  });
-  test("brick breaker drops its bat, start and score sections; minesweeper keeps only the basic rules", () => {
-    expect(titles(shownGuide(bricksConfig.rules, "brick-breaker"))).toEqual(["기본 규칙", "벽돌", "떨어지는 아이템", "처음이라면"]);
-    expect(titles(shownGuide(minesConfig.rules, "minesweeper"))).toEqual(["기본 규칙"]);
+  test("controls follow the basic rules and only useful references expand", () => {
+    const grill = shownGuide(grillConfig.rules, "meat-grill");
+    const bricks = shownGuide(bricksConfig.rules, "brick-breaker");
+    const mines = shownGuide(minesConfig.rules, "minesweeper");
+    for (const html of [grill, bricks, mines]) expect(titles(html)).toEqual(["기본 규칙", "조작법"]);
+    expect(grill).toContain("<summary>쌈 싸기</summary>");
+    expect(bricks).toContain("<summary>떨어지는 아이템</summary>");
+    expect(mines).not.toContain("<details>");
   });
 });
 

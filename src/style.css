@@ -3843,10 +3843,6 @@ html[data-game="gold-raid"] .game-layout .board-area > .board-hint { display:non
 }
 html[data-capture] :is(.gr-hud, .gr-pad, .gr-word, .gr-pops, .gr-seam) { display:none !important; }
 
-/* Asked before leaving a game in play (나가기 or the back button): 계속하기 at the left end, 나가기 at the right end. */
-dialog.leave-dialog { max-width:min(92vw, 420px); }
-dialog.leave-dialog .dialog-actions { display:flex;flex-wrap:nowrap;justify-content:space-between;gap:10px; }
-dialog.leave-dialog .dialog-actions button { flex:none;min-width:120px; }
 /* 주몽게임: the two archers' health either side of the field's strip and the wind, over the top of the table (the
    status line gives way to them); the angle and draw in numbers at the foot while the bow is drawn, and the pull's mark. */
 html[data-game="archer-duel"] .game-layout .board-area > .board-hint { display:none !important; }
@@ -3959,7 +3955,8 @@ html[data-capture] :is(.ld-hud, .ld-pad) { display:none !important; }
 #app .pause-menu .game-top { margin-top:8px; }
 #app .pause-menu .game-top > div:first-child { order:1; }
 #app .pause-menu button { width:100%; min-height:42px; padding:8px; font-size:15px; border-radius:12px; }
-#app .pause-menu #back { color:#a5312a; background:transparent; }
+#app .pause-menu #back { color:#a5312a; border:1px solid #c8847c; background:transparent; }
+#app .pause-menu #back:hover, #app .pause-menu #back:focus-visible { border-color:#a5312a; background:#f9e6df; }
 
 /* Reserve the full sheet for scoring, including the total, at typical laptop heights. */
 @media (max-height: 790px) {
@@ -3973,4 +3970,58 @@ html[data-capture] :is(.ld-hud, .ld-pad) { display:none !important; }
 }
 @media (max-height: 640px) {
   html[data-game="yacht-dice"] .yd-sheet small { display:none; }
+}
+
+/* Game instructions: the goal is read first, with the two steps and input methods together. */
+dialog.game-guide {
+  width: min(730px, 94vw);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: clamp(18px, 3vw, 30px);
+  overflow: hidden;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.game-guide .eyebrow { color: var(--green); font: 700 13px var(--sans); }
+.game-guide h2 { margin: 4px 0 16px; }
+.game-guide .dialog-body { line-height: 1.6; }
+.game-guide .guide-goal {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  background: #eaf2ed;
+  color: #183e35;
+  font-weight: 600;
+  border-radius: 10px;
+}
+.game-guide .guide-goal b { color: var(--green); flex: none; }
+.guide-how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 20px 0 10px; }
+.guide-how section + section { padding-left: 24px; border-left: 1px solid var(--line); }
+.game-guide .guide-how h3 { margin: 0 0 8px; font-size: 16px; letter-spacing: -.025em; }
+.guide-how ol, .guide-how ul { margin: 0; padding-left: 1.35em; }
+.game-guide .guide-how li { margin: 0; padding-left: .15em; }
+.game-guide .guide-how li + li { margin-top: 8px; }
+.guide-how li::marker { color: var(--green); font-weight: 700; }
+.game-guide details { border-top: 1px solid var(--line); }
+.game-guide details:first-of-type { margin-top: 10px; }
+.game-guide summary { padding: 11px 4px; color: var(--ink); font-weight: 700; cursor: pointer; }
+.game-guide summary::marker { color: var(--green); }
+.game-guide .piece-moves { grid-template-columns: fit-content(34%) minmax(0, 1fr); }
+.game-guide .piece-moves dt { white-space: normal; }
+.game-guide .dialog-actions { margin-top: 14px; }
+.game-guide .dialog-actions button { min-width: 108px; }
+@media (max-width: 600px) {
+  .guide-how { grid-template-columns: 1fr; gap: 14px; padding-top: 14px; }
+  .guide-how section + section { padding: 12px 0 0; border: none; border-top: 1px solid var(--line); }
+}
+@media (max-height: 500px) {
+  dialog.game-guide { max-height: calc(100dvh - 12px); padding: 12px 18px; }
+  .game-guide .eyebrow { display: none; }
+  .game-guide h2 { font-size: 18px; margin: 0 0 8px; }
+  .game-guide .guide-goal { padding: 7px 10px; }
+  .guide-how { padding: 10px 0 4px; gap: 14px; }
+  .game-guide .guide-how h3 { font-size: 14px; margin-bottom: 4px; }
+  .game-guide .dialog-actions { margin-top: 8px; }
+  .game-guide .dialog-actions button { min-height: 40px; }
 }

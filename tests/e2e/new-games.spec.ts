@@ -35,8 +35,7 @@ test("four in a row: discs fall to the bottom, the computer answers, undo return
   // The rules follow the common order.
   await tableAction(page, "rules");
   await expect(page.locator("dialog h3").first()).toHaveText("기본 규칙");
-  // The sections on controls and closing remarks are gone from every window.
-  expect(await page.locator("dialog h3").allTextContents()).toEqual(["기본 규칙", "알아 둘 모양", "처음이라면"]);
+  expect(await page.locator("dialog h3").allTextContents()).toEqual(["기본 규칙", "조작법"]);
   expect(errors).toEqual([]);
 });
 

@@ -395,7 +395,6 @@ test("yut nori over Wi-Fi keeps the screens on while in the room (a phone gone d
   // Leaving the table (and the room) lets it go.
   await guest.evaluate(() => {
     document.querySelector<HTMLButtonElement>("main.game-layout #back")?.click();
-    document.querySelector<HTMLButtonElement>("dialog.leave-dialog #leave-go")?.click();
   });
   await expect.poll(async () => (await locks(guest)).held, { timeout: 15000 }).toBe(0);
   for (const d of devices) {

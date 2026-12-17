@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { leaveTable, selectGame, tableAction } from "./library";
 
-test("pause menu keeps a live timer stopped through rules, restart and exit confirmation", async ({ page }) => {
+test("pause menu keeps a live timer stopped through rules and restart, then exits in one step", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
@@ -20,6 +20,8 @@ test("pause menu keeps a live timer stopped through rules, restart and exit conf
   await expect(board).toHaveAttribute("data-paused", "true");
   const menu = page.locator("dialog.pause-menu");
   await expect(menu.getByRole("button")).toHaveText(["계속하기", "나가기", "게임 방법", "새 게임"]);
+  await expect(menu.locator("#back")).toHaveCSS("border-top-style", "solid");
+  await expect(menu.locator("#back")).toHaveCSS("border-top-width", "1px");
   const time = await page.locator("#move-count").textContent();
   await menu.locator("#rules").click();
   await expect(page.locator("dialog .dialog-body")).toBeVisible();
@@ -32,10 +34,6 @@ test("pause menu keeps a live timer stopped through rules, restart and exit conf
   await expect(page.locator(".anew")).toBeVisible();
   await expect(board).toHaveAttribute("data-paused", "true");
   await page.locator("#setup-cancel").click();
-  await tableAction(page, "back");
-  await expect(page.locator("#leave-stay")).toBeVisible();
-  await expect(board).toHaveAttribute("data-paused", "true");
-  await page.locator("#leave-stay").click();
   await expect(board).toHaveAttribute("data-paused", "false");
   await page.locator("canvas").focus();
   await page.keyboard.press("p");
@@ -43,6 +41,7 @@ test("pause menu keeps a live timer stopped through rules, restart and exit conf
   await page.keyboard.press("Escape");
   await expect(board).toHaveAttribute("data-paused", "false");
   await leaveTable(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("main.library")).toBeVisible();
   expect(errors).toEqual([]);
 });

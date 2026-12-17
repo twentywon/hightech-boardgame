@@ -2,7 +2,7 @@ import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
 import { bankrupt, mirrorStatus } from "./banner";
-import { modal, setupDialog } from "./dialog";
+import { guideDialog, modal, setupDialog } from "./dialog";
 import { PLAYER_COLORS, TourView } from "../games/tour/view";
 import { drawFlag } from "../games/tour/flags";
 import {
@@ -715,7 +715,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
   }
   function rules() {
     const example = SPACES.find((space) => space.name === "파리")!;
-    modal(
+    guideDialog(
       "도시를 사고, 건물을 올리고, 숙박료를 받으세요",
       part("기본 규칙", steps("차례가 오면 주사위 두 개를 굴려 나온 만큼 시계 방향으로 갑니다.", "<b>주인 없는 도시</b>에 서면 표시된 값에 살 수 있습니다.", "<b>내 도시</b>에 다시 서면 건물을 한 단계 올릴 수 있습니다.", "<b>남의 도시</b>에 서면 주인에게 숙박료를 냅니다.", "할 일을 마치면 <b>턴 종료</b>를 눌러 차례를 넘깁니다.", `혼자 남으면 이깁니다. ${ROUNDS}바퀴가 끝나면 <b>가진 돈 + 도시와 건물에 들인 돈의 절반</b>이 가장 많은 사람이 이깁니다.`)) +
         part("주사위", table(["더블", "같은 눈 두 개가 나오면 알림과 효과음이 나오고 한 번 더 굴립니다."], ["세 번 연속 더블", "무인도로 갑니다."], ["무인도에서", "한 차례 쉽니다. 그 차례에 굴려 더블이 나오면 바로 탈출해 그만큼 갑니다."])) +

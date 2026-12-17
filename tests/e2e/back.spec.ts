@@ -16,8 +16,7 @@ test("the browser's back button pauses and resumes before an explicit exit", asy
     await expect(page.locator("canvas")).toBeVisible();
     await page.goBack();
     await page.locator("dialog.pause-menu #back").click();
-    await expect(page.locator("dialog.leave-dialog .dialog-actions button")).toHaveText(["계속하기", "나가기"]);
-    await page.locator("#leave-go").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("main.library")).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
   }
@@ -31,20 +30,12 @@ test("the browser's back button pauses and resumes before an explicit exit", asy
   await expect(page.locator("canvas")).toBeVisible();
   // Leaving by the table's own button uses the entry up: the next back does not bring the table again.
   await tableAction(page, "back");
-  // Its window too: Escape is 계속하기, then 나가기 leaves.
-  await expect(page.locator("dialog.leave-dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.locator("dialog.leave-dialog")).toHaveCount(0);
-  await expect(page.locator("canvas")).toBeVisible();
-  await tableAction(page, "back");
-  await page.locator("#leave-go").click();
   await expect(page.locator("main.library")).toBeVisible();
   await selectGame(page, "리버시");
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toBeVisible();
   await page.goBack();
   await page.locator("dialog.pause-menu #back").click();
-  await page.locator("#leave-go").click();
   await expect(page.locator("main.library")).toBeVisible();
   expect(errors).toEqual([]);
 });

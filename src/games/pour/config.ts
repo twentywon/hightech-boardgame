@@ -1,7 +1,8 @@
 import { part, steps, notes, table } from "../../ui/guide";
 import type { PointConfig } from "../../ui/point-game";
 import { STAGE_COUNT, pouring, solve, vesselsOf, type State } from "./rules";
-import { POUR_COLORS, PourView, vesselXs } from "./view";
+import { POUR_COLORS, PourView } from "./view";
+import { vesselXs } from "./layout";
 
 /** The stages: three vessels easy, normal and hard (values 1–3, as always), then four vessels normal and hard (4, 5). */
 const NAMES = ["쉬움", "보통", "어려움", "그릇 4개 · 보통", "그릇 4개 · 어려움"];
@@ -37,7 +38,7 @@ export const pourConfig: PointConfig<State> = {
   name: "물 나누기",
   english: "Water Pouring",
   number: "NO. 41 — NO MARKS ON THE GLASS",
-  intro: `<p>실험대 위에 놓인 눈금 없는 비커 세 개, 어려운 판에서는 네 개.<br>이 비커에서 저 비커로 부어 가며 정해진 양을 맞추세요. 문제는 할 때마다 새로 만들어지고, 언제나 풀 수 있습니다.</p>`,
+  intro: `<p>실험실의 비커에 물을 나눠 담아 목표량을 맞추세요.<br>물을 붓기 시작하면 한쪽이 비거나 다른 쪽이 가득 찰 때까지 멈출 수 없습니다.</p>`,
   meta: "1인 · 그릇 3–4개 · 문제는 무작위",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>NO MARKS ON THE GLASS</span>`,
   artClass: "morris-art",

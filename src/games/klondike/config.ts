@@ -1,6 +1,6 @@
 import { games } from "../../core/catalog";
 import { part, steps, notes, table } from "../../ui/guide";
-import { modal } from "../../ui/dialog";
+import { guideDialog } from "../../ui/dialog";
 import type { PatienceConfig } from "../../ui/patience";
 import { klondikeLayout } from "./layout";
 import { study } from "./study";
@@ -13,7 +13,7 @@ export interface KlondikeOptions {
 const number = () => String(games.findIndex((g) => g.en === "KLONDIKE") + 1).padStart(2, "0");
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E | null;
 function rules() {
-  modal(
+  guideDialog(
     "일곱 줄을 풀어 무늬별로 모으기",
     part(
       "기본 규칙",

@@ -14,8 +14,6 @@ export async function selectGame(page: Page, name: string = "오목") {
       document.querySelector<HTMLButtonElement>("#resume")?.click();
       document.querySelectorAll("dialog").forEach((d) => d.remove());
       document.querySelector<HTMLButtonElement>("main.game-layout #back")?.click();
-      // A game in play asks before it is left (the user asked).
-      document.querySelector<HTMLButtonElement>("dialog.leave-dialog #leave-go")?.click();
     });
   const card = page.getByRole("button", { name: `${name} 살펴보기`, exact: true });
   await expect(card).toBeVisible();
@@ -46,11 +44,10 @@ export async function fastClock(page: Page, factor = 6) {
   }, factor);
 }
 
-/** Leaves a table by its 나가기, saying 나가기 again in the window a game in play asks with (the user asked for it). */
+/** A single press of 나가기 returns to the collection. */
 export async function leaveTable(page: Page) {
   await tableAction(page, "back");
-  const go = page.locator("dialog.leave-dialog #leave-go");
-  if (await go.count()) await go.click();
+  await expect(page.locator("main.library")).toBeVisible();
 }
 
 /** Open the table menu using the same controls as the player. */

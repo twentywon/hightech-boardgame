@@ -24,7 +24,7 @@ import {
 import { ReversiAIClient } from "../games/reversi/client";
 import { BoardView } from "../engine/board-view";
 import { Sound } from "../engine/sound";
-import { modal, setupDialog } from "./dialog";
+import { guideDialog, modal, setupDialog } from "./dialog";
 import { type Mode } from "../core/storage";
 import { NetTable } from "./net-table";
 import { reversiMove, reversiNet } from "../net/boards";
@@ -441,7 +441,7 @@ export function mountReversi(
     }, 200);
   }
   function rules() {
-    modal(
+    guideDialog(
       "사이에 두고, 뒤집으세요",
       part("기본 규칙", steps("8×8 판 가운데에 흑돌 둘, 백돌 둘을 놓고 시작합니다. <b>흑돌이 먼저</b> 둡니다.", "<b>상대 돌을 내 돌 사이에 가두는 빈칸</b>에만 둘 수 있습니다.", "가로·세로·대각선 여덟 방향으로 가둔 상대 돌이 <b>모두 뒤집혀</b> 내 돌이 됩니다.", "둘 곳이 없으면 자동으로 패스합니다.", "양쪽 모두 둘 곳이 없으면 빈칸이 남아도 끝납니다.", "돌이 더 많은 쪽이 이깁니다. 같으면 무승부입니다.")) +
         part("알아 둘 자리", table(["코너", "한번 차지하면 다시 뒤집히지 않습니다. 가장 값진 자리입니다."], ["코너 옆 칸", "여기에 두면 상대에게 코너를 내주기 쉽습니다."], ["변", "뒤집힐 방향이 적어 비교적 안전합니다."])) +

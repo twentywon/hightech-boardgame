@@ -1,17 +1,15 @@
 import { Miniature } from "../../engine/miniatures";
 import { centreLevel, pourAngle } from "./level";
 import { bench } from "./bench";
+import { LITRE, pourSubject, shelfHeight, vesselSpots, vesselXs } from "./layout";
 import * as T from "three";
 import type { Marks } from "../points/view";
 import { TableView, ringMesh, type Spot, type TableSubject } from "../table/view";
 import { goalText, holding, vesselsOf, type State } from "./rules";
 
 export const POUR_COLORS: [string, string] = ["#2f8fd0", "#b9b3a4"];
-/** Where the beakers stand (three, or four on the harder stages), how wide they are, and how tall a litre makes them. */
-export const vesselXs = (count: number) => (count === 4 ? [-4.5, -1.5, 1.5, 4.5] : [-3.4, 0, 3.4]);
 const RADIUS = 0.95,
   INNER = RADIUS * 0.93,
-  LITRE = 0.3,
   FLOOR = 0.07;
 /** How a beaker is held: where its foot is, how far it is tipped toward its spout, and how far it is turned round. */
 interface Pose {
@@ -51,6 +49,7 @@ export class PourView extends TableView<State> {
   /** The liquids' paint, which glows a moment when the goal is met. */
   private waters: T.MeshPhysicalMaterial[] = [];
   private xs: number[];
+  private shelves: T.Group;
   onKnock: ((kind: "disc" | "cushion" | "pocket", strength: number) => void) | null = null;
   constructor(host: HTMLElement, quality: "high" | "low", variant = "1") {
     super(host, quality, "#12142f");
@@ -58,7 +57,7 @@ export class PourView extends TableView<State> {
     // The liquid is cut level by a plane of its own in each beaker.
     this.renderer.localClippingEnabled = true;
     this.scene.add(new T.HemisphereLight("#dbeaff", "#8e89bd", 1.32));
-    const sun = new T.DirectionalLight("#fff3d8", 2.1);
+    const sun = new T.DirectionalLight("#edfaff", 2.1);
     sun.position.set(-5, 12, 7);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -72,8 +71,8 @@ export class PourView extends TableView<State> {
         mesh.castShadow = false;
         return mesh;
       },
-      steel = this.standard({ color: "#e6a457", roughness: .32, metalness: .33 });
-    bench(this.scene, (r) => this.own(r), XS);
+      steel = this.standard({ color: "#91b7c3", roughness: .32, metalness: .33 });
+    this.shelves = bench(this.scene, (r) => this.own(r), XS);
     const sign = (w: number, h: number, px: number, py: number) => {
       const canvas = document.createElement("canvas");
       canvas.width = px;
@@ -94,7 +93,7 @@ export class PourView extends TableView<State> {
       disc = this.own(new T.CircleGeometry(INNER, 48)),
       gleam = this.own(new T.PlaneGeometry(0.16, 1)),
       glass = this.own(new T.MeshPhysicalMaterial({ color: "#87beed", transparent: true, opacity: 0.13, roughness: 0.03, side: T.DoubleSide, depthWrite: false })),
-      thick = this.own(new T.MeshPhysicalMaterial({ color: "#f1b960", metalness:.31, clearcoat:.85, roughness:.19 })),
+      thick = this.own(new T.MeshPhysicalMaterial({ color: "#c4e5eb", metalness:.31, clearcoat:.85, roughness:.19 })),
       shine = this.own(new T.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.42, depthWrite: false })),
       own = <X extends { dispose(): void }>(r: X) => this.own(r);
     XS.forEach((x) => {
@@ -137,14 +136,10 @@ export class PourView extends TableView<State> {
       fill.castShadow = true;
       beaker.add(fill, base, vessel, streak, streak2, rim);
       const brace = new Miniature(own);
-      brace.ring("#c79354",0,.1,0,RADIUS,.066,true);
-      brace.ring("#ffdf8e",0,.2,0,RADIUS,.019,true);
+      brace.ring("#719cab", 0, 0.1, 0, RADIUS, 0.06, true);
+      brace.ring("#d7faff", 0, 0.2, 0, RADIUS, 0.018, true);
       brace.build(beaker);
-      brace.ring("#e9b866",0,-.143,0,RADIUS,.023,true);
-      for(let n=0;n<12;n++) {
-        const a=n*Math.PI/6;
-        brace.shape(new T.OctahedronGeometry(.059),"#72faed", Math.cos(a)*.956,-.135,Math.sin(a)*.956,true);
-      }
+      brace.ring("#cce6ec", 0, -0.14, 0, RADIUS, 0.024, true);
       brace.build(rim);
       const bubble = own(new T.SphereGeometry(1,8,6));
       const foam = own(new T.MeshBasicMaterial({color:"#caffff",transparent:true,opacity:.67,depthWrite:false}));
@@ -210,12 +205,10 @@ export class PourView extends TableView<State> {
     this.begin();
   }
   protected subject(aspect: number): TableSubject {
-    const wide = this.xs.length === 4 ? 1.15 : 0;
-    return { half: (aspect < 1 ? 5.2 : 6.4) + wide, halfZ: 1.2, height: 8.2, lookY: 3.6, tilt: 0.3 };
+    return pourSubject(aspect, this.xs.length);
   }
   protected spots(): Spot[] {
-    const state = this.state;
-    return state ? this.xs.map((x, i) => ({ x, y: (state.caps[i] * LITRE) / 2, z: 0, r: this.xs.length === 4 ? 1.4 : 1.5, point: i })) : [];
+    return this.state ? vesselSpots(this.xs, this.state.caps) : [];
   }
   dispose() {
     this.stream.geometry.dispose();
@@ -229,6 +222,7 @@ export class PourView extends TableView<State> {
   }
   /** Lays the beakers out with so much in each (fractions while a pour is shown); a beaker stands in its place unless `held` says otherwise. */
   private fill(state: State, amounts: number[], held?: { beaker: number; pose: Pose }) {
+    this.shelves.position.y = shelfHeight(state.caps[0]);
     // Once solved, the cards of the vessels that hold the goal turn green and the board is ticked.
     const won = state.winner === 0 && amounts === state.amounts ? (holding(state.amounts, state.goal) ?? []) : [];
     this.xs.forEach((x, i) => {
@@ -275,7 +269,7 @@ export class PourView extends TableView<State> {
       this.write(this.cards[i], `${now}/${state.caps[i]}${good ? "!" : ""}`, (ctx, w, h) => {
         ctx.fillStyle = good ? "#15584d" : "#11233d";
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = good ? "#88fad2" : "#d29d57";
+        ctx.strokeStyle = good ? "#88fad2" : "#91c7d0";
         ctx.lineWidth = 8;
         ctx.strokeRect(4, 4, w - 8, h - 8);
         // The amount large, the size of the vessel small beside it; both are made to fit the card whatever the numbers.
@@ -300,7 +294,7 @@ export class PourView extends TableView<State> {
         ctx.fillStyle = good ? "#adffcf" : "#79fff1";
         ctx.font = `800 ${size}px "Helvetica Neue", Arial, sans-serif`;
         ctx.fillText(big, left, h * 0.54);
-        ctx.fillStyle = "#fff3d8";
+        ctx.fillStyle = "#edfaff";
         ctx.font = `700 ${Math.round(size * 0.42)}px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif`;
         ctx.fillText(small, left + a + 12, h * 0.6);
       });
@@ -308,12 +302,12 @@ export class PourView extends TableView<State> {
     const ticked = won.length > 0;
     this.write(this.slate, `${goalText(state)}${ticked ? "!" : ""}`, (ctx, w, h) => {
       // The goal hangs over the worktop.
-      ctx.fillStyle = "#162540";
+      ctx.fillStyle = "#153549";
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "#facd89";
+      ctx.strokeStyle = "#8ad4d9";
       ctx.lineWidth = 10;
       ctx.strokeRect(5, 5, w - 10, h - 10);
-      ctx.fillStyle = "#fff5d5";
+      ctx.fillStyle = "#f2ffff";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       // The longest goal must fit the slate as well as the shortest (with room for the tick once it is met).
@@ -323,7 +317,7 @@ export class PourView extends TableView<State> {
       while (ctx.measureText(`목표: ${goalText(state)}`).width > room && (size -= 3) > 30);
       ctx.fillText(`목표: ${goalText(state)}`, w / 2 - (ticked ? 60 : 0), h / 2 + 4);
       if (ticked) {
-        // Met: a tick in red marker at the end of the line, as a teacher would mark it.
+        // Met: a check beside the target amount.
         const end = w / 2 - 60 + ctx.measureText(`목표: ${goalText(state)}`).width / 2 + 40;
         ctx.strokeStyle = "#66ffe4";
         ctx.lineWidth = 12;

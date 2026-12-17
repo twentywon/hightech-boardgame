@@ -2,7 +2,7 @@ import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { notes, part, steps, table } from "./guide";
 import { cheer, mirrorStatus } from "./banner";
-import { modal, setupDialog } from "./dialog";
+import { guideDialog, modal, setupDialog } from "./dialog";
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
 import { SIZES, type Size } from "../games/conquest/map";
@@ -930,7 +930,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     }
   }
   function rules() {
-    modal(
+    guideDialog(
       "영토를 고르고, 병력을 늘리고, 싸워서 대륙을 차지하세요",
       part(
         "기본 규칙",

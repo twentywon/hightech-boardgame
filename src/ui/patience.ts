@@ -1,7 +1,7 @@
 import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { mirrorStatus } from "./banner";
-import { modal, setupDialog } from "./dialog";
+import { guideDialog, setupDialog } from "./dialog";
 import { PatienceView, type Setting } from "../games/patience/view";
 import type { PatienceLayout } from "../games/patience/layout";
 import { cryptoRandom, type Random } from "../core/random";
@@ -277,4 +277,4 @@ export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, confi
   };
 }
 /** Opens a game's 게임 방법 window. */
-export const showGuide = (title: string, body: string) => modal(title, body);
+export const showGuide = (title: string, body: string) => guideDialog(title, body);

@@ -2,7 +2,7 @@ import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
 import { mirrorStatus } from "./banner";
-import { modal, setupDialog } from "./dialog";
+import { guideDialog, setupDialog } from "./dialog";
 import { SpiderView } from "../games/spider/view";
 import { createGame, deal, dealError, hint, move, movable, stuck, suitsOf, targets, type State } from "../games/spider/rules";
 import { cryptoRandom, type Random } from "../core/random";
@@ -163,7 +163,7 @@ export function mountSpider(root: HTMLElement, nav: Navigation, random: Random =
     }
   }
   function rules() {
-    modal(
+    guideDialog(
       "K부터 A까지, 같은 무늬로 여덟 줄",
       part("기본 규칙", steps("카드 104장 가운데 54장이 열 줄에 깔립니다. 줄마다 맨 아래 한 장만 펴져 있습니다. 나머지 50장은 오른쪽 아래 더미에 있습니다.", "한 줄에 같은 무늬로 <b>K부터 A까지</b> 13장이 이어지면 그 묶음은 판에서 나갑니다.", "여덟 묶음을 모두 내보내면 성공입니다.")) +
         part("옮기는 규칙", table(["한 장", "펴진 카드는 <b>숫자가 하나 높은 카드 위</b>로 옮길 수 있습니다. 무늬는 달라도 됩니다."], ["묶음", "<b>같은 무늬로 차례대로 이어진 묶음</b>은 한꺼번에 옮길 수 있습니다. 무늬가 섞인 묶음은 맨 아래 것부터 따로 옮겨야 합니다."], ["빈 줄", "아무 카드나 놓을 수 있습니다."], ["엎어진 카드", "그 위가 비면 저절로 펴집니다."], ["새 카드", "더미에서 <b>줄마다 한 장씩</b> 돌립니다(다섯 번). 빈 줄이 있을 때는 돌릴 수 없습니다."])) +

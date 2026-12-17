@@ -19,7 +19,7 @@ import { choose } from "../games/yut/ai";
 import { YutView, type YardModel } from "../games/yut/view";
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
-import { modal, setupDialog } from "./dialog";
+import { guideDialog, setupDialog } from "./dialog";
 import { NetTable } from "./net-table";
 import { yutMove, yutNet, yutThrow, type Seated } from "../net/screens";
 import type { Move as NetMove } from "../games/points/types";
@@ -453,7 +453,7 @@ export function mountYut(
         : mode === "ai" ? (s.winner === 0 ? "말 네 개를 모두 냈습니다. 이겼습니다!" : "컴퓨터가 먼저 말을 모두 냈습니다.") : `${who(s.winner!)} 승리!`;
   }
   function rules() {
-    modal(
+    guideDialog(
       "말 네 개를 먼저 내면 이깁니다",
       part("기본 규칙", steps("각자 말 네 개를 가집니다. 차례가 오면 윷가락 네 개를 던집니다.", "나온 패만큼 말 하나를 출발점에서 <b>반시계 방향</b>으로 옮깁니다.", "<b>윷</b>이나 <b>모</b>가 나오면 한 번 더 던집니다. 던지기를 모두 마친 뒤 나온 패를 원하는 순서로, 원하는 말에 나누어 씁니다.", "말 네 개를 먼저 모두 내면 이깁니다.")) +
         part("패", table(["도", "평평한 면 하나. 1칸"], ["개", "평평한 면 둘. 2칸"], ["걸", "평평한 면 셋. 3칸"], ["윷", "평평한 면 넷. 4칸, 한 번 더 던집니다."], ["모", "모두 엎어짐. 5칸, 한 번 더 던집니다."], ["빽도", "붉은 점이 있는 윷가락 하나만 평평한 면. 말판 위의 말 하나를 <b>한 칸 뒤로</b> 옮깁니다. 말판에 말이 없으면 쓰지 못하고 차례가 넘어갑니다."])) +

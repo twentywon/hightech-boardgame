@@ -1,7 +1,6 @@
 import "./style.css";
 import "./ui/app";
 import { attachLobbyMusic } from "./engine/music";
-import { confirmLeave } from "./ui/dialog";
 
 const root = document.querySelector<HTMLElement>("#app")!;
 const syncLobbyMusic = attachLobbyMusic(() => !!root.querySelector(":scope > main.library"));
@@ -60,33 +59,8 @@ window.addEventListener("popstate", () => {
     remember();
     return;
   }
-  if (inPlay()) {
+  if (root.querySelector(":scope > main.game-layout") && !root.querySelector("#board .board-finale")) {
     remember();
     document.getElementById("pg-pause")?.click();
-  } else leaveTable();
+  } else document.getElementById("back")?.click();
 });
-// Explicit 나가기 still asks for confirmation. A table whose game has ended (its
-// finale shown) and the window a game is entered through are left at once.
-const inPlay = () => !!root.querySelector(":scope > main.game-layout") && !document.querySelector("#board .board-finale") && !document.querySelector("dialog.entry[open]");
-let leaving = false;
-const leaveTable = () => {
-  leaving = true;
-  try {
-    document.getElementById("back")?.click();
-  } finally {
-    leaving = false;
-  }
-};
-document.addEventListener(
-  "click",
-  (event) => {
-    // Only a press of the person's own asks: the app's own presses (the room gone, a game chosen from a room code) leave
-    // at once.
-    if (leaving || !event.isTrusted || !(event.target instanceof Element) || !event.target.closest("#back") || !inPlay()) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    event.target.closest<HTMLDialogElement>("dialog.pause-menu")?.close();
-    confirmLeave(leaveTable);
-  },
-  true,
-);

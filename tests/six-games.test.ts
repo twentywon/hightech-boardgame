@@ -16,10 +16,14 @@ const frozen = (s: unknown) => JSON.stringify(s);
 const still = () => 0;
 
 describe("Guide", () => {
-  it("leaves out the sections on controls and closing remarks", () => {
-    const html = "<h3>기본 규칙</h3><ol><li>a</li></ol><h3>조작</h3><p>b</p><h3>버튼</h3><p>c</p><h3>그 밖에</h3><p>d</p><h3>조작과 버튼</h3><p>e</p>";
-    expect(shownGuide(html)).toBe("<h3>기본 규칙</h3><ol><li>a</li></ol><h3>버튼</h3><p>c</p>");
-    expect(shownGuide("<p>plain</p>")).toBe("<p>plain</p>");
+  it("offers game-specific rules on demand alongside concise controls", () => {
+    const html = "<h3>삼삼(3-3) 규칙</h3><p>참고</p><h3>그 밖에</h3><p>기타</p>";
+    const guide = shownGuide(html, "gomoku");
+    expect(guide).toContain("<details><summary>삼삼(3-3) 규칙</summary><p>참고</p></details>");
+    expect(guide).toContain("교차점");
+    expect(guide).toContain("Enter");
+    expect(guide).not.toContain("기타");
+    expect(shownGuide(html, "unlisted")).toBe(html);
   });
 });
 

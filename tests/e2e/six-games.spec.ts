@@ -84,17 +84,17 @@ test("wall race: the pawn steps, a wall is set from the keyboard, and the rules 
   await tableAction(page, "rules");
   const titles = await page.locator("dialog h3").allTextContents();
   expect(titles[0]).toBe("기본 규칙");
-  expect(titles).not.toContain("조작");
+  expect(titles).toContain("조작법");
   expect(titles).not.toContain("그 밖에");
   await page.locator("dialog").getByRole("button", { name: "확인" }).click();
-  // Other games' windows have lost those sections too.
+  // Custom game dialogs share the layout, with optional rules collapsed.
   await page.goto("/");
   await selectGame(page, "오목");
   await page.locator(".game-stage button.primary").click();
   await tableAction(page, "rules");
   const gomoku = await page.locator("dialog h3").allTextContents();
-  expect(gomoku).toContain("삼삼(3-3) 규칙");
-  expect(gomoku).not.toContain("조작");
+  expect(gomoku).toContain("조작법");
+  await expect(page.locator("dialog summary")).toHaveText("삼삼(3-3) 규칙");
   expect(errors).toEqual([]);
 });
 
@@ -148,7 +148,8 @@ test("alkkagi with janggi pieces: sixteen a side stand ready and no stones are s
   await expect(page.locator("#pg-count-1")).toHaveText("남은 알 16개");
   await expect(page.locator(".pg-tools .pg-tool:visible")).toHaveCount(0);
   await tableAction(page, "rules");
-  await expect(page.locator("dialog")).toContainText("경첩");
+  await expect(page.locator("dialog.game-guide summary")).toHaveText("장기알");
+  await expect(page.locator("dialog.game-guide")).toContainText("보낼 방향의 반대로 당겼다가 놓습니다");
 });
 
 test("carrom: the striker is pulled back on the base line and let go", async ({ page }, info) => {

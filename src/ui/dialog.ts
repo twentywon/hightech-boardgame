@@ -1,23 +1,31 @@
+import { games } from "../core/catalog";
 import { choiceIcon, modeIcon } from "./choice-icons";
 import { shownGuide } from "./guide";
 type DialogAction = { text: string; action: () => void };
-export function modal(title: string, body: string, actions?: DialogAction[]) {
-  messageDialog(title, shownGuide(body), actions);
+
+export function guideDialog(title: string, rules: string) {
+  const id = document.documentElement.dataset.game ?? "";
+  const game = games.find((g) => g.en.toLowerCase().replaceAll(" ", "-") === id);
+  return messageDialog(game?.name ?? title, shownGuide(rules, id), undefined, "game-guide");
 }
 
-/** Content such as release notes must not go through the game-instructions filter. */
+export const modal = messageDialog;
+
 export function messageDialog(
   title: string,
   body: string,
   actions: DialogAction[] = [
     { text: "확인", action: () => {} },
   ],
+  kind?: "game-guide",
 ) {
   // A window over the window a game is entered through (its 게임 방법) leaves that one open beneath it.
   const under = document.querySelector("dialog");
   if (under && !under.matches("dialog.entry[open]")) under.remove();
   const d = document.createElement("dialog");
-  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES</div><h2>${title}</h2><div class="dialog-body">${body}</div><div class="dialog-actions">${actions.map((a, i) => `<button ${i === actions.length - 1 ? 'class="primary"' : ""}>${a.text}</button>`).join("")}</div>`;
+  if (kind) d.className = kind;
+  d.setAttribute("aria-label", kind ? `${title} 게임 방법` : title);
+  d.innerHTML = `<div class="eyebrow">${kind ? "게임 방법" : "WORLD TABLE GAMES"}</div><h2>${title}</h2><div class="dialog-body">${body}</div><div class="dialog-actions">${actions.map((a, i) => `<button ${i === actions.length - 1 ? 'class="primary"' : ""}>${a.text}</button>`).join("")}</div>`;
   document.body.append(d);
   // Only the action row: a body may carry buttons of its own.
   d.querySelectorAll<HTMLButtonElement>(".dialog-actions button").forEach(
@@ -30,34 +38,6 @@ export function messageDialog(
   );
   d.addEventListener("cancel", () => d.remove());
   d.showModal();
-}
-/**
- * Asks before a game in play is left by 나가기 or the back button (the user asked): 계속하기 at the left end keeps the
- * game, 나가기 at the right end leaves it. Escape, or a press outside, is 계속하기.
- */
-export function confirmLeave(leave: () => void, stay: () => void = () => {}) {
-  document.querySelector("dialog.leave-dialog")?.remove();
-  const d = document.createElement("dialog");
-  d.className = "leave-dialog";
-  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES</div><h2>게임에서 나갈까요?</h2><div class="dialog-body"><p>지금 하던 게임은 저장되지 않고 끝납니다.</p></div><div class="dialog-actions"><button id="leave-stay">계속하기</button><button id="leave-go" class="primary">나가기</button></div>`;
-  document.body.append(d);
-  let done = false;
-  const end = (go: boolean) => {
-    if (done) return;
-    done = true;
-    if (d.open) d.close();
-    d.remove();
-    (go ? leave : stay)();
-  };
-  d.querySelector<HTMLButtonElement>("#leave-stay")!.onclick = () => end(false);
-  d.querySelector<HTMLButtonElement>("#leave-go")!.onclick = () => end(true);
-  d.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    end(false);
-  });
-  d.addEventListener("click", (event) => event.target === d && end(false));
-  d.showModal();
-  d.querySelector<HTMLButtonElement>("#leave-stay")!.focus();
   return d;
 }
 /**

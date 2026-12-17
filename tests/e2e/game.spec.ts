@@ -188,10 +188,10 @@ test("expert Worker keeps animation frames alive; menu and a new game discard ol
   await expect(page.locator("#move-count")).toHaveText("0수");
   // The same when leaving for the collection in the middle of a search.
   await tableAction(page, "back");
-  await page.locator("dialog.leave-dialog #leave-go").click();
+  await expect(page.locator("main.library")).toBeVisible();
   await provoke(page);
   await tableAction(page, "back");
-  await page.locator("dialog.leave-dialog #leave-go").click();
+  await expect(page.locator("main.library")).toBeVisible();
   await selectGame(page);
   await page.getByLabel("로컬 2인", { exact: true }).check();
   await page.getByRole("button", { name: "테이블에 앉기" }).click();

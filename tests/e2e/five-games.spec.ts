@@ -191,6 +191,6 @@ test("table soccer: the ball runs by itself and my rods follow the keys", async 
   await page.locator("#resume").click();
   await expect.poll(() => canvas.getAttribute("data-ball"), { timeout: 10000 }).not.toBe(stopped);
   await tableAction(page, "rules");
-  await expect(page.locator("dialog[open]")).toContainText("5골을 먼저 넣은 쪽이 이깁니다");
+  await expect(page.locator("dialog.game-guide .guide-goal")).toContainText("먼저 다섯 골을 넣으세요");
   expect(errors).toEqual([]);
 });

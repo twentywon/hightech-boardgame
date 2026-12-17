@@ -30,7 +30,7 @@ import { JanggiView } from "../games/janggi/view";
 import { TURN_DELAY_MS } from "../engine/camera";
 import { difficulties, type ColorChoice, type Difficulty } from "../core/ai";
 import { Sound } from "../engine/sound";
-import { modal, setupDialog } from "./dialog";
+import { guideDialog, setupDialog } from "./dialog";
 import type { Mode } from "../core/storage";
 import { NetTable } from "./net-table";
 import { choosing, formationMove, janggiMove, janggiNet, type JanggiRoom } from "../net/boards";
@@ -565,7 +565,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
     });
   }
   function rules() {
-    modal(
+    guideDialog(
       "궁을 외통으로",
       part("기본 규칙", steps("가로 9줄, 세로 10줄의 판에서 기물은 <b>선이 만나는 점</b> 위를 움직입니다.", "<b>초가 먼저</b> 두고 번갈아 한 수씩 둡니다.", "상대 기물이 있는 점으로 가면 그 기물을 잡습니다.", "상대 궁을 피할 수 없게 공격하는 <b>외통</b>을 만들면 이깁니다.")) +
         part("기물별 이동", `<dl class="piece-moves"><dt>궁 楚·漢</dt><dd>궁성 안에서 선을 따라 한 칸. 궁성 밖으로 나갈 수 없습니다.</dd><dt>사 士</dt><dd>궁과 같이 궁성 안에서 선을 따라 한 칸.</dd><dt>차 車</dt><dd>가로·세로 직선으로 원하는 만큼. 기물을 넘을 수 없습니다. 궁성 안에서는 대각선도 따라갑니다.</dd><dt>포 包</dt><dd>직선 위의 기물 하나를 반드시 넘어 그 뒤로 원하는 만큼. 포는 넘을 수 없고 포를 잡을 수도 없습니다. 궁성 대각선에서도 가운데 기물을 넘어 갑니다.</dd><dt>마 馬</dt><dd>직선 한 칸 뒤 대각선 한 칸. 지나는 첫 칸에 기물이 있으면 못 갑니다.</dd><dt>상 象</dt><dd>직선 한 칸 뒤 같은 대각선으로 두 칸. 지나는 두 칸 중 하나라도 막히면 못 갑니다.</dd><dt>졸 卒·병 兵</dt><dd>앞이나 옆으로 한 칸. 뒤로는 못 갑니다. 상대 궁성 안에서는 대각선 앞으로도 갑니다.</dd></dl>`) +

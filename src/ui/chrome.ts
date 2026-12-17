@@ -9,6 +9,7 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
     back = top.querySelector<HTMLButtonElement>("#back")!,
     nav = document.createElement("div");
   back.textContent = "나가기";
+  back.classList.remove("text-button");
   back.removeAttribute("aria-label");
   top.querySelector("h1")?.classList.add("sr-only");
   nav.className = "board-nav board-pause";
@@ -29,7 +30,7 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
       if (top.parentNode === d) main.prepend(top);
       d.remove();
     };
-    // Remain paused through rules, room, leave confirmation and setup dialogs.
+    // Remain paused through rules, room and setup dialogs.
     let check = 0;
     const observe = new MutationObserver(() => {
       // Native clicks run a microtask checkpoint between capture and the action.

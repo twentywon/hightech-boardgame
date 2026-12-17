@@ -1,7 +1,7 @@
 import { autoQuality } from "../engine/quality";
 import { dress, interlude, type SetResult } from "./chrome";
 import { bankrupt, capturing, cheer, mirrorStatus } from "./banner";
-import { modal, setupDialog } from "./dialog";
+import { guideDialog, setupDialog } from "./dialog";
 import { LEVELS, choose, type Level } from "../games/points/ai";
 import type { GameOptions, Move, PointGame } from "../games/points/types";
 import { INK, PointBoardView, type BoardSpec, type Marks } from "../games/points/view";
@@ -575,7 +575,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     nav.bindHeader();
     if (net) dressNet();
     $("back").onclick = nav.back;
-    $("rules").onclick = () => modal(config.rulesTitle, config.rules);
+    $("rules").onclick = () => guideDialog(config.rulesTitle, config.rules);
     // A puzzle keeps its buttons in the panel; any other game has them moved onto the table.
     dress(setup, config.puzzle ? [] : ["#pg-action", "#pg-undo"], (on) => {
       if (config.pausable && on !== paused) togglePause();
@@ -1666,7 +1666,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   setup();
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
-    rules: () => modal(config.rulesTitle, config.rules),
+    rules: () => guideDialog(config.rulesTitle, config.rules),
     dispose() {
       disposed = true;
       leaveRoom();

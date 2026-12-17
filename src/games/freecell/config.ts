@@ -1,6 +1,6 @@
 import { games } from "../../core/catalog";
 import { part, steps, notes, table } from "../../ui/guide";
-import { modal } from "../../ui/dialog";
+import { guideDialog } from "../../ui/dialog";
 import type { PatienceConfig } from "../../ui/patience";
 import { freecellLayout } from "./layout";
 import { desk } from "./desk";
@@ -16,7 +16,7 @@ const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as 
 /** The deal number the form asks for, kept within the classic deals. */
 export const dealOf = (text: string) => Math.max(1, Math.min(F.DEALS, Math.floor(Number(text)) || 1));
 function rules() {
-  modal(
+  guideDialog(
     "여덟 줄을 풀어 무늬별로 모으기",
     part(
       "기본 규칙",
