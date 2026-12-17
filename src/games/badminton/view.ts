@@ -66,7 +66,8 @@ export class BadmintonView extends TableView<State> {
   private ring: T.Mesh;
   private landMark: T.Mesh;
   private trail: T.Mesh[] = [];
-  private trailAt: T.Vector3[] = [];
+  private nose = new T.Quaternion();
+  private spin = 0;
   private words: Word[] = [];
   private tip: HTMLElement;
   private jumpButton: HTMLButtonElement;
@@ -124,9 +125,10 @@ export class BadmintonView extends TableView<State> {
     el.style.touchAction = "none";
     if (!capable()) this.renderer.setPixelRatio(1);
     const keep_ = <R extends { dispose(): void }>(r: R) => this.own(r);
-    this.scene.add(new T.HemisphereLight("#f6f8ff", "#7a5a3c", 1.25));
-    const sun = new T.DirectionalLight("#fff4e0", 2.1);
-    sun.position.set(3, 14, 4);
+    this.scene.fog = new T.FogExp2("#8296ac", .025);
+    this.scene.add(new T.HemisphereLight("#ecf4ff", "#b5a180", 1.14));
+    const sun = new T.DirectionalLight("#fff9ec", 2.36);
+    sun.position.set(-4, 13, 5);
     sun.target.position.set(0, 0, 0);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -160,6 +162,21 @@ export class BadmintonView extends TableView<State> {
       part.castShadow = true;
       this.shuttle.add(part);
     }
+    // Two binding threads and sixteen feather spines, with a slim leather cap above the cork.
+    const thread = this.standard({ color:"#f7fafb", roughness:.6, emissive:"#30343b" });
+    for (const y of [.022,.032]) {
+      const ring = new T.Mesh(keep_(new T.TorusGeometry(.0135 + (y-.008)*.315,.00086,5,32).rotateX(Math.PI/2)),thread);
+      ring.position.y = y;
+      this.shuttle.add(ring);
+    }
+    const ribs = [];
+    for (let i=0;i<16;i++) {
+      const a = i * Math.PI/8;
+      ribs.push(.014*Math.sin(a),.009,.014*Math.cos(a), .032*Math.sin(a+.14),.069,.032*Math.cos(a+.14));
+    }
+    const shafts = keep_(new T.BufferGeometry());
+    shafts.setAttribute("position",new T.Float32BufferAttribute(ribs,3));
+    this.shuttle.add(new T.LineSegments(shafts,keep_(new T.LineBasicMaterial({ color:"#fffdf6" }))));
     this.scene.add(this.shuttle);
     this.shadow = new T.Mesh(keep_(new T.CircleGeometry(0.06, 20).rotateX(-Math.PI / 2)), keep_(new T.MeshBasicMaterial({ map: keep_(glow("#000000", false)), transparent: true, depthWrite: false, opacity: 0.5 })));
     this.shadow.renderOrder = 2;
@@ -170,9 +187,9 @@ export class BadmintonView extends TableView<State> {
     this.landMark.renderOrder = 3;
     this.landMark.visible = false;
     this.scene.add(this.shadow, this.ring, this.landMark);
-    const ghost = keep_(new T.SphereGeometry(0.02, 8, 6));
+    const ghost = keep_(new T.CylinderGeometry(1,1,1,8,1,true));
     for (let k = 0; k < 8; k++) {
-      const m = new T.Mesh(ghost, keep_(new T.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.4 * (1 - k / 8), depthWrite: false })));
+      const m = new T.Mesh(ghost, keep_(new T.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.17 * (1 - k / 8), depthWrite: false })));
       m.visible = false;
       this.scene.add(m);
       this.trail.push(m);
@@ -466,29 +483,39 @@ export class BadmintonView extends TableView<State> {
       s = w.shuttle;
     this.hall.tick(now / 1000);
     // The shuttle, nose first along its way (at rest, nose down); drawn larger far off so that it never shrinks to a speck.
-    this.shuttle.position.set(s.x, Math.max(0.012, s.y), s.z);
-    const far = this.camera.position.distanceTo(this.shuttle.position),
-      grow = Math.min(5, Math.max(1.4, far / 2.2));
+    const flying = w.phase === "flying", landed = w.phase === "dead" && s.y <= .02;
+    const settling = landed ? w.dead : 0;
+    const lift = landed ? .065*Math.abs(Math.sin(settling*22))*Math.exp(-settling*7) : 0;
+    this.shuttle.position.set(s.x, Math.max(.027, s.y) + lift, s.z);
+    const far = this.camera.position.distanceTo(this.shuttle.position);
+    const grow = Math.min(4.55, Math.max(1.47, far / 2.35));
     this.shuttle.scale.setScalar(grow);
     const v = new T.Vector3(s.vx, s.vy, s.vz);
-    if (v.lengthSq() > 0.04 && (w.phase === "flying" || s.y > 0.02)) this.shuttle.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), v.normalize());
-    else if (w.phase === "ready") this.shuttle.quaternion.identity();
-    else this.shuttle.quaternion.setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI / 2.2);
-    this.shadow.position.set(s.x, 0.004, s.z);
-    this.shadow.scale.setScalar(grow * (1 + s.y * 0.25));
-    (this.shadow.material as T.MeshBasicMaterial).opacity = 0.55 / (1 + s.y * 0.6);
-    const flying = w.phase === "flying";
-    if (real > 0) {
-      this.trailAt.unshift(this.shuttle.position.clone());
-      this.trailAt.length = Math.min(this.trailAt.length, this.trail.length + 1);
+    const speed = v.length();
+    const desired = new T.Quaternion();
+    if (landed) {
+      desired.setFromAxisAngle(new T.Vector3(0,0,1), Math.PI*.43 + lift*3);
+    } else if (speed > .1 && w.phase !== "ready") {
+      desired.setFromUnitVectors(new T.Vector3(0,-1,0), v.normalize());
     }
-    this.trail.forEach((ghost, k) => {
-      const at = this.trailAt[k + 1];
-      ghost.visible = flying && !!at && !capturing() && at.distanceTo(this.shuttle.position) > 0.06;
-      if (ghost.visible) {
-        ghost.position.copy(at);
-        ghost.scale.setScalar(grow * (1 - k * 0.08));
-      }
+    // The weighted nose flips into a new trajectory before the feathers settle into their axial spin.
+    const elapsed = this.paused ? 0 : real;
+    this.nose.slerp(desired, w.phase === "ready" ? 1 : 1-Math.exp(-elapsed*(landed ? 16 : 40)));
+    this.spin += flying ? elapsed * Math.min(31, speed*1.65) : 0;
+    this.shuttle.quaternion.copy(this.nose);
+    this.shuttle.rotateY(this.spin);
+    this.shadow.position.set(s.x+.11*s.y, .004, s.z-.14*s.y);
+    this.shadow.scale.set(grow*(1.12+s.y*.16),1,grow*(.86+s.y*.14));
+    (this.shadow.material as T.MeshBasicMaterial).opacity = .61/(1+s.y*.68);
+    // A brief shutter streak only on hard strokes. Its length is in metres and independent of frame rate.
+    const length = Math.min(.75, Math.max(0,speed-9)*.021) / this.trail.length;
+    this.trail.forEach((part,k) => {
+      part.visible = flying && length > .002 && !capturing();
+      if (!part.visible) return;
+      part.position.copy(this.shuttle.position).addScaledVector(v,-(k+.5)*length);
+      part.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v);
+      const width = .013*grow*(1-k/10);
+      part.scale.set(width,length,width);
     });
     // The players: where they stand and how high they jump, facing the net, posed by their run and their stroke.
     w.players.forEach((p, side) => {
@@ -540,20 +567,20 @@ export class BadmintonView extends TableView<State> {
     } else this.landMark.visible = false;
     // The eye goes with my player's head (eased, so that a quick step does not jerk it) and up with its jump; it looks up
     // after a shuttle coming high over me; a smash of mine shakes it a moment.
-    const ease = real > 0 ? 1 - Math.exp(-real * 9) : 1;
+    const ease = real > 0 ? 1 - Math.exp(-real * 7.8) : 1;
     this.eye.x += (me.x - this.eye.x) * ease;
     this.eye.z += (me.z - this.eye.z) * ease;
-    this.eye.y += (me.y - this.eye.y) * (real > 0 ? 1 - Math.exp(-real * 20) : 1);
+    this.eye.y += (me.y - this.eye.y) * (real > 0 ? 1 - Math.exp(-real * 11) : 1);
     // The eye follows the shuttle while it flies, wherever it is (high, near the floor, far), and between rallies looks
     // down the court; quickly enough to keep up with a smash, eased so that it does not jerk.
     const aspect = this.camera.aspect,
       goal = flying || (w.phase === "dead" && s.y > 0.05) ? lookToward(this.eye, s, aspect, this.mine) : restingLook(this.eye, this.mine),
-      follow = real > 0 ? 1 - Math.exp(-real * (flying ? 7 : 3)) : 1;
+      follow = real > 0 ? 1 - Math.exp(-real * (flying ? 11 : 4.5)) : 1;
     this.look.x += (goal.x - this.look.x) * follow;
     this.look.y += (goal.y - this.look.y) * follow;
     this.look.z += (goal.z - this.look.z) * follow;
     const since = (now - this.shook) / 1000,
-      shake = this.shook >= 0 && since < 0.3 ? (1 - since / 0.3) * 0.05 : 0;
+      shake = this.shook >= 0 && since < 0.19 ? (1 - since / 0.19) * 0.022 : 0;
     courtCamera(this.camera, aspect, this.eye, this.look, { x: shake * Math.sin(now * 0.09), y: shake * Math.cos(now * 0.11) }, this.mine);
     this.words = this.words.filter((word) => {
       const p = (now - word.at) / 1300;

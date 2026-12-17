@@ -106,6 +106,8 @@ export interface Figure {
   body: T.Group;
   hips: T.Group;
   legs: [T.Group, T.Group];
+  knees: T.Group[];
+  feet: T.Group[];
   torso: T.Group;
   arms: [T.Group, T.Group];
   elbow: T.Group;
@@ -202,20 +204,29 @@ export function figure(own: Own, shirt: string, hair: string, frameColour: strin
   hips.position.y = 0.92;
   body.add(hips);
   // Legs from the hips: thigh in the shorts, the leg, a knee, a sock and a shoe with its sole, laces and stripe.
+  const knees: T.Group[] = [], feet: T.Group[] = [];
   const legs = [-1, 1].map((sx) => {
     const leg = new T.Group();
     leg.position.set(sx * 0.1, 0, 0);
     hips.add(leg);
     put(leg, new T.CapsuleGeometry(0.07, 0.34, 4, 14), shorts, 0, -0.16, 0).scale.set(1.12, 1, 1.12);
-    put(leg, new T.CapsuleGeometry(0.052, 0.5, 4, 12), skin, 0, -0.5, 0);
-    put(leg, new T.SphereGeometry(0.05, 10, 8), skin, 0, -0.4, 0.02).scale.set(1, 0.8, 0.9);
-    put(leg, new T.CylinderGeometry(0.051, 0.049, 0.12, 12), trim, 0, -0.77, 0);
-    put(leg, new T.CylinderGeometry(0.052, 0.052, 0.018, 12), band, 0, -0.715, 0);
-    put(leg, block(0.1, 0.075, 0.26, 0.032), shoe, 0, -0.872, 0.05);
-    put(leg, block(0.108, 0.024, 0.272, 0.01), sole, 0, -0.904, 0.05);
-    put(leg, block(0.11, 0.008, 0.26, 0.004), gum, 0, -0.917, 0.05);
-    put(leg, block(0.104, 0.022, 0.12, 0.008), sole, 0, -0.865, 0.02).scale.set(1.01, 1, 1);
-    for (let k = 0; k < 3; k++) put(leg, new T.BoxGeometry(0.05, 0.006, 0.008), trim, 0, -0.833 + k * 0.004, 0.09 + k * 0.025);
+    const knee = new T.Group(), foot = new T.Group();
+    knee.position.y = -.43;
+    foot.position.y = -.42;
+    leg.add(knee);
+    knee.add(foot);
+    knees.push(knee);
+    feet.push(foot);
+    put(leg, new T.CylinderGeometry(.066,.055,.16,14),skin,0,-.35,0);
+    put(knee, new T.SphereGeometry(.058,14,10),skin,0,0,.012);
+    put(knee, new T.CylinderGeometry(.055,.036,.38,14),skin,0,-.19,0);
+    put(knee, new T.CylinderGeometry(.05,.043,.16,14),trim,0,-.35,0);
+    put(knee, new T.CylinderGeometry(.051,.05,.018,14),band,0,-.286,0);
+    put(foot, block(.112,.083,.265,.032),shoe,0,-.02,.049);
+    put(foot, block(.118,.025,.277,.011),sole,0,-.054,.05);
+    put(foot, block(.116,.012,.268,.005),gum,0,-.071,.05);
+    put(foot, block(.118,.024,.115,.009),sole,0,-.014,.018);
+    for (let k=0;k<3;k++) put(foot, new T.BoxGeometry(.056,.008,.01),trim,0,.021,.07+k*.025);
     return leg;
   }) as [T.Group, T.Group];
   put(hips, new T.CylinderGeometry(0.175, 0.165, 0.2, 20), shorts, 0, 0, 0);
@@ -274,8 +285,8 @@ export function figure(own: Own, shirt: string, hair: string, frameColour: strin
   held.rotation.y = Math.PI;
   elbows[1].add(held);
   // Each moving part's pieces that share a paint are drawn as one (fewer draws; the parts still move as before).
-  for (const part of [...legs, hips, torso, head, ...arms, ...elbows, held]) compactGroup(part, own);
-  return { root, arm: arms[1], body, hips, legs, torso, arms, elbow: elbows[1], racket: held, stride: 0 };
+  for (const part of [...feet, ...knees, ...legs, hips, torso, head, ...arms, ...elbows, held]) compactGroup(part, own);
+  return { root, arm: arms[1], body, hips, legs, knees, feet, torso, arms, elbow: elbows[1], racket: held, stride: 0 };
 }
 
 /**
@@ -287,9 +298,20 @@ export function pose(f: Figure, o: { speed: number; air: number; swing: number; 
   const s = Math.sin(f.stride),
     stride = Math.min(1, o.speed / 3.5),
     ready = o.air > 0 ? 0 : 1 - stride;
-  f.legs[0].rotation.x = s * 0.75 * stride + (o.air > 0 ? -0.5 : 0) - 0.12 * ready;
-  f.legs[1].rotation.x = -s * 0.75 * stride + (o.air > 0 ? 0.25 : 0) - 0.12 * ready;
-  f.hips.position.y = 0.92 - 0.06 * ready + Math.abs(Math.cos(f.stride)) * 0.03 * stride;
+  // Flex the supporting knee and lift the trailing foot. The pivot of each ankle stays level in stance.
+  let extension = 0;
+  for (let i=0; i<2; i++) {
+    const sign = i ? 1 : -1, step = s * sign * stride;
+    const swing = Math.max(0, Math.cos(f.stride) * sign) * stride;
+    const bend = .39 + .19*ready + .6*swing + Math.min(1,o.air*3)*(i ? .52 : .2);
+    const thigh = -.5*bend + .42*step + (o.air > 0 ? sign*.33 : 0);
+    f.legs[i].rotation.x = thigh;
+    f.legs[i].rotation.z = sign*(.15+.09*ready) - .08*o.lean;
+    f.knees[i].rotation.x = bend;
+    f.feet[i].rotation.set(-thigh-bend + .35*swing, 0, -f.legs[i].rotation.z);
+    extension = Math.max(extension,(.43*Math.cos(thigh)+.42*Math.cos(thigh+bend))*Math.cos(f.legs[i].rotation.z));
+  }
+  f.hips.position.y = .077 + extension;
   f.torso.rotation.x = 0.12 * stride + 0.08 * ready;
   f.torso.rotation.z = o.lean * 0.12;
   // The free arm swings with the stride, or is raised to point at a high shuttle.

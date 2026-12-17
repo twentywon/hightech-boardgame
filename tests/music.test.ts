@@ -1,9 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { attachLobbyMusic } from "../src/engine/music";
+import { games } from "../src/core/catalog";
+import { attachMusic, musicFor } from "../src/engine/music";
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("keeps one track in the visible collection and never starts it at a table", () => {
+it("starts once per gesture, pauses between screens and resumes the active track", () => {
   const doc = Object.assign(new EventTarget(), { hidden: false });
   const win = new EventTarget();
   const audio = {
@@ -17,7 +18,7 @@ it("keeps one track in the visible collection and never starts it at a table", (
   vi.stubGlobal("Audio", create);
   let lobby = false;
   const listener = vi.spyOn(doc, "addEventListener");
-  const sync = attachLobbyMusic(() => lobby);
+  const sync = attachMusic(() => lobby ? "lounge" : null);
   const click = listener.mock.calls.find(([name]) => name === "click")![1] as EventListener;
   sync();
   click({ isTrusted: true } as Event);
@@ -42,4 +43,13 @@ it("keeps one track in the visible collection and never starts it at a table", (
   win.dispatchEvent(new Event("pageshow"));
   expect(audio.paused).toBe(false);
   expect(create).toHaveBeenCalledTimes(1);
+});
+
+it("chooses scores across the catalogue with priority for traditional games", () => {
+  const styles = games.map(g => musicFor(g.en.toLowerCase().replaceAll(" ", "-")));
+  expect(new Set(styles)).toEqual(new Set(["east", "board", "cards", "dice", "puzzle", "arcade", "sports"]));
+  for (const [name, style] of Object.entries({
+    오목: "east", 윷놀이: "east", 투호: "east", "마작 솔리테어": "east", 체스: "board", "인디언 포커": "cards",
+    "요트 다이스": "dice", 구슬치기: "puzzle", "고기 굽기": "arcade", 배드민턴: "sports",
+  })) expect(styles[games.findIndex(g => g.name === name)]).toBe(style);
 });

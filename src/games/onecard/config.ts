@@ -8,6 +8,7 @@ import { oneCardNet } from "./net";
 
 export const oneCardConfig: PointConfig<State> = {
   game: oneCard,
+  bankrupt: (s) => s.hands[0].length >= BUST,
   contact: (sound) => sound.card(),
   noPanel: true,
   // Over Wi-Fi the cards out of my sight are blind ones (`net.ts`).

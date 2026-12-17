@@ -2,7 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { block } from "../../engine/scene-utils";
 import { compactStill } from "./merge";
-import { DOUBLES_LONG, DOUBLES_W, HALF_L, HALF_W, NET_H, POST, SHORT } from "./sim";
+import { DOUBLES_LONG, DOUBLES_W, HALF_L, HALF_W, NET_H, netHeight, POST, SHORT } from "./sim";
 
 type Own = <R extends { dispose(): void }>(resource: R) => R;
 /** A tiny fixed sequence, so that the painted pictures and the hall come out the same every time. */
@@ -159,11 +159,29 @@ function matPicture(own: Own) {
     Z = (z: number) => H / 2 + z * px,
     line = 0.04 * px;
   const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, "#1c6a4d");
-  g.addColorStop(0.5, "#21775a");
-  g.addColorStop(1, "#1b664b");
+  g.addColorStop(0, "#0d705d");
+  g.addColorStop(0.5, "#198870");
+  g.addColorStop(1, "#095a53");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
+  // Dark roll-off beyond the lines and diffuse pools of ceiling light on the service courts.
+  ctx.fillStyle = "#04313e52";
+  for (const sign of [-1, 1]) {
+    ctx.fillRect(X(sign*DOUBLES_W),0,sign*(MAT_X-DOUBLES_W)*px,H);
+    ctx.fillRect(X(-DOUBLES_W),Z(sign*HALF_L),DOUBLES_W*2*px,sign*(MAT_Z-HALF_L)*px);
+    const light = ctx.createRadialGradient(X(-.5),Z(sign*3.4),0,X(-.5),Z(sign*3.4),3.8*px);
+    light.addColorStop(0,"#c0f8ed24");
+    light.addColorStop(1,"#c0f8ed00");
+    ctx.fillStyle = light;
+    ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = "#04313e52";
+  }
+  const shadow = ctx.createLinearGradient(0,Z(-.75),0,Z(.65));
+  shadow.addColorStop(0,"#03182400");
+  shadow.addColorStop(.45,"#051b293d");
+  shadow.addColorStop(1,"#03182400");
+  ctx.fillStyle = shadow;
+  ctx.fillRect(0,Z(-.75),W,1.4*px);
   // The fine pebbled surface of a sports mat.
   for (let k = 0; k < 42000; k++) {
     ctx.fillStyle = random() < 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,22,12,0.06)";
@@ -476,7 +494,7 @@ export function hall(scene: T.Scene, own: Own, rich: boolean): Hall {
       }),
     );
   mesh(own, new T.PlaneGeometry(30, 36).rotateX(-Math.PI / 2), floor, 1.5, -0.002, 0, group, false);
-  const mat = own(coat({ map: matPicture(own), roughness: 0.8, envMapIntensity: 0.6 })),
+  const mat = own(coat({ map: matPicture(own), roughness: 0.56, envMapIntensity: 0.6 })),
     matEdge = own(coat({ color: "#174f3b", roughness: 0.85 }));
   mesh(own, new T.BoxGeometry(MAT_X * 2, 0.006, MAT_Z * 2), [matEdge, matEdge, mat, matEdge, matEdge, matEdge], 0, 0.001 - 0.003, 0, group, false).receiveShadow = true;
   // The net: its mesh 76 cm deep under a white tape, the cords to the posts, and the posts on their weighted bases.
@@ -484,12 +502,20 @@ export function hall(scene: T.Scene, own: Own, rich: boolean): Hall {
     tape = own(coat({ color: "#f8f8f2", roughness: 0.55 })),
     steel = own(coat({ color: "#26364a", roughness: 0.35, metalness: 0.6 })),
     cap = own(coat({ color: "#d7dde4", roughness: 0.25, metalness: 0.85 })),
-    baseRed = own(coat({ color: "#c8302a", roughness: 0.45 })),
+    baseRed = own(coat({ color: "#154477", roughness: 0.45 })),
     rubber = own(coat({ color: "#16181c", roughness: 0.9 })),
     deep = 0.76;
-  const netMesh = mesh(own, new T.PlaneGeometry(POST * 2, deep), netPaint, 0, NET_H - deep / 2 - 0.035, 0, group, false);
+  // The tape is under tension, 1.55 m at both posts and slightly lower at the centre.
+  const netting = new T.PlaneGeometry(POST * 2, deep, 40, 1);
+  const points = netting.getAttribute("position");
+  const sag = (x: number) => netHeight(x) - NET_H;
+  for (let i = 0; i < points.count; i++) points.setY(i,points.getY(i)+sag(points.getX(i)));
+  const netMesh = mesh(own, netting, netPaint, 0, NET_H - deep / 2 - 0.035, 0, group, false);
   netMesh.renderOrder = 1;
-  mesh(own, block(POST * 2, 0.075, 0.014, 0.006), tape, 0, NET_H - 0.037, 0, group, false);
+  const edging = new T.BoxGeometry(POST * 2, .073, .016, 40, 1, 1);
+  const top = edging.getAttribute("position");
+  for (let i=0; i<top.count; i++) top.setY(i, top.getY(i)+sag(top.getX(i)));
+  mesh(own, edging, tape, 0, NET_H-.0365, 0, group, false);
   for (const sx of [-1, 1]) {
     mesh(own, new T.CylinderGeometry(0.024, 0.028, 1.55, 16), steel, sx * POST, 0.775, 0, group);
     mesh(own, new T.SphereGeometry(0.032, 14, 10), cap, sx * POST, 1.56, 0, group);
@@ -579,7 +605,7 @@ export function hall(scene: T.Scene, own: Own, rich: boolean): Hall {
   adBoard(11, -(DOUBLES_W + 4.6), -2.6, Math.PI / 2, 0.61);
   // Stands of seats: along the right side, and at both ends behind the boards. Rows rising, in blocks of colour, about
   // two in three seats taken by spectators in many colours (all drawn together, instanced: few draw calls).
-  const seatColours = ["#c8352a", "#1f5fb8", "#f2b62a"].map((c) => own(coat({ color: c, roughness: 0.5 }))),
+  const seatColours = ["#20375a", "#225079", "#347696"].map((c) => own(coat({ color: c, roughness: 0.5 }))),
     stepPaint = own(coat({ color: "#59606d", roughness: 0.85 })),
     rail = own(coat({ color: "#c9cfd6", roughness: 0.3, metalness: 0.8 })),
     // Plain boxes for the seats: hundreds of them, so few triangles each.

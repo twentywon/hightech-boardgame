@@ -22,6 +22,7 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
     d.className = "pause-menu";
     d.setAttribute("aria-labelledby", "pause-title");
     d.innerHTML = `<h2 id="pause-title" tabindex="-1" autofocus>일시정지</h2><button class="primary" id="resume">계속하기</button>`;
+    main.toggleAttribute("data-menu-paused", true);
     onPause?.(true);
     d.append(top);
     main.append(d);
@@ -40,6 +41,7 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
         if (main.isConnected && document.querySelector("dialog[open]")) return;
         observe.disconnect();
         close();
+        main.removeAttribute("data-menu-paused");
         if (main.isConnected) onPause?.(false);
       }, 0);
     });

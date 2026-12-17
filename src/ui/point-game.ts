@@ -347,10 +347,16 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   const sides = () => config.sidesOf?.(variant, shown) ?? config.sides;
   /** Played alone: the game is for one, or this variant of it is. */
   const lone = () => solo || !!config.soloOf?.(variant);
-  const who = (player: number) =>
-    (net ? netWho(player) : null) ??
-    config.whoOf?.(shown, player, mode) ??
-    (lone() ? "나" : mode === "local" ? `${sides()[player]} (플레이어 ${player + 1})` : player === 0 ? `나 (${sides()[0]})` : `컴퓨터 · ${LEVELS[level].label} (${sides()[1]})`);
+  const who = (player: number) => {
+    const name = (net ? netWho(player) : null) ?? config.whoOf?.(shown, player, mode);
+    if (name != null) return name;
+    if (lone()) return "나";
+    const side = sides()[player];
+    if (mode === "local") return `${side} (플레이어 ${player + 1})`;
+    const role = player === 0 ? "나" : "컴퓨터";
+    const levelText = player === 0 ? "" : ` · ${LEVELS[level].label}`;
+    return role + levelText + (side && side !== role ? ` (${side})` : "");
+  };
   function stop() {
     generation++;
     thinking = false;
@@ -1043,8 +1049,8 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     }
     if (over() && !announced) {
       announced = true;
-      if (config.bankrupt?.(state)) bankrupt();
-      if ((mode === "ai" && !net && game.winner(state) === 1) || (net && netOutcome(state) === "lose")) sound.lose();
+      if (config.bankrupt?.(state)) bankrupt(undefined, () => sound.thud());
+      else if ((mode === "ai" && !net && game.winner(state) === 1) || (net && netOutcome(state) === "lose")) sound.lose();
       else sound.win();
     }
     computer();
@@ -1100,9 +1106,11 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
                 ? `${who(turn) ? `${who(turn)} 차례 — ` : ""}${warned.text}`
                 : `${who(turn) ? `${who(turn)} 차례 — ` : ""}${game.hint(s)}`;
     const tally = game.tally(s);
+    // Keep illustrated tallies (a fleet, a sports clock) separate from plain score columns.
+    const drawn = config.tallyHtml?.(s, mode, net ? net.room.mySeat : undefined);
+    const numeric = config.panel === "big" || (!drawn && tally.every(text => /^\d+(점|개|장)?$/.test(text)));
+    $("pg-side-0").parentElement!.classList.toggle("numeric-tally", !solo && numeric);
     for (const p of [0, 1]) {
-      // A game may draw its tally (a fleet) instead of writing it.
-      const drawn = config.tallyHtml?.(s, mode, net ? net.room.mySeat : undefined);
       if (drawn) $(`pg-count-${p}`).innerHTML = drawn[p];
       else $(`pg-count-${p}`).textContent = tally[p];
       $(`pg-side-${p}`).classList.toggle("active", !done && turn === p);

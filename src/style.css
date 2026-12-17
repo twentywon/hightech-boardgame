@@ -2137,14 +2137,64 @@ html { -webkit-tap-highlight-color: transparent; }
 #app:has(> .game-layout) > header { position: relative; z-index: 20; }
 #app:has(> .game-layout) > header .brand { left: 0; top: 0; width: 2px !important; height: 2px !important; }
 
-/* The 파산 stamp ------------------------------------------------------------- */
-.board-area > .bankrupt-stamp { position:absolute;left:50%;top:50%;z-index:7;width:min(62%, 560px);height:auto;translate:-50% -50%;rotate:-8deg;pointer-events:none;filter:drop-shadow(0 14px 26px #0008);animation:stamp-down 3.6s cubic-bezier(.2,1.3,.3,1) both; }
-@keyframes stamp-down { 0% { scale:2.6;opacity:0; } 9% { scale:.94;opacity:1; } 14% { scale:1.04; } 18% { scale:1; } 86% { scale:1;opacity:1; } 100% { scale:1;opacity:0; } }
-/* On a traveller's own row it stays, small. */
+/* The impression stays centred even when the table has a side panel. */
+.bankrupt-stamp {
+  --ink-red: #c3241c;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--ink-red);
+  isolation: isolate;
+}
+.bankrupt-stamp > strong {
+  display: block;
+  font: 1000 1em/1 "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  letter-spacing: .045em;
+  padding: .11em .15em .15em .19em;
+  -webkit-text-stroke: .025em currentColor;
+  white-space: nowrap;
+  border: .075em solid currentColor;
+  border-radius: .115em;
+  outline: .02em solid currentColor;
+  outline-offset: -.132em;
+  background: #fff9e9ed;
+  box-shadow: 0 .04em .12em #24050144;
+}
+.board-area > .bankrupt-stamp {
+  position:fixed;inset:0;z-index:12;font-size:clamp(52px,min(19vw, 23svh),158px);
+  transform: rotate(-11deg);
+  animation: seal-slam 2.7s linear both;
+}
+.bankrupt-stamp > i {
+  position:absolute;left:50%;top:50%;height:.032em;width:var(--reach);
+  border-radius:60% 12% 65% 45%; background:var(--ink-red);transform-origin:0 50%;
+  animation: seal-ink .37s .21s ease-out both;
+}
+@keyframes seal-slam {
+  0% { opacity:0;transform:rotate(-19deg) scale(3.1);animation-timing-function:cubic-bezier(.65,.01,.95,.68); }
+  7.8% { opacity:1;transform:rotate(-11deg) scale(1.04,.88); }
+  9.2% { transform:rotate(-11deg) translateY(-.045em) scale(.98,1.055); }
+  11% { transform:rotate(-11deg) translateY(.022em) scale(1.015,.98); }
+  13%,81% { opacity:1;transform:rotate(-11deg); }
+  100% { opacity:0;transform:rotate(-11deg); }
+}
+@keyframes seal-ink {
+  0% { opacity:0;transform:scaleY(.64) rotate(var(--angle)) translateX(1.1em) scaleX(.1); }
+  12% { opacity:1; }
+  100% { opacity:0;transform:scaleY(.64) rotate(var(--angle)) translateX(2.35em); }
+}
+.board-area:has(> .bankrupt-stamp) .finale-word { visibility:hidden; }
 .yut-sides li { position:relative; }
-.yut-sides li > .bankrupt-stamp.small { position:absolute;right:8px;top:50%;width:74px;height:auto;translate:0 -50%;rotate:-10deg;pointer-events:none;animation:stamp-small .5s cubic-bezier(.2,1.4,.3,1) both; }
+.yut-sides li > .bankrupt-stamp.small {
+  position:absolute;right:0;top:50%;font-size:18px;translate:0 -50%;rotate:-9deg;
+  animation:stamp-small .31s cubic-bezier(.3,1.45,.3,1) both;
+}
+.yut-sides li > .bankrupt-stamp.small strong { color:#be2218 !important;background:#fff9e9 !important;border:.08em solid !important;text-shadow:none; }
 @keyframes stamp-small { 0% { scale:2.4;opacity:0; } 100% { scale:1;opacity:1; } }
-@media (prefers-reduced-motion: reduce) { .bankrupt-stamp { animation-duration:3.6s !important;animation-timing-function:step-end !important; } .yut-sides li > .bankrupt-stamp.small { animation:none; } }
+@media (prefers-reduced-motion:reduce) {
+  .board-area > .bankrupt-stamp, .yut-sides li > .bankrupt-stamp.small { animation:none; }
+  .bankrupt-stamp i { display:none; }
+}
 
 /* Round buttons in the table's corner: a true circle whatever the page gives buttons. */
 .board-area .board-icon { flex:0 0 38px;width:38px !important;height:38px !important;min-width:0 !important;min-height:0 !important;aspect-ratio:1;box-sizing:border-box;border-radius:50% !important; }
@@ -2365,6 +2415,11 @@ dialog .result-art + p:not(.result-text)::first-line { font-size:24px;font-weigh
 .puzzle-panel { display:grid;gap:10px;margin-top:12px; }
 .puzzle-stage { margin:0;font-size:15px;font-weight:700;color:var(--ink, #16181a); }
 .puzzle-levels { display:grid;grid-template-columns:repeat(auto-fit, minmax(84px, 1fr));gap:6px; }
+/* Five difficulties fit in 3 + 2 on PCs or 2 + 2 + 1 on phones. */
+.puzzle-levels:has(> :nth-child(5):last-child) { display:flex;flex-wrap:wrap;justify-content:center; }
+.puzzle-levels:has(> :nth-child(5):last-child) > .puzzle-level {
+  flex:0 0 max(min(84px, calc(50% - 3px)), calc((100% - 12px) / 3));min-width:0;
+}
 .puzzle-level { display:grid;gap:1px;justify-items:center;min-height:0;padding:8px 4px;border:1.5px solid var(--line, #d9d3c4);border-radius:12px;background:#fffdf7;color:var(--ink, #16181a);font:inherit;cursor:pointer; }
 .puzzle-level b { font-size:13.5px;word-break:keep-all; }
 .puzzle-level small { font-size:11.5px;color:var(--ink-soft, #5c5a55); }
@@ -2468,7 +2523,7 @@ dialog .stage-card small, dialog .stage-card b { word-break:keep-all; }
 .game-layout.hud aside.game-sidebar .player > span small { display:block; }
 .game-layout.hud aside.game-sidebar .player > b { font-size:17px;font-weight:800;font-variant-numeric:tabular-nums; }
 .game-layout.hud aside.game-sidebar .player .stone { filter:drop-shadow(0 1px 2px #0008); }
-.game-layout.hud aside.game-sidebar .yut-sides { display:flex !important;flex-direction:column;gap:8px !important; }
+.game-layout.hud aside.game-sidebar .yut-sides:not(.numeric-tally) { display:flex !important;flex-direction:column;gap:8px !important; }
 .game-layout.hud aside.game-sidebar .yut-sides li { padding:0 !important;gap:2px 8px !important; }
 .game-layout.hud aside.game-sidebar .yut-sides li:not(.active) { opacity:.68; }
 .game-layout.hud aside.game-sidebar .yut-sides li b { font-weight:700; }
@@ -2549,7 +2604,8 @@ html[data-game="spider"] .game-layout.hud .table-layout > aside.game-sidebar { b
 }
 /* Each line only as wide as its words, so that a score stands next to its name and not out over the table. */
 .game-layout.hud aside.game-sidebar { align-items:flex-start; }
-.game-layout.hud aside.game-sidebar .yut-sides li, .game-layout.hud aside.game-sidebar .player { width:max-content;max-width:100%; }
+.game-layout.hud aside.game-sidebar .yut-sides:not(.numeric-tally) li { width:max-content;max-width:100%; }
+.game-layout.hud aside.game-sidebar .player { align-self:stretch;max-width:100%; }
 /* Battleship's fleets stand at the lower left like the others (the user asked), in the band the charts leave free
    below them, each ship drawn as its picture: mine in blue, the computer's in red, a sunk one grey and listing. */
 html[data-game="battleship"] .game-layout.hud .table-layout > aside.game-sidebar { bottom:34px;max-width:min(560px, 72%); }
@@ -4064,4 +4120,57 @@ dialog.game-guide {
   .game-guide .guide-how h3 { font-size: 14px; margin-bottom: 4px; }
   .game-guide .dialog-actions { margin-top: 8px; }
   .game-guide .dialog-actions button { min-height: 40px; }
+}
+
+/* Player colours, names and changing totals share their columns across the two sides. */
+.game-layout aside.game-sidebar .yut-sides.numeric-tally {
+  display:grid !important;
+  width:max-content;
+  grid-template-columns:auto minmax(0, max-content) max-content;
+  align-items:center;
+  column-gap:clamp(7px, 1.05vw, 16px) !important;
+  row-gap:5px !important;
+  max-width:100%;
+}
+.game-layout aside.game-sidebar .yut-sides.numeric-tally > li {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:subgrid;
+  align-items:center;
+  column-gap:inherit !important;
+  min-width:0;
+}
+.game-layout aside.game-sidebar .yut-sides.numeric-tally > li > .yut-dot { grid-area:1/1; width:12px;height:12px;justify-self:center; }
+.game-layout aside.game-sidebar .yut-sides.numeric-tally > li > b { grid-area:1/2;line-height:1.35;min-width:0;word-break:keep-all; }
+.game-layout aside.game-sidebar .yut-sides.numeric-tally > li > span[id^="pg-count-"] {
+  grid-area:1/3;
+  justify-self:stretch;
+  font-variant-numeric:tabular-nums;
+  text-align:right;min-width:2ch;line-height:1.2;
+}
+.game-layout.hud .game-sidebar .numeric-tally > li:not(.active) { opacity:.82; }
+.game-layout.hud .game-sidebar .player { min-width:0;align-items:center; }
+.game-layout.hud .game-sidebar .player > span { min-width:0;overflow-wrap:anywhere;line-height:1.32; }
+.game-layout.hud .game-sidebar .player > b { text-align:end;white-space:nowrap; }
+.game-layout.hud .game-sidebar .solitaire-stats > div,
+.game-layout.hud .game-sidebar .solo-stat { min-width:0;font-variant-numeric:tabular-nums;align-content:start; }
+.game-layout.hud.solo .game-sidebar #pg-count-0:has(> .solo-stat) {
+  grid-template-columns:repeat(2, minmax(0,1fr));
+  align-items:baseline;
+  gap:10px 16px;
+}
+.game-layout.hud.solo .game-sidebar #pg-count-0 > .solo-stat { grid-column:auto;white-space:nowrap; }
+.game-layout.hud.solo .game-sidebar #pg-count-0 > .solo-stat:only-child { grid-column:1/-1; }
+.game-layout.hud.solo .game-sidebar .solo-stat small { line-height:1.4; }
+.game-layout.hud .game-sidebar .solitaire-stats dd { margin:0;text-align:start; }
+.game-layout.hud .game-sidebar :is(.cq-players,.tour-players) li { font-variant-numeric:tabular-nums; }
+.game-layout.hud .game-sidebar .cq-players li > :last-child { text-align:end; }
+.game-layout.hud .game-sidebar :is(.cq-players,.yut-sides) li[hidden] { display:none !important; }
+@supports not (grid-template-columns:subgrid) {
+  .game-layout aside.game-sidebar .yut-sides.numeric-tally > li { grid-template-columns:auto minmax(0,1fr) auto; }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  .game-layout.hud .game-sidebar .numeric-tally > li > b { font-size:12px; }
+  .game-layout.hud.solo .game-sidebar #pg-count-0:has(> .solo-stat) { gap:4px 10px; }
+  .game-layout.hud .game-sidebar .numeric-tally > li > .yut-dot { width:10px;height:10px; }
 }

@@ -1,4 +1,3 @@
-import stamp from "../assets/bankrupt.webp?inline";
 /**
  * Repeats the status line inside the game screen, on the player's side of
  * the table, so the game can be followed without looking at the side panel.
@@ -46,21 +45,25 @@ export function shout(text: string) {
   setTimeout(() => el.remove(), 1500);
 }
 
-/**
- * The 파산 stamp (the user's own picture) for a player who has run out of
- * money. Without a target it comes down large in the middle of the table and
- * fades after a few seconds; with one (a player's row in the panel) it stays
- * there, small, as that player's mark.
- */
-export function bankrupt(target?: HTMLElement) {
+/** A short ink impression at the centre, or a lasting mark beside an eliminated traveller. */
+export function bankrupt(target?: HTMLElement, impact?: () => void) {
   if (capturing()) return;
   const host = target ?? document.querySelector<HTMLElement>(".board-area");
-  if (!host || host.querySelector(".bankrupt-stamp")) return;
-  const el = document.createElement("img");
-  el.className = `bankrupt-stamp${target ? " small" : ""}`;
-  el.src = stamp;
-  el.alt = "";
-  el.setAttribute("aria-hidden", "true");
-  host.append(el);
-  if (!target) setTimeout(() => el.remove(), 3600);
+  if (!host || host.querySelector(":scope > .bankrupt-stamp")) return;
+  const seal = document.createElement("div");
+  seal.className = `bankrupt-stamp${target ? " small" : ""}`;
+  seal.setAttribute("aria-hidden", "true");
+  seal.innerHTML = "<strong>파산</strong>";
+  host.append(seal);
+  if (!target) {
+    // A few short, uneven ink streaks spring out at the instant the rim strikes.
+    for (let i = 0; i < 16; i++) {
+      const mark = document.createElement("i");
+      mark.style.setProperty("--angle", `${i * 22.5 + 11}deg`);
+      mark.style.setProperty("--reach", `${0.26 + .1 * (i % 4)}em`);
+      seal.append(mark);
+    }
+    setTimeout(() => { if (seal.isConnected) impact?.(); }, 210);
+    setTimeout(() => seal.remove(), 2700);
+  }
 }

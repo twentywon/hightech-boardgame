@@ -1,9 +1,14 @@
 import "./style.css";
 import "./ui/app";
-import { attachLobbyMusic } from "./engine/music";
+import { attachMusic, musicFor } from "./engine/music";
 
 const root = document.querySelector<HTMLElement>("#app")!;
-const syncLobbyMusic = attachLobbyMusic(() => !!root.querySelector(":scope > main.library"));
+const syncMusic = attachMusic(() => {
+  if (root.querySelector(":scope > main.library")) return "lounge";
+  if (!root.querySelector(":scope > main.game-layout:not([data-menu-paused])")) return null;
+  return musicFor(document.documentElement.dataset.game ?? "");
+});
+const menuChanges = new MutationObserver(syncMusic);
 
 // Phones play in landscape. A page cannot turn the screen by itself except in full screen, and not on every phone:
 // the button tries that, and where it is refused the notice asks for the phone to be turned.
@@ -35,7 +40,10 @@ const remember = () => {
   }
 };
 new MutationObserver(() => {
-  syncLobbyMusic();
+  menuChanges.disconnect();
+  const table = root.querySelector(":scope > main.game-layout");
+  if (table) menuChanges.observe(table, { attributes: true, attributeFilter: ["data-menu-paused"] });
+  syncMusic();
   if (atTable()) remember();
   // Left by the table's own button: the entry that stood for the table is used up.
   else if (history.state?.table) history.back();

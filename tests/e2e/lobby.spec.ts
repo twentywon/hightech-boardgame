@@ -23,7 +23,7 @@ test("the collection plays one jazz loop that pauses from game entry until retur
   const music = () => page.evaluate(() => {
     const tracks = [...window.lobbyTracks];
     const track = tracks[0];
-    return { count: tracks.length, time: track?.currentTime ?? 0, paused: track?.paused, duration: track?.duration };
+    return { count: tracks.length, playing: tracks.filter(t => !t.paused).length, time: track?.currentTime ?? 0, paused: track?.paused, duration: track?.duration };
   });
 
   await page.goto("/");
@@ -48,10 +48,10 @@ test("the collection plays one jazz loop that pauses from game entry until retur
   const stopped = (await music()).time;
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 20000 });
-  expect(await music()).toMatchObject({ count: 1, paused: true, time: stopped });
+  await expect.poll(music).toMatchObject({ count: 2, playing: 1, paused: true, time: stopped });
   await leaveTable(page);
   await expect(page.locator("main.library")).toBeVisible();
   await expect.poll(async () => (await music()).time).toBeGreaterThan(stopped + 0.1);
-  expect(await music()).toMatchObject({ count: 1, paused: false });
+  expect(await music()).toMatchObject({ count: 2, playing: 1, paused: false });
   expect(errors).toEqual([]);
 });

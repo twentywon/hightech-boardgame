@@ -31,6 +31,7 @@ export const HALF_W = 2.59,
   /** The shuttle's skirt is about this long; it is drawn cork first along its way. */
   SHUTTLE = 0.085;
 /** A player's reach: how far across from where it stands, and the heights its racket meets (standing, and jumping above where it is). */
+export const netHeight = (x: number) => NET_H + .02 * Math.min(1, (x / POST) ** 2);
 export const REACH = 1.25,
   LOW = 0.12,
   TOP = 2.6,
@@ -250,16 +251,23 @@ export function topOf(from: Shuttle) {
   return top;
 }
 export const paceOf = (top: number) => PACE + (HIGH_PACE - PACE) * Math.max(0, Math.min(1, (top - LOW_TOP) / (HIGH_TOP - LOW_TOP)));
+/** Split gravity around the exact quadratic-drag solution. This stays stable even just off a fast racket. */
 function fly(s: Shuttle, real: number) {
-  const dt = real * (s.pace ?? PACE),
-    speed = Math.hypot(s.vx, s.vy, s.vz),
-    k = DRAG * speed;
-  s.vx -= k * s.vx * dt;
-  s.vy -= (G + k * s.vy) * dt;
-  s.vz -= k * s.vz * dt;
-  s.x += s.vx * dt;
-  s.y += s.vy * dt;
-  s.z += s.vz * dt;
+  const dt = real * (s.pace ?? PACE);
+  const half = G * dt * .5;
+  const vy = s.vy - half;
+  const drag = DRAG * Math.hypot(s.vx, vy, s.vz);
+  const slowdown = 1 / (1 + drag * dt);
+  const travel = drag > 1e-9 ? Math.log1p(drag * dt) / drag : dt;
+  // Intersect the floor within this slice. The predictor and the live rally use the same endpoint.
+  const span = vy < 0 && s.y + vy * travel <= 0 ? Math.max(0, -s.y / vy) : travel;
+  s.x += s.vx * span;
+  s.y = Math.max(0, s.y + vy * span);
+  if (s.y < 1e-9) s.y = 0;
+  s.z += s.vz * span;
+  s.vx *= slowdown;
+  s.vy = vy * slowdown - half;
+  s.vz *= slowdown;
 }
 /** Where a shuttle sent off as `s` comes down, and whether it meets the net on its way. */
 export function landing(from: Shuttle, dt = DT): { x: number; z: number; t: number; net: boolean } {
@@ -273,7 +281,7 @@ export function landing(from: Shuttle, dt = DT): { x: number; z: number; t: numb
     if (z0 * s.z < 0) {
       const share = z0 / (z0 - s.z),
         y = y0 + (s.y - y0) * share;
-      if (y < NET_H && Math.abs(s.x) < POST) return { x: s.x, z: 0, t, net: true };
+      if (y < netHeight(s.x) && Math.abs(s.x) < POST) return { x: s.x, z: 0, t, net: true };
     }
   }
   return { x: s.x, z: s.z, t, net: false };
@@ -290,7 +298,7 @@ export function path(world: World, every = DT * 3) {
     t += every;
     if (z0 * s.z < 0 && Math.abs(s.x) < POST) {
       const y = y0 + ((s.y - y0) * z0) / (z0 - s.z);
-      if (y < NET_H) break;
+      if (y < netHeight(s.x)) break;
     }
     points.push({ t, x: s.x, y: Math.max(0, s.y), z: s.z });
   }
@@ -582,13 +590,17 @@ function run(p: Player, most: number, dt: number) {
     want = Math.min(most, far * 6),
     wx = far > 1e-4 ? (dx / far) * want : 0,
     wz = far > 1e-4 ? (dz / far) * want : 0,
-    a = 22 * dt;
-  p.vx += Math.max(-a, Math.min(a, wx - p.vx));
-  p.vz += Math.max(-a, Math.min(a, wz - p.vz));
+    // A diagonal step has the same traction as a straight one. Brake harder when reversing.
+    ax = wx - p.vx, az = wz - p.vz,
+    braking = p.vx * ax + p.vz * az < 0,
+    a = (p.y > 0 ? 9 : braking ? 31 : 25) * dt,
+    ratio = Math.min(1, a / Math.max(1e-6, Math.hypot(ax, az)));
+  p.vx += ax * ratio;
+  p.vz += az * ratio;
   p.x += p.vx * dt;
   p.z += p.vz * dt;
   if (p.y > 0 || p.vy > 0) {
-    p.y += p.vy * dt;
+    p.y += (p.vy - G * dt * .5) * dt;
     p.vy -= G * dt;
     if (p.y <= 0) p.y = p.vy = 0;
   }
@@ -678,11 +690,12 @@ export function step(world: World, level: Level): Happening[] {
   if (z0 * s.z < 0 && !world.netted) {
     const share = z0 / (z0 - s.z),
       y = y0 + (s.y - y0) * share;
-    if (y < NET_H && Math.abs(s.x) < POST) {
+    if (y < netHeight(s.x) && Math.abs(s.x) < POST) {
       world.netted = true;
       s.z = Math.sign(z0) * 0.04;
       s.vx *= 0.1;
-      s.vz = 0;
+      // The string bed gives slightly, then the shuttle falls on the hitter's side.
+      s.vz = -Math.sign(s.vz) * Math.min(.78, Math.abs(s.vz) * .06);
       s.vy = Math.min(0, s.vy) * 0.2;
       out.push({ kind: "net" });
     }

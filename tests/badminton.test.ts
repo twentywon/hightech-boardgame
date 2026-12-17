@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import * as R from "../src/games/badminton/rules";
 import * as S from "../src/games/badminton/sim";
 import * as N from "../src/games/badminton/net";
-import { powerOf, yawOf } from "../src/games/badminton/layout";
+import { eyeAt, lookToward, powerOf, yawOf } from "../src/games/badminton/layout";
 
 /** Steps the world until `until` holds or `seconds` pass; the happenings on the way. */
 function run(w: S.World, seconds: number, until: (w: S.World, h: S.Happening[]) => boolean = () => false, level: S.Level = "normal") {
@@ -350,5 +350,31 @@ describe("badminton over Wi-Fi", () => {
     expect(again.phase).toBe("ready");
     N.takeInput(again, 1, N.readInput(N.inputOf(1, 0.3, 0, 0)), { swings: 0, jumps: 0 });
     expect(again.phase).toBe("flying");
+  });
+});
+
+describe("shuttle flight and racket view", () => {
+  test("hard shots converge to the same landing when the time step is halved", () => {
+    for (const speed of [13, 26, 48]) {
+      const shot = { x: .25, y: 2.7, z: 3.5, vx: 1.6, vy: 3.8, vz: -speed };
+      const coarse = S.landing(shot), fine = S.landing(shot, S.DT / 2);
+      expect(Math.abs(coarse.z-fine.z)).toBeLessThan(.002);
+      expect(coarse.net).toBe(fine.net);
+    }
+  });
+  test("net height and camera orientation mirror on the two sides", () => {
+    expect(S.netHeight(0)).toBeCloseTo(1.53);
+    expect(S.netHeight(S.POST)).toBeCloseTo(1.55);
+    for (const y of [.2, 2, 5, 7.7]) {
+      const a = lookToward({x:.8,y:0,z:3}, {x:-.7,y,z:2.7}, 2);
+      const b = lookToward({x:-.8,y:0,z:-3}, {x:.7,y,z:-2.7}, 2, 1);
+      expect(a.x).toBeCloseTo(-b.x);
+      expect(a.y).toBeCloseTo(b.y);
+      expect(a.z).toBeLessThan(0);
+      expect(b.z).toBeGreaterThan(0);
+    }
+    const jump = eyeAt({ x:0, y:.55, z:4 }, 2).y-eyeAt({x:0,y:0,z:4}, 2).y;
+    expect(jump).toBeGreaterThan(0);
+    expect(jump).toBeLessThan(.3);
   });
 });

@@ -667,7 +667,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
       if (player.out && !stamped.has(i)) {
         stamped.add(i);
         // Alone against computers my own ruin fills the table; with several people it is marked on the row of whoever it befell.
-        bankrupt((wifi ? i === myPlayer() : i === 0 && humans === 1) ? undefined : $(`tour-player-${i}`));
+        bankrupt((wifi ? i === myPlayer() : i === 0 && humans === 1) ? undefined : $(`tour-player-${i}`), () => sound.thud());
       }
     });
     $<HTMLButtonElement>("tour-roll").hidden = s.phase !== "roll" && !over;

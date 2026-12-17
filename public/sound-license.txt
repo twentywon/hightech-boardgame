@@ -43,8 +43,10 @@ Commons Zero (CC0 1.0): https://papapleygames.itch.io/pool-and-billiards
 Changes to all of these: cut to single strokes or short passages, faded,
 levelled and converted to 22.05 kHz mono WAV or MP3 (src/engine/sounds/).
 
-The background music is not a recording: it is made by the page as it plays
-(src/engine/music.ts).
+Original in-game music (src/engine/tracks)
+Seven instrumental loops composed and synthesized for World Table Games.
+The board, cards, dice, puzzle, arcade, sports and east recordings were rendered
+by scripts/compose-tables.py from the included scores without external samples.
 
 Two more recordings by Joseph Sardin for BigSoundBank (https://bigsoundbank.com),
 released under Creative Commons Zero (CC0 1.0), for battleship (the user asked

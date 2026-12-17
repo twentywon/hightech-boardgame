@@ -1,3 +1,4 @@
+import { marbleGlass } from "./glass";
 import { block, capable, glossy, weave, wood, woodPhoto } from "../../engine/scene-utils";
 import * as T from "three";
 import { capturing } from "../../ui/banner";
@@ -25,8 +26,6 @@ const S = 1,
   /** Pixels of the board's picture to a unit, and the radius of a hollow. */
   P = 128,
   CUP = 0.155,
-  /** How much of the clear outer skin shows where the glass is painted. */
-  SKIN = 0.2,
   /** Where a shadow falls for each unit of height: the sun stands high to the upper left. */
   LEAN_X = 0.18,
   LEAN_Z = 0.22;
@@ -151,25 +150,6 @@ function softSpot(core = 0.0) {
   texture.colorSpace = T.SRGBColorSpace;
   return texture;
 }
-/** The window of light a glass marble shows: a bright curved pane with a soft edge. */
-function gleamPicture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 128;
-  const ctx = canvas.getContext("2d")!;
-  ctx.filter = "blur(3px)";
-  ctx.fillStyle = "rgba(255,255,255,0.95)";
-  ctx.beginPath();
-  ctx.ellipse(64, 64, 44, 26, -Math.PI / 4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.filter = "none";
-  ctx.fillStyle = "rgba(255,255,255,1)";
-  ctx.beginPath();
-  ctx.ellipse(56, 58, 14, 8, -Math.PI / 4, 0, Math.PI * 2);
-  ctx.fill();
-  const texture = new T.CanvasTexture(canvas);
-  texture.colorSpace = T.SRGBColorSpace;
-  return texture;
-}
 /** A linen cloth's weave, painted thread by thread. */
 function linen() {
   const canvas = document.createElement("canvas");
@@ -192,38 +172,6 @@ function linen() {
   texture.anisotropy = 8;
   return texture;
 }
-/** The vanes of a cat's-eye marble: blades through its middle, each a lens from pole to pole, twisted along the way. */
-function vaneGeometry(blades: number, radius: number, twist: number, breadth: number) {
-  const along = 18,
-    out = 5,
-    positions: number[] = [],
-    index: number[] = [];
-  for (let b = 0; b < blades; b++) {
-    const base = positions.length / 3;
-    for (let i = 0; i <= along; i++) {
-      const u = (i / along) * 2 - 1,
-        width = radius * Math.sqrt(Math.max(0, 1 - u * u)) * breadth * (1 - 0.12 * Math.abs(u)),
-        angle = (b / blades) * Math.PI * 2 + twist * u;
-      for (let j = 0; j <= out; j++) {
-        // The blade bellies a little as it goes out, like a drawn ribbon of glass.
-        const r = (j / out) * width,
-          a = angle + 0.35 * (j / out) ** 2;
-        positions.push(Math.cos(a) * r, u * radius * 0.96, Math.sin(a) * r);
-      }
-    }
-    for (let i = 0; i < along; i++)
-      for (let j = 0; j < out; j++) {
-        const a = base + i * (out + 1) + j,
-          c = a + out + 1;
-        index.push(a, c, a + 1, a + 1, c, c + 1);
-      }
-  }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(index);
-  geometry.computeVertexNormals();
-  return geometry;
-}
 /** A convex outline drawn in by `d` all round. */
 function inset(points: T.Vector2[], d: number) {
   const n = points.length,
@@ -245,12 +193,7 @@ function inset(points: T.Vector2[], d: number) {
 interface Ball {
   holder: T.Group;
   spin: T.Group;
-  shell: T.Mesh;
-  vanes: T.Mesh;
-  body: T.Mesh;
-  gloss: T.Mesh;
-  gleam: T.Mesh;
-  glow: T.Mesh;
+  shell: T.Mesh<T.SphereGeometry, T.ShaderMaterial>;
   shadow: T.Mesh;
   caustic: T.Mesh;
   tint: number;
@@ -267,18 +210,9 @@ interface Leaving {
   started: boolean;
   landed: boolean;
 }
-interface Glass {
-  shell: T.Material;
-  vanes: T.Material;
-  body: T.Material;
-  gloss: T.Material;
-}
 /** A board of pale polished wood in a mitred walnut frame, seen from straight above, with glass cat's-eye marbles of three colours; a shot rolls them one into the next. */
 export class MarbleView extends TableView<State> {
   private balls: Ball[] = [];
-  private glass: Glass[];
-  /** The same glass made to fade, for a marble that leaves the tray. */
-  private fading: Glass[];
   /** How each hollow's marble lies turned, so that a marble keeps its turn when it has rolled. */
   private turns: T.Quaternion[] = [];
   private streak: T.Mesh;
@@ -290,7 +224,6 @@ export class MarbleView extends TableView<State> {
   private shaft: T.Mesh;
   private shaftShade: T.Mesh;
   private from: { point: number; x: number; z: number } | null = null;
-  private eye = new T.Vector3();
   /**
    * Shots are taken while the marbles still roll and kept by the screen (`queueMoves: "all"`): the table counts as
    * at rest once the last marble left on the tray has settled (`rolling`), and the marble going off the tray drops
@@ -366,45 +299,9 @@ export class MarbleView extends TableView<State> {
     }
     // The marbles: a clear shell of tinted glass round twisted vanes of colour.
     const sphere = this.own(new T.SphereGeometry(R, rich ? 48 : 32, rich ? 32 : 24)),
-      vane = this.own(vaneGeometry(3, R * 0.8, 1.7, 0.5)),
       flat = this.own(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
-      card = this.own(new T.PlaneGeometry(1, 1)),
       spot = this.own(softSpot()),
-      bright = this.own(softSpot(0.18)),
-      pane = this.own(gleamPicture());
-    // Coloured glass round a paler ribbon twisted through it: the colour is the inside of the glass seen through a thin
-    // tinted skin, and over it a clear coat that only adds the light it reflects (the room, where a graphics card draws).
-    const shellOf = (color: string) => new T.MeshStandardMaterial({ color, roughness: 0.05, metalness: 0.3, transparent: true, opacity: SKIN, depthWrite: false });
-    const coat = (fade: boolean) =>
-      this.own(
-        rich
-          ? new T.MeshPhysicalMaterial({ color: "#000000", roughness: 0.02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.9, specularIntensity: 1, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: fade ? 0 : 1 })
-          : new T.MeshStandardMaterial({ color: "#000000", roughness: 0.08, metalness: 0, transparent: true, depthWrite: false, blending: T.AdditiveBlending }),
-      );
-    const vanesOf = (color: string, fade: boolean) =>
-      new T.MeshStandardMaterial({
-        color: new T.Color(color).lerp(new T.Color("#fff6e8"), rich ? 0.42 : 0.62),
-        emissive: new T.Color(color).lerp(new T.Color("#ffffff"), 0.4).multiplyScalar(0.1),
-        roughness: 0.4,
-        side: T.DoubleSide,
-        transparent: fade,
-      });
-    // The far inside of the glass, with the light come through it: deep at the rim, where the way through is longest,
-    // and clear in the middle. It does not turn with the marble, so it lies on the holder.
-    const bodyOf = (color: string, fade: boolean) =>
-      new T.MeshBasicMaterial({ color: new T.Color(color).offsetHSL(0, 0.05, 0.08), vertexColors: true, side: T.BackSide, transparent: fade });
-    const inside = this.own(sphere.clone()),
-      position = inside.getAttribute("position"),
-      shades: number[] = [];
-    for (let i = 0; i < position.count; i++) {
-      const depth = Math.max(0, -position.getY(i) / R);
-      shades.push(...Array(3).fill(0.4 + 0.6 * depth ** 1.5));
-    }
-    inside.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
-    const make = (fade: boolean) =>
-      PAINT.map((color) => ({ shell: this.own(shellOf(color)), gloss: coat(fade), vanes: this.own(vanesOf(color, fade)), body: this.own(bodyOf(color, fade)) }));
-    this.glass = make(false);
-    this.fading = make(true);
+      bright = this.own(softSpot(0.22));
     const decal = (map: T.Texture, color: string, opacity: number, additive: boolean, order: number) => {
       const mesh = new T.Mesh(
         flat,
@@ -417,32 +314,14 @@ export class MarbleView extends TableView<State> {
     for (let i = 0; i < W * H + 2; i++) {
       const holder = new T.Group(),
         spin = new T.Group(),
-        shell = new T.Mesh(sphere, this.glass[0].shell),
-        vanes = new T.Mesh(vane, this.glass[0].vanes);
+        shell = new T.Mesh(sphere, this.own(marbleGlass()));
       shell.renderOrder = 3;
-      const body = new T.Mesh(inside, this.glass[0].body);
-      // A little smaller than the glass, so that the board, which the marble sinks into, does not cut it.
-      body.scale.setScalar(0.93);
-      body.position.y = 0.025;
-      spin.add(vanes, shell);
-      // The window of light on it, up and to the left, and the glow where the light comes out of the glass below and to the right.
-      const gleam = decal(pane, "#ffffff", 0.9, false, 6),
-        glow = decal(bright, "#ffffff", 0.5, true, 6);
-      // Both face the eye and are placed on the glass where the eye sees them (`pose`).
-      for (const mesh of [gleam, glow]) {
-        mesh.geometry = card;
-        (mesh.material as T.MeshBasicMaterial).depthTest = false;
-      }
-      gleam.scale.setScalar(0.27);
-      glow.scale.setScalar(0.42);
-      const gloss = new T.Mesh(sphere, this.glass[0].gloss);
-      gloss.scale.setScalar(1.004);
-      gloss.renderOrder = 4;
-      holder.add(body, spin, gloss, gleam, glow);
+      spin.add(shell);
+      holder.add(spin);
       const shadow = decal(spot, "#2a1708", 0.55, false, 1),
         caustic = decal(bright, "#ffffff", 0.6, true, 2);
       this.turns.push(new T.Quaternion().setFromEuler(new T.Euler(i * 1.7, i * 2.3, i * 0.9)));
-      const ball: Ball = { holder, spin, shell, vanes, body, gloss, gleam, glow, shadow, caustic, tint: 0 };
+      const ball: Ball = { holder, spin, shell, shadow, caustic, tint: 0 };
       this.show(ball, false);
       if (i < W * H) this.balls.push(ball);
       else this.spares.push(ball);
@@ -494,31 +373,19 @@ export class MarbleView extends TableView<State> {
       shadow = ball.shadow.material as T.MeshBasicMaterial,
       caustic = ball.caustic.material as T.MeshBasicMaterial;
     ball.shadow.position.set(x + LEAN_X * lift * 0.85, ground + 0.004, z + LEAN_Z * lift * 0.85);
-    ball.shadow.scale.set(R * 2.5 * spread, 1, R * 2.5 * spread);
-    shadow.opacity = (0.7 / spread) * fade;
-    ball.caustic.position.set(x + LEAN_X * lift * 1.25, ground + 0.006, z + LEAN_Z * lift * 1.25);
-    ball.caustic.scale.set(R * 0.95 * spread, 1, R * 0.95 * spread);
-    caustic.opacity = (0.85 / spread) * fade;
-    // The sun's window shows where the glass turns halfway between the sun and the eye; the light it gathers comes out
-    // on the far side, below and to the right as the eye sees it.
-    const view = this.eye.copy(this.camera.position).sub(ball.holder.position).normalize();
-    ball.gleam.position.copy(SUN).add(view).normalize().multiplyScalar(R * 0.97);
-    ball.glow.position.set(view.x - SUN.x * 0.9, view.y, view.z - SUN.z * 0.9).normalize().multiplyScalar(R * 0.9);
-    ball.gleam.quaternion.copy(this.camera.quaternion);
-    ball.glow.quaternion.copy(this.camera.quaternion);
-    (ball.gleam.material as T.MeshBasicMaterial).opacity = 0.9 * fade;
-    (ball.glow.material as T.MeshBasicMaterial).opacity = 0.5 * fade;
+    ball.shadow.scale.set(R * 2.9 * spread, 1, R * 2.9 * spread);
+    shadow.opacity = (0.63 / spread) * fade;
+    ball.caustic.position.set(x + LEAN_X * lift * 3.2, ground + 0.006, z + LEAN_Z * lift * 3.2);
+    ball.caustic.scale.set(R * 1.13 * spread, 1, R * 1.13 * spread);
+    caustic.opacity = (0.58 / spread) * fade;
+    ball.shell.material.uniforms.fade.value = fade;
   }
-  private dress(ball: Ball, tint: number, glass: Glass[] = this.glass) {
+  private dress(ball: Ball, tint: number) {
     ball.tint = tint;
-    ball.shell.material = glass[tint].shell;
-    ball.vanes.material = glass[tint].vanes;
-    ball.body.material = glass[tint].body;
-    ball.gloss.material = glass[tint].gloss;
+    ball.shell.material.uniforms.dye.value.set(PAINT[tint]);
     const color = new T.Color(PAINT[tint]);
     (ball.caustic.material as T.MeshBasicMaterial).color.copy(color).lerp(new T.Color("#fff3c8"), 0.35);
     (ball.shadow.material as T.MeshBasicMaterial).color.copy(color).multiplyScalar(0.28);
-    (ball.glow.material as T.MeshBasicMaterial).color.copy(color).lerp(new T.Color("#ffffff"), 0.45);
   }
   protected place(state: State) {
     this.streak.visible = false;
@@ -679,10 +546,6 @@ export class MarbleView extends TableView<State> {
       at = edge + flight + on * (1 - (1 - p) ** 2),
       hop = p < 0.32 ? 0.09 * Math.sin((Math.PI * p) / 0.32) : 0,
       fade = p < 0.3 ? 1 : Math.max(0, 1 - (p - 0.3) / 0.7);
-    if (p > 0 && ball.shell.material !== this.fading[l.tint].shell) this.dress(ball, l.tint, this.fading);
-    const glass = this.fading[l.tint];
-    glass.vanes.opacity = glass.body.opacity = glass.gloss.opacity = fade;
-    glass.shell.opacity = SKIN * fade;
     this.pose(ball, x0 + dx * at, CLOTH + R + hop, z0 + dz * at, fade);
     ball.spin.quaternion.copy(turned(at));
     if (p < 1) return true;

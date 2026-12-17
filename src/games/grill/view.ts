@@ -13,8 +13,8 @@ import kimchiUrl from "./kimchi.webp?inline";
 import pasteUrl from "./paste.webp?inline";
 import garlicUrl from "./garlic.webp?inline";
 import oilUrl from "./oil.webp?inline";
-import lettuceUrl from "./lettuce.webp?inline";
-import leafUrl from "./leaf.webp?inline";
+import { leafSkin, lettuceBlade } from "./lettuce";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 /** Photographs of the four relishes, in the order the wrap counts them, and the colour each has until its picture comes. */
 const RELISH_PHOTOS: [string, string][] = [[kimchiUrl, "#d0603a"], [pasteUrl, "#9a4a22"], [garlicUrl, "#a8c070"], [oilUrl, "#c8b888"]];
 
@@ -434,9 +434,9 @@ export class GrillView extends TableView<State> {
     };
     this.ticker = requestAnimationFrame(tick);
   }
-  /** The brazier: an iron collar, a bed of coals that glows most in the middle, and a wire grate over it. */
+  /** The brazier: an iron collar, a bed of coals that glows most in the middle, and a ribbed cast-iron plate over it. */
   private brazier() {
-    const iron = this.standard({ color: "#565a62", roughness: 0.45, metalness: 0.7 }),
+    const iron = this.standard({ color: "#35383b", roughness: 0.38, metalness: 0.57 }),
       collar = [[GRATE, TOP - 0.04], [GRATE + 0.07, TOP + 0.04], [RIM - 0.12, TOP + 0.04], [RIM, TOP - 0.06], [RIM + 0.06, 0]].map(([r, y]) => new T.Vector2(r, y));
     this.add(new T.LatheGeometry(collar, 72), iron);
     this.add(new T.CylinderGeometry(GRATE, GRATE, TOP, 64, 1, true), this.standard({ color: "#17181a", roughness: 0.9, side: T.BackSide }), 0, TOP / 2, 0).castShadow = false;
@@ -478,28 +478,24 @@ export class GrillView extends TableView<State> {
     this.ember = new T.PointLight("#ff8a3a", 7, 8, 1.6);
     this.ember.position.set(0, 1.5, 0);
     this.scene.add(this.ember);
-    // The grate: wires crossing at right angles, with a wire ring round them.
-    const wire = document.createElement("canvas");
-    wire.width = wire.height = 512;
-    const ink = wire.getContext("2d")!;
-    for (const [color, width, shift_] of [["#2c2e33", 7, 2], ["#aeb4bc", 4, 0], ["#eef1f4", 1.4, -1]] as const) {
-      ink.strokeStyle = color;
-      ink.lineWidth = width;
-      for (let at = 16; at < 512; at += 32) {
-        ink.beginPath();
-        ink.moveTo(at + shift_, 0);
-        ink.lineTo(at + shift_, 512);
-        ink.moveTo(0, at + shift_);
-        ink.lineTo(512, at + shift_);
-        ink.stroke();
-      }
+    // Raised iron ribs, with narrow slots looking straight down onto the coals.
+    const ridge = this.standard({ color: "#393a3c", metalness: .52, roughness: .41 }),
+      lip = this.standard({ color: "#77736c", metalness: .68, roughness: .33 }),
+      grid = new T.Group();
+    grid.rotation.y = -.43;
+    this.scene.add(grid);
+    for (let i = -12; i <= 12; i++) {
+      const x = i * .207;
+      const half = Math.sqrt((GRATE-.05)**2 - (Math.abs(x)+.04)**2);
+      this.add(new RoundedBoxGeometry(.157,.125,half*2,2,.036), ridge, x, TOP-.056, 0, grid).castShadow = false;
+      this.add(new RoundedBoxGeometry(.032,.013,half*2-.06,1,.006), lip, x-.046, TOP+.005, 0, grid).castShadow = false;
     }
-    const mesh = this.own(new T.CanvasTexture(wire));
-    mesh.colorSpace = T.SRGBColorSpace;
-    mesh.anisotropy = 4;
-    const grate = this.add(new T.CircleGeometry(GRATE, 64).rotateX(-Math.PI / 2), this.standard({ map: mesh, transparent: true, alphaTest: 0.5, metalness: 0.75, roughness: 0.3 }), 0, TOP, 0);
-    grate.castShadow = false;
-    this.add(new T.TorusGeometry(GRATE - 0.04, 0.045, 8, 72).rotateX(Math.PI / 2), this.standard({ color: "#c9ced6", metalness: 0.85, roughness: 0.25 }), 0, TOP + 0.01, 0).castShadow = false;
+    for (const z of [-1.52,0,1.52]) {
+      this.add(new T.BoxGeometry(2*Math.sqrt(GRATE**2-z*z),.1,.13),iron,0,TOP-.15,z,grid).castShadow=false;
+    }
+    this.add(new T.TorusGeometry(GRATE-.024,.107,14,112).rotateX(Math.PI/2),iron,0,TOP-.045,0);
+    this.add(new T.TorusGeometry(GRATE+.14,.022,8,112).rotateX(Math.PI/2),lip,0,TOP+.04,0);
+    this.add(new T.TorusGeometry(RIM-.1,.026,8,112).rotateX(Math.PI/2),lip,0,TOP+.038,0);
   }
   /** A relish as a small heap: kimchi, bean paste, garlic and chilli, salt in sesame oil. */
   private dab(which: number) {
@@ -565,17 +561,8 @@ export class GrillView extends TableView<State> {
       this.dabs.push(this.dab(which));
       this.dabsInHand.push(this.dab(which));
     });
-    // Lettuce: a ruffled leaf cut out of a photograph, used for every leaf, and a heap of them in the basket.
-    const ruffled = Array.from({ length: 64 }, (_, i) => {
-        const a = (i / 64) * Math.PI * 2,
-          r = 0.5 * (1 + 0.06 * Math.sin(a * 9) + 0.04 * Math.sin(a * 17 + 1));
-        return new T.Vector2(Math.cos(a) * r * 0.86, Math.sin(a) * r);
-      }),
-      blade = new T.ShapeGeometry(new T.Shape(ruffled)),
-      uv = blade.getAttribute("uv");
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + 0.5, uv.getY(i) + 0.5);
-    this.own(blade.rotateX(-Math.PI / 2));
-    const leafPaint = this.pictured(leafUrl, "#6aa840", 0.6, true),
+    const blade = this.own(lettuceBlade()), skin = this.own(leafSkin()),
+      leafPaint = this.standard({ map: skin, roughness: .59, side: T.DoubleSide, bumpMap: skin, bumpScale: .016 }),
       grow = (x: number, y: number, z: number, size: number, turn: number) => {
         const mesh = new T.Mesh(blade, leafPaint);
         mesh.position.set(x, y, z);
@@ -587,7 +574,17 @@ export class GrillView extends TableView<State> {
       };
     this.add(new T.CylinderGeometry(0.98, 0.82, 0.22, 36), this.standard({ color: "#b98a4e", roughness: 0.85 }), BASKET[0], 0.11, BASKET[1]);
     this.add(new T.TorusGeometry(0.98, 0.045, 8, 40).rotateX(Math.PI / 2), this.standard({ color: "#9a6e3a", roughness: 0.8 }), BASKET[0], 0.22, BASKET[1]).castShadow = false;
-    this.add(this.own(dome(0.7, 0.16, 40)), this.pictured(lettuceUrl, "#5a9a38", 0.65), BASKET[0], 0.2, BASKET[1]).scale.setScalar(0.93);
+    // The tips fan out of the basket, leaving the stalks tucked together in the middle.
+    const rim = this.standard({ color: "#cf9959", roughness: .78 });
+    for (const r of [.88,.93,1]) this.add(new T.TorusGeometry(r,.024,6,64).rotateX(Math.PI/2),rim,BASKET[0],.246,BASKET[1]);
+    for (let i = 0; i < 7; i++) {
+      const a = 2.4*i+.23, radius = i === 6 ? 0 : .348;
+      const leaf = grow(BASKET[0]-radius*Math.sin(a), .235 + .037*i,
+        BASKET[1]-radius*Math.cos(a), 1.43 - .04*(i%3), a);
+      leaf.rotation.order = "YXZ";
+      leaf.rotation.x = .14 - .015*i;
+      leaf.scale.y *= .68;
+    }
     this.leafOnBoard = grow(BOARD[0], 0.14, BOARD[1], 2.7, 0.5);
     this.leafInHand = grow(0, 0, 0, 2.2, 0.3);
     this.leafOnBoard.visible = this.leafInHand.visible = false;
