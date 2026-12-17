@@ -18,8 +18,7 @@ document.getElementById("rotate-go")?.addEventListener("click", async () => {
   }
 });
 
-// The browser's (or the phone's) back button leaves a table for the collection instead of leaving the page.
-// Sitting down adds one history entry; going back from it presses the table's own ← 컬렉션.
+// Keep one history entry for the table so Back can open the pause menu without leaving play.
 // The window a game is entered through counts as the table: its page behind is the game's own.
 const atTable = () => !!root.querySelector(":scope > main.game-layout, :scope > main.entry-backdrop");
 // The page puts the collection where it belongs itself (at the game just left): the browser must not scroll it back
@@ -53,16 +52,20 @@ window.addEventListener("popstate", () => {
   }
   if (open) {
     // A window over the table is closed first; the table stays.
-    open.close();
-    open.remove();
+    if (open.classList.contains("pause-menu")) open.querySelector<HTMLButtonElement>("#resume")?.click();
+    else {
+      open.close();
+      open.remove();
+    }
     remember();
     return;
   }
-  // A game in play asks first (the user asked); kept, the table's history entry is made again.
-  if (inPlay()) confirmLeave(leaveTable, remember);
-  else leaveTable();
+  if (inPlay()) {
+    remember();
+    document.getElementById("pg-pause")?.click();
+  } else leaveTable();
 });
-// Leaving a game in play, by 나가기 or the back button, asks first (the user asked). A table whose game has ended (its
+// Explicit 나가기 still asks for confirmation. A table whose game has ended (its
 // finale shown) and the window a game is entered through are left at once.
 const inPlay = () => !!root.querySelector(":scope > main.game-layout") && !document.querySelector("#board .board-finale") && !document.querySelector("dialog.entry[open]");
 let leaving = false;

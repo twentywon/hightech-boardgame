@@ -126,7 +126,7 @@ it("resolves a tap on the actual die after rolling, keeping and rolling again", 
       for (const i of all) {
         const mesh = dice[i];
         if (i === keep) {
-          mesh.position.copy(keptSpot(i));
+          mesh.position.copy(keptSpot(0));
           mesh.quaternion.copy(upright(i + 1));
         } else {
           const end = sample(i, END_MS, paths.get(i)!);

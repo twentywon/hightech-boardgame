@@ -45,26 +45,16 @@ function painted(w: number, h: number, paint: (pen: CanvasRenderingContext2D) =>
   texture.anisotropy = 4;
   return texture;
 }
-/** Clouds behind the plush toys and a crescent high above the pit. */
-const backdrop = () => painted(1024,768,(g)=>{
-  const light=g.createLinearGradient(0,0,0,768),rand=sequence(12);
-  light.addColorStop(0,"#241450");light.addColorStop(.53,"#664bbd");light.addColorStop(1,"#fa98dc");
-  g.fillStyle=light;g.fillRect(0,0,1024,768);
-  for(let i=0;i<164;i++){
-    const x=rand()*1024,y=rand()*768,r=2+rand()**4*13;
-    g.fillStyle=["#ffd380","#90efff","#fff1e2"][i%3];
-    g.beginPath();
-    for(let j=0;j<8;j++){const a=j*Math.PI/4,l=j%2?r*.27:r;g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l)}
-    g.fill();
-  }
-  g.shadowColor="#ffc280";g.shadowBlur=24;g.fillStyle="#ffe59b";
-  g.beginPath();g.arc(754,243,102,.22,4.41);g.arc(802,195,97,4.0,1.18,true);g.fill();
-  g.shadowBlur=0;
-  for(let j=0;j<3;j++)for(let x=0;x<1200;x+=96){
-    g.fillStyle=["#a089ff","#7ecdff","#efc2ff"][j];
-    g.beginPath();g.arc(x,500+j*81,68+rand()*86,0,6.29);g.fill();
-  }
-});
+/** Soft light inside the prize case, clear of the moving claw. */
+const backdrop = () =>
+  painted(256, 256, (g) => {
+    const light = g.createLinearGradient(0, 0, 0, 256);
+    light.addColorStop(0, "#574698");
+    light.addColorStop(0.6, "#b4a7e7");
+    light.addColorStop(1, "#ead0e6");
+    g.fillStyle = light;
+    g.fillRect(0, 0, 256, 256);
+  });
 /** The pit's floor: soft pink pile. */
 const plush = () =>
   painted(512, 512, (pen) => {
@@ -142,7 +132,7 @@ const SPARE = {
 const LIMB_AXIS = new T.Vector3(0, -1, 0);
 const GRAVITY = new T.Vector3(0, -9.8, 0);
 /**
- * A claw machine in a starlit arcade, seen from where a player stands before it: a glass cabinet on a pink
+ * A claw machine in an arcade, seen from where a player stands before it: a glass cabinet on a pink
  * frame, a pit of soft toys, the claw hanging by a cable from a gantry under the sign (it swings as the trolley
  * starts and stops), a chute in the front left corner behind a clear wall, and the control deck below the glass
  * with the lights, the joystick and the big button. The view plays the machine in real time (see `sim.ts`): the
@@ -210,7 +200,7 @@ export class ClawView extends TableView<State> {
     lamp.position.set(0, CAB.glass - 0.2, 0.4);
     this.scene.add(lamp);
     const keep = <R extends { dispose(): void }>(r: R) => this.own(r);
-    stage(this.scene, keep, CAB.ground, "moon");
+    stage(this.scene, keep, CAB.ground, "claw");
     this.cabinet(keep);
     this.kit = this.toyKit(keep);
     if (clawLook.sculpted) this.sewn = KINDS.map((_, kind) => this.sewnKit(kind, keep));

@@ -40,27 +40,12 @@ export function orbit(scene: T.Scene, hub: T.Group, own: Owner) {
   m.oval(navy, 0, 0.127, 0, 0.15, 0.115, 0.15);
   for (const s of [-1, 1]) m.oval(gold, s * 0.061, 0.071, 0.165, 0.021, 0.033, 0.019, 0, true);
   m.build(hub);
-  const planets = [-1, 1].map((s) => {
-    m.oval(s > 0 ? "#ffb353" : "#57c9fa", 0, 0, 0, 0.74);
-    m.ring(s > 0 ? "#ffdebd" : "#ffc4f4", 0, 0, 0, 1.1, 0.065, true, true);
-    m.ring(s > 0 ? "#ff74bc" : "#65edff", 0, 0, 0, 1.29, 0.023, true, true);
-    for (let i = 0; i < 5; i++)
-      m.star(i % 2 ? gold : cyan, 1.61 * Math.cos(i * 1.33), 1.68 * Math.sin(i * 1.33), -0.3, 0.09 + 0.038 * i, i);
-    const planet = m.build(scene);
-    planet.rotation.z = s * 0.4;
-    planet.position.set(s * 5.11, 3, -2.15);
-    return planet;
-  });
   const jewels = Array.from({ length: 9 }, (_, j) => {
     m.star(j % 2 ? gold : cyan, 0, 0, 0, 0.096, j);
     return m.build(scene);
   });
   return (t: number, c: Claw, motion: boolean) => {
     const sec = motion ? t / 1000 : 0;
-    planets.forEach((p, i) => {
-      p.position.y = 2.95 + 0.24 * Math.cos(sec * 0.89 + i * 2);
-      p.rotation.x = 0.14 + 0.24 * Math.sin(sec * 0.68 + i);
-    });
     jewels.forEach((spark, j) => {
       spark.visible = motion && c.holding !== null && (c.phase === "lift" || c.phase === "home");
       if (!spark.visible) return;

@@ -221,8 +221,7 @@ function backdrop() {
     c = document.createElement("canvas");
   c.width = W;
   c.height = H;
-  const ctx = c.getContext("2d")!,
-    random = sequence(31);
+  const ctx = c.getContext("2d")!;
   ctx.fillStyle = "#101a3c";
   ctx.fillRect(0, 0, W, H);
   for (const x of [0.15, 0.5, 0.85]) {
@@ -232,14 +231,6 @@ function backdrop() {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
-  for (let k = 0; k < 700; k++) {
-    ctx.fillStyle = ["#e8641c", "#ffffff", "#ffd84a", "#4aa8ff", "#ff5a8a"][Math.floor(random() * 5)];
-    ctx.globalAlpha = 0.35 + random() * 0.4;
-    ctx.beginPath();
-    ctx.arc(random() * W, H * 0.55 + random() * H * 0.45, 2 + random() * 2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
   return canvasTexture(c);
 }
 /** The backboard's face: clear, with a white border and the white box over the rim. */
@@ -328,7 +319,7 @@ export class BasketballView extends TableView<State> {
     lamp.position.set(0, LANE.roof - 0.3, -2.6);
     this.scene.add(lamp);
     const keep = <R extends { dispose(): void }>(r: R) => this.own(r);
-    stage(this.scene, keep, GROUND, "court");
+    stage(this.scene, keep, GROUND, "basketball");
     this.cabinet(keep);
     this.effects=arena(this.scene,this.hoop,keep,this.world.balls.length);
     // The hoop: backboard, rim, net and the bracket, moving together from side to side.

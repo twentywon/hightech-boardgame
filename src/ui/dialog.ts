@@ -1,9 +1,15 @@
 import { choiceIcon, modeIcon } from "./choice-icons";
 import { shownGuide } from "./guide";
-export function modal(
+type DialogAction = { text: string; action: () => void };
+export function modal(title: string, body: string, actions?: DialogAction[]) {
+  messageDialog(title, shownGuide(body), actions);
+}
+
+/** Content such as release notes must not go through the game-instructions filter. */
+export function messageDialog(
   title: string,
   body: string,
-  actions: { text: string; action: () => void }[] = [
+  actions: DialogAction[] = [
     { text: "확인", action: () => {} },
   ],
 ) {
@@ -11,7 +17,7 @@ export function modal(
   const under = document.querySelector("dialog");
   if (under && !under.matches("dialog.entry[open]")) under.remove();
   const d = document.createElement("dialog");
-  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES</div><h2>${title}</h2><div class="dialog-body">${shownGuide(body)}</div><div class="dialog-actions">${actions.map((a, i) => `<button ${i === actions.length - 1 ? 'class="primary"' : ""}>${a.text}</button>`).join("")}</div>`;
+  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES</div><h2>${title}</h2><div class="dialog-body">${body}</div><div class="dialog-actions">${actions.map((a, i) => `<button ${i === actions.length - 1 ? 'class="primary"' : ""}>${a.text}</button>`).join("")}</div>`;
   document.body.append(d);
   // Only the action row: a body may carry buttons of its own.
   d.querySelectorAll<HTMLButtonElement>(".dialog-actions button").forEach(

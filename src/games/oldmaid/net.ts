@@ -13,8 +13,7 @@ import { JOKER, SEATS, finish, lay, next, oldMaid, play, source, type State } fr
  * seed (the "honest devices" of `src/net/hidden.ts`); each device is shown its own seat's view, in the first person as
  * against the computers: its fan held up at the bottom, the others' fans held by the students round the desks, and every
  * card it may not see a blind card (`deck/blind.ts`); a card drawn from another is a blind card picked, played in the
- * room's terms as the card it stands for. Every hand drawn from or into is shuffled (on one device mine is not: I see it
- * sorted). Whoever is left with the joker loses; everyone else is safe.
+ * room's terms as the card it stands for. Every hand drawn from or into is shuffled. Whoever is left with the joker loses; everyone else is safe.
  */
 type Net = NonNullable<State["net"]>;
 const net = (s: State): Net => s.net ?? { masks: Array.from({ length: 53 }, (_, i) => i) };
@@ -36,8 +35,7 @@ export function netCreate(seated: boolean[], random: () => number): State {
 }
 export function netPlay(s: State, move: Move, random: () => number, seat: number): State | null {
   if (s.seat !== seat || s.winner !== null) return null;
-  // Every hand drawn from or into is shuffled: nobody's is kept in its order.
-  return play(s, move, random, -1);
+  return play(s, move, random);
 }
 /** What a room's seat's device shows: its own fan, the pairs laid down; the others' cards blind until the end. */
 export function netView(s: State, seat: number): State {

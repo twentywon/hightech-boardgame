@@ -10,9 +10,8 @@
  * loot, a caravan to rob, each other to rob; the rules in detail are our own): a bandit runs, jumps and swings a club.
  * Loot (`KINDS`: only pouches of 10 fall from the sky now, seldom, with bombs; coins, gems and chests no longer do, the user asked) falls now and then and is taken by touching it, in the air
  * or where it lies, into a sack that holds `CAP`; a full sack slows its bearer. Gold counts only once it is carried
- * to one's own gate. A blow of the sword makes the other bandit drop its sack and throws it up into the air, where it
- * can be struck again and again (the user asked: no stun, a juggle); a bomb
- * (it falls with the loot) does the same to whoever is near when it goes off. The merchant's cart sheds gold at each
+ * to one's own gate. A blow of the sword makes the other bandit drop its sack and throws it up into the air, protecting
+ * it from further hits and explosions until shortly after landing. Bombs stun and spill half a sack. The merchant's cart sheds gold at each
  * blow and breaks open at the last. A blow on the other's gate takes a little from its treasury (the coins fall out
  * before the gate, to be carried home like any), and the castle answers by dropping a fire pot there.
  */
@@ -61,32 +60,19 @@ export const PLATFORMS = [
   { x0: -1.3, x1: 1.3, y: 3.2 },
   ...RIGHT.flatMap((p) => [{ x0: -p.x1, x1: -p.x0, y: p.y }, p]),
 ];
-/**
- * The sword: how long a swing lasts, when in it the blow lands, how far it reaches (ahead, and up and down), and the
- * wait before the next. Quick (the user asked): a swing is 0.28 s and the next may follow 0.36 s after it began.
- */
-export const SWING = 0.28,
-  SWING_HIT = 0.08,
+/** Durations in seconds. COOL runs from the start of one swing to the next. */
+export const SWING = 0.36,
+  SWING_HIT = 0.1,
   REACH = 1.25,
   REACH_UP = 1.5,
   REACH_DOWN = 1.1,
-  /** How much further the sword's arc reaches a bandit thrown up in the air (so that a juggle need not chase). */
-  REACH_AIR = 0.35,
-  COOL = 0.36;
-/**
- * A blow on a bandit (the user asked: no stun, it is thrown up into the air and may be struck on and on): it drops
- * what it carries (`DROP_SHARE`, all: the user asked for it) and is thrown up `LAUNCH.up` m, a little forward; till it
- * comes down it has no say over itself. Struck again in the air it is thrown up anew, each time a little lower
- * (`LAUNCH.fade`, down to `LAUNCH.least`), so that a juggle ends with it on its feet again. The striker is not held
- * back after a hit: it may swing again as soon as its sword is ready, whether the other is down, flung or dazed.
- */
+  COOL = 0.6;
+const DUEL_REACTION = 0.15;
 export const DROP_SHARE = 1,
-  LAUNCH = { up: 1.05, fade: 0.8, least: 0.22, pop: 0.12, push: 0.9 },
-  /**
-   * Once a flung bandit is down again it has this long on its feet before the next blow can throw it up (it may run,
-   * jump and strike in it), so that a juggle ends and two bandits are never caught in a lock.
-   */
-  RISE = 0.45;
+  LAUNCH = { up: 1.05, pop: 0.12, push: 0.9 },
+  /** Extra protection after landing. Movement, jumping and counterattacks are available immediately. */
+  RISE = 0.5;
+const protectedFromHit = (b: Bandit) => b.flung > 0 || b.rise > 0;
 /** A bomb: its fuse once it lies, its blast's reach, the stun and the share of the sack lost. */
 export const FUSE = 2.4,
   BLAST = 1.6,
@@ -152,9 +138,9 @@ export interface Bandit {
   carry: number;
   /** Seconds it is still stunned by a bomb (down, and not to be blown up again till it stands). */
   stun: number;
-  /** The blows it has taken since it was thrown up (0: on its feet, or in the air by its own jump); it has no say till it lands. */
+  /** One while thrown by a strike, zero on landing or during an ordinary jump. */
   flung: number;
-  /** Seconds since it came down from a throw that blows still pass it by (`RISE`). */
+  /** Seconds of immunity remaining after a throw (`RISE`). */
   rise: number;
   /** Seconds since its swing began (−1: none), whether that swing's blow has landed, and the wait before the next. */
   swing: number;
@@ -312,7 +298,7 @@ function pickKind(world: World): LootKind {
 function explode(world: World, bomb: Loot, out: Happening[]) {
   const stunned: number[] = [];
   world.bandits.forEach((b, side) => {
-    if (b.stun > 0 || Math.hypot(b.x - bomb.x, b.y + BODY.tall / 2 - bomb.y) > BLAST) return;
+    if (b.stun > 0 || protectedFromHit(b) || Math.hypot(b.x - bomb.x, b.y + BODY.tall / 2 - bomb.y) > BLAST) return;
     stunned.push(side);
     const lost = Math.ceil(b.carry * BOMB_SHARE);
     b.carry -= lost;
@@ -334,16 +320,12 @@ function blow(world: World, side: number, out: Happening[]) {
     other = 1 - side,
     o = world.bandits[other],
     ahead = (x: number) => (x - b.x) * b.face;
-  // Down, dazed or flung, the other may be struck all the same.
-  if (o.rise <= 0 && ahead(o.x) > -0.25 && ahead(o.x) < REACH + (o.flung > 0 ? REACH_AIR : 0) && o.y - b.y < REACH_UP && b.y - o.y < REACH_DOWN) {
+  if (!protectedFromHit(o) && ahead(o.x) > -0.25 && ahead(o.x) < REACH && o.y - b.y < REACH_UP && b.y - o.y < REACH_DOWN) {
     const dropped = Math.ceil(o.carry * DROP_SHARE);
     o.carry -= dropped;
     spill(world, dropped, o.x, o.y + 0.8, b.face);
-    o.flung++;
-    // It is thrown up to a height over the ground under it (lower each time), not on from where it is struck, so
-    // that a juggle stays within the sword's reach and comes down.
-    const up = Math.max(LAUNCH.least, LAUNCH.up * LAUNCH.fade ** (o.flung - 1)),
-      rise = Math.max(LAUNCH.pop, surfaceUnder(o.x, o.y + 0.01) + up - o.y);
+    o.flung = 1;
+    const rise = Math.max(LAUNCH.pop, surfaceUnder(o.x, o.y + 0.01) + LAUNCH.up - o.y);
     o.swing = -1;
     o.buffer = 0;
     o.vx = b.face * LAUNCH.push;
@@ -675,30 +657,21 @@ export function think(world: World, side: number, level: Level = "normal"): Inpu
       break;
     }
   // The club: what has stood within its reach long enough is struck.
-  // A rival in reach is struck whether it stands, lies dazed or is in the air (a flung one again and again: a juggle).
   const ahead = (x: number) => (x - b.x) * b.face,
-    reach = ahead(o.x) > 0 && ahead(o.x) < REACH + (o.flung > 0 ? REACH_AIR : 0) - 0.15 && o.y - b.y < REACH_UP - 0.2 && b.y - o.y < REACH_DOWN - 0.2,
-    // (The easy one does not juggle: it strikes only a rival with gold.)
-    rival = (o.carry >= L.strike || (o.flung > 0 && level !== "easy")) && o.rise <= 0 && reach,
+    reach = !protectedFromHit(o) && ahead(o.x) > 0 && ahead(o.x) < REACH - 0.15 && o.y - b.y < REACH_UP - 0.2 && b.y - o.y < REACH_DOWN - 0.2,
+    rival = o.carry >= L.strike && reach,
     guard = goal.what === "defend" && reach,
     cart = !!world.cart && world.cart.broken < 0 && b.y < 1 && ahead(world.cart.x) > -0.4 && ahead(world.cart.x) < REACH + CART.half - 0.3,
     gate = goal.what === "raid" && b.ground && Math.abs(b.x - gateOf(other)) < GATE_R && world.locked[other] <= 0 && world.treasury[other] > 0;
   if (rival || guard || cart || gate) {
     m.ready += DT;
-    // A rival in the air is struck the quicker (a juggle waits for no one).
-    if (m.ready >= (o.flung > 0 && rival ? L.react * 0.5 : L.react) && b.cool <= 0 && b.swing < 0) {
+    if (m.ready >= L.react + (rival || guard ? DUEL_REACTION : 0) && b.cool <= 0 && b.swing < 0) {
       input.strike = true;
       m.ready = 0;
       // After a raid's blow it runs from the fire pot.
       if (gate) [m.goal, m.wait] = [{ x: b.x - Math.sign(gateOf(other)) * (BLAST + 2), y: 0, what: "flee" }, 1.6];
     }
   } else m.ready = 0;
-  // A rival it has thrown up is kept under its sword: it steps after it and stands to strike again (not the easy one).
-  if (level !== "easy" && o.flung > 0 && Math.abs(o.x - b.x) < 2.6 && b.ground && o.y - b.y < REACH_UP + 0.5) {
-    const d = (o.x - b.x) * Math.sign(o.x - b.x || b.face);
-    input.x = d > REACH - 0.45 || ahead(o.x) < 0 ? Math.sign(o.x - b.x || b.face) * L.pace : 0;
-    input.jump = false;
-  }
   // Beside the cart it stands and strikes rather than walk through it.
   if (goal.what === "cart" && cart) input.x = 0;
   // Turned the wrong way for the rival it means to strike: it turns.

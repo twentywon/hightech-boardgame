@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { tableAction, selectGame } from "./library";
 
-test("the browser's back button leaves a table for the collection, not the page", async ({ page }) => {
+test("the browser's back button pauses and resumes before an explicit exit", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
@@ -10,13 +10,13 @@ test("the browser's back button leaves a table for the collection, not the page"
     await page.locator(".game-stage button.primary").click();
     await expect(page.locator("canvas")).toBeVisible();
     await page.goBack();
-    // A game in play asks first (the user asked): 계속하기 keeps it, and back again asks again.
-    await expect(page.locator("dialog.leave-dialog")).toBeVisible();
-    await expect(page.locator("dialog.leave-dialog .dialog-actions button")).toHaveText(["계속하기", "나가기"]);
-    await page.locator("#leave-stay").click();
-    await expect(page.locator("dialog.leave-dialog")).toHaveCount(0);
+    await expect(page.locator("dialog.pause-menu")).toBeVisible();
+    await page.goBack();
+    await expect(page.locator("dialog.pause-menu")).toHaveCount(0);
     await expect(page.locator("canvas")).toBeVisible();
     await page.goBack();
+    await page.locator("dialog.pause-menu #back").click();
+    await expect(page.locator("dialog.leave-dialog .dialog-actions button")).toHaveText(["계속하기", "나가기"]);
     await page.locator("#leave-go").click();
     await expect(page.locator("main.library")).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
@@ -43,6 +43,7 @@ test("the browser's back button leaves a table for the collection, not the page"
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toBeVisible();
   await page.goBack();
+  await page.locator("dialog.pause-menu #back").click();
   await page.locator("#leave-go").click();
   await expect(page.locator("main.library")).toBeVisible();
   expect(errors).toEqual([]);

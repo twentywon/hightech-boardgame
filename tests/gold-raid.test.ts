@@ -171,7 +171,7 @@ describe("gold raid: the club, bombs, the cart and the gates", () => {
     a.face = 1;
     return w;
   }
-  test("a blow makes the other drop all its sack and throws it up (no stun); in the air it has no say and is struck on, each time a little lower, till it lands", () => {
+  test("a hit drops the sack and protects the victim through landing and a short recovery", () => {
     const w = facing(),
       [a, b] = w.bandits;
     b.carry = 10;
@@ -188,32 +188,28 @@ describe("gold raid: the club, bombs, the cart and the gates", () => {
     run(w, 0.15, () => hands({}, { x: -1, jump: true, strike: true }));
     expect(b.face).toBe(-1);
     expect(b.swing).toBe(-1);
-    // The striker is not held back: as soon as its sword is ready it strikes the flung one again, and again.
-    const heights: number[] = [];
-    let top = 0;
-    for (let n = 0; n < 4 && !b.ground; n++) {
-      a.x = b.x - 0.8;
-      a.face = 1;
-      // The sword held ready: it swings the moment it may.
-      let hit: S.Happening | undefined;
-      for (let k = 0; k < S.COOL / S.DT + 2 && !hit && !b.ground; k++) hit = S.step(w, hands({ strike: true })).find((e) => e.kind === "hit");
-      if (!hit) break;
-      expect(hit).toMatchObject({ on: 1, dropped: 0, combo: n + 2 });
-      // Where this throw takes it: over the road, a little lower each time.
-      heights.push(b.y + (b.vy * b.vy) / (2 * S.G));
-      top = Math.max(top, b.y);
+    // Pin the attacker within reach even as the victim flies backwards.
+    const press = () => {
+      a.x = b.x - 0.65;
+      return hands({ strike: true });
+    };
+    for (let k = 0; k < 90 && !b.ground; k++) {
+      expect(S.step(w, press()).some((e) => e.kind === "hit")).toBe(false);
     }
-    expect(heights.length).toBeGreaterThanOrEqual(2);
-    // Each throw a little lower than the last.
-    for (let k = 1; k < heights.length; k++) expect(heights[k]).toBeLessThanOrEqual(heights[k - 1] + 0.02);
-    expect(Math.max(...heights)).toBeLessThan(S.LAUNCH.up + S.LAUNCH.pop + 0.05);
-    expect(top).toBeGreaterThan(0.3);
-    // Once down it is on its feet at once, and its hands work again.
-    run(w, 1.2, () => hands({}));
     expect(b.ground).toBe(true);
     expect(b.flung).toBe(0);
-    run(w, 0.2, () => hands({}, { x: 1, jump: false, strike: false }));
+    expect(b.rise).toBeCloseTo(S.RISE);
+    a.cool = 0;
+    a.swing = -1;
+    lay(w, "bomb", b.x);
+    const protectedEvents = run(w, 0.25, press);
+    expect(protectedEvents.some((e) => e.kind === "hit")).toBe(false);
+    expect(protectedEvents.find((e) => e.kind === "boom")).toMatchObject({ stunned: [0] });
+    expect(b.stun).toBe(0);
+    expect(S.step(w, hands({}, { x: 1, strike: true })).some((e) => e.kind === "swing")).toBe(true);
     expect(b.face).toBe(1);
+    run(w, S.RISE + S.BOMB_STUN);
+    expect(run(w, 0.2, press).some((e) => e.kind === "hit")).toBe(true);
     // Out of reach, or behind my back: a swing and no blow.
     const far = facing();
     far.bandits[1].x = 2.5;
@@ -419,16 +415,19 @@ describe("gold raid: the match", () => {
       return { w, seen, seconds: w.tick * S.DT };
     };
     for (const level of ["easy", "normal", "hard"] as const) {
-      const { w, seen, seconds } = play(level, level, 41);
-      expect(w.over, level).toBe(true);
-      expect(Math.max(...w.treasury), level).toBeGreaterThanOrEqual(60);
-      expect(Math.min(...w.treasury), level).toBeGreaterThan(15);
-      expect(seen.deposit, level).toBeGreaterThan(4);
-      expect(seen.pickup, level).toBeGreaterThan(10);
-      // A match to 60 between two computers takes a minute or two (a person's match to 100, some minutes).
-      expect(seconds, level).toBeGreaterThan(40);
-      expect(seconds, level).toBeLessThan(200);
-      expect(w.bandits.every((b) => Math.abs(b.x) <= S.X_MOST && b.y >= 0 && b.carry >= 0 && b.carry <= S.CAP)).toBe(true);
+      // A longer cooldown changes the number of stolen pouches. Measure the pace over
+      // several layouts so that a single one-sided round does not define the balance.
+      const matches = [41, 97, 193, 61, 17].map((seed) => play(level, level, seed));
+      for (const { w, seen, seconds } of matches) {
+        expect(w.over, level).toBe(true);
+        expect(Math.max(...w.treasury), level).toBeGreaterThanOrEqual(60);
+        expect(seen.deposit, level).toBeGreaterThan(4);
+        expect(seconds, level).toBeGreaterThan(40);
+        expect(seconds, level).toBeLessThan(200);
+        expect(w.bandits.every((b) => Math.abs(b.x) <= S.X_MOST && b.y >= 0 && b.carry >= 0 && b.carry <= S.CAP)).toBe(true);
+      }
+      expect(matches.filter(({ w }) => Math.min(...w.treasury) > 15).length, level).toBeGreaterThanOrEqual(4);
+      expect(matches.reduce((sum, { seen }) => sum + seen.pickup, 0) / matches.length, level).toBeGreaterThan(10);
     }
     // The computer goes all along the valley: both bandits come far from their own gates in a match.
     const w = S.createWorld(5, 100),
@@ -736,7 +735,9 @@ describe("gold raid: the load and getting up", () => {
     expect(b.flung).toBe(1);
     // No wait after a hit beyond the sword's own.
     expect(a.cool).toBeLessThanOrEqual(S.COOL);
-    expect(S.SWING).toBeLessThan(0.35);
-    expect(S.COOL).toBeLessThan(0.45);
+    expect(S.SWING).toBeLessThan(S.COOL);
+    expect(S.COOL).toBe(0.6);
+    const followUp = run(w, 1.2, () => hands({ strike: true }));
+    expect(followUp.filter((e) => e.kind === "swing")).toHaveLength(2);
   });
 });

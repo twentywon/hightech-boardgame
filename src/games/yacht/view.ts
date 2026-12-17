@@ -13,6 +13,7 @@ import { zoomable } from "../../engine/zoom";
 export interface TrayModel {
   dice: number[];
   held: boolean[];
+  holdOrder: number[];
   /** Dice thrown by the latest roll. */
   rolled: boolean[];
   /** Changes with every roll, so a redraw is not mistaken for one. */
@@ -43,7 +44,10 @@ function keepStrip(own: <R extends { dispose(): void }>(r: R) => R) {
   ctx.fillStyle = "rgba(232,200,128,0.9)";
   ctx.font = '700 30px "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
   ctx.textBaseline = "middle";
-  ctx.fillText("보관", 34, 44);
+  // Keep the label in the narrow margin beside the first occupied slot.
+  ctx.textAlign = "center";
+  ctx.fillText("보", 44, 78);
+  ctx.fillText("관", 44, 122);
   const t = own(new T.CanvasTexture(c));
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 4;
@@ -308,7 +312,7 @@ export class YachtView {
       const from = { at: die.position.clone(), turn: die.quaternion.clone(), scale: die.scale.x };
       let to: Pose;
       if (waiting) to = { at: slot(i).add(REST), turn: new T.Quaternion(), scale: PACKED };
-      else if (model.held[i]) to = { at: keptSpot(i), turn: upright(model.dice[i]), scale: 1 };
+      else if (model.held[i]) to = { at: keptSpot(model.holdOrder.indexOf(i)), turn: upright(model.dice[i]), scale: 1 };
       else if (path) {
         to = path[path.length - 1];
         this.resting.set(i, to);
@@ -334,9 +338,11 @@ export class YachtView {
         this.applyPose(i,reload(i,ms,from));
       } else if (path) this.applyPose(i, sample(i, ms - (load ? LOAD_MS : 0), path));
       else {
-        const t = ms / duration, p = smooth(t);
+        // Give a released die time to lift clear before closing the gap along the rail.
+        const sliding = from.at.z === KEEP_Z && to.at.z === KEEP_Z;
+        const t = ms / duration, p = smooth(sliding ? Math.max(0, (t - .3) / .7) : t);
         die.position.lerpVectors(from.at, to.at, p);
-        die.position.y += Math.sin(Math.PI * t) * 1.12;
+        if (!sliding) die.position.y += Math.sin(Math.PI * t) * 1.12;
         die.quaternion.slerpQuaternions(from.turn, to.turn, p);
       }
       return true;

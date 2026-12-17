@@ -148,6 +148,18 @@ describe("old maid", () => {
     }
   });
 
+  test("a drawn joker can land in any slot in my fan, and uninvolved seats stay still", () => {
+    const base = { ...om.createGame(seededRandom(10)), seat: 0, hands: [[0, 4, 8], [om.JOKER, 12], [16], [20]] };
+    const positions = new Set<number>();
+    const random = seededRandom(33);
+    for (let i = 0; i < 60; i++) {
+      const next = om.play(base, { from: -1, to: om.JOKER, extra: -1 }, random)!;
+      positions.add(next.hands[0].indexOf(om.JOKER));
+      expect(next.hands.slice(2)).toEqual(base.hands.slice(2));
+    }
+    expect(positions).toEqual(new Set([0, 1, 2, 3]));
+  });
+
   test("every card dealt, pairs laid down at once, and the game ends with the joker in one hand", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const random = seededRandom(seed);

@@ -2390,7 +2390,15 @@ dialog .stage-card small, dialog .stage-card b { word-break:keep-all; }
 #app:has(> .library) > header { height:0 !important;min-height:0 !important;padding:0 !important;border:0 !important;overflow:visible;background:none;pointer-events:none;position:relative;z-index:20; }
 #app:has(> .library) > header .brand { position:absolute !important;left:0;top:0;width:2px !important;height:2px !important;min-height:0 !important;padding:0 !important;overflow:hidden;opacity:0;pointer-events:auto; }
 .library .hero { position:relative; }
-.library .hero h1 { letter-spacing:-0.02em; }
+.library .hero-copy { min-width:0; container-type:inline-size; }
+.library .hero h1 { letter-spacing:-0.028em; white-space:nowrap; font-size:min(9.1cqi, 76px); }
+@media (max-height: 500px) {
+  .library .hero h1 { font-size:min(9.1cqi, 32px); }
+}
+@media (min-width: 641px) and (max-width: 960px) {
+  .library .hero { gap:18px; }
+  .library .hero-actions { max-width:230px; }
+}
 /* The chosen game's panel opens smoothly under its row (the user asked): it grows down from the row and fades in. */
 @keyframes stage-open {
   0% { max-height:0;opacity:0;transform:translateY(-10px);overflow:hidden; }
@@ -3437,7 +3445,7 @@ dialog.net-join .net-join-pair { margin-top:4px; }
   .library .hero-join { justify-self:start; }
 }
 @media (max-height: 500px) {
-  /* A phone on its side: the title block is short, so the pill stands left of the settings button. */
+  /* Compact actions on short landscape screens. */
   .library .hero-join { min-height:44px;margin-right:56px;padding:6px 16px 6px 8px;gap:10px; }
   .library .hero-join .net-qr-mark { width:28px;height:28px;padding:4px; }
   .library .hero-join b { font-size:15px; }
@@ -3627,8 +3635,6 @@ html[data-game="backgammon"] .board-area .board-controls .pg-tool.sr-only { posi
 html[data-capture] .pg-stick { display:none !important; }
 /* 나가기 at the left of the bar over the table, in the line of 게임 방법 (the user asked, instead of the arrow in the table's corner). */
 .game-top .game-exit { flex:none; }
-/* The main screen (the user asked): "made by KSK" small under the title, and 업데이트 로그 beside 참가하기. */
-.library .hero .made-by { margin:6px 0 0;font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--ink-soft); }
 .library .hero-actions { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;align-self:end;justify-self:end; }
 .library .hero-actions .hero-join { align-self:auto;justify-self:auto; }
 .library .hero-log { display:inline-flex;align-items:center;min-height:58px;padding:10px 22px;border:1.5px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform .15s ease, background .15s ease; }
@@ -3638,7 +3644,6 @@ html[data-capture] .pg-stick { display:none !important; }
 .library .hero-log small { font-size:12px;color:var(--ink-soft);white-space:nowrap; }
 @media (max-width: 640px) { .library .hero-actions { justify-self:start;justify-content:flex-start; } }
 @media (max-height: 500px) {
-  .library .hero-actions { margin-right:56px; }
   .library .hero-actions .hero-join { margin-right:0; }
   .library .hero-log { min-height:44px;padding:6px 16px; }
   .library .hero-log b { font-size:15px; }

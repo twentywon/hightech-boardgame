@@ -372,7 +372,7 @@ export function mountYacht(
         : rolledOnce && s.rollsLeft > 0 && s.held.every(Boolean)
           ? "모두 보관했습니다. 다시 굴리려면 주사위를 하나 이상 되돌리세요."
           : rolledOnce && s.rollsLeft > 0
-            ? "주사위를 눌러 보관하면 다음 굴림에서 그대로 남습니다."
+            ? "누른 순서대로 왼쪽부터 보관합니다. 다시 누르면 보관이 풀립니다."
             : "");
     // Score sheet.
     s.cards.forEach((card, p) => {

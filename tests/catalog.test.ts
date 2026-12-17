@@ -14,5 +14,6 @@ it("keeps the complete catalog available and every game ID unique", () => {
 
 it("lists the new lobby track and keeps update entries nonempty", () => {
   expect(UPDATES.every((day) => day.items.length > 0 && day.items.every((item) => item.trim()))).toBe(true);
+  expect(UPDATES[0].items.join(" ")).toContain("뒤로 가기를 누르면 일시정지");
   expect(UPDATES.flatMap((day) => day.items).join(" ")).toContain("Windows on the Square");
 });

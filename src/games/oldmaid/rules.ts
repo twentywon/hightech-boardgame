@@ -76,17 +76,16 @@ export function moves(s: State): Move[] {
   if (s.winner !== null) return [];
   return s.hands[source(s, s.seat)].map((card) => ({ from: -1, to: card, extra: -1 }));
 }
-/** `keep` is the seat whose hand is left in its order (mine, which I see sorted; over Wi-Fi none: -1). */
-export function play(s: State, move: Move, random: Random = cryptoRandom, keep = 0): State | null {
+export function play(s: State, move: Move, random: Random = cryptoRandom): State | null {
   if (s.winner !== null || move.extra !== -1 || move.from !== -1) return null;
   const from = source(s, s.seat);
   if (!s.hands[from].includes(move.to)) return null;
   const hands = s.hands.map((h) => [...h]);
   hands[from] = hands[from].filter((c) => c !== move.to);
   const { kept, laid } = lay([...hands[s.seat], move.to]);
-  // A hand that has been drawn from is shuffled, so that nothing can be told from where a card sits.
-  hands[s.seat] = s.seat === keep ? kept : shuffle(kept, random);
-  hands[from] = from === keep ? hands[from] : shuffle(hands[from], random);
+  // Shuffle both changed fans once per draw, including the joker. Keep other seats still.
+  hands[s.seat] = shuffle(kept, random);
+  hands[from] = shuffle(hands[from], random);
   return finish({ ...s, hands, pairs: [...s.pairs, ...laid], seat: next({ hands }, s.seat), last: { seat: s.seat, from, card: move.to, laid }, ply: s.ply + 1 });
 }
 /** A computer draws blind: any card of the hand it draws from. */

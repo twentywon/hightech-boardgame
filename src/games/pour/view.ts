@@ -1,6 +1,6 @@
 import { Miniature } from "../../engine/miniatures";
 import { centreLevel, pourAngle } from "./level";
-import { observatory } from "./observatory";
+import { bench } from "./bench";
 import * as T from "three";
 import type { Marks } from "../points/view";
 import { TableView, ringMesh, type Spot, type TableSubject } from "../table/view";
@@ -73,7 +73,7 @@ export class PourView extends TableView<State> {
         return mesh;
       },
       steel = this.standard({ color: "#e6a457", roughness: .32, metalness: .33 });
-    observatory(this.scene, r=>this.own(r), XS);
+    bench(this.scene, (r) => this.own(r), XS);
     const sign = (w: number, h: number, px: number, py: number) => {
       const canvas = document.createElement("canvas");
       canvas.width = px;
@@ -307,7 +307,7 @@ export class PourView extends TableView<State> {
     });
     const ticked = won.length > 0;
     this.write(this.slate, `${goalText(state)}${ticked ? "!" : ""}`, (ctx, w, h) => {
-      // The goal hangs over the observatory bench.
+      // The goal hangs over the worktop.
       ctx.fillStyle = "#162540";
       ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = "#facd89";

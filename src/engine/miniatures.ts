@@ -87,3 +87,19 @@ export function paint(own: Owner, w: number, h: number, draw: (c: CanvasRenderin
   map.anisotropy = 4;
   return map;
 }
+
+/** Soft wall light behind a tabletop. The outer colour continues beyond the plane on wide screens. */
+export function litWall(scene: T.Scene, own: Owner, y: number, z: number, width: number, light: string, edge: string) {
+  const map = paint(own, 512, 256, (ctx, w, h) => {
+    ctx.scale(2, 1);
+    const glow = ctx.createRadialGradient(h / 2, h / 2, 0, h / 2, h / 2, h / 2);
+    glow.addColorStop(0, light);
+    glow.addColorStop(1, edge);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w / 2, h);
+  });
+  scene.background = new T.Color(edge);
+  const wall = new T.Mesh(own(new T.PlaneGeometry(width, width / 2)), own(new T.MeshBasicMaterial({ map })));
+  wall.position.set(0, y, z);
+  scene.add(wall);
+}

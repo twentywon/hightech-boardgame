@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
     private AlertDialog leaving;
 
     /**
-     * The phone's back key does what the browser's does: a table goes back to the collection (the page's own history).
+     * The page handles Back during play through its history entry and opens the pause menu.
      * At the collection it asks before the app closes (the user asked), instead of closing at once.
      */
     @Override

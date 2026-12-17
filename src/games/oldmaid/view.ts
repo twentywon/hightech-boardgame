@@ -3,16 +3,13 @@ import * as T from "three";
 import type { Marks } from "../points/view";
 import { ringMesh, type Spot, type TableSubject } from "../table/view";
 import { turnOf, DeckView, type CardPose } from "../deck/view";
-import { rankOf } from "../deck/cards";
 import { friend, coats, knits, lodge } from "./club";
 import { Miniature } from "../../engine/miniatures";
 import { capturing } from "../../ui/banner";
-import { JOKER, SEATS, source, type State } from "./rules";
+import { SEATS, source, type State } from "./rules";
 import { OLDMAID as L, lodgeCamera, fanCard, fanSpot, holdOf, rightOf, type Hold } from "./layout";
 
 export const OLDMAID_COLORS: [string, string] = ["#c8321f", "#22355c"];
-/** My hand in order of rank, the joker at the end. */
-export const mineSorted = (hand: number[]) => [...hand].sort((a, b) => (a === JOKER ? 99 : rankOf(a) * 4 + (a % 4)) - (b === JOKER ? 99 : rankOf(b) * 4 + (b % 4)));
 const UP = new T.Vector3(0, 1, 0),
   /** The bones of a computer's arm. */
   UPPER = 2.9,
@@ -153,10 +150,6 @@ export class OldMaidView extends DeckView<State> {
     lodgeCamera(this.camera);
     this.redraw();
   }
-  /** The order a seat's cards are shown in: mine by rank, the others as they are held. */
-  private order(s: State, seat: number) {
-    return seat === 0 ? mineSorted(s.hands[0]) : s.hands[seat];
-  }
   /** How each seat holds its cards in a state: the one drawn from holds them out to the one who draws. */
   private holds(s: State) {
     const over = s.winner !== null,
@@ -167,7 +160,7 @@ export class OldMaidView extends DeckView<State> {
     const poses = new Map<number, CardPose>(),
       holds = this.holds(s);
     for (let seat = 0; seat < SEATS; seat++) {
-      const cards = this.order(s, seat),
+      const cards = s.hands[seat],
         hold = holds[seat];
       cards.forEach((id, i) => {
         if (hold) {
@@ -291,7 +284,7 @@ export class OldMaidView extends DeckView<State> {
   private offered(s: State) {
     if (s.winner !== null || s.seat !== 0) return [];
     const from = source(s, 0),
-      cards = this.order(s, from),
+      cards = s.hands[from],
       hold = holdOf(from, 0);
     return cards.map((id, i) => ({ id, at: fanSpot(hold, i, cards.length), hold, i, n: cards.length }));
   }

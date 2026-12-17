@@ -30,6 +30,8 @@ export interface State {
   /** Faces 1–6; all 0 before the first roll of a turn. */
   dice: number[];
   held: boolean[];
+  /** Die indices from the leftmost occupied slot to the most recent pick. */
+  holdOrder: number[];
   rollsLeft: number;
   /** 1–12. */
   round: number;
@@ -95,6 +97,7 @@ export function createGame(players: 1 | 2 = 1): State {
     turn: 0,
     dice: Array(DICE).fill(0),
     held: Array(DICE).fill(false),
+    holdOrder: [],
     rollsLeft: ROLLS,
     round: 1,
     over: false,
@@ -120,6 +123,7 @@ export function roll(state: State, random: Random = cryptoRandom): State | null 
     dice,
     rolled,
     held: hasRolled(state) ? state.held : Array(DICE).fill(false),
+    holdOrder: hasRolled(state) ? state.holdOrder : [],
     rollsLeft: state.rollsLeft - 1,
     rollId: state.rollId + 1,
   };
@@ -135,7 +139,11 @@ export function toggleHold(state: State, index: number): State | null {
     index >= DICE
   )
     return null;
-  return { ...state, held: state.held.map((h, i) => (i === index ? !h : h)) };
+  return {
+    ...state,
+    held: state.held.map((h, i) => (i === index ? !h : h)),
+    holdOrder: state.held[index] ? state.holdOrder.filter((id) => id !== index) : [...state.holdOrder, index],
+  };
 }
 /** Writes the current dice into an open category and passes the turn. */
 export function score(state: State, category: Category): State | null {
@@ -159,6 +167,7 @@ export function score(state: State, category: Category): State | null {
     over,
     dice: Array(DICE).fill(0),
     held: Array(DICE).fill(false),
+    holdOrder: [],
     rolled: Array(DICE).fill(false),
     rollsLeft: ROLLS,
   };

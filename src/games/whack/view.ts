@@ -205,7 +205,6 @@ export class WhackView extends TableView<State> {
   private ticker = 0;
   private striker = new T.Raycaster();
   /** Shared shapes and paints of the moles. */
-  private fireflies: ReturnType<typeof garden>;
   private costumes = new Map<number,MoleModel>();
   private kit: { [name: string]: T.BufferGeometry | T.Material };
   private confetti = new Confetti(this.scene, (r) => this.own(r), ["#fff094", "#ffb021", "#ff5941", "#c6faff"]);
@@ -223,8 +222,8 @@ export class WhackView extends TableView<State> {
     this.own(sun.shadow);
     this.scene.add(sun);
     const keep = <R extends { dispose(): void }>(r: R) => this.own(r);
-    stage(this.scene, keep, FIELD.ground, "grove");
-    this.fireflies=garden(this.scene,keep);
+    stage(this.scene, keep, FIELD.ground, "whack");
+    garden(this.scene, keep);
     this.cabinet(keep);
     this.kit = this.moleKit(keep);
     this.malletModel(keep);
@@ -668,7 +667,6 @@ export class WhackView extends TableView<State> {
   }
   /** Puts everything where the machine has it: moles, rims, mallet, words. */
   private pose(now: number) {
-    this.fireflies(this.reducedMotion?0:now);
     if (!this.paused) this.confetti.render(now);
     const live = this.running() || this.paused;
     this.world.moles.forEach((mole, hole) => {

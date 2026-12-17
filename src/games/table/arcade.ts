@@ -1,143 +1,66 @@
 import * as T from "three";
-import { paint, seeded, type Owner } from "../../engine/miniatures";
+import { Miniature, litWall, paint, type Owner } from "../../engine/miniatures";
 
-/** Scenic flats are behind the operable cabinet. The floor sits on the same
- * datum as its feet, with a soft shadow even on devices without shadow maps. */
-export function stage(scene: T.Scene, own: Owner, ground: number, kind: "grove" | "moon" | "court") {
-  const random = seeded(347),
-    forest = kind === "grove",
-    gym = kind === "court";
-  const color = forest ? "#123639" : gym ? "#080c23" : "#1b1448";
-  scene.background = new T.Color(color);
-  const floor = paint(own, 1536, 1536, (g, w, h) => {
-    g.fillStyle = color;
-    g.fillRect(0, 0, w, h);
-    if (forest) {
-      const light = g.createRadialGradient(w / 2, h / 2, 54, w / 2, h / 2, 440);
-      light.addColorStop(0, "#6a992f");
-      light.addColorStop(0.6, "#267558");
-      light.addColorStop(1, "#102e35");
-      g.fillStyle = light;
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 22000; i++) {
-        g.fillStyle = ["#caff6133", "#00121935", "#36d48e26"][i % 3];
-        g.beginPath();
-        g.ellipse(random() * w, random() * h, 2 + random() * 12, 1.2 + random() * 3, random() * 6, 0, 6.29);
-        g.fill();
-      }
-    } else {
-      const grad = g.createRadialGradient(w / 2, h * 0.37, 10, w / 2, h * 0.37, w * 0.49);
-      grad.addColorStop(0, gym ? "#2754a8" : "#a770e6");
-      grad.addColorStop(0.6, gym ? "#132355" : "#543d98");
-      grad.addColorStop(1, color);
-      g.fillStyle = grad;
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = gym ? "#090d2390" : "#ddb8ff55";
-      for (let i = 0; i < w; i += gym ? 20 : 64) {
-        g.fillStyle = i % 40 ? "#ffffff06" : "#00012312";
-        g.fillRect(0, i, w, gym ? 20 : 64);
-        g.beginPath();
-        g.moveTo(0, i);
-        g.lineTo(w, i);
-        g.stroke();
-        for (let x = gym ? random() * 175 : 0; x < w; x += gym ? 175 : 64) {
-          g.beginPath();
-          g.moveTo(x, i);
-          g.lineTo(x, i + (gym ? 20 : 64));
-          g.stroke();
-        }
-      }
-      g.lineWidth = 5;
-      for (const r of gym ? [270, 285, 475] : [345, 365, 491, 506]) {
-        g.strokeStyle = r % 2 ? (gym ? "#ff8132" : "#ef90ff") : "#77f0ff";
-        g.beginPath();
-        g.arc(w / 2, h / 2, r, 0, 6.29);
-        g.stroke();
+// Leave space beside each game's cabinet and keep the neighbouring screens below its marquee.
+const rooms = {
+  whack: { side: 7.1, back: 3.8, scale: 1.33 },
+  claw: { side: 5.72, back: 3.4, scale: 1.14 },
+  basketball: { side: 4.2, back: 4.65, scale: 0.95 },
+};
+
+/** A dim arcade with two upright machines, a low wall light and a check carpet. */
+export function stage(scene: T.Scene, own: Owner, ground: number, kind: keyof typeof rooms) {
+  const { side, back, scale } = rooms[kind];
+  const depth = back + 2.6 * scale;
+  litWall(scene, own, ground + 3 * scale, -depth, 40 * scale, "#394c70", "#10182e");
+  const floor = paint(own, 768, 768, (g, w, h) => {
+    const tile = w / 28;
+    for (let i = 0; i < 28; i++) {
+      for (let j = 0; j < 28; j++) {
+        g.fillStyle = (i + j) % 2 ? "#28344e" : "#243049";
+        g.fillRect(i * tile, j * tile, tile + 1, tile + 1);
       }
     }
-    const shade = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * (forest ? .14 : .25));
-    shade.addColorStop(0.4, "#07041ea9");
-    shade.addColorStop(1, "#020c1400");
-    g.fillStyle = shade;
-    g.fillRect(0, 0, w, h);
+    // Contact shadows remain visible on devices without shadow maps.
+    const shadow = (x: number, z: number, radius: number) => {
+      const cx = w / 2 + x * tile, cy = h / 2 + z * tile;
+      const shade = g.createRadialGradient(cx, cy, 0, cx, cy, radius * tile);
+      shade.addColorStop(0.45, "#070c21bb");
+      shade.addColorStop(1, "#070c2100");
+      g.fillStyle = shade;
+      g.fillRect(0, 0, w, h);
+    };
+    shadow(0, 0, kind === "whack" ? 5.7 : 4.1);
+    for (const s of [-1, 1]) shadow(s * side / scale, -back / scale, 2);
   });
-  const size = forest ? 58 : gym ? 18 : 23;
-  const base = new T.Mesh(
-    own(new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2)),
-    own(new T.MeshLambertMaterial({ map: floor })),
-  );
+  const size = 28 * scale;
+  const base = new T.Mesh(own(new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2)), own(new T.MeshLambertMaterial({ map: floor })));
   base.position.y = ground - 0.008;
   base.receiveShadow = true;
   scene.add(base);
-  if (forest) return;
-  const sky = paint(own, 2048, 1024, (g, w, h) => {
-    const ramp = g.createLinearGradient(0, 0, 0, h);
-    ramp.addColorStop(0, "#09082a");
-    ramp.addColorStop(0.5, gym ? "#0a1736" : "#4d358c");
-    ramp.addColorStop(1, gym ? "#203367" : "#ed87d1");
-    g.fillStyle = ramp;
-    g.fillRect(0, 0, w, h);
-    if (gym) {
-      // Raked tiers, spectator silhouettes, LED ribbons and truss lights.
-      for (let tier = 0; tier < 3; tier++) {
-        const y = 500 + tier * 171;
-        g.fillStyle = "#121833";
-        g.fillRect(0, y - 4, w, 172);
-        for (let row = 0; row < 7; row++)
-          for (let i = 0; i < 105; i++) {
-            const x = 20 * i + random() * 6,
-              v = y + row * 19 + random() * 10;
-            if (i % 14 > 11) continue;
-            g.fillStyle = ["#835346", "#b8805c", "#444268", "#c68d6e"][i % 4];
-            g.beginPath();
-            g.arc(x, v, 5, 0, 6.29);
-            g.fill();
-            g.fillStyle = ["#265dd3", "#1c2654", "#474d8c", "#c54b28", "#ece4bb", "#122349"][Math.floor(random() * 6)];
-            g.beginPath();
-            g.roundRect(x - 8, v + 5, 16, 21, 6);
-            g.fill();
-            if (random() < 0.064) {
-              g.fillStyle = "#ffffff";
-              g.fillRect(x + 4, v - 5, 4, 4);
-            }
-          }
-        g.fillStyle = tier === 1 ? "#f15722" : "#1543ac";
-        g.fillRect(0, y + 143, w, 28);
-        g.fillStyle = "#dcfaff";
-        g.fillRect(0, y + 143, w, 2);
-        g.font = "italic 900 19px sans-serif";
-        for (let i = 0; i < 11; i++) g.fillText("★  ALL STARS  »", i * 192, y + 165);
-      }
-      for (const y of [271, 419]) {
-        g.fillStyle = "#3f5785";
-        g.fillRect(0, y - 10, w, 8);
-        g.fillRect(0, y + 49, w, 8);
-        g.shadowBlur = 23;
-        g.shadowColor = "#51baff";
-        g.fillStyle = "#e8fdff";
-        for (let i = 0; i < 80; i++) if (i % 10 < 7) for (let j = 0; j < 2; j++) g.fillRect(24 * i + 80, y + j * 24, 19, 17);
-        g.shadowBlur = 0;
-      }
-    } else {
-      for (let i = 0; i < 620; i++) {
-        const x = random() * w,
-          y = random() * h,
-          r = 0.5 + random() ** 4 * 5;
-        g.fillStyle = ["#fffed2", "#b3ecff", "#fbc4ff"][i % 3];
-        g.fillRect(x - r, y - 0.22 * r, r * 2, r * 0.44);
-        g.fillRect(x - 0.22 * r, y - r, r * 0.44, r * 2);
-      }
-      for (let j = 0; j < 2; j++)
-        for (let x = 0; x < w; x += 67) {
-          g.fillStyle = j ? "#613c97" : "#bc79cd";
-          g.beginPath();
-          g.arc(x, 945 + 90 * j, random() * 95 + 80, 0, 6.29);
-          g.fill();
-        }
-    }
-  });
-  const width = gym ? 31 : 35,
-    wall = new T.Mesh(own(new T.PlaneGeometry(width, width / 2)), own(new T.MeshBasicMaterial({ map: sky })));
-  wall.position.set(0, ground + width / 4, -(gym ? 8 : 7));
-  scene.add(wall);
+
+  const m = new Miniature(own);
+  m.box("#18233f", 0, ground + scale, -depth + 0.04, 40 * scale, scale * 2, 0.08);
+  m.box("#578aa7", 0, ground + 2 * scale, -depth + 0.1, 40 * scale, 0.055, 0.05, 0, 0, true);
+  m.build(scene);
+  for (const s of [-1, 1]) {
+    const body = "#18203a", trim = s < 0 ? "#477a93" : "#806394";
+    m.box(body, 0, 1.05, 0, 2, 2.1, 1.52, 0.1);
+    m.box("#263051", 0, 3, -0.19, 2, 2.05, 1.18, 0.1);
+    m.box(body, 0, 3.97, 0, 2.12, 0.54, 1.6, 0.09);
+    m.box(trim, 0, 3.97, 0.8, 1.86, 0.28, 0.025, 0.012, 0, true);
+    m.box("#0d152c", 0, 2.97, 0.41, 1.73, 1.38, 0.19, 0.085);
+    m.box("#263e5b", 0, 2.97, 0.5, 1.46, 1.13, 0.065, 0.03, 0, true);
+    m.star(trim, 0, 2.97, 0.54, 0.28);
+    m.box(trim, 0, 2, 0.47, 2.04, 0.18, 1.06, 0.05);
+    m.rod(body, [-0.55, 2, 0.71], [-0.55, 2.36, 0.71], 0.04);
+    m.oval("#b26068", -0.55, 2.38, 0.71, 0.105);
+    for (const x of [0.25, 0.55]) m.oval("#e0aa73", x, 2.1, 0.71, 0.11, 0.055, 0.11);
+    m.box("#0e1329", 0, 1.18, 0.78, 0.53, 0.63, 0.09, 0.025);
+    m.box(trim, 0, 1.27, 0.84, 0.21, 0.06, 0.03);
+    const neighbour = m.build(scene);
+    neighbour.position.set(s * side, ground, -back);
+    neighbour.rotation.y = -s * 0.25;
+    neighbour.scale.setScalar(scale);
+  }
 }

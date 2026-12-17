@@ -7,7 +7,7 @@ import { idealThrow } from "../../src/games/basketball/sim";
 import { swipeFor } from "../../src/games/basketball/layout";
 import { selectGame } from "./library";
 
-const games = ["요트 다이스", "인디언 포커", "도둑잡기", "물 나누기", "강 건너기", "두더지 잡기", "인형뽑기", "농구"];
+const games = ["요트 다이스", "인디언 포커", "도둑잡기", "물 나누기", "강 건너기", "두더지 잡기", "인형뽑기", "농구", "금화 쟁탈전"];
 const longWait = { timeout: 60000 };
 async function gesture(page: Page, touch: boolean, x: number, y: number, dx: number, dy: number) {
   const session = touch ? await page.context().newCDPSession(page) : null;
@@ -40,6 +40,23 @@ for (const [id, name] of games.entries())
     const count = page.locator("#move-count");
     const moves = async () => Number((await count.textContent())?.match(/\d+/)?.[0]);
     await page.goto("/", { timeout: 80000 });
+    if (name === "요트 다이스") {
+      const title = page.locator(".hero h1");
+      await expect(title).toHaveText("World Table Games");
+      await page.evaluate(() => document.fonts.ready);
+      expect(await title.evaluate((h) => {
+        const style = getComputedStyle(h);
+        return h.getBoundingClientRect().height <= parseFloat(style.lineHeight) + 1 && h.scrollWidth <= h.clientWidth + 1;
+      })).toBe(true);
+      await expect(page.locator(".hero")).not.toContainText("made by KSK");
+      await page.screenshot({ path: info.outputPath("library.png") });
+      await press(page.locator("#update-log"));
+      const log = page.locator(".update-log");
+      await expect(log).toContainText("뒤로 가기를 누르면 일시정지");
+      await expect(log).toContainText("착지 후 0.5초");
+      await page.screenshot({ path: info.outputPath("log.png") });
+      await press(page.locator("dialog .dialog-actions button").first());
+    }
     await selectGame(page, name);
     if (name === "강 건너기" || name === "물 나누기") await press(page.locator("dialog[open] .stage-card").first());
     else await press(page.locator(".game-stage button.primary").first());
@@ -64,6 +81,13 @@ for (const [id, name] of games.entries())
     };
     const photo = async () => {
       await page.screenshot({ path: info.outputPath(`table-${id}.png`), timeout: 60000 });
+      if (process.env.PW_THUMBS && !touch && [1, 3, 5, 6, 7].includes(id)) {
+        await canvas.screenshot({
+          path: info.outputPath(`thumb-${id}.png`),
+          style: ".board-label,.board-nav,.board-controls,.board-pause,.board-bottom,.board-hint,.pg-tools,.pg-stick,.solo-stat {visibility:hidden!important}",
+          timeout: 60000,
+        });
+      }
     };
     switch (name) {
       case "요트 다이스": {
@@ -74,58 +98,67 @@ for (const [id, name] of games.entries())
 
         // The numbered controls are for screen readers. Find the middle of a
         // visible ivory face in the actual throw, keeping randomness enabled.
-        const png = await canvas.screenshot({ scale: "css", timeout: 60000 });
-        const at = await page.evaluate(
-          async (url) => {
-            const image = new Image();
-            image.src = url;
-            await image.decode();
-            const tmp = document.createElement("canvas");
-            const w = (tmp.width = image.width),
-              h = (tmp.height = image.height);
-            const g = tmp.getContext("2d")!;
-            g.drawImage(image, 0, 0);
-            const pixels = g.getImageData(0, 0, w, h).data;
-            const ivory = (x: number, y: number) => {
-              const offset = (y * w + x) * 4;
-              return pixels[offset] > 221 && pixels[offset + 1] > 211 && pixels[offset + 2] > 164;
-            };
-            let best = 0,
-              point = { x: 0, y: 0 };
-            const step = Math.max(1, Math.round(h * 0.004));
-            for (let y = Math.floor(h * 0.45); y < h * 0.77; y += step)
-              for (let x = Math.floor(w * 0.23); x < w * 0.77; x += step) {
-                if (!ivory(x, y)) continue;
-                let count = 0;
-                for (let u = -6; u <= 6; u++) for (let v = -6; v <= 6; v++) if (ivory(x + u * step, y + v * step)) count++;
-                if (count > best) {
-                  point = { x, y };
-                  best = count;
+        const pickLooseDie = async () => {
+          const png = await canvas.screenshot({ scale: "css", timeout: 60000 });
+          const at = await page.evaluate(
+            async (url) => {
+              const image = new Image();
+              image.src = url;
+              await image.decode();
+              const tmp = document.createElement("canvas");
+              const w = (tmp.width = image.width),
+                h = (tmp.height = image.height);
+              const g = tmp.getContext("2d")!;
+              g.drawImage(image, 0, 0);
+              const pixels = g.getImageData(0, 0, w, h).data;
+              const ivory = (x: number, y: number) => {
+                const offset = (y * w + x) * 4;
+                return pixels[offset] > 221 && pixels[offset + 1] > 211 && pixels[offset + 2] > 164;
+              };
+              let best = 0,
+                point = { x: 0, y: 0 };
+              const step = Math.max(1, Math.round(h * 0.004));
+              for (let y = Math.floor(h * 0.45); y < h * 0.77; y += step)
+                for (let x = Math.floor(w * 0.23); x < w * 0.77; x += step) {
+                  if (!ivory(x, y)) continue;
+                  let count = 0;
+                  for (let u = -6; u <= 6; u++) for (let v = -6; v <= 6; v++) if (ivory(x + u * step, y + v * step)) count++;
+                  if (count > best) {
+                    point = { x, y };
+                    best = count;
+                  }
                 }
-              }
-            if (best < 55) throw Error("Could not locate any die on the felt");
-            return point;
-          },
-          "data:image/png;base64," + png.toString("base64"),
-        );
-        await point(box.x + at.x, box.y + at.y);
+              if (best < 55) throw Error("Could not locate any die on the felt");
+              return point;
+            },
+            "data:image/png;base64," + png.toString("base64"),
+          );
+          await point(box.x + at.x, box.y + at.y);
+        };
+        await pickLooseDie();
         const held = page.locator('.yd-die[aria-pressed="true"]');
         await expect(held).toHaveCount(1, longWait);
         await rest();
-        const id = (await held.getAttribute("id"))!;
-        const die = page.locator("#" + id);
+        const first = (await held.getAttribute("id"))!;
+        const die = page.locator("#" + first);
+        await pickLooseDie();
+        await expect(held).toHaveCount(2, longWait);
+        await rest();
         const kept = await die.getAttribute("aria-label");
         await press(roll);
         await expect(roll).toContainText("1번 남음", longWait);
         await rest();
         expect(await die.getAttribute("aria-label")).toEqual(kept);
         await photo();
-        // The kept die always goes back to its numbered spot.
+        // The first pick lives at the far left, and the second slides into that spot on release.
         const camera = new PerspectiveCamera(FOV, aspect, 0.1, 80);
         frameTray(camera);
-        await project(keptSpot(Number(id.split("-").pop())), camera);
+        await project(keptSpot(0), camera);
         await rest();
         await expect(die).toHaveAttribute("aria-pressed", "false");
+        await expect(held).toHaveCount(1);
+        await project(keptSpot(0), camera);
+        await expect(held).toHaveCount(0, longWait);
         break;
       }
       case "인디언 포커": {
@@ -177,6 +210,18 @@ for (const [id, name] of games.entries())
         break;
       }
       case "두더지 잡기": {
+        await page.goBack();
+        await expect(page.locator("dialog.pause-menu")).toBeVisible(longWait);
+        await expect(board).toHaveAttribute("data-paused", "true");
+        const time = await count.textContent();
+        await page.screenshot({ path: info.outputPath("paused.png") });
+        await page.waitForTimeout(1100);
+        await expect(count).toHaveText(time!);
+        await page.goBack();
+        await expect(board).toHaveAttribute("data-paused", "false", longWait);
+        await page.goBack();
+        await press(page.locator("dialog.pause-menu #resume"));
+        await expect(board).toHaveAttribute("data-paused", "false", longWait);
         const prev = await moves();
         await point(box.x + box.width / 2, box.y + box.height / 2);
         await expect.poll(moves, longWait).toBeGreaterThan(prev);
@@ -192,6 +237,20 @@ for (const [id, name] of games.entries())
         await press(page.getByRole("button", { name: "집게 내리기" }));
         await expect.poll(tries, longWait).toBe(start - 1);
         await photo();
+        break;
+      }
+      case "금화 쟁탈전": {
+        await expect(canvas).toHaveAttribute("data-phase", "play", longWait);
+        const swings = async () => Number((await canvas.getAttribute("data-swings"))!.split(",")[0]);
+        const before = await swings();
+        if (touch) await press(page.locator(".gr-strike[data-side='0']"));
+        else await page.keyboard.press("f");
+        await expect.poll(swings, longWait).toBe(before + 1);
+        await photo();
+        await page.goBack();
+        await expect(canvas).toHaveAttribute("data-phase", "paused", longWait);
+        await press(page.locator("dialog.pause-menu #resume"));
+        await expect(canvas).toHaveAttribute("data-phase", "play", longWait);
         break;
       }
       case "농구": {

@@ -7,6 +7,19 @@ import { rolling } from "./yacht-fixtures";
 const frozen = (s: Y.State) => JSON.stringify(s);
 const rolled = (faces: number[], players: 1 | 2 = 1) => Y.roll(Y.createGame(players), rolling(faces))!;
 
+it("keeps dice in pick order, closing gaps on release and resetting on scoring", () => {
+  let s = rolled([1, 2, 3, 4, 5]);
+  for (const i of [4, 1, 2]) s = Y.toggleHold(s, i)!;
+  expect(s.holdOrder).toEqual([4, 1, 2]);
+  s = Y.toggleHold(s, 1)!;
+  expect(s.holdOrder).toEqual([4, 2]);
+  s = Y.toggleHold(s, 1)!;
+  s = Y.roll(s, rolling([6, 6]))!;
+  expect(s.holdOrder).toEqual([4, 2, 1]);
+  expect(s.holdOrder.map((id) => s.dice[id])).toEqual([5, 3, 2]);
+  expect(Y.score(s, "choice")!.holdOrder).toEqual([]);
+});
+
 describe("Yacht scoring", () => {
   it("scores the upper section as the sum of the matching face", () => {
     const dice = [1, 1, 3, 6, 6];

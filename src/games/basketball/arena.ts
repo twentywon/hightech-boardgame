@@ -49,17 +49,6 @@ export function arena(scene: T.Scene, hoop: T.Group, own: Owner, balls: number) 
     for (let k = 0; k < 4; k++) {
       m.box(blue, s * (1.16 - k * 0.172), lip + 0.11, 1.708, 0.051, 0.141, 0.015, 0, -s * 0.5, true);
     }
-    // Floor-level advertising boards and banks of floodlights on the wings.
-    const u = 4.34 * s;
-    m.box(rail, u, 0.02, -5.98, 5.45, 1.54, 0.22, 0.08);
-    for (const y of [-0.52, 0.64]) m.box(blue, u, y, -5.85, 5.4, 0.044, 0.024, 0, 0, true);
-    for (let j = 0; j < 22; j++) {
-      m.box(j % 4 < 2 ? blue : amber, u + (j - 11) * 0.224, 0.063, -5.84, 0.104, 0.75, 0.03, 0, -s * 0.37, true);
-    }
-    for (const y of [4.96, 5.52]) {
-      m.box(rail, u, y, -5.77, 4.14, 0.47, 0.32, 0.08);
-      for (let i = 0; i < 16; i++) m.box("#c5f3ff", u + (i - 7.5) * 0.244, y, -5.59, 0.19, 0.3, 0.042, 0.02, 0, true);
-    }
   }
   m.box(blue, 0, roof, 0.63, 2.72, 0.043, 0.045, 0, 0, true);
   m.box("#ffbd49", 0, lip - 0.161, 1.474, 2.79, 0.046, 0.037, 0, 0, true);
