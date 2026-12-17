@@ -74,14 +74,15 @@ for (const game of ["gomoku", "reversi"] as const) {
     await start(page, game, true);
     const retry = page.getByRole("button", { name: "AI 다시 시도" });
     await expect(retry).toBeVisible({ timeout: 15000 });
-    await page.getByRole("button", { name: "시점 전환" }).click();
+    await page.locator("#pg-pause").click();
+    await page.locator("#resume").click();
     await expect(retry).toBeVisible();
     await retry.click();
     await expect(page.locator("#move-count")).toHaveText("1수", { timeout: 15000 });
   });
 }
 
-test("gomoku: game result survives page suspension while settings are open", async ({ page }) => {
+test("gomoku: game result survives page suspension while paused", async ({ page }) => {
   await start(page, "gomoku");
   await page.locator("canvas").focus();
   const count = page.locator("#move-count");
@@ -104,22 +105,20 @@ test("gomoku: game result survives page suspension while settings are open", asy
   await page.waitForTimeout(450);
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator("canvas")).toHaveAttribute("data-candidate", "G8");
-  // Open settings in the same task as the winning keypress. Software WebGL can
+  // Open pause in the same task as the winning keypress. Software WebGL can
   // delay a later Playwright click until after the 850ms result timer fires.
   await page.evaluate(() => {
     document.querySelector("canvas")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    document.querySelector<HTMLButtonElement>("#settings")!.click();
+    document.querySelector<HTMLButtonElement>("#pg-pause")!.click();
     window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
     window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
   });
   await expect(page.locator("#turn")).toContainText(/승리|무승부/);
-  await page.getByLabel("렌더링 품질").selectOption("low");
   await page.waitForTimeout(1200);
-  await expect(page.getByRole("heading", { name: "나만의 테이블" })).toBeVisible();
-  await page.getByRole("button", { name: "설정 저장" }).click();
+  await expect(page.getByRole("heading", { name: "일시정지" })).toBeVisible();
+  await page.getByRole("button", { name: "계속하기" }).click();
   // No window comes up at the end: the result stays in the status line.
   await page.waitForTimeout(1500);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("#turn")).toContainText(/승리|무승부/);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wtg.settings.v1")!).quality)).toBe("low");
 });

@@ -262,9 +262,9 @@ test("number code by codes: both arrange their rows at once (a joker placed or n
     b = await device(browser, info),
     pages = [a.page, b.page],
     [host, guest] = pages;
-  await lobby(host, "숫자 코드", "방장");
+  await lobby(host, "다빈치 코드", "방장");
   await host.locator("#net-host").click();
-  await pair(host, guest, "숫자 코드", "민수");
+  await pair(host, guest, "다빈치 코드", "민수");
   await start(host, pages);
   const data = (page: Page) => page.evaluate(() => ({ ...document.querySelector<HTMLCanvasElement>("main.game-layout canvas")!.dataset }));
   // Each arranges its own row (the jokers are in by default): a joker to place, or only 배열 완료 to say; the other's

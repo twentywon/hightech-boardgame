@@ -1,3 +1,4 @@
+import { dealPose } from "../cards/deal";
 import * as T from "three";
 import { capturing as picturing } from "../../ui/banner";
 import { furry, block } from "../../engine/scene-utils";
@@ -604,25 +605,22 @@ export class GostopView extends TableView<State> {
   private fly(id: number, p0: Pose, p1: Pose, delay: number, duration: number, heard: boolean, hold = false) {
     const mesh = this.cards[id];
     this.landed = Math.max(this.landed, delay + duration);
-    if (hold)
-      return this.tween(0, delay + duration, (q) => {
-        const p = Math.max(0, (q * (delay + duration) - delay) / duration);
-        if (p <= 0) return this.put(mesh, p0);
-        const e = p * p * (3 - 2 * p),
-          fa = p0.up ? 0 : Math.PI,
-          fb = p1.up ? 0 : Math.PI;
-        this.put(mesh, { x: p0.x + (p1.x - p0.x) * e, y: p0.y + (p1.y - p0.y) * e, z: p0.z + (p1.z - p0.z) * e, up: p1.up, s: p0.s + (p1.s - p0.s) * e }, Math.sin(Math.PI * p) * 0.55, fa + (fb - fa) * e);
-        mesh.rotation.x = Math.sin(Math.PI * p) * 0.18;
-        if (q === 1 && heard) this.onContact();
-      });
-    this.tween(delay, duration, (p) => {
-      const e = p * p * (3 - 2 * p),
+    this.tween(hold ? 0 : delay, hold ? delay + duration : duration, (q) => {
+      const p = hold ? Math.max(0, (q * (delay + duration) - delay) / duration) : q;
+      if (p <= 0) return this.put(mesh, p0);
+      const deal = hold ? dealPose(p, p1.x < p0.x ? -1 : 1) : null,
+        e = deal?.travel ?? p * p * (3 - 2 * p),
         fa = p0.up ? 0 : Math.PI,
-        fb = p1.up ? 0 : Math.PI;
-      this.put(mesh, { x: p0.x + (p1.x - p0.x) * e, y: p0.y + (p1.y - p0.y) * e, z: p0.z + (p1.z - p0.z) * e, up: p1.up, s: p0.s + (p1.s - p0.s) * e }, Math.sin(Math.PI * p) * 0.55, fa + (fb - fa) * e);
-      // A card in flight leans a little, as one thrown down does.
-      mesh.rotation.x = Math.sin(Math.PI * p) * 0.18;
-      if (p === 1 && heard) this.onContact();
+        fb = p1.up ? 0 : Math.PI,
+        lift = deal?.lift ?? Math.sin(Math.PI * p);
+      this.put(mesh, {
+        x: p0.x + (p1.x - p0.x) * e + (deal ? 0.33 * lift * Math.sign(p1.z) : 0),
+        y: p0.y + (p1.y - p0.y) * e,
+        z: p0.z + (p1.z - p0.z) * e, up: p1.up, s: p0.s + (p1.s - p0.s) * e,
+      }, lift * 0.62, fa + (fb - fa) * (deal?.flip ?? e));
+      mesh.rotation.x = deal?.pitch ?? lift * 0.18;
+      mesh.rotation.y = deal?.yaw ?? 0;
+      if (q === 1 && heard) this.onContact();
     });
   }
   /**
@@ -647,8 +645,10 @@ export class GostopView extends TableView<State> {
     const stack = (i: number): Pose => ({ x: L.PILE_X, y: 0.04 + (order.length - 1 - i) * 0.019, z: 0, up: false, s: 1 });
     for (const mesh of this.cards) if (mesh) mesh.visible = false;
     order.forEach((id, i) => this.put(this.cards[id], stack(i)));
-    const step = 75,
-      flight = 300;
+    // Deal to the actual visible slots, including compressed three-card bundles.
+    const hands = state.hands.map((hand) => [...hand].sort((a, b) => this.poses.get(a)!.x - this.poses.get(b)!.x));
+    const step = 83,
+      flight = 390;
     // A moment first, so that the table is seen before the cards go out.
     let at = 450;
     const send = (id: number, to: Pose, heard: boolean) => {
@@ -657,8 +657,8 @@ export class GostopView extends TableView<State> {
     };
     for (const round of [0, 1]) {
       laid.slice(round * 4, round * 4 + 4).forEach((id, k) => send(id, spot[round * 4 + k], true));
-      state.hands[1].slice(round * 5, round * 5 + 5).forEach((id, k) => send(id, this.poses.get(id)!, k === 4));
-      state.hands[0].slice(round * 5, round * 5 + 5).forEach((id, k) => send(id, this.poses.get(id)!, k === 4));
+      hands[1].slice(round * 5, round * 5 + 5).forEach((id, k) => send(id, this.poses.get(id)!, k === 4));
+      hands[0].slice(round * 5, round * 5 + 5).forEach((id, k) => send(id, this.poses.get(id)!, k === 4));
     }
     // A bonus card on the floor goes to the first player, and the pile's top fills its place.
     at += 250;

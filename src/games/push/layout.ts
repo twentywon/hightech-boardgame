@@ -2,7 +2,7 @@ import type { TableSubject } from "../table/view";
 import { CELLS, DIRS, step } from "./rules";
 
 /*
- * Where everything of 구슬 밀기 stands, in table units, free of Vite-only imports so that browser tests aim with the
+ * Where everything of 아발론 stands, in table units, free of Vite-only imports so that browser tests aim with the
  * same numbers as the view. The table top is y = 0; the board's playing face (its plateau) is a hexagon at `TOP`, its
  * corners pointing left and right (x), its near edge toward side 0 (z greater). A gutter runs round the plateau; at
  * the left and right corners the rim is let down and the gutter runs out into a turned bowl, side 0's at the right and

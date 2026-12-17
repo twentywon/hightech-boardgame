@@ -1038,39 +1038,6 @@ header {
   letter-spacing: 0;
   color: var(--ink-soft);
 }
-/* The red dot before the eyebrow; pressed, it turns 관리자 모드 on and off (src/ui/admin.ts). Its touch area is wider than it looks. */
-.library .eyebrow .admin-dot {
-  position: relative;
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 10px;
-  border-radius: 50%;
-  background: var(--seal);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.library .eyebrow .admin-dot::after { content: ""; position: absolute; inset: -14px; }
-.library .eyebrow .admin-dot.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--seal) 30%, transparent); }
-.admin-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; }
-.admin-bar b { color: var(--seal); font-weight: 600; }
-.rename-game {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin-left: 6px;
-  vertical-align: middle;
-  border-radius: 50%;
-  border: 1px solid currentColor;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-}
-.admin-dialog .admin-field { display: grid; gap: 6px; }
-.admin-dialog input, .admin-dialog textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; }
-.admin-dialog textarea { font-family: var(--mono); font-size: 13px; }
-.admin-note { font-size: 13px; opacity: 0.75; }
 /* The student edition's mark beside the eyebrow (`EDITION` in src/core/catalog.ts). */
 .library .edition-mark {
   display: inline-block;
@@ -2641,7 +2608,6 @@ dialog .stage-card small, dialog .stage-card b { word-break:keep-all; }
 #app:has(> .library) > header { height:0 !important;min-height:0 !important;padding:0 !important;border:0 !important;overflow:visible;background:none;pointer-events:none;position:relative;z-index:20; }
 #app:has(> .library) > header .brand { position:absolute !important;left:0;top:0;width:2px !important;height:2px !important;min-height:0 !important;padding:0 !important;overflow:hidden;opacity:0;pointer-events:auto; }
 .library .hero { position:relative; }
-.library .hero > #settings { position:absolute;top:clamp(14px, 2.4vw, 26px);right:0; }
 .library .hero h1 { letter-spacing:-0.02em; }
 /* The chosen game's panel opens smoothly under its row (the user asked): it grows down from the row and fades in. */
 @keyframes stage-open {
@@ -2799,7 +2765,7 @@ html[data-game="battleship"] .game-layout.hud aside.game-sidebar .fleet .ship.wa
   html[data-game="battleship"] .game-layout.hud aside.game-sidebar li:has(.fleet) > span { grid-column:auto; }
 }
 /* No status line over these tables (the user asked); #turn stays in the page as the live region. */
-:is(html[data-game="meat-grill"], html[data-game="minesweeper"], html[data-game="lights-on"], html[data-game="water-pouring"], html[data-game="marble-shot"], html[data-game="brick-breaker"], html[data-game="2048"], html[data-game="falling-blocks"], html[data-game="fruit-merge"], html[data-game="snake"], html[data-game="whack-a-mole"], html[data-game="claw-machine"], html[data-game="coin-pusher"], html[data-game="basketball"], html[data-game="air-hockey"]) .game-layout .board-area > .board-hint { display:none !important; }
+:is(html[data-game="meat-grill"], html[data-game="minesweeper"], html[data-game="lights-on"], html[data-game="water-pouring"], html[data-game="marble-shot"], html[data-game="brick-breaker"], html[data-game="2048"], html[data-game="falling-blocks"], html[data-game="fruit-merge"], html[data-game="snake"], html[data-game="whack-a-mole"], html[data-game="claw-machine"], html[data-game="basketball"], html[data-game="air-hockey"]) .game-layout .board-area > .board-hint { display:none !important; }
 /* Every letter on a game screen is set in gomoku's face (the user asked): the status line, the lettering over
    the table, scores, money, buttons and the words that come up across the table. Letters painted into the
    pictures themselves (piece glyphs, board coordinates, card faces) keep their own. */
@@ -3243,7 +3209,7 @@ html[data-game="laser-chess"] .board-area .board-controls #pg-tool-1 { left:-19p
   html[data-game="laser-chess"] .game-layout .board-area .board-controls { top:6px;width:104px; }
   html[data-game="laser-chess"] .game-layout .board-area > .board-hint { right:116px !important;max-width:calc(100% - 200px); }
 }
-/* 숫자 코드 (number code): the lettering its view draws over the table: the names by the racks, the 추리 도우미's
+/* 다빈치 코드 (number code): the lettering its view draws over the table: the names by the racks, the 추리 도우미's
    numbers under hidden tiles, the number said last, the number picker and the go-on-or-stop bubble. */
 .nc-layer { position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden; }
 .nc-layer [hidden] { display:none !important; }
@@ -3372,7 +3338,7 @@ html[data-game="continent-conquest"] .game-layout .board-area > .board-hint:not(
   .board-area .board-controls > .cq-controls { gap:4px; }
 }
 
-/* 전술 대전 (tactical battle): the queue of who acts next across the top, the ring of commands round the unit whose
+/* 택틱스코어 (tactical battle): the queue of who acts next across the top, the ring of commands round the unit whose
    turn it is, the button that makes a strike shown, the status card, the turn buttons and the numbers that rise. */
 .tx-layer { position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden; }
 .tx-queue { position:absolute;top:56px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:16px;background:#101a17cc;box-shadow:0 6px 16px #0004; }
@@ -3437,11 +3403,7 @@ html[data-game="continent-conquest"] .game-layout .board-area > .board-hint:not(
 .tx-info.on, .tx-info.on:hover:not(:disabled) { background:#ffd34a;color:#1d1f22; }
 .tx-layer.dark .tx-info, .tx-layer.dark .tx-cancel { box-shadow:0 0 0 1.5px #fff6dc99, 0 4px 12px #0006; }
 .tx-shade { position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 52%, transparent 55%, #000a 100%); }
-.tx-turns { position:absolute;right:12px;bottom:40px;display:flex;gap:8px; }
-.tx-turn { width:42px;height:42px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:#fffaf0f0;color:#1d1f22;box-shadow:0 4px 12px #0005;cursor:pointer;pointer-events:auto; }
-.tx-turn svg { width:24px;height:24px; }
-.tx-turn:hover { background:#fff; }
-.tx-turn:focus-visible, .tx-cmd:focus-visible { outline:3px solid var(--brass, #c9a85c);outline-offset:2px; }
+.tx-cmd:focus-visible { outline:3px solid var(--brass, #c9a85c);outline-offset:2px; }
 .tx-num { position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;font-weight:900;font-size:26px;line-height:1;color:#fff;-webkit-text-stroke:.14em #b3261e;paint-order:stroke fill;text-shadow:0 3px 6px #0006;white-space:nowrap;animation:tx-rise 1.4s ease-out both; }
 .tx-num.heal { -webkit-text-stroke-color:#1f7a3f;color:#eafff0; }
 .tx-num small { font-size:12px;-webkit-text-stroke:.16em #3b1a10;color:#ffe9a0;margin-top:2px; }
@@ -3478,19 +3440,10 @@ html[data-capture] .tx-layer { display:none !important; }
   .tx-expect { margin-top:3px;padding:1px 5px;font-size:10.5px; }
   .tx-card p.tx-note { display:none; }
   .tx-card p { font-size:9.5px;margin-top:3px; }
-  .tx-turns { bottom:30px;right:8px;gap:6px; }
-  .tx-turn { width:34px;height:34px; }
-  .tx-turn svg { width:20px;height:20px; }
   .tx-num { font-size:20px; }
 }
 /* Mini golf: the score card at the table's lower right, the pull's strength at its left, and the button that looks
    over the whole hole in its upper right corner (a bare white sign like the back and settings buttons). */
-.board-area .mg-view, .board-area .mg-view:is(:hover, :focus, :active) { position:absolute;right:10px;top:10px;z-index:4;width:38px;height:38px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;border:0 !important;background:none !important;box-shadow:none !important;color:#fff;cursor:pointer;filter:drop-shadow(0 1px 1.5px #0007) drop-shadow(0 0 6px #0004);transition:transform .15s ease; }
-.board-area .mg-view:hover { transform:scale(1.08); }
-.board-area .mg-view:active { transform:scale(.94); }
-.board-area .mg-view:focus-visible { outline:3px solid var(--brass, #c9a85c);outline-offset:2px;border-radius:50%; }
-.board-area .mg-view[hidden] { display:none; }
-.board-area .mg-view svg { display:block;width:28px;height:28px; }
 .mg-card { position:absolute;right:12px;bottom:42px;z-index:3;padding:6px 8px 7px;border-radius:10px;background:#fffdf6f0;box-shadow:0 6px 18px #0003;color:#1f2a44;font:600 12px/1 "Inter", "Noto Sans KR", sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;user-select:none;-webkit-user-select:none; }
 .mg-card table { border-collapse:separate;border-spacing:2px 2px; }
 .mg-card th, .mg-card td { min-width:21px;height:20px;padding:0 2px;text-align:center;border-radius:5px; }
@@ -3514,10 +3467,8 @@ html[data-capture] .tx-layer { display:none !important; }
 .mg-power[hidden] { display:none; }
 .mg-power i { position:absolute;left:3px;right:3px;bottom:3px;height:calc((100% - 6px) * var(--power, 0));border-radius:999px;background:linear-gradient(to top, #3cc35a, #ffd23a 60%, #ff5a3c); }
 .mg-power b { position:absolute;left:50%;top:calc(100% + 6px);translate:-50% 0;color:#fff;font:800 13px/1 "Inter", sans-serif;text-shadow:0 1px 3px #000a; }
-html[data-capture] :is(.mg-card, .mg-power, .mg-view) { display:none !important; }
+html[data-capture] :is(.mg-card, .mg-power) { display:none !important; }
 @media (orientation: landscape) and (max-height: 540px) {
-  .board-area .mg-view { right:6px;top:6px;width:32px;height:32px; }
-  .board-area .mg-view svg { width:23px;height:23px; }
   .mg-card { right:8px;bottom:26px;padding:4px 5px 5px;font-size:10px;border-radius:8px; }
   .mg-card th, .mg-card td { min-width:17px;height:16px;border-radius:4px; }
   .mg-card tr.side td, .mg-card td.sum { font-size:11px; }
@@ -3529,7 +3480,7 @@ html[data-capture] :is(.mg-card, .mg-power, .mg-view) { display:none !important;
 .cq-stepper input[type="range"]:disabled { opacity:.4;cursor:default; }
 @media (max-height: 500px) and (orientation: landscape) { .cq-stepper input[type="range"] { width:110px; } }
 
-/* 전술 대전: the angel's coming (a white flash, a glow round her, a short shake of the picture). */
+/* 택틱스코어: the angel's coming (a white flash, a glow round her, a short shake of the picture). */
 .tx-flash { position:absolute;inset:0;background:radial-gradient(circle at 50% 50%, #fffdf2 0%, #fff4cfcc 45%, #ffe9a000 100%);animation:tx-flash 1.1s ease-out both; }
 .tx-holy { position:absolute;width:520px;height:520px;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle, #fff7d6 0%, #ffe48a99 22%, #ffd45a33 48%, #ffd45a00 70%);mix-blend-mode:screen;animation:tx-holy 1.6s ease-out both; }
 @keyframes tx-flash { 0% { opacity:0; } 8% { opacity:.95; } 100% { opacity:0; } }
@@ -4187,7 +4138,7 @@ html[data-capture] :is(.gr-hud, .gr-pad, .gr-word, .gr-pops, .gr-seam) { display
 dialog.leave-dialog { max-width:min(92vw, 420px); }
 dialog.leave-dialog .dialog-actions { display:flex;flex-wrap:nowrap;justify-content:space-between;gap:10px; }
 dialog.leave-dialog .dialog-actions button { flex:none;min-width:120px; }
-/* 활잡이 결투: the two archers' health either side of the field's strip and the wind, over the top of the table (the
+/* 주몽게임: the two archers' health either side of the field's strip and the wind, over the top of the table (the
    status line gives way to them); the angle and draw in numbers at the foot while the bow is drawn, and the pull's mark. */
 html[data-game="archer-duel"] .game-layout .board-area > .board-hint { display:none !important; }
 .ad-hud { position:absolute;inset:0;pointer-events:none;z-index:2;user-select:none;-webkit-user-select:none;font-family:"Inter","Noto Sans KR",sans-serif;color:#fff; }
@@ -4226,109 +4177,6 @@ html[data-game="archer-duel"] .game-layout .board-area > .board-hint { display:n
 @media (max-width: 720px) { .ad-top { width:calc(100% - 120px);grid-template-columns:1fr 1fr;top:52px; } .ad-mid { grid-column:1 / 3;grid-row:2; } }
 @media (max-height: 460px) { .ad-top { top:6px;gap:6px; } .ad-bar { padding:4px 8px 5px; } .ad-name { font-size:12px; } .ad-map { height:24px; } .ad-aim { bottom:10px;padding:5px 14px; } .ad-aim b { font-size:18px; } }
 html[data-capture] .ad-hud { display:none !important; }
-/* 시대 전쟁: both bases' strength and eras at the top with the clock, a strip of the whole lane under them (tap it to
-   look there), a word called out, and my commands along the bottom (soldiers and their queue, turret slots, the special
-   attack, the next era). */
-html[data-game="era-war"] .game-layout .board-area > .board-hint { display:none !important; }
-/* (The command bar stands where the table's foot line is: that line is left out.) */
-html[data-game="era-war"] .game-layout .board-area .board-bottom { visibility:hidden; }
-.ew-hud { position:absolute;left:50%;top:10px;translate:-50% 0;z-index:2;width:min(760px, calc(100% - 150px));user-select:none;-webkit-user-select:none;font-family:"Inter","Noto Sans KR",sans-serif;color:#fff;pointer-events:none; }
-.ew-top { display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:linear-gradient(#2b2f38e6, #15181ef2);border:2px solid #9aa4b4;box-shadow:0 6px 18px #0006, inset 0 1px 0 #ffffff22; }
-.ew-side { display:grid;grid-template-columns:auto auto 1fr;align-items:center;column-gap:7px;min-width:0; }
-.ew-side b { font-size:13px;font-weight:900;color:color-mix(in srgb, var(--team) 55%, #fff);white-space:nowrap; }
-.ew-era { padding:2px 7px;border-radius:999px;background:var(--team);color:#fff;font-size:11px;font-weight:900;white-space:nowrap;box-shadow:inset 0 -2px 0 #0003; }
-.ew-hp { position:relative;display:block;height:16px;border-radius:8px;background:#00000080;box-shadow:inset 0 0 0 1.5px #ffffff30;overflow:hidden;min-width:60px; }
-.ew-hp i { display:block;height:100%;border-radius:8px;background:linear-gradient(90deg, color-mix(in srgb, var(--team) 80%, #000), var(--team) 40%, color-mix(in srgb, var(--team) 40%, #ffe27a));transition:width .3s ease;box-shadow:inset 0 -5px 0 #00000026, inset 0 2px 0 #ffffff55; }
-.ew-hp em { position:absolute;inset:0;display:grid;place-items:center;font:800 11px/1 var(--mono, ui-monospace, monospace);font-style:normal;color:#fff;text-shadow:0 1px 2px #000; }
-.ew-right { direction:rtl; }
-.ew-right > * { direction:ltr; }
-.ew-right .ew-hp i { margin-left:auto; }
-.ew-vs { min-width:34px;padding:4px 7px;border-radius:8px;background:#000a;font:900 13px/1 "Inter",sans-serif;color:#ffe9b0;text-align:center;letter-spacing:.06em;font-style:italic; }
-.ew-era small { margin-left:4px;font-size:.92em;color:#ffe27a;text-shadow:0 1px 2px #0008; }
-.ew-map { position:relative;height:16px;margin:6px 6px 0;border-radius:8px;background:#15181ec8;box-shadow:inset 0 0 0 1.5px #9aa4b499, 0 3px 10px #0006;pointer-events:auto;cursor:pointer; }
-.ew-map > * { position:absolute;top:50%;translate:-50% -50%; }
-.ew-map > .ew-lane { left:6px;right:6px;height:2px;translate:0 -50%;background:#c9a36a99;border-radius:1px; }
-.ew-castle { width:12px;height:12px;border-radius:2px;box-shadow:0 0 0 1.5px #15181e; }
-.ew-dot { width:6px;height:6px;border-radius:50%; }
-.ew-dot.ew-big { width:9px;height:9px; }
-.ew-d0 { background:#ff6a4e; }
-.ew-d1 { background:#5a96ff; }
-.ew-map > .ew-view { height:calc(100% + 4px);translate:0 -50%;box-sizing:border-box;border:1.5px solid #ffffffd0;border-radius:6px;background:#ffffff1c;pointer-events:none; }
-.ew-word { position:absolute;left:50%;top:30%;translate:-50% -50%;z-index:2;pointer-events:none;opacity:0;white-space:nowrap;font:900 clamp(26px, 5.2vw, 58px)/1 "Pretendard","Noto Sans KR",sans-serif;-webkit-text-stroke:2px #15181e;paint-order:stroke fill;text-shadow:0 4px 0 #15181e, 0 8px 18px #0008; }
-.ew-word.ew-show { animation:ew-word 1.6s ease-out both; }
-@keyframes ew-word { 0% { opacity:0;scale:.5; } 12% { opacity:1;scale:1.12; } 22% { scale:1; } 78% { opacity:1; } 100% { opacity:0;scale:1.04; } }
-.ew-bar { position:absolute;left:50%;bottom:10px;translate:-50% 0;z-index:3;display:flex;align-items:stretch;gap:8px;max-width:calc(100% - 16px);padding:6px;border-radius:14px;background:linear-gradient(#2b2f38d9, #15181ee8);border:2px solid #9aa4b4aa;box-shadow:0 6px 18px #0006;font-family:"Inter","Noto Sans KR",sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation; }
-.ew-bar[hidden] { display:none; }
-.ew-money { display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:84px;padding:0 4px; }
-.ew-gold { font:900 20px/1 var(--mono, ui-monospace, monospace);color:#ffd84a;text-shadow:0 0 8px #ffae1a55; }
-.ew-gold::before { content:"";display:inline-block;width:12px;height:12px;margin-right:5px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #fff3b0, #f2b51c 60%, #9a6a08);vertical-align:-1px; }
-.ew-xp { position:relative;display:block;height:14px;border-radius:7px;background:#00000080;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff30; }
-.ew-xp i { display:block;height:100%;background:linear-gradient(90deg, #6b46d9, #b98cff);transition:width .3s; }
-.ew-xp em { position:absolute;inset:0;display:grid;place-items:center;font:800 9.5px/1 "Inter",sans-serif;font-style:normal;white-space:nowrap;text-shadow:0 1px 2px #000; }
-.ew-group { display:flex;align-items:stretch;gap:5px;padding-left:8px;border-left:1.5px solid #ffffff22; }
-.ew-bar button { position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:72px;padding:5px 6px;border:2px solid #ffffff38;border-radius:10px;background:linear-gradient(#ffffff1f, #ffffff08);color:#fff;font:800 12px/1.1 "Pretendard","Noto Sans KR",sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent; }
-.board-area .ew-bar button:hover:not(:disabled) { background:linear-gradient(#ffffff33, #ffffff12);border-color:#ffffff80; }
-.ew-bar button:active:not(:disabled) { transform:scale(.95); }
-.ew-bar button:disabled { opacity:.42;cursor:default; }
-.ew-bar button b { font-weight:900;white-space:nowrap; }
-.ew-bar button em { font:800 12px/1 var(--mono, ui-monospace, monospace);font-style:normal;color:#ffd84a; }
-.ew-bar kbd { position:absolute;top:2px;right:4px;font:700 9px/1 "Inter",sans-serif;color:#ffffff80; }
-.ew-icon { display:block;width:22px;height:22px;color:#ffe2a6; }
-.ew-icon svg { width:100%;height:100%; }
-.ew-queue { display:grid;grid-template-columns:repeat(5, 9px);grid-template-rows:auto 9px;gap:4px 3px;align-content:center;padding:0 2px; }
-.ew-train { grid-column:1 / -1;display:block;height:5px;border-radius:3px;background:#00000080;overflow:hidden; }
-.ew-train > i { display:block;height:100%;background:#7ee07e; }
-.ew-q { width:9px;height:9px;border-radius:2px;background:#ffffff22; }
-.ew-q.on { background:#ffd84a; }
-.ew-q.on.ew-k1 { background:#8fd0ff; }
-.ew-q.on.ew-k2 { background:#ff9a6a; }
-.ew-slot { min-width:70px; }
-.ew-slot b { font-size:11px; }
-.ew-slot.built { background:linear-gradient(#5aa66a55, #2a5a3455);border-color:#7ee07e88; }
-.ew-slot.built em { color:#bfeec0; }
-.ew-slot.armed { background:#c83a2a;border-color:#ffb4a8; }
-.ew-ability, .ew-era-up { min-width:76px;overflow:hidden; }
-.ew-ability .ew-cool { position:absolute;left:0;right:0;bottom:0;background:#00000070;pointer-events:none; }
-.ew-ability.ready { background:linear-gradient(#ff8a3a, #c2401a);border-color:#ffd2a0;animation:ew-ready 1.2s ease-in-out infinite; }
-.ew-era-up.ready { background:linear-gradient(#a37bff, #5a2fc4);border-color:#dccbff;animation:ew-ready 1.2s ease-in-out infinite; }
-.ew-era-up.ew-rank-up.ready { background:linear-gradient(#ffd25a, #c58a12);border-color:#fff0b8;color:#2a1a00; }
-.ew-era-up.ew-rank-up.ready em { color:#2a1a00; }
-.ew-ability b, .ew-era-up b { position:relative; }
-.ew-ability em, .ew-era-up em { position:relative;color:#fff; }
-@keyframes ew-ready { 50% { box-shadow:0 0 14px #ffffffaa; } }
-@media (pointer: coarse) { .ew-bar kbd { display:none; } }
-@media (max-width: 900px), (max-height: 500px) {
-  .ew-hud { top:5px;width:min(620px, calc(100% - 120px)); }
-  .ew-top { padding:3px 8px;gap:6px;border-radius:10px; }
-  .ew-side b { font-size:11.5px; }
-  .ew-era { font-size:10px;padding:1px 6px; }
-  .ew-hp { height:13px; }
-  .ew-vs { min-width:30px;font-size:11px;padding:3px 5px; }
-  .ew-map { height:13px;margin-top:4px; }
-  .ew-bar { bottom:4px;gap:5px;padding:4px;border-radius:12px; }
-  .ew-money { min-width:66px; }
-  .ew-gold { font-size:16px; }
-  .ew-bar button { min-width:58px;padding:3px 4px;font-size:10.5px;border-radius:9px; }
-  .ew-bar button em { font-size:10.5px; }
-  .ew-slot { min-width:56px; }
-  .ew-slot b { font-size:9.5px; }
-  .ew-ability, .ew-era-up { min-width:60px; }
-  .ew-icon { width:17px;height:17px; }
-  .ew-group { padding-left:5px;gap:4px; }
-  .ew-queue { grid-template-columns:repeat(5, 7px);gap:3px 2px; }
-  .ew-q { width:7px;height:7px; }
-}
-@media (max-width: 680px) {
-  .ew-side b { display:none; }
-  .ew-bar button b { font-size:9.5px; }
-  .ew-bar button { min-width:50px; }
-  .ew-money { min-width:56px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ew-word.ew-show { animation-duration:1.6s;animation-timing-function:steps(1); }
-  .ew-ability.ready, .ew-era-up.ready { animation:none; }
-}
-html[data-capture] :is(.ew-hud, .ew-bar, .ew-word) { display:none !important; }
 /* 땅따먹기: the clock and my share (upper left), the shares of all (upper right), the field's map (lower right), the lever. */
 html[data-game="territory"] .game-layout .board-area > .board-hint { display:none !important; }
 .ld-hud { position:absolute;inset:0;z-index:2;pointer-events:none;user-select:none;-webkit-user-select:none;font-family:"Inter","Noto Sans KR",sans-serif;color:#fff; }
@@ -4365,3 +4213,55 @@ html[data-game="territory"] .game-layout .board-area > .board-hint { display:non
   .ld-pop.ld-big { font-size:20px; }
 }
 html[data-capture] :is(.ld-hud, .ld-pad) { display:none !important; }
+
+/* Fill the viewport and keep interactive score sheets beside the play surface. */
+#app:has(> main.game-layout) { width:100%; max-width:none; margin:0; padding:0; overflow:hidden; }
+#app:has(> main.game-layout) > header, .game-layout > .game-top { display:none !important; }
+#app > main.game-layout {
+  --available-board-height:100dvh;
+  width:100%; max-width:none; height:100vh; height:100dvh; margin:0 !important; padding:0 !important;
+}
+#app .game-layout .table-layout { height:100%; gap:0 !important; }
+#app .game-layout:not(.no-panel):not(.hud):not(.spider-game) .table-layout {
+  display:grid !important; grid-template-columns:minmax(0, 1fr) clamp(190px, 27vw, 330px) !important;
+}
+#app .game-layout:not(.no-panel):not(.hud):not(.spider-game) .game-sidebar {
+  width:100%; max-height:100dvh; overflow-y:auto; overscroll-behavior:contain;
+  padding:clamp(6px, 1.5vw, 20px) max(10px, env(safe-area-inset-right)) 10px 10px !important;
+}
+#app .game-layout .board-area, #app .game-layout #board {
+  height:100vh !important; height:100dvh !important; min-height:0 !important; max-height:none;
+  width:100%; margin:0; padding:0; border:0; border-radius:0; box-shadow:none;
+}
+#app .board-area .board-pause {
+  top:max(6px, env(safe-area-inset-top)); left:max(6px, env(safe-area-inset-left)); right:auto; z-index:12;
+}
+#app .board-pause .pause-icon {
+  width:44px; height:44px; background:#101a24a8 !important; border:1px solid #fff4;
+  box-shadow:0 2px 8px #0002 !important; filter:none;
+}
+#app .board-pause .pause-icon i { width:14px; height:17px; border-width:0 5px; }
+#app .pause-menu { width:min(340px, 92vw); max-height:94dvh; padding:clamp(16px, 4vh, 32px); text-align:center; }
+#app .pause-menu::backdrop { background:rgb(9 17 20 / 60%); backdrop-filter:blur(5px); }
+#app .pause-menu h2 { margin:0 0 16px; }
+#app .pause-menu .game-top, #app .pause-menu .game-actions {
+  display:flex; flex-direction:column; align-items:stretch; width:100%; height:auto; max-width:none; gap:8px; margin:0; padding:0;
+}
+#app .pause-menu .game-top { margin-top:8px; }
+#app .pause-menu .game-top > div:first-child { order:1; }
+#app .pause-menu button { width:100%; min-height:42px; padding:8px; font-size:15px; border-radius:12px; }
+#app .pause-menu #back { color:#a5312a; background:transparent; }
+
+/* Reserve the full sheet for scoring, including the total, at typical laptop heights. */
+@media (max-height: 790px) {
+  html[data-game="yacht-dice"] .game-sidebar .yd-controls,
+  html[data-game="yacht-dice"] .game-sidebar .input-help { margin:0; }
+  html[data-game="yacht-dice"] .game-sidebar .input-help,
+  html[data-game="yacht-dice"] .yd-sheet caption { display:none; }
+  html[data-game="yacht-dice"] .yd-sheet { margin-top:0; }
+  html[data-game="yacht-dice"] .yd-sheet :is(td, th) { padding:1px 4px; height:clamp(28px, 5.45dvh, 38px); }
+  html[data-game="yacht-dice"] .yd-sheet .yd-pick { min-height:clamp(27px, 4.7dvh, 32px); }
+}
+@media (max-height: 640px) {
+  html[data-game="yacht-dice"] .yd-sheet small { display:none; }
+}

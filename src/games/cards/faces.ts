@@ -75,3 +75,52 @@ export function drawBack(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillRect(0, 0, 16, h);
   ctx.fillRect(w - 16, 0, 16, h);
 }
+
+/** Two-colour foil print. A deck has one reverse, including every hidden network card. */
+export function foilBack(base: string, shade: string, foil: string) {
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.save();
+    ctx.fillStyle = "#fff6df";
+    ctx.fillRect(0, 0, w, h);
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(w, w);
+    const half = h / w / 2, ink = ctx.createLinearGradient(-0.4, -half, 0.4, half);
+    ink.addColorStop(0, shade);
+    ink.addColorStop(0.46, base);
+    ink.addColorStop(1, shade);
+    ctx.beginPath();
+    ctx.roundRect(-0.465, -half + 0.035, 0.93, 2 * half - 0.07, 0.045);
+    ctx.fillStyle = ink;
+    ctx.fill();
+    ctx.clip();
+    ctx.strokeStyle = foil;
+    ctx.lineWidth = 0.005;
+    ctx.globalAlpha = 0.32;
+    ctx.beginPath();
+    for (let i = -12; i <= 12; i++) {
+      for (const sign of [-1, 1]) {
+        ctx.moveTo(-0.5, i * 0.12 + sign * 0.5);
+        ctx.lineTo(0.5, i * 0.12 - sign * 0.5);
+      }
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 0.012;
+    for (const d of [0.07, 0.1]) ctx.strokeRect(-0.5 + d, -half + d, 1 - 2 * d, 2 * (half - d));
+    ctx.fillStyle = shade;
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 0.007;
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.beginPath();
+      ctx.ellipse(0, 0.155, 0.067, 0.147, 0, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+    ctx.fillStyle = foil;
+    ctx.fillRect(-0.065, -0.065, 0.13, 0.13);
+    ctx.restore();
+  };
+}

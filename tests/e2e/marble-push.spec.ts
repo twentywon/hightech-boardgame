@@ -40,7 +40,7 @@ async function enter(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "구슬 밀기");
+  await selectGame(page, "아발론");
   return errors;
 }
 async function sitDown(page: Page) {

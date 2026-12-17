@@ -1,5 +1,5 @@
 /**
- * The computer of 전술 대전. For the unit whose turn it is, it looks at every tile it can stand on and every strike
+ * The computer of 택틱스코어. For the unit whose turn it is, it looks at every tile it can stand on and every strike
  * it can make from there (or first strike, then walk away), and weighs each: the damage done and the units felled,
  * friends caught in fire or light counted against it, health given back, and how dangerous the tile is to stand on
  * afterwards (what every enemy could reach and do there), with a little for high ground and for keeping the right

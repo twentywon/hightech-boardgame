@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { mirrorStatus } from "./banner";
 import { RESULT_WINDOWS, dress, finale, resultArt } from "./chrome";
 import { mountChess, type ChessController } from "./chess";
@@ -93,7 +94,6 @@ import { caromConfig } from "../games/carom/config";
 import { laserChessConfig } from "../games/laserchess/config";
 import { archeryConfig } from "../games/archery/config";
 import { tuhoConfig } from "../games/tuho/config";
-import { coinPusherConfig } from "../games/coinpusher/config";
 import { rouletteConfig } from "../games/roulette/config";
 import { shootingConfig } from "../games/shooting/config";
 import { marblePushConfig } from "../games/push/config";
@@ -103,7 +103,6 @@ import { soccerConfig } from "../games/soccer/config";
 import { goldRaidConfig } from "../games/goldraid/config";
 import { rRouletteConfig } from "../games/rroulette/config";
 import { bowDuelConfig } from "../games/bowduel/config";
-import { eraWarConfig } from "../games/erawar/config";
 import { territoryConfig } from "../games/territory/config";
 import type { PointConfig } from "./point-game";
 import { thumb } from "./thumbs";
@@ -126,11 +125,8 @@ import { mountReversi, type ReversiController } from "./reversi";
 import { getOptions as getReversiOptions, setOptions as setReversiOptions } from "../games/reversi/storage";
 import { entryDialog, modal, setupDialog } from "./dialog";
 import { EDITION, games } from "../core/catalog";
-import { adminBar, adminDot, bindAdmin, pencil, watchTitles } from "./admin";
 import { UPDATES } from "../core/updates";
 import {
-  getSettings,
-  setSettings,
   type Mode,
   getAIOptions,
   setAIOptions,
@@ -163,7 +159,6 @@ import { gomokuMove, gomokuNet } from "../net/boards";
 const app = document.querySelector<HTMLDivElement>("#app")!;
 let state = createGame(),
   mode: Mode = "local",
-  settings = getSettings(),
   view: BoardView | null = null,
   candidate: Point | null = null,
   timer: ReturnType<typeof setTimeout> | null = null,
@@ -296,7 +291,6 @@ const pointGames: Record<string, { config: PointConfig<any>; options: PointOptio
   "laser-chess": { config: laserChessConfig, options: { mode: "ai", variant: "classic", level: "normal" } },
   archery: { config: archeryConfig, options: { mode: "ai", variant: "match", level: "normal" } },
   tuho: { config: tuhoConfig, options: { mode: "ai", variant: "1", level: "normal" } },
-  "coin-pusher": { config: coinPusherConfig, options: { mode: "ai", variant: "30", level: "normal" } },
   roulette: { config: rouletteConfig, options: { mode: "ai", variant: "", level: "normal" } },
   shooting: { config: shootingConfig, options: { mode: "ai", variant: "bb", level: "normal" } },
   "marble-push": { config: marblePushConfig, options: { mode: "ai", variant: "standard", level: "normal" } },
@@ -309,10 +303,8 @@ const pointGames: Record<string, { config: PointConfig<any>; options: PointOptio
   // 금화 쟁탈전: the variant is the castle's size (60, 100 or 150 gold) or three minutes on the clock.
   "gold-raid": { config: goldRaidConfig, options: { mode: "ai", variant: "100", level: "normal" } },
   "russian-roulette": { config: rRouletteConfig, options: { mode: "ai", variant: "", level: "normal" } },
-  // 활잡이 결투: the variant is the field (windy or calm); the gap and the mounds are laid afresh each game.
+  // 주몽게임: the variant is the field (windy or calm); the gap and the mounds are laid afresh each game.
   "archer-duel": { config: bowDuelConfig, options: { mode: "ai", variant: "calm", level: "normal" } },
-  // 시대 전쟁: no setting (no time limit; a match ends when a base falls).
-  "era-war": { config: eraWarConfig, options: { mode: "ai", variant: "", level: "normal" } },
   // 땅따먹기: the variant is the round's length (2, 3 or 5 minutes); the computers beside me are its setting.
   territory: { config: territoryConfig, options: { mode: "ai", variant: "180", level: "normal" } },
 };
@@ -399,17 +391,14 @@ function aiForm() {
   return `<div id="ai-options" class="ai-options" ${mode === "ai" ? "" : "hidden"}><label>AI 난이도<select id="ai-difficulty">${difficultyOptions(aiOptions.difficulty)}</select></label><label>플레이어 색상<select id="ai-color"><option value="black" ${aiOptions.color === "black" ? "selected" : ""}>흑돌</option><option value="white" ${aiOptions.color === "white" ? "selected" : ""}>백돌</option><option value="random" ${aiOptions.color === "random" ? "selected" : ""}>무작위</option></select></label><small>선택한 설정은 새 대국부터 적용됩니다.</small><small id="ai-stats" class="stats"></small></div>`;
 }
 const sound = new Sound();
-sound.enabled = settings.sound;
-music.enabled = settings.music;
 music.attach();
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 function header() {
-  return `<header><button class="brand" id="home" aria-label="World Table Games 홈"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span><span class="brand-name">World Table Games<small>세계의 게임, 한 테이블에서</small></span></button><button class="icon-button" id="settings" aria-label="설정"><span aria-hidden="true">⚙</span></button></header>`;
+  return `<header><button class="brand" id="home" aria-label="World Table Games 홈"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span><span class="brand-name">World Table Games<small>세계의 게임, 한 테이블에서</small></span></button></header>`;
 }
 function bindHeader() {
   $("home").onclick = () => menu();
-  $("settings").onclick = showSettings;
 }
 function clear() {
   janggi?.dispose();
@@ -552,7 +541,6 @@ type GameSelection =
   | "laser-chess"
   | "archery"
   | "tuho"
-  | "coin-pusher"
   | "roulette"
   | "shooting"
   | "marble-push"
@@ -561,7 +549,6 @@ type GameSelection =
   | "gold-raid"
   | "russian-roulette"
   | "archer-duel"
-  | "era-war"
   | "territory"
   | null;
 function gomokuSetup() {
@@ -694,19 +681,16 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   wifi = false;
   clear();
   app.innerHTML = header() +
-    `<main class="library"><section class="hero"><div class="hero-copy"><div class="eyebrow">${adminDot()}The world, at your table${EDITION === "student" ? `<span class="edition-mark">학생용</span>` : ""}</div><h1>World <em>Table</em> Games</h1><p class="made-by">made by KSK</p><p class="intro">오래도록 사랑받은 게임들, 새로운 테이블 위에서.<br>잠깐의 여유를 위한 당신만의 게임 컬렉션.</p>${adminBar()}</div><div class="hero-actions">${canJoin() ? `<button id="join-room" class="hero-join" aria-haspopup="dialog">${QR_MARK}<span><b>참가하기</b><small>방장의 QR 찍고 바로 입장</small></span></button>` : ""}<button id="update-log" class="hero-log" aria-haspopup="dialog"><span><b>업데이트 로그</b><small>새로 추가된 기능</small></span></button></div></section><div class="collection-heading"><h2>게임 컬렉션 <span>${String(games.filter(g => g.available).length).padStart(2,"0")} / ${String(games.length).padStart(2,"0")}</span></h2><div class="filters" role="group" aria-label="게임 카테고리">${["전체", "보드게임", "카드게임", "주사위게임", "퍼즐게임", "아케이드게임", "스포츠게임"].map((x) => `<button class="filter ${x === category ? "active" : ""}" data-category="${x}" aria-label="${x}" aria-pressed="${x === category}">${x}<span aria-hidden="true">${x === "전체" ? games.length : games.filter((g) => g.category === x).length}</span></button>`).join("")}</div><div class="filters people" role="group" aria-label="인원">${["전체", "1인용", "2인용"].map((x) => `<button class="filter ${x === people ? "active" : ""}" data-players="${x}" aria-label="인원 ${x}" aria-pressed="${x === people}">${x === "전체" ? "인원 전체" : x}<span aria-hidden="true">${x === "전체" ? games.length : games.filter((g) => g.players === x).length}</span></button>`).join("")}</div></div><div class="collection game-list game-grid" id="game-rail">${games.map((g, i) => {
+    `<main class="library"><section class="hero"><div class="hero-copy"><div class="eyebrow">The world, at your table${EDITION === "student" ? `<span class="edition-mark">학생용</span>` : ""}</div><h1>World <em>Table</em> Games</h1><p class="made-by">made by KSK</p><p class="intro">오래도록 사랑받은 게임들, 새로운 테이블 위에서.<br>잠깐의 여유를 위한 당신만의 게임 컬렉션.</p></div><div class="hero-actions">${canJoin() ? `<button id="join-room" class="hero-join" aria-haspopup="dialog">${QR_MARK}<span><b>참가하기</b><small>방장의 QR 찍고 바로 입장</small></span></button>` : ""}<button id="update-log" class="hero-log" aria-haspopup="dialog"><span><b>업데이트 로그</b><small>새로 추가된 기능</small></span></button></div></section><div class="collection-heading"><h2>게임 컬렉션 <span>${String(games.filter(g => g.available).length).padStart(2,"0")} / ${String(games.length).padStart(2,"0")}</span></h2><div class="filters" role="group" aria-label="게임 카테고리">${["전체", "보드게임", "카드게임", "주사위게임", "퍼즐게임", "아케이드게임", "스포츠게임"].map((x) => `<button class="filter ${x === category ? "active" : ""}" data-category="${x}" aria-label="${x}" aria-pressed="${x === category}">${x}<span aria-hidden="true">${x === "전체" ? games.length : games.filter((g) => g.category === x).length}</span></button>`).join("")}</div><div class="filters people" role="group" aria-label="인원">${["전체", "1인용", "2인용"].map((x) => `<button class="filter ${x === people ? "active" : ""}" data-players="${x}" aria-label="인원 ${x}" aria-pressed="${x === people}">${x === "전체" ? "인원 전체" : x}<span aria-hidden="true">${x === "전체" ? games.length : games.filter((g) => g.players === x).length}</span></button>`).join("")}</div></div><div class="collection game-list game-grid" id="game-rail">${games.map((g, i) => {
       const id = g.en.toLowerCase().replaceAll(" ", "-"), expanded = selected === id;
       const out = (category !== "전체" && category !== g.category) || (people !== "전체" && people !== g.players);
-      return `<article class="game-entry ${expanded ? "expanded" : ""}" data-game="${id}" data-category="${g.category}" data-players="${g.players}" ${out ? "hidden" : ""}><button class="game-card" id="select-game-${i}" ${g.available ? `aria-label="${g.name} 살펴보기" aria-haspopup="dialog"` : `disabled aria-label="${g.name} 개발 예정"`}><span class="card-index" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="game-icon icon-${i}${thumb(id) ? " shot" : ""}" aria-hidden="true">${thumb(id) ? `<img src="${thumb(id)}" alt="" loading="lazy">` : g.icon}</span><span class="card-copy"><span class="card-title">${g.name}${pencil(g.en, g.name)}</span><small>${g.en}</small></span><span class="card-category">${g.available ? `${g.category} · ${g.players}` : "개발 예정"}</span></button></article>${
+      return `<article class="game-entry ${expanded ? "expanded" : ""}" data-game="${id}" data-category="${g.category}" data-players="${g.players}" ${out ? "hidden" : ""}><button class="game-card" id="select-game-${i}" ${g.available ? `aria-label="${g.name} 살펴보기" aria-haspopup="dialog"` : `disabled aria-label="${g.name} 개발 예정"`}><span class="card-index" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="game-icon icon-${i}${thumb(id) ? " shot" : ""}" aria-hidden="true">${thumb(id) ? `<img src="${thumb(id)}" alt="" loading="lazy">` : g.icon}</span><span class="card-copy"><span class="card-title">${g.name}</span><small>${g.en}</small></span><span class="card-category">${g.available ? `${g.category} · ${g.players}` : "개발 예정"}</span></button></article>${
         // The chosen game's setup is laid in a panel that is never shown: it is carried into the window the game is
         // entered through (`enter`).
         expanded ? `<div class="game-stage" data-category="${g.category}" data-players="${g.players}" hidden><div id="game-detail" class="game-detail" role="region" aria-label="${g.name} 대국 설정">${selected === "gomoku" ? gomokuSetup() : ""}</div></div>` : ""
       }`;
     }).join("")}</div><footer><span>World Table Games</span><span>설치 없이, 함께 즐기는 세계의 게임</span></footer></main>`;
   bindHeader();
-  bindAdmin(() => menu(selected, category, people));
-  // The collection has no bar across its top: the settings button stands in the corner of the title block instead.
-  document.querySelector(".hero")?.append($("settings"));
   // 참가하기 (the user asked): whatever game the host chose, its QR code or its room opens that game's room here.
   const join = document.getElementById("join-room");
   if (join) join.onclick = () => openJoin({ games: wifiGames(), go: joinRoom });
@@ -741,7 +725,7 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   });
   if (selected === "reversi") {
     reversi = mountReversi(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"),
       preferences: reversiOptions,
       remember: (options) => { reversiOptions = options; setReversiOptions(options); },
@@ -749,14 +733,14 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   }
   if (selected === "chess") {
     chess = mountChess(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: chessOptions,
       remember: (options) => { chessOptions = options; },
     });
   }
   if (selected === "seotda" || selected === "seven-poker" || selected === "texas-holdem") {
     const nav = {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: bettingOptions[selected],
       remember: (options: BettingOptions) => { bettingOptions[selected] = options; },
     };
@@ -768,40 +752,40 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   }
   if (selected === "janggi") {
     janggi = mountJanggi(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: janggiOptions,
       remember: (options) => { janggiOptions = options; },
     });
   }
   if (selected === "spider") {
     spider = mountSpider(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: spiderOptions,
       remember: (options) => { spiderOptions = options; },
     });
   }
   if (selected === "klondike")
     patience = mountPatience(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: klondikeOptions,
       remember: (options: KlondikeOptions) => { klondikeOptions = options; },
     }, klondikeConfig);
   if (selected === "freecell")
     patience = mountPatience(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: freecellOptions,
       remember: (options: FreeCellOptions) => { freecellOptions = options; },
     }, freecellConfig);
   if (selected === "world-tour") {
     tour = mountTour(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: tourOptions,
       remember: (options) => { tourOptions = options; },
     });
   }
   if (selected === "continent-conquest") {
     conquest = mountConquest(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: conquestOptions,
       remember: (options) => { conquestOptions = options; },
     });
@@ -809,28 +793,28 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   if (selected && pointGames[selected]) {
     const entry = pointGames[selected];
     points = mountPointGame(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: entry.options,
       remember: (options: PointOptions) => { entry.options = options; },
     }, entry.config);
   }
   if (selected === "yut-nori") {
     yut = mountYut(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: yutOptions,
       remember: (options) => { yutOptions = options; },
     });
   }
   if (selected === "yacht-dice") {
     yacht = mountYacht(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: yachtOptions,
       remember: (options) => { yachtOptions = options; },
     });
   }
   if (selected === "blackjack") {
     blackjack = mountBlackjack(app, {
-      header, bindHeader, back: leave, settings,
+      header, bindHeader, back: leave,
       setupHost: $("game-detail"),
     });
   }
@@ -862,23 +846,15 @@ function game() {
   clear();
   app.innerHTML =
     header() +
-    `<main class="game-layout"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>오목 <small>GOMOKU</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="camera" aria-pressed="${settings.top}">시점 전환</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE GOMOKU TABLE</span><span>15 × 15 · ${state.noDoubleThree ? "삼삼 금지" : "삼삼 허용"}</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar"><div id="turn" role="status" aria-live="polite"></div><div class="player"><i class="stone black"></i><span>흑돌<small>${wifi ? gomokuRoom.who(0) : mode === "ai" ? (human === 1 ? "나" : `컴퓨터 · ${profiles[difficulty].label}`) : "플레이어 1"}</small></span><b>선공</b></div><div class="player"><i class="stone white"></i><span>백돌<small>${wifi ? gomokuRoom.who(1) : mode === "ai" ? (human === 2 ? "나" : `컴퓨터 · ${profiles[difficulty].label}`) : "플레이어 2"}</small></span></div><p class="hint">가로, 세로, 대각선으로<br>다섯 개의 돌을 먼저 연결하세요.</p><div class="assist"><button id="undo">무르기</button></div><p class="input-help">마우스: 교차점을 클릭하여 착수<br>터치: 교차점을 누르면 바로 착수<br>키보드: 방향키로 선택, Enter로 착수</p></aside></div></main>`;
+    `<main class="game-layout"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>오목 <small>GOMOKU</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE GOMOKU TABLE</span><span>15 × 15 · ${state.noDoubleThree ? "삼삼 금지" : "삼삼 허용"}</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar"><div id="turn" role="status" aria-live="polite"></div><div class="player"><i class="stone black"></i><span>흑돌<small>${wifi ? gomokuRoom.who(0) : mode === "ai" ? (human === 1 ? "나" : `컴퓨터 · ${profiles[difficulty].label}`) : "플레이어 1"}</small></span><b>선공</b></div><div class="player"><i class="stone white"></i><span>백돌<small>${wifi ? gomokuRoom.who(1) : mode === "ai" ? (human === 2 ? "나" : `컴퓨터 · ${profiles[difficulty].label}`) : "플레이어 2"}</small></span></div><p class="hint">가로, 세로, 대각선으로<br>다섯 개의 돌을 먼저 연결하세요.</p><div class="assist"><button id="undo">무르기</button></div><p class="input-help">마우스: 교차점을 클릭하여 착수<br>터치: 교차점을 누르면 바로 착수<br>키보드: 방향키로 선택, Enter로 착수</p></aside></div></main>`;
   bindHeader();
   $("back").onclick = leave;
   $("rules").onclick = showRules;
   dress(fillGomokuSetup, [".assist"]);
   if (wifi) gomokuRoom.dress();
-  $("camera").onclick = () => {
-    settings.top = !settings.top;
-    setSettings(settings);
-    view?.setCamera(settings.top);
-    $("camera").setAttribute("aria-pressed", String(settings.top));
-    candidate = null;
-    update();
-  };
   $("undo").onclick = takeBack;
   try {
-    view = new BoardView($("board"), settings.quality);
+    view = new BoardView($("board"), autoQuality());
     view.onContact = () => sound.stone();
     view.onSelect = (p, confirm) => {
       refusal = "";
@@ -896,9 +872,7 @@ function game() {
       update();
       if (confirm) place(p);
     };
-    view.setLabels(settings.labels);
     view.renderState(state, false);
-    if (settings.top) view.setCamera(true);
     const canvas = view.renderer.domElement;
     canvas.tabIndex = 0;
     canvas.addEventListener("keydown", (e) => {
@@ -1141,44 +1115,9 @@ function showResult() {
 function showRules() {
   modal(
     "다섯 개를 연결하세요",
-    `<h3>기본 규칙</h3><ol><li>15×15 판의 <b>선이 만나는 점</b>에 돌을 놓습니다.</li><li><b>흑돌이 먼저</b> 두고, 한 번에 하나씩 번갈아 둡니다.</li><li>한 번 놓은 돌은 옮기거나 들어낼 수 없습니다.</li><li>가로·세로·대각선 중 한 방향으로 <b>자기 돌 5개 이상</b>을 먼저 이으면 이깁니다. 6개 이상(장목)도 승리로 칩니다.</li><li>225곳이 모두 찰 때까지 승부가 나지 않으면 무승부입니다.</li></ol><h3>알아 둘 모양</h3><dl class="piece-moves"><dt>열린 삼</dt><dd>양쪽이 비어 있는 세 돌. 한 수 더 두면 열린 사가 됩니다. 상대는 지금 막아야 합니다.</dd><dt>닫힌 삼</dt><dd>한쪽이 막힌 세 돌. 당장 위협은 아닙니다.</dd><dt>열린 사</dt><dd>양쪽이 비어 있는 네 돌. 양쪽을 다 막을 수 없어 사실상 승리입니다.</dd><dt>닫힌 사</dt><dd>한쪽이 막힌 네 돌. 상대가 남은 한쪽을 바로 막아야 합니다.</dd><dt>띈 삼·띈 사</dt><dd>사이에 한 칸이 빈 삼·사. 붙어 있는 모양과 같은 위협입니다.</dd></dl><h3>삼삼(3-3) 규칙</h3><dl class="piece-moves"><dt>삼삼이란</dt><dd>돌 하나로 열린 삼을 <b>한 번에 두 개</b> 만드는 수입니다.</dd><dt>설정</dt><dd>새 게임 창의 "삼삼(3-3) 허용"에서 고릅니다. 기본은 허용입니다.</dd><dt>금지로 두면</dt><dd>흑·백 모두 삼삼 자리에 둘 수 없습니다.<br>그 수로 다섯이 완성되면 둘 수 있습니다.<br>한쪽이 막힌 삼은 세지 않습니다.<br>금지 자리를 누르면 "삼삼 금지 자리입니다"라고 안내하고 돌은 놓이지 않습니다.<br>컴퓨터도 그 자리에 두지 않습니다.</dd><dt>사삼·사사</dt><dd>사와 삼을 함께 만드는 수(사삼)와 사사는 제한하지 않습니다.</dd></dl><h3>처음이라면</h3><ul><li>첫 수는 가운데(H8) 근처에 두는 것이 좋습니다.</li><li>상대의 <b>열린 삼</b>과 <b>사</b>는 보이는 즉시 막습니다.</li><li>내 돌은 한 줄로만 늘리지 말고, 두 방향으로 동시에 이어지게 둡니다.</li><li>사와 삼을 한 번에 만드는 수(사삼)는 막기 어려운 결정타입니다.</li></ul><h3>조작</h3><dl class="piece-moves"><dt>마우스</dt><dd>교차점을 클릭하면 바로 착수</dd><dt>터치</dt><dd>교차점을 누르면 바로 착수</dd><dt>키보드</dt><dd>방향키로 자리 이동, Enter로 착수</dd></dl><p>돌이 놓이는 동안과 시점이 바뀌는 동안에는 착수할 수 없습니다.</p><h3>버튼</h3><dl class="piece-moves"><dt>무르기</dt><dd>직전 수를 되돌립니다. 컴퓨터 대전에서는 컴퓨터의 응수까지 되돌려 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다.</dd><dt>새 게임</dt><dd>설정 창이 뜹니다. 대전 방식·난이도·색상·삼삼 허용을 고르고 새로 시작합니다. "계속하기"를 누르면 하던 대국으로 돌아갑니다.</dd><dt>시점 전환</dt><dd>비스듬한 시점과 위에서 내려다보는 시점을 바꿉니다.</dd><dt>설정(⚙)</dt><dd>효과음, 렌더링 품질, 좌표(A–O, 1–15) 표시를 바꿉니다.</dd></dl><h3>컴퓨터 대전</h3><ul><li>난이도는 입문·쉬움·보통·어려움·전문가 다섯 단계입니다.</li><li>색상은 흑돌(선공)·백돌·무작위 중에서 고릅니다.</li><li>난이도별 승·패·무 전적이 이 기기에 기록됩니다.</li><li>대국 자체는 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.</li></ul>`,
+    `<h3>기본 규칙</h3><ol><li>15×15 판의 <b>선이 만나는 점</b>에 돌을 놓습니다.</li><li><b>흑돌이 먼저</b> 두고, 한 번에 하나씩 번갈아 둡니다.</li><li>한 번 놓은 돌은 옮기거나 들어낼 수 없습니다.</li><li>가로·세로·대각선 중 한 방향으로 <b>자기 돌 5개 이상</b>을 먼저 이으면 이깁니다. 6개 이상(장목)도 승리로 칩니다.</li><li>225곳이 모두 찰 때까지 승부가 나지 않으면 무승부입니다.</li></ol><h3>알아 둘 모양</h3><dl class="piece-moves"><dt>열린 삼</dt><dd>양쪽이 비어 있는 세 돌. 한 수 더 두면 열린 사가 됩니다. 상대는 지금 막아야 합니다.</dd><dt>닫힌 삼</dt><dd>한쪽이 막힌 세 돌. 당장 위협은 아닙니다.</dd><dt>열린 사</dt><dd>양쪽이 비어 있는 네 돌. 양쪽을 다 막을 수 없어 사실상 승리입니다.</dd><dt>닫힌 사</dt><dd>한쪽이 막힌 네 돌. 상대가 남은 한쪽을 바로 막아야 합니다.</dd><dt>띈 삼·띈 사</dt><dd>사이에 한 칸이 빈 삼·사. 붙어 있는 모양과 같은 위협입니다.</dd></dl><h3>삼삼(3-3) 규칙</h3><dl class="piece-moves"><dt>삼삼이란</dt><dd>돌 하나로 열린 삼을 <b>한 번에 두 개</b> 만드는 수입니다.</dd><dt>설정</dt><dd>새 게임 창의 "삼삼(3-3) 허용"에서 고릅니다. 기본은 허용입니다.</dd><dt>금지로 두면</dt><dd>흑·백 모두 삼삼 자리에 둘 수 없습니다.<br>그 수로 다섯이 완성되면 둘 수 있습니다.<br>한쪽이 막힌 삼은 세지 않습니다.<br>금지 자리를 누르면 "삼삼 금지 자리입니다"라고 안내하고 돌은 놓이지 않습니다.<br>컴퓨터도 그 자리에 두지 않습니다.</dd><dt>사삼·사사</dt><dd>사와 삼을 함께 만드는 수(사삼)와 사사는 제한하지 않습니다.</dd></dl><h3>처음이라면</h3><ul><li>첫 수는 가운데(H8) 근처에 두는 것이 좋습니다.</li><li>상대의 <b>열린 삼</b>과 <b>사</b>는 보이는 즉시 막습니다.</li><li>내 돌은 한 줄로만 늘리지 말고, 두 방향으로 동시에 이어지게 둡니다.</li><li>사와 삼을 한 번에 만드는 수(사삼)는 막기 어려운 결정타입니다.</li></ul><h3>조작</h3><dl class="piece-moves"><dt>마우스</dt><dd>교차점을 클릭하면 바로 착수</dd><dt>터치</dt><dd>교차점을 누르면 바로 착수</dd><dt>키보드</dt><dd>방향키로 자리 이동, Enter로 착수</dd></dl><p>돌이 놓이는 동안과 시점이 바뀌는 동안에는 착수할 수 없습니다.</p><h3>버튼</h3><dl class="piece-moves"><dt>무르기</dt><dd>직전 수를 되돌립니다. 컴퓨터 대전에서는 컴퓨터의 응수까지 되돌려 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다.</dd><dt>새 게임</dt><dd>설정 창이 뜹니다. 대전 방식·난이도·색상·삼삼 허용을 고르고 새로 시작합니다. "계속하기"를 누르면 하던 대국으로 돌아갑니다.</dd></dl><h3>컴퓨터 대전</h3><ul><li>난이도는 입문·쉬움·보통·어려움·전문가 다섯 단계입니다.</li><li>색상은 흑돌(선공)·백돌·무작위 중에서 고릅니다.</li><li>난이도별 승·패·무 전적이 이 기기에 기록됩니다.</li><li>대국 자체는 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.</li></ul>`,
   );
 }
-function showSettings() {
-  modal(
-    "나만의 테이블",
-    `<label class="setting">착수 효과음<input id="sound-setting" type="checkbox" ${settings.sound ? "checked" : ""}></label><label class="setting">배경음악<input id="music-setting" type="checkbox" ${settings.music ? "checked" : ""}></label><label class="setting">렌더링 품질<select id="quality-setting"><option value="high" ${settings.quality === "high" ? "selected" : ""}>높음 (최대 2×)</option><option value="low" ${settings.quality === "low" ? "selected" : ""}>절전 (1×)</option></select></label><label class="setting">오목판 좌표 표시<input id="labels-setting" type="checkbox" ${settings.labels ? "checked" : ""}></label>`,
-    [{ text: "설정 저장", action: () => {} }],
-  );
-  const d = document.querySelector("dialog")!;
-  d.querySelector("button")!.onclick = () => {
-    settings.sound = $<HTMLInputElement>("sound-setting").checked;
-    settings.music = $<HTMLInputElement>("music-setting").checked;
-    music.enabled = settings.music;
-    settings.quality = $<HTMLSelectElement>("quality-setting").value as
-      "high" | "low";
-    settings.labels = $<HTMLInputElement>("labels-setting").checked;
-    sound.enabled = settings.sound;
-    setSettings(settings);
-    view?.setLabels(settings.labels);
-    view?.setQuality(settings.quality);
-    reversi?.setSettings(settings);
-    chess?.setSettings(settings);
-    blackjack?.setSettings(settings);
-    yacht?.setSettings(settings);
-    yut?.setSettings(settings);
-    points?.setSettings(settings);
-    spider?.setSettings(settings);
-    patience?.setSettings(settings);
-    tour?.setSettings(settings);
-    conquest?.setSettings(settings);
-    betting?.setSettings(settings);
-    janggi?.setSettings(settings);
-    d.close();
-    d.remove();
-  };
-}
-watchTitles();
 menu();
 
 /** The 업데이트 로그 window's body: each day and what was added on it (the student edition leaves out its missing games). */

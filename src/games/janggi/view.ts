@@ -2,7 +2,6 @@ import * as T from "three";
 import { afterGPUFrame, aim, capable, disposeScene, realism, hop, travel, fitCanvas } from "../../engine/scene-utils";
 import {
   FOV,
-  OVERHEAD,
   SUBJECTS,
   TILT,
   TURN_MS,
@@ -108,7 +107,6 @@ export class JanggiView {
   private pulse: T.Mesh | null = null;
   private rich = capable();
   private facing: Side;
-  private top = false;
   private cameraFrom = new T.Vector3();
   private cameraTo = new T.Vector3();
   private cameraAt = 0;
@@ -277,8 +275,8 @@ export class JanggiView {
     return false;
   }
   private target() {
-    const distance = cameraDistance(this.camera.aspect, this.top, SUBJECTS.janggi),
-      angle = this.top ? OVERHEAD : TILT;
+    const distance = cameraDistance(this.camera.aspect, false, SUBJECTS.janggi),
+      angle = TILT;
     this.cameraTo.set(
       0,
       Math.sin(angle) * distance,
@@ -301,10 +299,9 @@ export class JanggiView {
     this.dirty = true;
   }
   /** Turns the board to `facing`'s side, or switches to the overhead view. */
-  setCamera(facing: Side, top = this.top, delay = 0) {
+  setCamera(facing: Side, delay = 0) {
     this.cameraMs = facing === this.facing ? 450 : TURN_MS;
     this.facing = facing;
-    this.top = top;
     this.cameraFrom.copy(this.camera.position);
     this.target();
     if (this.reducedMotion) {

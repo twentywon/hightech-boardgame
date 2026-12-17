@@ -4,7 +4,7 @@ import { pullFor } from "../../src/games/bowduel/layout";
 import { powerFor, type Land } from "../../src/games/bowduel/rules";
 
 /*
- * 활잡이 결투: a pull back on the table draws the bow (the angle and draw shown in numbers, no line of flight), letting
+ * 주몽게임: a pull back on the table draws the bow (the angle and draw shown in numbers, no line of flight), letting
  * go looses; the arrow flies its arc and strikes. Shots here are reckoned from the field the canvas tells
  * (`data-land`) as the computer reckons its own, then made as a person's pull. The pages run on a fast
  * clock (`fastClock`) so that a whole duel's flights pass quickly.

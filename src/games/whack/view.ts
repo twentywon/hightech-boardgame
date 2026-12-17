@@ -1,3 +1,4 @@
+import { Confetti } from "../../engine/confetti";
 import * as T from "three";
 import { cryptoRandom } from "../../core/random";
 import { aim, block, glossy } from "../../engine/scene-utils";
@@ -243,6 +244,7 @@ export class WhackView extends TableView<State> {
   private striker = new T.Raycaster();
   /** Shared shapes and paints of the moles. */
   private kit: { [name: string]: T.BufferGeometry | T.Material };
+  private confetti = new Confetti(this.scene, (r) => this.own(r), ["#fff094", "#ffb021", "#ff5941", "#c6faff"]);
   constructor(host: HTMLElement, quality: "high" | "low") {
     super(host, quality, "#140f2e");
     this.world = createWorld(1, cryptoRandom);
@@ -613,6 +615,7 @@ export class WhackView extends TableView<State> {
       const [x, z] = HOLES[event.hole];
       if (event.kind === "hit") {
         this.flash[event.hole] = now;
+        if (!this.reducedMotion) this.confetti.burst(now, x, 0.6, z, event.mole === GOLDEN ? 1.55 : 1.05, event.combo >= 3 ? 22 : 12);
         this.say(`+${event.points}`, event.mole === GOLDEN ? "#ffe23a" : "#ffffff", x, 1.5, z, now);
         if (event.combo >= 3) this.say(`콤보 ${event.combo}`, "#7ae8ff", x, 2.15, z, now);
         move(HIT + event.points);
@@ -683,6 +686,7 @@ export class WhackView extends TableView<State> {
   }
   /** Puts everything where the machine has it: moles, rims, mallet, words. */
   private pose(now: number) {
+    if (!this.paused) this.confetti.render(now);
     const live = this.running() || this.paused;
     this.world.moles.forEach((mole, hole) => {
       let model = this.moles[hole];
@@ -700,10 +704,15 @@ export class WhackView extends TableView<State> {
       model.root.visible = true;
       model.root.position.set(x, -1.25 + mole.height * 1.4, z - 0.05);
       // Up, it looks about and breathes; knocked, it squashes and its eyes cross under circling stars.
-      const squash = dazed ? Math.max(0, 1 - mole.t / 0.12) * 0.25 : 0;
+      const spring = this.reducedMotion ? 0 : Math.sin(mole.height * Math.PI) * 0.14;
+      const squash = dazed ? Math.max(0, 1 - mole.t / 0.15) * 0.34 : -spring;
       model.root.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
       // Leaned back so that its face looks up at the player above the machine.
       model.root.rotation.set(-0.5, dazed ? Math.sin(now / 60) * 0.12 : Math.sin(now / 420 + hole) * 0.18, 0);
+      if (!this.reducedMotion && !dazed) {
+        model.root.rotation.z = 0.08 * Math.sin(now / 220 + hole * 2.1);
+        model.root.position.y += 0.03 * Math.cos(now / 150 + hole);
+      }
       model.open.visible = !dazed;
       model.dazed.visible = dazed;
       model.stars.visible = dazed;
@@ -713,7 +722,8 @@ export class WhackView extends TableView<State> {
     // A rim flashes yellow when its mole is hit.
     this.rims.forEach((paint, hole) => {
       const since = now - this.flash[hole];
-      paint.emissiveIntensity = since < 360 ? 1.4 * (1 - since / 360) : 0;
+      const golden = this.world.moles[hole]?.kind === GOLDEN;
+      paint.emissiveIntensity = since < 360 ? 1.4 * (1 - since / 360) : golden ? 0.55 + 0.23 * Math.sin(now / 92) : 0;
     });
     // The mallet: held from the near right, raised over where it is aimed, and swung down about the hand so that its
     // face lands flat on the mole's head (or the rim) at the blow, then lifted again.

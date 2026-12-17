@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { BASE, slotX } from "../../src/games/carrom/rules";
-import { selectGame } from "./library";
+import { tableAction, selectGame } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 const board = (page: Page) => page.locator("#board");
@@ -81,7 +81,7 @@ test("wall race: the pawn steps, a wall is set from the keyboard, and the rules 
   // The cursor has stayed on the pawn's new square: the gap above it takes a wall.
   await keys(page, ["ArrowUp", "Enter"]);
   await expect(page.locator("#pg-count-0")).toContainText("남은 벽 9개", { timeout: 20000 });
-  await page.getByRole("button", { name: "게임 방법" }).click();
+  await tableAction(page, "rules");
   const titles = await page.locator("dialog h3").allTextContents();
   expect(titles[0]).toBe("기본 규칙");
   expect(titles).not.toContain("조작");
@@ -91,7 +91,7 @@ test("wall race: the pawn steps, a wall is set from the keyboard, and the rules 
   await page.goto("/");
   await selectGame(page, "오목");
   await page.locator(".game-stage button.primary").click();
-  await page.getByRole("button", { name: "게임 방법" }).click();
+  await tableAction(page, "rules");
   const gomoku = await page.locator("dialog h3").allTextContents();
   expect(gomoku).toContain("삼삼(3-3) 규칙");
   expect(gomoku).not.toContain("조작");
@@ -147,7 +147,7 @@ test("alkkagi with janggi pieces: sixteen a side stand ready and no stones are s
   await expect(page.locator("#pg-count-0")).toHaveText("남은 알 16개");
   await expect(page.locator("#pg-count-1")).toHaveText("남은 알 16개");
   await expect(page.locator(".pg-tools .pg-tool:visible")).toHaveCount(0);
-  await page.getByRole("button", { name: "게임 방법" }).click();
+  await tableAction(page, "rules");
   await expect(page.locator("dialog")).toContainText("경첩");
 });
 

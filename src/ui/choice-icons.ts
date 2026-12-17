@@ -165,7 +165,7 @@ export function choiceIcon(select: string, value: string, label: string, game = 
   if (select === "pg-variant" && game === "carom-billiards" && CAROM[value]) return { svg: CAROM[value], only: false };
   if (select === "pg-variant" && game === "shooting" && SHOOT[value]) return { svg: SHOOT[value], only: false };
   if (select === "pg-set-tier" && game === "shooting" && TIER_COINS[value]) return { svg: TIER_COINS[value], only: false };
-  // 구슬 밀기's starting set-ups: the hexagon with the two sides' marbles where they begin.
+  // 아발론's starting set-ups: the hexagon with the two sides' marbles where they begin.
   if (select === "pg-variant" && game === "marble-push") return { svg: layoutPicture(value), only: false };
   // 슬롯 카: each course's line seen from above, its bridge drawn over; how many people and computers race.
   if (select === "pg-variant" && game === "slot-car") return { svg: coursePicture(value), only: false };

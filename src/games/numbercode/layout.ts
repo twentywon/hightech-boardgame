@@ -1,5 +1,5 @@
 /**
- * Where everything of 숫자 코드 stands on the table, free of Three.js and Vite-only imports so that browser tests can
+ * Where everything of 다빈치 코드 stands on the table, free of Three.js and Vite-only imports so that browser tests can
  * aim with the same numbers. Lengths are in table units; y is up, +z toward me.
  */
 export const TILE = { w: 0.56, h: 0.8, d: 0.24 };

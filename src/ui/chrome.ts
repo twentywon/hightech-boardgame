@@ -3,13 +3,61 @@ import { modal, setupDialog } from "./dialog";
 import winArt from "../assets/result/win.svg?raw";
 import loseArt from "../assets/result/lose.svg?raw";
 import drawArt from "../assets/result/draw.svg?raw";
-/**
- * How every table screen is laid out, whatever the game: the buttons that
- * act on the game lie over the table, in a corner of it, and the panel beside
- * it holds only what there is to know (whose turn, the score). The screen's
- * own buttons (rules, camera, new game) stay in the bar over the table.
- */
-export function dress(setup: (host: HTMLElement) => void, controls: string[] = []) {
+/** Reuse each table's controls, including room and game-specific actions. */
+function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean) => void) {
+  const top = main.querySelector<HTMLElement>(".game-top")!,
+    back = top.querySelector<HTMLButtonElement>("#back")!,
+    nav = document.createElement("div");
+  back.textContent = "나가기";
+  back.removeAttribute("aria-label");
+  top.querySelector("h1")?.classList.add("sr-only");
+  nav.className = "board-nav board-pause";
+  nav.innerHTML = `<button id="pg-pause" class="board-icon pause-icon" aria-haspopup="dialog" aria-label="일시정지"><i aria-hidden="true"></i></button>`;
+  board.append(nav);
+  const pause = nav.querySelector("button")!;
+  pause.onclick = () => {
+    if (document.querySelector("dialog[open]")) return;
+    const d = document.createElement("dialog");
+    d.className = "pause-menu";
+    d.setAttribute("aria-labelledby", "pause-title");
+    d.innerHTML = `<h2 id="pause-title" tabindex="-1" autofocus>일시정지</h2><button class="primary" id="resume">계속하기</button>`;
+    onPause?.(true);
+    d.append(top);
+    main.append(d);
+    const close = () => {
+      if (d.open) d.close();
+      if (top.parentNode === d) main.prepend(top);
+      d.remove();
+    };
+    // Remain paused through rules, room, leave confirmation and setup dialogs.
+    let check = 0;
+    const observe = new MutationObserver(() => {
+      // Native clicks run a microtask checkpoint between capture and the action.
+      // Wait for the action to finish opening the next dialog before resuming.
+      clearTimeout(check);
+      check = window.setTimeout(() => {
+        if (main.isConnected && document.querySelector("dialog[open]")) return;
+        observe.disconnect();
+        close();
+        if (main.isConnected) onPause?.(false);
+      }, 0);
+    });
+    for (const root of [document.body, main.parentElement!, main]) observe.observe(root, { childList: true });
+    d.addEventListener("close", close, { once: true });
+    d.addEventListener("click", (e) => {
+      if (e.target === d || (e.target instanceof Element && e.target.closest("button"))) close();
+    }, true);
+    d.onkeydown = (e) => {
+      if (!e.repeat && ["p", "P", "ㅔ"].includes(e.key)) {
+        e.preventDefault();
+        close();
+      }
+    };
+    d.showModal();
+  };
+}
+
+export function dress(setup: (host: HTMLElement) => void, controls: string[] = [], onPause?: (on: boolean) => void) {
   const main = document.querySelector<HTMLElement>("main.game-layout"),
     board = main?.querySelector<HTMLElement>(".board-area"),
     side = main?.querySelector<HTMLElement>("aside.game-sidebar");
@@ -27,31 +75,7 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
   // Buttons a screen already laid over its table join them, so that all stand in one corner.
   board.querySelectorAll<HTMLElement>(":scope > .pg-tools, :scope > .bg-acting, :scope > .tour-end").forEach((el) => box.append(el));
   board.append(box);
-  // Leaving is a 나가기 button at the left of the bar over the table, the line of 게임 방법 (the user asked; the
-  // arrow in the table's corner is gone), and the settings a round button in the table's upper left corner; the
-  // page's own bar and the game's name are not shown at a table (both stay for readers and the keyboard).
-  const nav = document.createElement("div");
-  nav.className = "board-nav";
-  const back = main.querySelector<HTMLButtonElement>("#back");
-  if (back) {
-    back.textContent = "나가기";
-    back.removeAttribute("aria-label");
-    back.className = "";
-    const exit = document.createElement("div");
-    // Not ".game-actions": screens look that one up to add their own buttons (the Wi-Fi room) beside 새 게임.
-    exit.className = "game-exit";
-    exit.append(back);
-    const top = main.querySelector<HTMLElement>(".game-top");
-    (top?.querySelector<HTMLElement>(":scope > div:first-child") ?? top)?.prepend(exit);
-  }
-  const settings = document.querySelector<HTMLButtonElement>("#app > header #settings");
-  if (settings) {
-    settings.className = "board-icon";
-    settings.innerHTML = GEAR_ICON;
-    nav.append(settings);
-  }
-  board.append(nav);
-  main.querySelector(".game-top h1")?.classList.add("sr-only");
+  pauseMenu(main, board, onPause);
   // No English title and no small print over the table: what the game was set up as is told in the panel.
   const label = board.querySelector(".board-label"),
     mode = label?.querySelector("span:last-child")?.textContent?.trim();
@@ -98,7 +122,6 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
     new MutationObserver(tell).observe(result, { attributes: true, attributeFilter: ["hidden"], childList: true, subtree: true, characterData: true });
     new MutationObserver(tell).observe(turn, { childList: true, characterData: true, subtree: true });
   }
-  // 새 게임 stays with the other screen buttons over the table and opens the game's own setup in a dialog.
   const restart = main.querySelector<HTMLButtonElement>("#restart");
   if (restart) restart.onclick = () => setupDialog(setup);
 }
@@ -110,8 +133,6 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
  */
 const HUD = new Set(["gomoku", "reversi", "chess", "blackjack", "seotda", "seven-poker", "texas-holdem", "janggi", "yut-nori", "hexa-germ-war", "dots-and-boxes", "mancala", "spider", "klondike", "freecell", "world-tour", "battleship", "indian-poker", "table-soccer", "air-hockey", "table-tennis", "badminton", "falling-blocks", "brick-breaker", "minesweeper", "fruit-merge", "meat-grill", "go", "darts", "nim", "tactical-battle", "carom-billiards", "laser-chess", "continent-conquest", "hex-conquest", "hula"]),
   INK = new Set(["minesweeper", "fruit-merge", "falling-blocks", "mancala"]);
-/** The settings button in the table's corner is a bare white sign with a faint shadow, drawn thick (the user asked). */
-const GEAR_ICON = `<svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
 
 /**
  * The end of a game, told in the middle of the table (the user asked): 승리, 패배 or 무승부 in large letters, and

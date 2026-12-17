@@ -6,7 +6,7 @@ import { YELLOWTAIL, CARP, CATFISH, CRUCIAN, EEL, FLATFISH, GOLDEN, HORSE_MACKER
 /**
  * 낚시's catches as Blender made them (tools/blender/fishing, README.md there): every kind of fish its own shape and
  * fins, its pictures (colour with the fins' see-through in its alpha, relief, and AO, roughness and metal) baked at
- * 2048 px. One GLB per kind in 시대 전쟁's packed layout (tools/blender/erawar/units/machine.py's `write_glb`): a
+ * 2048 px. One GLB per kind in the shared packed layout (tools/blender/erawar/units/machine.py's `write_glb`): a
  * primitive for the body (eyes and barbels with it) and one for the fins, each vertex carrying two of the eight
  * joints along the body that bend it, and the picture's colour; `<key>l.glb` is a lighter copy for where the
  * processor draws. They ship beside the page (`?separate`) and are fetched before the lake is laid (`FISHING_FILES`,

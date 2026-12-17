@@ -9,21 +9,21 @@ import { fileBytes, pictureUrl, preload, preloaded } from "../src/engine/assets"
 import { unpack } from "../src/engine/packed";
 
 /*
- * Files shipped beside the page (시대 전쟁's models and pictures): how a build names them, how the page fetches them
+ * Files shipped beside the page (models and pictures): how a build names them, how the page fetches them
  * before its table is laid and reads them synchronously afterwards, and how scripts/export-html.mjs ships them (a
  * folder by default, one file with EXPORT_ONE_FILE=1).
  */
-const GLB = "src/assets/models/erawar/terrain.glb",
-  WEBP = "src/assets/models/erawar/terrain.webp";
+const GLB = "src/assets/models/claw/toy0.glb",
+  WEBP = "src/assets/models/claw/toy0.webp";
 
 describe("separate files (scripts/separate-files.mjs, src/engine/assets.ts)", () => {
   it("are named by their path and their bytes, a GLB packed losslessly and a picture as it is", () => {
     const glb = separateFile(resolve(GLB), readFileSync(GLB), resolve("src/assets")),
       webp = separateFile(resolve(WEBP), readFileSync(WEBP), resolve("src/assets"));
-    expect(glb.fileName).toMatch(/^assets\/models\/erawar\/terrain-[0-9a-f]{8}\.pglb$/);
+    expect(glb.fileName).toMatch(/^assets\/models\/claw\/toy0-[0-9a-f]{8}\.pglb$/);
     expect(glb.mime).toBe(PACKED_MIME);
     expect(glb.source.equals(packGlb(readFileSync(GLB)))).toBe(true);
-    expect(webp.fileName).toMatch(/^assets\/models\/erawar\/terrain-[0-9a-f]{8}\.webp$/);
+    expect(webp.fileName).toMatch(/^assets\/models\/claw\/toy0-[0-9a-f]{8}\.webp$/);
     expect(webp.mime).toBe("image/webp");
     expect(webp.source.equals(readFileSync(WEBP))).toBe(true);
     // A new version is a new name, so a browser never keeps an old one.
@@ -93,7 +93,7 @@ describe("export (scripts/export-html.mjs)", () => {
     picture = separateFile(resolve(WEBP), readFileSync(WEBP), resolve("src/assets"));
   function build() {
     rmSync(root, { recursive: true, force: true });
-    mkdirSync(join(root, "assets/models/erawar"), { recursive: true });
+    mkdirSync(join(root, "assets/models/claw"), { recursive: true });
     writeFileSync(
       join(root, "index.html"),
       '<!doctype html><html><head><script type="module" crossorigin src="./assets/index-a.js"></script><link rel="stylesheet" crossorigin href="./assets/index-b.css"></head><body></body></html>',
@@ -106,7 +106,7 @@ describe("export (scripts/export-html.mjs)", () => {
     writeFileSync(join(root, "assets/index-b.css"), "body{margin:0}");
     writeFileSync(join(root, model.fileName), model.source);
     writeFileSync(join(root, picture.fileName), picture.source);
-    for (const n of ["chess", "hwatu", "cards", "sound", "emoji", "textures", "map", "qr"]) writeFileSync(join(root, `${n}-license.txt`), `${n} notice`);
+    for (const n of ["chess", "hwatu", "cards", "sound", "emoji", "textures", "map", "qr", "models"]) writeFileSync(join(root, `${n}-license.txt`), `${n} notice`);
   }
   const run = (env: Record<string, string> = {}) =>
     execFileSync(process.execPath, ["scripts/export-html.mjs"], { env: { ...process.env, EXPORT_DIR: root, EXPORT_NAME: "page.html", ...env }, stdio: "pipe" });
@@ -120,6 +120,7 @@ describe("export (scripts/export-html.mjs)", () => {
     expect(html).toContain("<script type=\"module\">");
     expect(html).toContain("<style>body{margin:0}</style>");
     expect(html).toContain("qr notice");
+    expect(html).toContain("models notice");
     expect(html).toContain(`\`${model.fileName}\``);
     expect(html).not.toContain("data:image/webp");
     expect(readFileSync(join(root, "page", model.fileName)).equals(model.source)).toBe(true);
@@ -141,7 +142,7 @@ describe("export (scripts/export-html.mjs)", () => {
 
   it("refuses a build file the code does not ask for, and a file the code asks for that is missing", () => {
     build();
-    writeFileSync(join(root, "assets/models/erawar/extra-00000000.webp"), "x");
+    writeFileSync(join(root, "assets/models/claw/extra-00000000.webp"), "x");
     expect(() => run()).toThrow(/not one the code asks for/);
     build();
     rmSync(join(root, picture.fileName));

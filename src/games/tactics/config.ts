@@ -29,8 +29,6 @@ export const tacticsConfig: PointConfig<State> = {
       (p) => `${standing(state, p).length}명${state.winner === null && unit.side === p ? `<span class="sr-text"> · 지금 차례: ${JOBS[unit.job].name}, 체력 ${unit.hp}/${unit.max}</span>` : ""}`,
     ) as [string, string];
   },
-  // The field turns a quarter at a time; 시점 전환 brings it back to the first view.
-  turnable: true,
   // 되돌리기 takes a move back within a unit's turn; nothing else is taken back.
   noUndo: true,
   // The commands of the ring by the unit, for the keyboard and readers; the ring does the same on the table.
@@ -64,14 +62,14 @@ export const tacticsConfig: PointConfig<State> = {
     if (kind === "angel") sound.heavenly();
   },
   firstNote: "컴퓨터 대전에서는 내가 청군을 이끕니다. 빠른 병사부터 움직입니다.",
-  name: "전술 대전",
+  name: "택틱스코어",
   english: "Tactical Battle",
   number: "NO. 87 — SPEED DECIDES",
   intro: `<p>높낮이가 있는 전장에서 여섯 명씩의 부대가 맞섭니다.<br>빠른 병사부터 차례가 오고, 높은 곳과 등 뒤를 잡으면 더 세게 칩니다. 플래시 게임 '택틱스 코어'를 떠올리게 하는 쿼터뷰 전술 게임입니다.</p>`,
   meta: `2인 · 6 대 6 · ${FIELDS.map((f) => f.name).join(" / ")}`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>SPEED DECIDES</span>`,
   artClass: "morris-art",
-  artLabel: "전술 대전 미리보기",
+  artLabel: "택틱스코어 미리보기",
   tableLabel: "THE BATTLEFIELD",
   tableNote: (variant) => `${fieldOf(variant).name} · 6 대 6`,
   rulesTitle: "빠른 자가 먼저, 높은 곳과 등 뒤를 노리세요",
@@ -129,7 +127,7 @@ export const tacticsConfig: PointConfig<State> = {
         `비밀 하나: 치유사가 자기 편에 홀로 남으면 <b>천사</b>로 변합니다. ${ANGEL_RANGE}칸 안의 어떤 적이든 한 번에 쓰러뜨리지만, 한 대만 맞아도 쓰러집니다.`,
       ),
     ),
-  help: "마우스·터치: 병사 옆의 이동·공격·대기·되돌리기를 누른 뒤 칸을 누릅니다<br>키보드: 방향키로 칸을 고르고 Enter, M 이동 · A 공격 · W 대기 · U 되돌리기 · Q/E 시점",
+  help: "마우스·터치: 병사 옆의 이동·공격·대기·되돌리기를 누른 뒤 칸을 누릅니다<br>키보드: 방향키로 칸을 고르고 Enter, M 이동 · A 공격 · W 대기 · U 되돌리기",
   sides: SIDES,
   startWord: "전장에 나서기",
 };

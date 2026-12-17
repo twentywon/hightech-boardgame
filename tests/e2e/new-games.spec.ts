@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { tableAction, selectGame } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 const board = (page: Page) => page.locator("#board");
@@ -33,7 +33,7 @@ test("four in a row: discs fall to the bottom, the computer answers, undo return
   await expect(count(page)).toHaveText("0수");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   // The rules follow the common order.
-  await page.getByRole("button", { name: "게임 방법" }).click();
+  await tableAction(page, "rules");
   await expect(page.locator("dialog h3").first()).toHaveText("기본 규칙");
   // The sections on controls and closing remarks are gone from every window.
   expect(await page.locator("dialog h3").allTextContents()).toEqual(["기본 규칙", "알아 둘 모양", "처음이라면"]);

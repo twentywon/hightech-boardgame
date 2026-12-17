@@ -72,6 +72,8 @@ export class GoldRaidView extends TableView<State> {
   private lootParts: Record<string, { geometry: T.BufferGeometry; material: T.Material }[]> = {};
   private cart: CartModel;
   private arrows: T.Mesh[] = [];
+  private tribute: T.Mesh[][] = [[], []];
+  private deposits = [0, 0];
   private coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   private blasts: { mesh: T.Mesh; material: T.MeshBasicMaterial; age: number }[] = [];
   private sparks: { points: T.Points; pos: Float32Array; vel: Float32Array; life: Float32Array; next: number };
@@ -172,7 +174,9 @@ export class GoldRaidView extends TableView<State> {
     this.fx = new Effects(this.scene, own);
     this.cart = this.makeCart(own);
     // An arrow over each gate, shown to a person carrying gold: bring it here.
-    const cone = own(new T.ConeGeometry(0.26, 0.5, 4));
+    const disc = own(new T.CylinderGeometry(0.123, 0.123, 0.047, 18)),
+      bullion = this.standard({ color: "#ffca39", metalness: 0.55, roughness: 0.25, emissive: "#804700" }),
+      cone = own(new T.ConeGeometry(0.26, 0.5, 4));
     for (const side of [0, 1] as const) {
       const arrow = new T.Mesh(cone, own(new T.MeshBasicMaterial({ color: "#ffd84a" })));
       arrow.rotation.x = Math.PI;
@@ -180,6 +184,12 @@ export class GoldRaidView extends TableView<State> {
       arrow.visible = false;
       this.scene.add(arrow);
       this.arrows.push(arrow);
+      if (!this.reducedMotion) for (let i = 0; i < 10; i++) {
+        const coin = new T.Mesh(disc, bullion);
+        coin.visible = false;
+        this.tribute[side].push(coin);
+        this.scene.add(coin);
+      }
     }
     for (const side of [0, 1] as const) this.figures.push(this.makeFigure(own, side));
     this.sparks = this.makeSparks(own);
@@ -971,6 +981,7 @@ export class GoldRaidView extends TableView<State> {
         c.deposits[e.side]++;
         knock("deposit", Math.min(1, 0.5 + e.amount / 20));
         this.flashed[e.side] = performance.now();
+        this.deposits[e.side] = Math.min(10, e.amount);
         this.sparkle(gateOf(e.side), 1, 10 + e.amount, 4);
         this.fx.emit("glint", gateOf(e.side), 1.4, 0.7, 4 + Math.min(8, e.amount / 2), { speed: 2.4, up: 2.2, size: 0.55, life: 0.7 });
         this.pop(`금화 +${e.amount}`, gateOf(e.side), 2.6, `gr-big gr-s${e.side}`);
@@ -1123,7 +1134,8 @@ export class GoldRaidView extends TableView<State> {
     const full = b.carry / CAP,
       size = 0.14 + 0.2 * Math.sqrt(full);
     f.sack.scale.set(size, size * 1.12, size);
-    f.sack.position.set(-0.2 - size * 0.55, 0.62 + size, 0);
+    const bounce = moving && !this.reducedMotion ? Math.sin(t * 15) * 0.055 * full : 0;
+    f.sack.position.set(-0.2 - size * 0.55, 0.62 + size + bounce, 0);
     f.loot.visible = b.carry > 0;
     f.loot.position.set(f.sack.position.x, f.sack.position.y + size * 1.0, 0);
     f.loot.scale.set(size * 0.6, size * 0.3, size * 0.6);
@@ -1193,6 +1205,10 @@ export class GoldRaidView extends TableView<State> {
       model.group.rotation.z = shake + (broken ? -cart.dir * Math.min(0.28, cart.broken * 0.9) : 0);
       model.cover.visible = !broken;
       model.heap.visible = cart.gold > 0;
+      if (!broken && !this.reducedMotion) {
+        model.group.position.y += 0.033 * Math.abs(Math.sin(cart.x * 3.4));
+        model.group.rotation.z += 0.02 * Math.sin(cart.x * 4.6);
+      }
       const turn = (-cart.x / 0.34) * cart.dir;
       model.wheels.forEach((w) => (w.rotation.z = turn));
       model.legs.forEach((leg, k) => (leg.rotation.z = broken ? 0 : Math.sin(cart.x * 5 + (k % 2 ? Math.PI : 0)) * 0.35));
@@ -1208,6 +1224,20 @@ export class GoldRaidView extends TableView<State> {
       const since = (now - this.flashed[side]) / 1000;
       (castle.ring.material as T.MeshBasicMaterial).opacity = since < 0.6 ? 1 : world.bandits[side].carry > 0 ? 0.55 + 0.3 * Math.sin(t * 6) : 0.4;
       castle.ring.scale.setScalar(since < 0.6 ? 1 + 0.5 * (since / 0.6) : 1);
+      // Coins fan out at the gate, spin, then drop into the lit treasury.
+      this.tribute[side].forEach((coin, i) => {
+        const p = (since - i * 0.041) / 0.73;
+        coin.visible = i < this.deposits[side] && p >= 0 && p < 1;
+        if (!coin.visible) return;
+        const arch = 4 * p * (1 - p);
+        coin.position.set(
+          gateOf(side) + Math.sin(2.4 * i) * arch * 0.97,
+          0.87 + arch * (1.65 + (i % 3) * 0.36) + p * (0.32 + tall),
+          0.95 + arch * Math.cos(i * 2.4) * 0.42,
+        );
+        coin.rotation.set(1.28 + p * 9.4, i * 0.6, p * 4.7);
+        coin.scale.setScalar(Math.min(1, 6 * (1 - p)));
+      });
       const arrow = this.arrows[side];
       arrow.visible = (this.live ? this.playing && side === this.mine : side === 0 || this.two) && world.bandits[side].carry > 0 && !world.over;
       arrow.position.y = 2.75 + Math.sin(t * 5) * 0.14;

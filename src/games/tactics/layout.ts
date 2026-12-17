@@ -1,5 +1,5 @@
 /**
- * Where things stand on the field of 전술 대전, shared by the view and the browser tests (free of anything that only
+ * Where things stand on the field of 택틱스코어, shared by the view and the browser tests (free of anything that only
  * Vite can load). The field is a square of tiles on a plinth whose top is y = 0; it is turned a quarter at a time
  * about its middle (`yawOf`) while the camera stays where `cameraDistance` puts it for `tacticsSubject`.
  */

@@ -177,7 +177,7 @@ export class PourView extends TableView<State> {
       const cut = { level: new T.Plane(new T.Vector3(0, -1, 0), 0), floor: new T.Plane(new T.Vector3(0, 1, 0), 0), top: new T.Plane(new T.Vector3(0, -1, 0), 0) },
         beaker = new T.Group(),
         vessel = new T.Mesh(wall, glass),
-        water = this.own(new T.MeshPhysicalMaterial({ color: "#2f8fd0", transparent: true, opacity: 0.85, roughness: 0.12, clippingPlanes: [cut.level] })),
+        water = this.own(new T.MeshPhysicalMaterial({ color: "#079dd5", clearcoat: 0.6, transparent: true, opacity: 0.79, roughness: 0.07, clippingPlanes: [cut.level] })),
         fill = new T.Mesh(inside, water),
         streak = new T.Mesh(gleam, shine),
         streak2 = new T.Mesh(gleam, shine),
@@ -186,7 +186,7 @@ export class PourView extends TableView<State> {
         beak = new T.Mesh(spout, thick),
         base = new T.Mesh(bottom, thick),
         surface = new T.Group(),
-        skin = new T.Mesh(disc, this.own(new T.MeshPhysicalMaterial({ color: "#6fbdf0", transparent: true, opacity: 0.92, roughness: 0.05, side: T.DoubleSide, clippingPlanes: [cut.floor, cut.top] })));
+        skin = new T.Mesh(disc, this.own(new T.MeshPhysicalMaterial({ color: "#68e4f6", transparent: true, opacity: 0.92, roughness: 0.05, side: T.DoubleSide, clippingPlanes: [cut.floor, cut.top] })));
       ring.rotation.x = Math.PI / 2;
       beak.rotation.z = -1.9;
       beak.position.x = RADIUS + 0.13;
@@ -200,7 +200,16 @@ export class PourView extends TableView<State> {
       fill.renderOrder = 1;
       skin.renderOrder = 2;
       skin.rotation.x = -Math.PI / 2;
-      surface.add(skin);
+      // A bright meniscus and a second fine line at the inside of the glass.
+      const lipLight = this.own(new T.MeshBasicMaterial({
+        color: "#d3ffff", transparent: true, opacity: 0.83, depthWrite: false,
+        side: T.DoubleSide, clippingPlanes: [cut.floor, cut.top],
+      }));
+      const edge = new T.Mesh(this.own(new T.RingGeometry(INNER - 0.039, INNER, 64)), lipLight);
+      edge.rotation.x = -Math.PI / 2;
+      edge.position.y = 0.006;
+      edge.renderOrder = 3;
+      surface.add(skin, edge);
       fill.castShadow = true;
       beaker.add(fill, base, vessel, streak, streak2, rim);
       this.beakers.push(beaker);
@@ -220,7 +229,7 @@ export class PourView extends TableView<State> {
     });
     // What runs from one beaker into the other while it is poured: a stream bent by its fall (laid anew each frame),
     // a ring that spreads where it strikes the water, and drops thrown up there.
-    const streamPaint = this.own(new T.MeshPhysicalMaterial({ color: "#4fa6e6", transparent: true, opacity: 0.82, roughness: 0.08 }));
+    const streamPaint = this.own(new T.MeshPhysicalMaterial({ color: "#33c7ee", clearcoat: 0.75, transparent: true, opacity: 0.82, roughness: 0.08 }));
     this.stream = new T.Mesh(new T.BufferGeometry(), streamPaint);
     this.stream.visible = false;
     this.stream.renderOrder = 4;
@@ -326,7 +335,7 @@ export class PourView extends TableView<State> {
       top.normal.copy(up).negate();
       top.constant = up.dot(foot) + tall - 0.02;
       this.surfaces[i].position.copy(middle);
-      this.surfaces[i].rotation.y = pose.turn;
+      this.surfaces[i].rotation.set(0, pose.turn, 0);
       this.surfaces[i].scale.x = 1 / Math.max(0.12, Math.cos(pose.tilt));
       const now = Math.round(amounts[i]);
       const good = won.includes(i);
@@ -410,7 +419,18 @@ export class PourView extends TableView<State> {
       points.push(new T.Vector3(from.x + (to.x - from.x) * s + Math.sin(s * 9 + wobble) * 0.012 * s, from.y - (from.y - to.y) * s * s, Math.cos(s * 7 + wobble) * 0.01 * s));
     }
     this.stream.geometry.dispose();
-    this.stream.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(points), 22, Math.max(0.012, thick), 8);
+    // The jet narrows as it accelerates. Keep its centre on the ballistic curve.
+    const curve = new T.CatmullRomCurve3(points), tube = new T.TubeGeometry(curve, 22, 1, 8);
+    const vertices = tube.attributes.position, v = new T.Vector3();
+    for (let i = 0; i <= 22; i++) {
+      const f = i / 22, at = curve.getPointAt(f),
+        radius = Math.max(0.012, thick * (1.32 - 0.54 * f + 0.055 * Math.cos(23 * f - wobble)));
+      for (let j = i * 9; j < i * 9 + 9; j++) {
+        v.fromBufferAttribute(vertices, j).sub(at).multiplyScalar(radius).add(at);
+        vertices.setXYZ(j, v.x, v.y, v.z);
+      }
+    }
+    this.stream.geometry = tube;
   }
   protected animate(before: State, state: State) {
     const last = state.last;
@@ -425,7 +445,7 @@ export class PourView extends TableView<State> {
       clearance = between.length ? Math.max(...between) + 0.2 : 0,
       smooth = (p: number) => p * p * (3 - 2 * p),
       span = (p: number, a: number, b: number) => smooth(Math.max(0, Math.min(1, (p - a) / (b - a)))),
-      ms = 1700,
+      ms = 1450 + Math.min(650, Math.abs(state.amounts[to] - before.amounts[to]) * 110),
       landing = new T.Vector3(),
       spout = new T.Vector3();
     let heard = false;
@@ -454,24 +474,28 @@ export class PourView extends TableView<State> {
       spout.set(x + reach + way * 0.08, y + rise, 0);
       landing.set(XS[to] - way * 0.22, level, 0);
       if (running) {
-        this.bend(spout, landing, 0.075 * flow, now / 90);
+        this.bend(spout, landing, 0.098 * flow, now / 90);
         if (!heard) {
           heard = true;
           this.onContact();
         }
       }
+      // The last ripples travel on after the stream breaks.
+      const energy = span(p, 0.3, 0.4) * (1 - span(p, 0.72, 0.98));
+      this.surfaces[to].rotation.z = 0.036 * energy * Math.sin(now / 57);
       // Rings spread on the water where it strikes, and drops leap up and fall back.
       this.ripples.forEach((ripple, k) => {
         const phase = (now / 460 + k / this.ripples.length) % 1;
-        ripple.visible = running;
-        ripple.position.set(landing.x, level + 0.012, 0);
+        ripple.visible = energy > 0;
+        ripple.position.set(landing.x + way * 0.18 * phase, level + 0.024, 0);
         ripple.scale.setScalar(0.12 + phase * 0.62);
-        (ripple.material as T.MeshBasicMaterial).opacity = 0.65 * (1 - phase) * flow;
+        (ripple.material as T.MeshBasicMaterial).opacity = 0.86 * (1 - phase) * energy;
       });
       this.drops.forEach((bead, k) => {
         const phase = (now / 380 + k / this.drops.length) % 1,
           a = (k / this.drops.length) * Math.PI * 2 + 0.6,
           far = (0.12 + (k % 3) * 0.08) * phase;
+        bead.scale.set(0.84, 1.05 + Math.abs(phase - 0.5) * 1.6, 0.84);
         bead.visible = running && flow > 0.35 && amounts[to] > 0.2;
         bead.position.set(landing.x + Math.cos(a) * far, level + 4 * phase * (1 - phase) * (0.16 + (k % 2) * 0.1), Math.sin(a) * far);
       });

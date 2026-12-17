@@ -65,10 +65,5 @@ test("mini golf: alone, a putt pulled back from the ball holes the first hole an
   await expect(canvas).toHaveAttribute("data-hole", "2");
   await expect(page.locator(".board-hint")).toContainText("2번 홀");
   await expect(canvas).toHaveAttribute("data-camera", "aim", { timeout: 30000 });
-  // The whole hole can be looked over and the eye brought back behind the ball.
-  await page.getByRole("button", { name: "홀 전체 보기" }).click();
-  await expect(canvas).toHaveAttribute("data-camera", "overview", { timeout: 30000 });
-  await page.getByRole("button", { name: "공 뒤에서 보기" }).click();
-  await expect(canvas).toHaveAttribute("data-camera", "aim", { timeout: 30000 });
   expect(errors).toEqual([]);
 });

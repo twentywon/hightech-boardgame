@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { createGame, play, undo, type Point } from "../src/games/gomoku/rules";
-import { addResult, getSettings, getStats } from "../src/core/storage";
+import { addResult, getStats } from "../src/core/storage";
 
 function moves(points: Point[]) {
   let s = createGame();
@@ -79,11 +79,6 @@ describe("Results against the computer", () => {
       },
     };
     expect(addResult("normal", "win").normal.win).toBe(1);
-  });
-  it("shows coordinates unless they were switched off", () => {
-    expect(getSettings().labels).toBe(true);
-    store.set("wtg.settings.v1", JSON.stringify({ labels: false }));
-    expect(getSettings().labels).toBe(false);
   });
 });
 import * as R from "../src/games/reversi/rules";

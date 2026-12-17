@@ -639,7 +639,7 @@ export class Sound {
     this.noise(0.2, 1.4, 0.03, 4000, "bandpass", 900);
   }
   /**
-   * The angel's coming (전술 대전): a choir-like chord of soft voices swelling for a second, a shimmer rising under it,
+   * The angel's coming (택틱스코어): a choir-like chord of soft voices swelling for a second, a shimmer rising under it,
    * then at `flash` seconds a bright struck chord on bells with a glitter running up, the chord held as it dies away.
    */
   heavenly(flash = 1.15) {
@@ -744,7 +744,7 @@ export class Sound {
   winch(level: number, rising = false) {
     this.hum("winch-1", 0.26 * Math.max(0, Math.min(1, level)), rising ? 0.92 : 1.08);
   }
-  /** Fires burning in 전술 대전's dungeon (`level` 0 to 1, 0 is silence), as long as it is asked for; made by the page. */
+  /** Fires burning in 택틱스코어's dungeon (`level` 0 to 1, 0 is silence), as long as it is asked for; made by the page. */
   crackle(level: number) {
     const c = this.context;
     if (c && !samples.has("crackle-0")) samples.set("crackle-0", crackling(c));
@@ -767,7 +767,7 @@ export class Sound {
     this.noise(0, 0.05, 0.14, 2400, "bandpass", 900);
     this.noise(0.02, 0.34, 0.05, 5200, "highpass", 3000);
   }
-  /** An archer struck (활잡이 결투): a short, low grunt, louder and higher for a harder blow (`strength` 0 to 1); made by the page. */
+  /** An archer struck (주몽게임): a short, low grunt, louder and higher for a harder blow (`strength` 0 to 1); made by the page. */
   grunt(strength = 0.6) {
     const s = Math.max(0.2, Math.min(1, strength)),
       f = 150 + s * 60;

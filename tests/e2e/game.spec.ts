@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { selectGame } from "./library";
-test("menu, actual WebGL moves, camera and the new-game dialog", async ({
+import { tableAction, selectGame } from "./library";
+test("menu, actual WebGL moves, pause and the new-game dialog", async ({
   page,
 }, info) => {
   const errors: string[] = [];
@@ -53,23 +53,19 @@ test("menu, actual WebGL moves, camera and the new-game dialog", async ({
   ).toBe(true);
   // Nothing is kept across a reload: no game is offered to continue.
   await expect(page.getByRole("button", { name: /이어하기/ })).toHaveCount(0);
-  const angled = await page.locator("canvas").screenshot();
-  await page.getByRole("button", { name: "시점 전환" }).click();
-  await page.waitForTimeout(550);
-  const overhead = await page.locator("canvas").screenshot();
-  expect(overhead.equals(angled)).toBe(false);
+  await expect(page.locator("#settings, #camera")).toHaveCount(0);
   // The new-game dialog can be left without losing the game.
-  await page.getByRole("button", { name: "새 게임", exact: true }).click();
+  await tableAction(page, "restart");
   await expect(page.getByRole("dialog").getByLabel("삼삼(3-3) 허용")).toBeChecked();
   await page.getByRole("dialog").getByRole("button", { name: "계속하기" }).click();
   await expect(page.locator("#move-count")).toHaveText("1수");
-  await page.getByRole("button", { name: "새 게임", exact: true }).click();
+  await tableAction(page, "restart");
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await expect(page.locator("#move-count")).toHaveText("0수");
   await expect(page.getByRole("button", { name: /힌트/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
-test("AI responds and settings persist", async ({ page }, info) => {
+test("AI responds with default settings", async ({ page }, info) => {
   await page.goto("/");
   await selectGame(page);
   await page.getByLabel("컴퓨터 대전", { exact: true }).check();
@@ -88,12 +84,6 @@ test("AI responds and settings persist", async ({ page }, info) => {
   });
   await expect(page.locator("#move-count")).toHaveText("2수");
   await expect(page.locator("#turn")).toContainText("흑돌");
-  await page.getByRole("button", { name: "설정", exact: true }).click();
-  await page.getByLabel("착수 효과음").uncheck();
-  await page.getByRole("button", { name: "설정 저장" }).click();
-  await page.reload();
-  await page.getByRole("button", { name: "설정", exact: true }).click();
-  await expect(page.getByLabel("착수 효과음")).not.toBeChecked();
 });
 
 test("five difficulties, white opening, next-game policy and persisted preferences", async ({
@@ -126,7 +116,7 @@ test("five difficulties, white opening, next-game policy and persisted preferenc
   await expect(page.locator("#move-count")).toHaveText("1수");
   await expect(page.locator("#turn")).toContainText("백돌");
   // The dialog opens on the mode being played and applies its choices to the next game.
-  await page.getByRole("button", { name: "새 게임", exact: true }).click();
+  await tableAction(page, "restart");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("컴퓨터 대전", { exact: true })).toBeChecked();
   await dialog.getByLabel("AI 난이도").selectOption("beginner");
@@ -190,17 +180,17 @@ test("expert Worker keeps animation frames alive; menu and a new game discard ol
     await page.keyboard.press("Enter");
     await expect(page.locator("#move-count")).toHaveText("3수", { timeout: 500 });
   }).toPass({ timeout: 15000 });
-  await page.getByRole("button", { name: "새 게임", exact: true }).click();
+  await tableAction(page, "restart");
   await page.getByRole("dialog").getByLabel("로컬 2인", { exact: true }).check();
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await expect(page.locator("#move-count")).toHaveText("0수");
   await page.waitForTimeout(3400);
   await expect(page.locator("#move-count")).toHaveText("0수");
   // The same when leaving for the collection in the middle of a search.
-  await page.getByRole("button", { name: "나가기", exact: true }).click();
+  await tableAction(page, "back");
   await page.locator("dialog.leave-dialog #leave-go").click();
   await provoke(page);
-  await page.getByRole("button", { name: "나가기", exact: true }).click();
+  await tableAction(page, "back");
   await page.locator("dialog.leave-dialog #leave-go").click();
   await selectGame(page);
   await page.getByLabel("로컬 2인", { exact: true }).check();

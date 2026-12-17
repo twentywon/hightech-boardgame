@@ -1,5 +1,5 @@
 /**
- * 지하 감옥, 전술 대전's dungeon: a field of dark cut stone at night. Every tile is a stack of masonry courses (one
+ * 지하 감옥, 택틱스코어's dungeon: a field of dark cut stone at night. Every tile is a stack of masonry courses (one
  * for level 0 and one more a level) under a flagstone, all instanced; fire pits are sunk below the floor and braziers
  * stand on their tiles, each with a flickering warm light (few lights in all, casting no shadow) and flames painted
  * in code; broken pillars stand on others. Stone-brick walls stand round all four sides and only the two away from

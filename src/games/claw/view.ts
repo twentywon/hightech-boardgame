@@ -1,3 +1,4 @@
+import { Confetti } from "../../engine/confetti";
 import * as T from "three";
 import { cryptoRandom } from "../../core/random";
 import { block, capable, furry, glossy } from "../../engine/scene-utils";
@@ -179,6 +180,7 @@ export class ClawView extends TableView<State> {
   private bridge: T.Mesh;
   private trolley: T.Mesh;
   private target: T.Mesh;
+  private plumb: T.Mesh;
   private stick = new T.Group();
   private button!: T.Mesh;
   private pressed = -1e9;
@@ -210,6 +212,7 @@ export class ClawView extends TableView<State> {
   private kit: Record<string, T.BufferGeometry | T.Material>;
   /** The sewn toys' parts by kind (null for a kind without its model, or with the code's toys). */
   private sewn: (Sewn | null)[] = [];
+  private confetti = new Confetti(this.scene, (r) => this.own(r), ["#ff559d", "#f6ed84", "#c08bfc", "#71e8ee"]);
   constructor(host: HTMLElement, quality: "high" | "low") {
     super(host, quality, "#1a1236");
     this.world = createWorld(1, cryptoRandom);
@@ -217,7 +220,8 @@ export class ClawView extends TableView<State> {
     const sun = new T.DirectionalLight("#fff2dc", 2.0);
     sun.position.set(-3, 12, 7);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    const shadowSize = capable() && quality === "high" ? 2048 : 1024;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
     sun.shadow.camera.left = sun.shadow.camera.bottom = -6;
     sun.shadow.camera.right = sun.shadow.camera.top = 6;
     sun.shadow.normalBias = 0.02;
@@ -271,6 +275,14 @@ export class ClawView extends TableView<State> {
     // A red ring on whatever lies under the claw while it is being steered.
     this.target = ringMesh((r) => this.own(r), 0.16, 0.24, "#ff2a5a");
     this.scene.add(this.target);
+    const cyan = this.own(new T.MeshBasicMaterial({ color: "#7fffff", transparent: true, opacity: 0.6, depthWrite: false }));
+    this.plumb = this.add(new T.CylinderGeometry(0.012, 0.023, 1, 8), cyan, 0, 0, 0);
+    this.plumb.castShadow = false;
+    // Four alignment marks show the claw's spread over the soft toys.
+    for (let k = 0; k < 4; k++) {
+      const mark = this.add(new T.RingGeometry(0.31, 0.36, 12, 1, k * Math.PI / 2 - 0.39, 0.78), cyan, 0, 0, 0, this.target);
+      mark.castShadow = false;
+    }
     this.led = this.controls(keep);
     this.showcase(keep);
     this.floor = new T.Plane(new T.Vector3(0, 1, 0), -AIM_HEIGHT);
@@ -707,6 +719,7 @@ export class ClawView extends TableView<State> {
         this.onMove({ from: -1, to: MISSED, extra: -1 });
         this.onContact();
       } else {
+        if (!this.reducedMotion) this.confetti.burst(performance.now(), (CHUTE.x0 + CHUTE.x1) / 2, 0.25, CHUTE.z1, 1.55, event.bonus ? 48 : 26);
         this.say(event.bonus ? "보너스!" : "획득!", performance.now());
         this.onMove({ from: -1, to: (event.bonus ? BONUS : PRIZE) + event.sort, extra: -1 });
         this.onContact();
@@ -808,6 +821,7 @@ export class ClawView extends TableView<State> {
   }
   /** Puts everything where the machine has it. */
   private pose(now: number) {
+    if (!this.paused) this.confetti.render(now);
     const { claw, toys } = this.world,
       // How far the claw hangs over, as angles about the two axes, from its swing and the cable's length.
       length = Math.max(0.3, CAB.rail - 0.16 - (claw.y + 0.16)),
@@ -858,10 +872,12 @@ export class ClawView extends TableView<State> {
     this.trolley.position.set(claw.x, CAB.rail - 0.08, claw.z);
     // Where the claw would come down, while it is steered.
     const aiming = claw.phase === "aim" && !capturing() && this.state?.winner === null;
-    this.target.visible = aiming;
+    this.plumb.visible = this.target.visible = aiming;
     if (aiming) {
       this.target.position.set(hub.x, surface(toys, hub.x, hub.z) + 0.03, hub.z);
-      this.target.scale.setScalar(1 + 0.12 * Math.sin(now / 160));
+      this.target.scale.setScalar(this.reducedMotion ? 1 : 1 + 0.09 * Math.sin(now / 175));
+      this.plumb.position.set(hub.x, (this.target.position.y + claw.y) / 2, hub.z);
+      this.plumb.scale.y = Math.max(0.01, claw.y - this.target.position.y);
     }
     // The joystick leans the way it is pushed (or the way a finger on the glass sends the claw); the button sinks a moment when pressed.
     const lever = leverOf(this.world),

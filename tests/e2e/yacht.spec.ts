@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { leaveTable, tableAction, selectGame } from "./library";
 import { rollValues } from "../yacht-fixtures";
 
 /**
@@ -136,7 +136,7 @@ test("yacht dice opens inline; roll, keep, score, and a whole solo game", async 
   await expect(page.locator("#turn")).toContainText("총점 170점", { timeout: 10000 });
   await page.waitForTimeout(1200);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await page.locator("#restart").click();
+  await tableAction(page, "restart");
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await settled(page);
   await expect(page.locator("#move-count")).toHaveText("1 / 12 라운드");
@@ -178,13 +178,13 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await rollOnce(page);
   await page.locator(".yd-pick").first().click();
   await expect(turn(page)).toContainText("컴퓨터", { timeout: 10000 });
-  await button(page, "World Table Games 홈").click();
+  await leaveTable(page);
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.waitForTimeout(2500);
   await selectGame(page, "리버시");
   await button(page, /테이블에 앉기/).click();
   await expect(page.locator("#move-count")).toHaveText("0수");
-  await button(page, "World Table Games 홈").click();
+  await leaveTable(page);
   // The mode chosen earlier is remembered for this page; the game is new.
   await selectGame(page, "요트 다이스");
   await expect(page.getByLabel("컴퓨터 대전", { exact: true })).toBeChecked();
@@ -207,14 +207,14 @@ test("dialogs wait their turn and the tray fits every screen shape", async ({ pa
   await loadDice(page, [2, 2, 5, 5, 5]);
   await sit(page);
   await rollOnce(page);
-  await button(page, "게임 방법").click();
+  await tableAction(page, "rules");
   await expect(page.getByRole("dialog")).toContainText("63점 이상이면 +35점");
   await expect(page.locator("dialog")).toHaveCount(1);
   await page.getByRole("dialog").getByRole("button", { name: "확인" }).click();
   await expect(button(page, "풀하우스에 19점 기록")).toBeEnabled();
-  await button(page, "설정").click();
+  await page.locator("#pg-pause").click();
   await expect(page.locator("dialog")).toHaveCount(1);
-  await page.getByRole("dialog").getByRole("button", { name: "설정 저장" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "계속하기" }).click();
   await expect(rollButton(page)).toBeEnabled();
   const shapes =
     info.project.name === "mobile"

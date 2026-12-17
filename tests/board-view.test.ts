@@ -65,7 +65,7 @@ describe("Gomoku mesh lifetime", () => {
     }
     expect(state.winner).toBe(1);
     const win = (view as unknown as { win: T.Group }).win;
-    (view as unknown as { setCamera: () => void }).setCamera = () => {};
+    (view as unknown as { zoomToWin: () => void }).zoomToWin = () => {};
     view.renderState(state, false);
     // A ring round each of the five, and one line of light through them.
     const rings = (win.children as T.Mesh[]).filter((m) => m.geometry instanceof T.RingGeometry);

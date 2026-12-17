@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fastClock, selectGame } from "./library";
+import { tableAction, fastClock, selectGame } from "./library";
 
 const canvas = (page: Page) => page.locator("#board canvas");
 const dialog = (page: Page) => page.locator("dialog[open]");
@@ -131,9 +131,9 @@ test("soccer: two people at one keyboard, W A S D for me and the arrows for 2P, 
   const held = await canvas(page).getAttribute("data-men");
   await page.waitForTimeout(600);
   expect(await canvas(page).getAttribute("data-men")).toBe(held);
-  await page.locator("#pg-pause").click();
+  await page.locator("#resume").click();
   // The gravity pitch from 새 게임: 2P's ↑ jumps, my D runs right.
-  await page.locator("#restart").click();
+  await tableAction(page, "restart");
   await choose(page, "so-mode", "gravity");
   await dialog(page).locator(".setup-host button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-mode", "gravity", { timeout: 60000 });

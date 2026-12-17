@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { tableAction, selectGame } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { iceSubject, nimShift, nimSubject, ringRim, scoopTop } from "../../src/games/nim/layout";
 
@@ -110,7 +110,7 @@ test("nim: numbers set in the entry window, then a game won against the computer
   const taken = [await page.locator("#pg-count-0").innerText(), await page.locator("#pg-count-1").innerText()].map((t) => Number(/\d+/.exec(t)![0]));
   expect(taken[0] + taken[1]).toBe(10);
   // 새 게임 offers the numbers as they were set; 아이스크림 31 has its own.
-  await page.locator("#restart").click();
+  await tableAction(page, "restart");
   const again = page.locator("dialog.setup-dialog[open]");
   await expect(again.locator("#pg-set-rings")).toHaveValue("10");
   await again.locator(".choice[data-value='31']").click();

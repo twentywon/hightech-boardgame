@@ -6,7 +6,7 @@ import { numberCode } from "./game";
 import { GAP, HELPER, READY, codeIndex, codeSeat, createGame, isJoker, isTileCode, play, tileCode, type State } from "./rules";
 
 /**
- * 숫자 코드 over one Wi-Fi (와이파이 여럿이, the user asked): two to four devices, one row each, in the room's seat order
+ * 다빈치 코드 over one Wi-Fi (와이파이 여럿이, the user asked): two to four devices, one row each, in the room's seat order
  * (a seat may be closed, or the host's computer's). Before the first turn (when jokers are in) every player arranges
  * their row on their own device, all at once: places any joker dealt to them, and says 배열 완료 (`READY`), joker or
  * none. Nobody can tell who had a joker or where it went (the user asked): while the rows are being arranged each

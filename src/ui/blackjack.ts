@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { announce, dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
 import { bankrupt, mirrorStatus, shout } from "./banner";
@@ -35,20 +36,17 @@ import {
 } from "../games/blackjack/view";
 import { Sound } from "../engine/sound";
 import { modal, setupDialog } from "./dialog";
-import type { Settings } from "../core/storage";
 
 interface Navigation {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
 }
 export interface BlackjackController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 const SUIT = { S: "♠", H: "♥", D: "♦", C: "♣" } as const;
 const SUIT_NAME = { S: "스페이드", H: "하트", D: "다이아몬드", C: "클럽" } as const;
@@ -78,9 +76,7 @@ export function mountBlackjack(
   random: Random = cryptoRandom,
 ): BlackjackController {
   const sound = new Sound();
-  sound.enabled = nav.settings.sound;
-  let settings = nav.settings,
-    // No cards are shuffled until the player sits down.
+  let // No cards are shuffled until the player sits down.
     state = createSession(random, []),
     // What the text panel describes: the last state whose cards have landed.
     shown = state,
@@ -114,7 +110,6 @@ export function mountBlackjack(
   function start() {
     state = shown = createSession(random);
     soundedRound = 0;
-    sound.enabled = settings.sound;
     sound.unlock();
     screen();
   }
@@ -140,7 +135,7 @@ export function mountBlackjack(
     $("bj-next").onclick = () => act(nextRound);
     $("bj-rebuy").onclick = newSession;
     try {
-      view = new BlackjackView($("board"), settings.quality);
+      view = new BlackjackView($("board"), autoQuality());
       view.onContact = () => sound.card();
       view.onChips = () => sound.chips();
       view.onSettled = present;
@@ -444,11 +439,6 @@ export function mountBlackjack(
       document.removeEventListener("click", dialogClosed, true);
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", show);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

@@ -1,6 +1,6 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { leaveTable, tableAction, selectGame } from "./library";
 import { FOV, OVERHEAD, SUBJECTS, TILT, cameraDistance } from "../../src/engine/camera";
 import { toWorld } from "../../src/games/janggi/view";
 import { sq } from "../janggi-fixtures";
@@ -106,14 +106,10 @@ test("janggi opens inline; pointer and keyboard moves, pass, undo, views and res
   await expect(turn(page)).toContainText("한의 차례");
   await button(page, "무르기").click();
   await expect(count(page)).toHaveText("2수");
-  // The overhead view still maps a click to the right point.
-  await button(page, "시점 전환").click();
-  await ready(page);
-  await expect(page.locator("#board")).toHaveAttribute("data-top", "true");
   await move(page, sq(1, 7), sq(1, 6), info);
   await expect(count(page)).toHaveText("3수");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await button(page, "새 게임").click();
+  await tableAction(page, "restart");
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await ready(page);
   await expect(count(page)).toHaveText("0수");
@@ -155,7 +151,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   await move(page, sq(9, 7), sq(9, 6), info);
   await expect(count(page)).toHaveText("2수", { timeout: 30000 });
   // Leave while it is still my turn and come back as Han: the computer opens.
-  await button(page, "World Table Games 홈").click();
+  await leaveTable(page);
   await expect(page.locator("canvas")).toHaveCount(0);
   await selectGame(page, "장기");
   await expect(page.getByLabel("컴퓨터 대전", { exact: true })).toBeChecked();
@@ -170,7 +166,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   // My soldier in front of the left chariot, seen from Han's side.
   await move(page, sq(9, 4), sq(9, 5), info);
   // Go home in the middle of the computer's search; nothing may arrive later.
-  await button(page, "World Table Games 홈").click();
+  await leaveTable(page);
   await page.waitForTimeout(2500);
   await selectGame(page, "체스");
   await button(page, /테이블에 앉기/).click();
@@ -183,7 +179,7 @@ test("the janggi board fits every screen shape", async ({ page }, info) => {
   await selectGame(page, "장기");
   await button(page, /테이블에 앉기/).click();
   await ready(page);
-  await button(page, "게임 방법").click();
+  await tableAction(page, "rules");
   await expect(page.getByRole("dialog")).toContainText("빅장");
   await page.getByRole("dialog").getByRole("button", { name: "확인" }).click();
   const shapes =

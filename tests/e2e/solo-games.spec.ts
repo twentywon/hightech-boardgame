@@ -16,7 +16,7 @@ import { hauntSubject, legendAt, squareAt as hauntSquare } from "../../src/games
 import * as field from "../../src/games/mines/rules";
 import * as cityRules from "../../src/games/skyline/rules";
 import { plotAt, skylineSubject, stockAt } from "../../src/games/skyline/view";
-import { selectGame } from "./library";
+import { tableAction, selectGame } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 const rest = async (page: Page) => {
@@ -96,11 +96,11 @@ test("peg solitaire: the stage is chosen from pictures in the window it is enter
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator("#turn")).toContainText("구슬 6개");
   // 새 게임 brings the same window; the stage being played is marked, and closing it keeps the game.
-  await page.getByRole("button", { name: "새 게임", exact: true }).click();
+  await tableAction(page, "restart");
   await expect(page.getByRole("dialog").locator(".stage-card.current")).toContainText("십자가");
   await page.getByRole("dialog").getByRole("button", { name: "계속하기" }).click();
   await expect(page.locator("#turn")).toContainText("구슬 6개");
-  await page.getByRole("button", { name: "새 게임", exact: true }).click();
+  await tableAction(page, "restart");
   await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "다이아몬드" }).click();
   await expect(page.locator("#turn")).toContainText("구슬 24개", { timeout: 20000 });
   expect(errors).toEqual([]);
@@ -161,7 +161,7 @@ test("falling blocks: the clock brings the piece down, a key drops it, and an op
   const dropped = await score(page);
   expect(dropped).toBeGreaterThan(0);
   // While the rules are open nothing falls.
-  await page.getByRole("button", { name: "게임 방법" }).click();
+  await tableAction(page, "rules");
   await expect(page.locator("dialog[open]")).toBeVisible();
   const held = await count(page).innerText();
   await page.waitForTimeout(2200);
@@ -170,12 +170,12 @@ test("falling blocks: the clock brings the piece down, a key drops it, and an op
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(count(page)).not.toHaveText(held, { timeout: 10000 });
   // The pause button stops the clock and the keys; pressed again, the game goes on.
-  // Two bars in the table's upper right corner.
+  // Two bars in the table's upper left corner.
   const pause = page.locator("#pg-pause");
   await expect(pause).toHaveAttribute("aria-label", "일시정지");
   const corner = (await pause.boundingBox())!,
     area = (await page.locator(".board-area").boundingBox())!;
-  expect(corner.x).toBeGreaterThan(area.x + area.width * 0.8);
+  expect(corner.x).toBeLessThan(area.x + area.width * 0.2);
   expect(corner.y).toBeLessThan(area.y + area.height * 0.2);
   await pause.click();
   await expect(page.locator("#board")).toHaveAttribute("data-paused", "true");
@@ -186,18 +186,17 @@ test("falling blocks: the clock brings the piece down, a key drops it, and an op
   await page.keyboard.press(" ");
   await page.waitForTimeout(2200);
   await expect(count(page)).toHaveText(stopped);
-  await expect(pause).toHaveAttribute("aria-label", "계속하기");
-  await pause.click();
+  await expect(page.locator("#resume")).toBeVisible();
+  await page.locator("#resume").click();
   await expect(page.locator("#board")).toHaveAttribute("data-paused", "false");
   await expect(count(page)).not.toHaveText(stopped, { timeout: 10000 });
   // The P key does the same.
   await page.keyboard.press("p");
-  await expect(pause).toHaveAttribute("aria-label", "계속하기");
+  await expect(page.locator("#resume")).toBeVisible();
   await page.keyboard.press("p");
   await expect(pause).toHaveAttribute("aria-label", "일시정지");
-  // 레벨 선택 (where other games say 새 게임) asks which level to begin at; from the fifth, rubble comes up from the floor.
-  await expect(page.getByRole("button", { name: "새 게임", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "레벨 선택", exact: true }).click();
+  // The new game window asks which level to begin at; from the fifth, rubble comes up from the floor.
+  await tableAction(page, "restart");
   await expect(page.getByRole("dialog")).toContainText("레벨 선택");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(8);
   await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "레벨 5" }).click();
@@ -221,11 +220,11 @@ test("brick breaker: the ball is sent off and knocks a brick out", async ({ page
   await page.keyboard.press(" ");
   await page.waitForTimeout(2500);
   await expect(count(page)).toHaveText("0수");
-  await pause.click();
+  await page.locator("#resume").click();
   await page.keyboard.press(" ");
   await expect.poll(() => score(page), { timeout: 20000 }).toBeGreaterThan(0);
   // 레벨 선택 shows the ten walls; a later one may be begun at once.
-  await page.getByRole("button", { name: "레벨 선택", exact: true }).click();
+  await tableAction(page, "restart");
   const walls = page.getByRole("dialog").locator(".stage-card");
   await expect(walls).toHaveCount(10);
   await expect(page.getByRole("dialog").locator(".stage-card svg")).toHaveCount(10);
@@ -642,7 +641,7 @@ test("minesweeper: the first square is safe, a flag guards a mine, and the clear
   await page.waitForTimeout(1600);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   // 새 게임 offers the three fields.
-  await page.locator("#restart").click();
+  await tableAction(page, "restart");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(3);
   await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "어려움" }).click();
   await expect(page.locator(".solo-stat").first()).toContainText("40");
@@ -666,7 +665,7 @@ test("fruit merge: fruit is dropped, the box can be stopped, and nothing drops w
   await dropTo(2);
   // Stopped: the key drops nothing, however often it is pressed.
   await page.locator("#pg-pause").click();
-  await expect(page.locator("#pg-pause")).toHaveAttribute("aria-label", "계속하기");
+  await expect(page.locator("#resume")).toBeVisible();
   await page.locator("canvas").focus();
   for (let i = 0; i < 5; i++) {
     await page.keyboard.press(" ");
@@ -716,7 +715,7 @@ test("meat grill: pieces are laid, turned, eaten and wrapped; nothing happens wh
   await expect(figure(0)).toHaveText("0");
   // Stopped: nothing is laid and the clock stands.
   await page.locator("#pg-pause").click();
-  await expect(page.locator("#pg-pause")).toHaveAttribute("aria-label", "계속하기");
+  await expect(page.locator("#resume")).toBeVisible();
   const before = await count(page).innerText();
   await page.locator("canvas").focus();
   await keys("ArrowLeft", "ArrowLeft", "Enter", "Enter");
@@ -737,7 +736,7 @@ test("meat grill: pieces are laid, turned, eaten and wrapped; nothing happens wh
   await expect(kept("wraps")).toHaveAttribute("data-wraps", "1");
   await expect(kept("eaten")).toHaveAttribute("data-eaten", "2");
   // 새 게임 offers the two kinds of meal; without a clock the time counts up.
-  await page.locator("#restart").click();
+  await tableAction(page, "restart");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(2);
   await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "무제한" }).click();
   await expect(page.locator(".solo-stat").nth(1)).toContainText("지난 시간");

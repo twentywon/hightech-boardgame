@@ -5,36 +5,6 @@ import {
   type Difficulty,
 } from "./ai";
 export type Mode = "local" | "ai";
-export interface Settings {
-  sound: boolean;
-  /** The quiet music under every table. */
-  music: boolean;
-  quality: "high" | "low";
-  top: boolean;
-  /** Coordinate letters and numbers on the Gomoku board. */
-  labels: boolean;
-}
-export const defaults: Settings = {
-  sound: true,
-  music: true,
-  quality: "high",
-  top: false,
-  labels: true,
-};
-export function getSettings(): Settings {
-  try {
-    const s = JSON.parse(localStorage.getItem("wtg.settings.v1") || "{}");
-    return {
-      sound: typeof s.sound === "boolean" ? s.sound : true,
-      music: typeof s.music === "boolean" ? s.music : true,
-      quality: s.quality === "low" ? "low" : "high",
-      top: s.top === true,
-      labels: s.labels !== false,
-    };
-  } catch {
-    return { ...defaults };
-  }
-}
 /** The name a person last typed for Wi-Fi rooms, kept on this device for every game's room (the user asked). */
 const NAME_KEY = "wtg.name.v1";
 export function getPlayerName(): string {
@@ -51,14 +21,6 @@ export function setPlayerName(name: string) {
     /* Storage may be disabled: the name is then asked each time. */
   }
 }
-export function setSettings(s: Settings) {
-  try {
-    localStorage.setItem("wtg.settings.v1", JSON.stringify(s));
-  } catch {
-    /* Storage may be disabled; gameplay remains available. */
-  }
-}
-
 export function getAIOptions(key = "wtg.ai.v1"): AIOptions {
   try {
     const data = JSON.parse(localStorage.getItem(key) || "null");

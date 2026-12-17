@@ -1,10 +1,10 @@
+import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { notes, part, steps, table } from "./guide";
 import { cheer, mirrorStatus } from "./banner";
 import { modal, setupDialog } from "./dialog";
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
-import type { Settings } from "../core/storage";
 import { SIZES, type Size } from "../games/conquest/map";
 import {
   CARD_BONUS,
@@ -67,7 +67,6 @@ interface Navigation {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
   preferences: ConquestOptions;
   remember: (options: ConquestOptions) => void;
@@ -76,7 +75,6 @@ export interface ConquestController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 const SEATS = 6;
 /** The particle after a word: the first after a final consonant, the second after a vowel; a digit as it is read (일, 이, 삼…). */
@@ -101,9 +99,7 @@ const CARD_ART = [
 /** Mounts 대륙 쟁탈전. `random` draws the world, the dice and the cards. */
 export function mountConquest(root: HTMLElement, nav: Navigation, random: Random = cryptoRandom): ConquestController {
   const sound = new Sound();
-  sound.enabled = nav.settings.sound;
-  let settings = nav.settings,
-    preferences: ConquestOptions = { ...CONQUEST_DEFAULTS, ...nav.preferences },
+  let preferences: ConquestOptions = { ...CONQUEST_DEFAULTS, ...nav.preferences },
     humans = 1,
     level: Level = "normal",
     names: string[] = [],
@@ -180,7 +176,6 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
       if (fresh) {
         announced = false;
         told = 0;
-        sound.enabled = settings.sound;
         sound.unlock();
         screen();
         return;
@@ -290,7 +285,6 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     context = handFor = "";
     showing = null;
     told = 0;
-    sound.enabled = settings.sound;
     sound.unlock();
     screen();
   }
@@ -345,7 +339,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
       update();
     };
     try {
-      view = new ConquestView($("board"), settings.quality, s.map);
+      view = new ConquestView($("board"), autoQuality(), s.map);
       view.onContact = () => sound.knock(4);
       view.onRoll = (n, land) => sound.dice(n, land);
       view.onSettled = present;
@@ -1056,11 +1050,6 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
       document.removeEventListener("close", dialogClosed, true);
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", showAgain);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

@@ -20,14 +20,13 @@
  * drawn from the chord's scale, so they never come round the same way twice either.
  *
  * Some places play a recording the user gave instead (src/engine/tracks/): the collection (`HOME`, soft, in place of
- * the medium swing, which is no longer heard), 시대 전쟁 (`ERA_WAR`) and the Korean tables (`KOREAN`, in place of the
+ * the medium swing, which is no longer heard) and the Korean tables (`KOREAN`, in place of the
  * made gugak).
  *
  * It begins only after the first touch or key (a page may not make a sound
  * before that), rests while the page is hidden, and can be switched off in
  * the settings.
  */
-import eraWarTrack from "./tracks/era-war.mp3?inline";
 import homeTrack from "./tracks/home.mp3?inline";
 import koreaTrack from "./tracks/korea.mp3?inline";
 const C4 = 261.63,
@@ -386,7 +385,7 @@ const ROCK: Rock = {
   bass: 0.06,
 };
 /**
- * A recording the user gave for a table (시대 전쟁's music), looped as it is, at `gain` so that it sits as loud as the
+ * A recording the user gave for a table, looped as it is, at `gain` so that it sits as loud as the
  * made music. It plays from a media element (decoded as it goes, not held whole in memory) through the piece's bus,
  * so that it fades in and out as the made pieces do.
  */
@@ -395,7 +394,6 @@ interface Track {
   url: string;
   gain: number;
 }
-const ERA_WAR: Track = { style: "track", url: eraWarTrack, gain: 0.17 };
 /** The collection's music (the user gave it; first asked soft, then louder): about the arcade pop's level. */
 const HOME: Track = { style: "track", url: homeTrack, gain: 0.24 };
 /** The Korean tables' music (the user gave it in place of the made gugak, `KOREA`, which is no longer heard). */
@@ -414,7 +412,6 @@ const OWN: Record<string, Piece> = {
   // The lake is calm: the Korean tables' music, not the arcade's pop.
   fishing: KOREAN,
   "claw-machine": ARCADE,
-  "coin-pusher": ARCADE,
   "valet-parking": ARCADE,
   "slot-machine": ARCADE,
   basketball: ARCADE,
@@ -426,7 +423,6 @@ const OWN: Record<string, Piece> = {
   "russian-roulette": ARCADE,
   "archer-duel": ARCADE,
   // The music the user gave for it.
-  "era-war": ERA_WAR,
   territory: ARCADE,
 };
 /** How long a bar of a piece lasts, in seconds. */

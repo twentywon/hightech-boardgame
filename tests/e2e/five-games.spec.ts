@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { HOLES, createGame, moves } from "../../src/games/starhop/rules";
-import { selectGame } from "./library";
+import { tableAction, selectGame } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 const rest = async (page: Page) => {
@@ -188,10 +188,9 @@ test("table soccer: the ball runs by itself and my rods follow the keys", async 
   const stopped = await canvas.getAttribute("data-ball");
   await page.waitForTimeout(1200);
   expect(await canvas.getAttribute("data-ball")).toBe(stopped);
-  await expect(pause).toHaveAttribute("aria-label", "계속하기");
-  await pause.click();
+  await page.locator("#resume").click();
   await expect.poll(() => canvas.getAttribute("data-ball"), { timeout: 10000 }).not.toBe(stopped);
-  await page.getByRole("button", { name: "게임 방법" }).click();
+  await tableAction(page, "rules");
   await expect(page.locator("dialog[open]")).toContainText("5골을 먼저 넣은 쪽이 이깁니다");
   expect(errors).toEqual([]);
 });

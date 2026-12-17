@@ -10,7 +10,7 @@ function seeded(seed: number) {
 /** The shot that brings an arrow down on the foe's middle (the computer's reckoning without its error). */
 const perfect = (s: R.State, angle = 45) => R.shotMove(angle, Math.round(R.powerFor(s.land, s.turn, angle) * 10) / 10);
 
-describe("archer duel (활잡이 결투)", () => {
+describe("archer duel (주몽게임)", () => {
   it("lays a field: a gap and mounds within their bounds, full health; the field is always calm", () => {
     const random = seeded(3);
     for (let k = 0; k < 40; k++) {

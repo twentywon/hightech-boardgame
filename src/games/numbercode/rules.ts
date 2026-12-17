@@ -2,7 +2,7 @@ import { cryptoRandom, type Random } from "../../core/random";
 import type { GameOptions, Move, Winner } from "../points/types";
 
 /**
- * 숫자 코드, the deduction game widely known as 다빈치 코드: tiles 0–11 in black
+ * 다빈치 코드, the deduction game widely known as 다빈치 코드: tiles 0–11 in black
  * and in white (and, if chosen, a black and a white joker, marked −) stand in
  * each player's row, smallest at the left, a black left of a white of the same
  * number; a joker stands wherever its owner puts it. A turn: draw a tile from

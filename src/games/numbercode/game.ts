@@ -4,7 +4,7 @@ import type { Level } from "../points/ai";
 import { chooseMove } from "./ai";
 import { createGame, hidden, hint, moves, play, reason, type State } from "./rules";
 
-/** 숫자 코드 on the point-game screen: seat 0 is me (side 0); every computer is side 1. */
+/** 다빈치 코드 on the point-game screen: seat 0 is me (side 0); every computer is side 1. */
 export const numberCode: PointGame<State> = {
   create: (_variant, options) => createGame(options),
   moves,

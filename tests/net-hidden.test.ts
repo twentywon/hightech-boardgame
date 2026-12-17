@@ -314,7 +314,7 @@ describe("타일 러미 over Wi-Fi", () => {
   });
 });
 
-describe("숫자 코드 over Wi-Fi", () => {
+describe("다빈치 코드 over Wi-Fi", () => {
   const hidden = hiddenOf(numberCodeConfig);
   const rules = rulesOf(numberCodeConfig);
   /** A seed whose deal gives jokers to two players of three. */

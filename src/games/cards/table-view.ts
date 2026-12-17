@@ -1,3 +1,4 @@
+import { dealPose } from "./deal";
 import { capturing } from "../../ui/banner";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -343,7 +344,6 @@ function cornerMask(w: number, h: number, r: number) {
   const t = new T.CanvasTexture(c);
   return t;
 }
-const outCubic = (p: number) => 1 - (1 - p) ** 3;
 /** A small fixed scatter, so that no two chips in a stack lie quite alike. */
 const scatter = (a: number, b: number) => {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -889,12 +889,9 @@ export class CardTableView {
         const entry = { mesh, faceUp: !!face, dim, cover: null };
         this.cards.set(id, entry);
         this.setCover(id, entry, covered, true);
-        if (body) {
-          // Flicked out of the hand: off fast in a low arc that bows aside, spinning flat to straight as it slows.
-          // It waits square in the pile until its turn comes, then leaves it turned.
-          this.tween(mesh, now + order++ * 140, 360, at, mesh.rotation.z, face ? 0 : Math.PI, 0.32, true);
-          Object.assign(this.tweens[this.tweens.length - 1], { flick: true, yaw: 0.55 * (at.x >= deck.x ? -1 : 1), bow: 0.35 * (at.z > deck.z ? 1 : -1) });
-        } else this.tween(mesh, now + order++ * 130, 300, at, mesh.rotation.z, face ? 0 : Math.PI, 0.55, true);
+        const side = at.x >= deck.x ? -1 : 1;
+        this.tween(mesh, now + order++ * 124, 430, at, mesh.rotation.z, face ? 0 : Math.PI, 0.5, true);
+        Object.assign(this.tweens[this.tweens.length - 1], { flick: true, yaw: side, bow: 0.42 * (at.z > deck.z ? 1 : -1) });
       } else {
         existing.mesh.scale.set(scale, 1, scale);
         if (face && !existing.faceUp) {
@@ -1278,9 +1275,10 @@ export class CardTableView {
       const p = Math.min(1, (now - t.start) / t.duration);
       if (p < 0) return true;
       t.mesh.visible = true;
-      const e = t.flick ? outCubic(p) : p * p * (3 - 2 * p);
+      const deal = t.flick ? dealPose(p, t.yaw ?? 1) : null,
+        e = deal?.travel ?? p * p * (3 - 2 * p);
       t.mesh.position.lerpVectors(t.from, t.to, e);
-      t.mesh.position.y += Math.sin(Math.PI * (t.flick ? e : p)) * t.lift;
+      t.mesh.position.y += (deal?.lift ?? Math.sin(Math.PI * p)) * t.lift;
       if (t.bow) {
         // Sideways from the way it goes, most in the middle of it.
         const dx = t.to.x - t.from.x,
@@ -1290,10 +1288,10 @@ export class CardTableView {
         t.mesh.position.x += (-dz / length) * side;
         t.mesh.position.z += (dx / length) * side;
       }
-      if (t.yaw !== undefined) t.mesh.rotation.y = t.yaw * (1 - e) * (1 - e);
-      t.mesh.rotation.z = t.fromFlip + (t.toFlip - t.fromFlip) * e;
+      if (deal) t.mesh.rotation.y = deal.yaw;
+      t.mesh.rotation.z = t.fromFlip + (t.toFlip - t.fromFlip) * (deal?.flip ?? e);
       // A thing in the air leans into its flight and lies flat again as it lands.
-      if (t.lift > 0 && Math.abs(t.mesh.rotation.x) < 0.5) t.mesh.rotation.x = Math.sin(Math.PI * p) * 0.2;
+      if (t.lift > 0 && Math.abs(t.mesh.rotation.x) < 0.5) t.mesh.rotation.x = deal?.pitch ?? Math.sin(Math.PI * p) * 0.2;
       if (p < 1) return true;
       if (t.contact) this.onContact();
       t.done?.();

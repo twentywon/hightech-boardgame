@@ -1,8 +1,9 @@
+import { Confetti } from "../../engine/confetti";
 import * as T from "three";
 import { cryptoRandom } from "../../core/random";
 import { block, capable, glossy } from "../../engine/scene-utils";
 import { capturing } from "../../ui/banner";
-import { arcadeRoom, painted } from "../coinpusher/arcade";
+import { arcadeRoom, painted } from "./arcade";
 import { COIN_H, COIN_R, coinGeometry, coinMaterials } from "../indian/coins";
 import type { Marks } from "../points/view";
 import { TableView, type Spot } from "../table/view";
@@ -184,11 +185,17 @@ export class SlotView extends TableView<State> {
   private queued: { to: number; extra: number } | null = null;
   private paused = false;
   private last = performance.now();
+  private pausedAt = 0;
+  private pauseDuration = 0;
+  private now() {
+    return (this.paused ? this.pausedAt : performance.now()) - this.pauseDuration;
+  }
   private ticker = 0;
   private spare = { q: new T.Quaternion(), e: new T.Euler(), p: new T.Vector3(), s: new T.Vector3(), m: new T.Matrix4(), v: new T.Vector3() };
   private caster = new T.Raycaster();
   /** What the machine is heard doing: the reels' whirr (`whirr`, a level), the lever, a reel stopping, a button, the credits counting, coins, a win, a big win, the jackpot, a spin refused. */
   onKnock: ((kind: string, strength: number) => void) | null = null;
+  private confetti = new Confetti(this.scene, (r) => this.own(r), ["#ffed66", "#ff753c", "#ffffcc", "#5be6f7"]);
   constructor(host: HTMLElement, quality: "high" | "low") {
     super(host, quality, "#0d0a1e");
     const rich = capable(),
@@ -226,7 +233,7 @@ export class SlotView extends TableView<State> {
     const tick = () => {
       if (this.disposed) return;
       this.ticker = requestAnimationFrame(tick);
-      this.advance(performance.now());
+      if (!this.paused) this.advance(this.now());
     };
     this.ticker = requestAnimationFrame(tick);
   }
@@ -540,8 +547,12 @@ export class SlotView extends TableView<State> {
     return false;
   }
   setPaused(paused: boolean) {
+    if (this.paused === paused) return;
+    if (paused) {
+      this.pausedAt = performance.now();
+      this.leverHeld = null;
+    } else this.pauseDuration += performance.now() - this.pausedAt;
     this.paused = paused;
-    if (paused) this.leverHeld = null;
   }
   private running() {
     return !!this.state && this.state.winner === null && !this.paused && !document.hidden && !document.querySelector("dialog[open]");
@@ -569,7 +580,7 @@ export class SlotView extends TableView<State> {
     }
     if (point >= 2000 && point < 2000 + this.buttons.length) {
       const button = this.buttons[point - 2000];
-      button.pressed = performance.now();
+      button.pressed = this.now();
       this.onKnock?.("button", 1);
       if (button.key === "stop") {
         if (this.state?.pending && this.reels.some((r) => r.phase === "spin")) this.onMove({ from: -1, to: HURRY, extra: -1 });
@@ -675,7 +686,7 @@ export class SlotView extends TableView<State> {
         }
       } else if (reel.phase === "bounce") {
         const u = Math.min(1, (now - reel.t0) / 1000 / BOUNCE),
-          ease = 1 - (1 - u) * (1 - u) * (1 - u);
+          ease = this.reducedMotion ? u : 1 - Math.cos(u * 2.65 * Math.PI) * (1 - u) ** 3;
         reel.p = reel.target - OVER * (1 - ease);
         if (u >= 1) {
           reel.phase = "rest";
@@ -688,6 +699,8 @@ export class SlotView extends TableView<State> {
         reel.material.map = reel.material.emissiveMap = map;
         reel.material.needsUpdate = true;
       }
+      const braking = reel.phase === "bounce" ? 1 - Math.min(1, (now - reel.t0) / (BOUNCE * 1000)) : 0;
+      reel.material.emissiveIntensity = 0.27 + 0.36 * braking;
       reel.drum.rotation.x = -reel.p * STEP;
     }
     this.onKnock?.("whirr", Math.min(1, whirr / 2.4));
@@ -766,6 +779,7 @@ export class SlotView extends TableView<State> {
     this.redraw();
   }
   private pose(now: number, dt: number) {
+    if (!this.paused) this.confetti.render(now);
     // The lever: where a drag holds it, else springing back up with a little shake.
     if (!this.leverHeld) {
       const a = -160 * this.pull - 16 * this.pullV;
@@ -802,8 +816,10 @@ export class SlotView extends TableView<State> {
     this.bulbs.forEach((paint, k) => {
       paint.emissiveIntensity = partying ? (Math.floor(now / 110) % 2 === (k % 2) ? 2.6 : 0.2) : (k + round) % 4 === 0 ? 2 : 0.35;
     });
-    const breathe = 1.8 + Math.sin(now / 900) * 0.35;
-    for (const paint of this.neon) paint.emissiveIntensity = breathe;
+    this.neon.forEach((paint, k) => {
+      const beat = Math.sin(now / (spinning ? 150 : 850) + k * 0.68);
+      paint.emissiveIntensity = partying ? 2.4 : 1.6 + beat * (spinning ? 0.84 : 0.33);
+    });
     // Coins: out of the mouth, a hop over the lip, down onto the heap.
     const { q, e, p, s: scale, m, v } = this.spare;
     let n = 0;
@@ -882,7 +898,7 @@ export class SlotView extends TableView<State> {
     this.dirtyPoints = true;
   }
   protected place(state: State) {
-    const now = performance.now(),
+    const now = this.now(),
       anew = state.mode !== this.mode || (state.ply === 0 && this.shown > 0);
     if (anew) {
       this.mode = state.mode;
@@ -912,6 +928,9 @@ export class SlotView extends TableView<State> {
           const big = state.paid >= THREE[5] * state.bet,
             fine = state.paid >= 20 * stakeOf(state);
           this.say(big ? `잭팟! +${state.paid}` : `+${state.paid}`, now, big ? "#ffd23a" : "#fff36a");
+          if (!this.reducedMotion) {
+            for (const side of [-1, 1]) this.confetti.burst(now, side * 0.41, REELS.y - 0.27, FRONT + 0.09, big ? 0.82 : 0.46, big ? 32 : 14);
+          }
           if (big || fine) {
             this.party = now + (big ? 4500 : 2200);
             this.onKnock?.("big", 1);

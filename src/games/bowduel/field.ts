@@ -7,7 +7,7 @@ import { Grove } from "../../engine/foliage";
 import { ground, standX, type Land } from "./rules";
 
 /**
- * The field of 활잡이 결투: a highland of silver grass (억새) at the end of an autumn afternoon. The ground follows the
+ * The field of 주몽게임: a highland of silver grass (억새) at the end of an autumn afternoon. The ground follows the
  * rules' ground along the line the archers stand on (z = 0) and rises behind into rolling hills; beyond lie three
  * ranges of mountains fading into the haze, clouds and a low sun. Each archer's banner stands on its mound beside it
  * and streams with the wind. The silver grass sways in a shader (no work for the processor each frame). Everything is
@@ -270,6 +270,50 @@ export function buildField(scene: T.Scene, land: Land, mirror: number, colours: 
     group.add(c);
     clouds.push(c);
   }
+  // A tiled pavilion on the ridge. Its swept eaves are wider at the raised corners.
+  const pavilion = new T.Group(),
+    tile = own(new T.MeshLambertMaterial({ color: "#293949" })),
+    cinnabar = own(new T.MeshLambertMaterial({ color: "#934636" })),
+    jade = own(new T.MeshLambertMaterial({ color: "#337c70" })),
+    timber = own(new T.BoxGeometry(1, 1, 1));
+  const beam = (x: number, y: number, z: number, w: number, h: number, d: number, paint: T.Material) => {
+    const mesh = new T.Mesh(timber, paint);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(w, h, d);
+    pavilion.add(mesh);
+  };
+  for (const x of [-3.6, -1.2, 1.2, 3.6]) for (const z of [-1.8, 1.8]) beam(x, 1.6, z, 0.29, 5.8, 0.29, cinnabar);
+  for (const y of [0.3, 1.4, 4.3]) beam(0, y, 0, 8.8, 0.32, 4.5, jade);
+  for (let x = -3.7; x < 3.8; x += 0.48) beam(x, 0.86, 2.05, 0.13, 1, 0.13, cinnabar);
+  for (let layer = 0; layer < 10; layer++) {
+    const f = layer / 9, half = 5.6 - 2.2 * f, y = 4.6 + 2.5 * f * f;
+    beam(0, y, 0, 2 * half, 0.57, 6.4 - 5.85 * f, tile);
+    for (const side of [-1, 1]) {
+      const lip = new T.Mesh(timber, tile);
+      lip.scale.set(1.5, 0.49, 6.4 - 5.85 * f);
+      lip.rotation.z = side * 0.33;
+      lip.position.set(side * (half + 0.47), y + 0.22, 0);
+      pavilion.add(lip);
+    }
+  }
+  const hill = -land.span * 0.34 * mirror;
+  pavilion.position.set(hill, heightAt(hill, -34), -34);
+  pavilion.rotation.y = 0.28 * mirror;
+  group.add(pavilion);
+
+  // A small flock crosses the layered mountains, with alternating wing strokes and glides.
+  const feathers = own(new T.SphereGeometry(1, 8, 5)), ink = own(new T.MeshBasicMaterial({ color: light.ranges[0] }));
+  const flock = Array.from({ length: 7 }, () => {
+    const bird = new T.Group();
+    for (const side of [-1, 1]) {
+      const wing = new T.Mesh(feathers, ink);
+      wing.scale.set(1.28, 0.16, 0.27);
+      wing.position.x = side * 1.15;
+      bird.add(wing);
+    }
+    group.add(bird);
+    return bird;
+  });
   // ── Trees behind the line: dark pines and a persimmon heavy with fruit; stones and a cairn. ──
   // Trunks in real bark (furrowed, with relief where a graphics card draws), round each trunk once and up it twice.
   const barkParams = barkSkin(own, { around: 1, up: 2, tone: "#b9a894", rich }),
@@ -601,7 +645,16 @@ export function buildField(scene: T.Scene, land: Land, mirror: number, colours: 
       lastTime = time;
       sway.time.value = time;
       sway.wind.value = wind;
-      for (const c of clouds) c.position.x += 0.02 * Math.sign(wind || 1);
+      for (const c of clouds) c.position.x += 1.2 * dt * Math.sign(wind || 1);
+      flock.forEach((bird, i) => {
+        const k = Math.ceil(i / 2), side = i % 2 ? 1 : -1,
+          stroke = 0.31 + 0.42 * Math.sin(time * 6 + i * 0.7) * Math.max(0, Math.sin(time * 1.5 + i));
+        bird.position.set(((time * 5 + 82) % 240 - 120 - 5.3 * k) * mirror, 24 + side * k * 2.1 + Math.sin(time + i), -128 + side * k);
+        bird.children.forEach((wing, j) => {
+          wing.rotation.z = j ? stroke : -stroke;
+          wing.position.y = Math.sin(stroke) * 1.15;
+        });
+      });
       // The leaves ride the wind (a little breeze even when calm), flutter down, and come round again about the eye.
       if (leavesFalling) {
         const blow = wind + (Math.abs(wind) < 0.3 ? 0.6 : 0);

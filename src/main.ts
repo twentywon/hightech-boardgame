@@ -6,29 +6,7 @@ import { confirmLeave } from "./ui/dialog";
 
 if (EDITION === "student") document.title = "World Table Games 학생용";
 
-// Fit the table below the actual header and wrapping game controls.
 const root = document.querySelector<HTMLElement>("#app")!;
-let layoutFrame = 0;
-const fitBoard = () => {
-  cancelAnimationFrame(layoutFrame);
-  layoutFrame = requestAnimationFrame(() => {
-    const board = document.getElementById("board");
-    if (!board) return;
-    const top = board.getBoundingClientRect().top + window.scrollY;
-    const height = window.visualViewport?.height ?? window.innerHeight;
-    root.style.setProperty("--available-board-height", `${Math.max(80, Math.floor(height - top - 16))}px`);
-  });
-};
-const layoutObserver = new ResizeObserver(fitBoard);
-const watchLayout = () => {
-  layoutObserver.disconnect();
-  root.querySelectorAll("header, .game-top").forEach((el) => layoutObserver.observe(el));
-  fitBoard();
-};
-new MutationObserver(watchLayout).observe(root, { childList: true });
-window.addEventListener("resize", fitBoard);
-window.visualViewport?.addEventListener("resize", fitBoard);
-watchLayout();
 
 // Phones play in landscape. A page cannot turn the screen by itself except in full screen, and not on every phone:
 // the button tries that, and where it is refused the notice asks for the phone to be turned.
@@ -107,6 +85,7 @@ document.addEventListener(
     if (leaving || !event.isTrusted || !(event.target instanceof Element) || !event.target.closest("#back") || !inPlay()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    event.target.closest<HTMLDialogElement>("dialog.pause-menu")?.close();
     confirmLeave(leaveTable);
   },
   true,

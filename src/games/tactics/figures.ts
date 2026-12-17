@@ -1,5 +1,5 @@
 /**
- * The soldiers of 전술 대전, modelled in code: small chunky figures with clear silhouettes and their weapons, each
+ * The soldiers of 택틱스코어, modelled in code: small chunky figures with clear silhouettes and their weapons, each
  * trimmed in its side's colour and standing on a disc of that colour with a notch that shows which way it looks.
  * A figure looks along its own +z. Shapes are shared by every figure of a view (`Shapes`, disposed with the view);
  * paints are a figure's own, so that one can flash when struck and fade when it falls.

@@ -2,7 +2,7 @@ import { cryptoRandom, type Random } from "../../core/random";
 import type { Effect, Move, PointGame, Winner } from "../points/types";
 
 /**
- * 활잡이 결투 (Archer Duel): two archers on two mounds far apart take turns loosing one arrow at the other. A shot is
+ * 주몽게임 (Archer Duel): two archers on two mounds far apart take turns loosing one arrow at the other. A shot is
  * a move whose `to` is the angle the bow is raised above the level (tenths of a degree) and whose `extra` is how hard
  * the string is drawn, as the arrow's speed off the bow (tenths of a metre a second). There is no aiming line: the
  * arrow flies a true arc under gravity (there is no wind: the user had the windy field taken out), and one learns from where the last arrow

@@ -81,6 +81,7 @@ export class RiverView extends TableView<State> {
   private plan: Plan = { scale: 1, at: [] };
   private boat = new T.Group();
   private oars: T.Group[] = [];
+  private koi: { body: T.Group; tail: T.Group }[] = [];
   private ripples: T.Mesh[] = [];
   private flows: { texture: T.Texture; speed: number }[] = [];
   private cursor: T.Mesh;
@@ -354,7 +355,7 @@ export class RiverView extends TableView<State> {
     const random = sequence(23),
       current = this.painted(256, 512, (pen) => {
         const across = pen.createLinearGradient(0, 0, 256, 0);
-        for (const [stop, color] of [[0, "#a9dfe2"], [0.07, "#74c6da"], [0.28, "#3f95d4"], [0.5, "#2f7fc6"], [0.72, "#3f95d4"], [0.93, "#74c6da"], [1, "#a9dfe2"]] as const) across.addColorStop(stop, color);
+        for (const [stop, color] of [[0, "#a9dfe2"], [0.07, "#64ccbf"], [0.28, "#169eae"], [0.5, "#116f93"], [0.72, "#169eae"], [0.93, "#64ccbf"], [1, "#a9dfe2"]] as const) across.addColorStop(stop, color);
         pen.fillStyle = across;
         pen.fillRect(0, 0, 256, 512);
         pen.lineCap = "round";
@@ -440,7 +441,7 @@ export class RiverView extends TableView<State> {
       Object.assign(surface, { normalMap: fine, normalScale: new T.Vector2(0.55, 0.55) });
       this.flows.push({ texture: fine, speed: 0.11 }, { texture: broad, speed: 0.05 });
       // The broad swells shade a faint layer laid over the first.
-      const swell = this.add(new T.PlaneGeometry(5.2, 68), this.own(new T.MeshStandardMaterial({ color: "#2f7fc6", transparent: true, opacity: 0.14, roughness: 0.1, normalMap: broad, normalScale: new T.Vector2(0.9, 0.9), depthWrite: false })), 0, WATER + 0.006, -12);
+      const swell = this.add(new T.PlaneGeometry(5.2, 68), this.own(new T.MeshStandardMaterial({ color: "#116f93", transparent: true, opacity: 0.14, roughness: 0.1, normalMap: broad, normalScale: new T.Vector2(0.9, 0.9), depthWrite: false })), 0, WATER + 0.006, -12);
       swell.rotation.x = -Math.PI / 2;
       swell.castShadow = false;
     }
@@ -449,6 +450,23 @@ export class RiverView extends TableView<State> {
     river.rotation.x = glints.rotation.x = -Math.PI / 2;
     river.castShadow = glints.castShadow = glints.receiveShadow = false;
     this.flows.push({ texture: current, speed: 0.035 }, { texture: sparkle, speed: 0.075 });
+    // Koi swim just beneath the glints, outside the hull. Each tail pivots at the narrow end of the body.
+    for (let i = 0; i < 5; i++) {
+      const body = new T.Group(), tail = new T.Group(), accent = i % 2 ? "#ed783a" : "#efba58";
+      this.part(body, "ball", "#ffedcb", [0.22, 0.07, 0.62], [0, 0, 0]);
+      this.part(body, "ball", accent, [0.17, 0.04, 0.19], [0, 0.023, -0.13]);
+      this.part(body, "ball", accent, [0.16, 0.04, 0.13], [0, 0.02, 0.09]);
+      for (const side of [-1, 1]) {
+        this.part(body, "ball", "#ffd8a6", [0.075, 0.025, 0.18], [side * 0.11, 0, 0.025], [0, side * 0.65, 0]);
+        this.part(tail, "ball", accent, [0.085, 0.024, 0.23], [side * 0.055, 0, 0.09], [0, side * 0.52, 0]);
+      }
+      tail.position.z = 0.255;
+      body.add(tail);
+      body.scale.setScalar(0.72 + i * 0.055);
+      body.position.set((i - 2) * 0.82, WATER + 0.009, i % 2 ? 3.3 : -3.5);
+      this.koi.push({ body, tail });
+      this.scene.add(body);
+    }
     // Rings that spread from the boat.
     for (let i = 0; i < 2; i++) {
       const ring = new T.Mesh(this.own(new T.RingGeometry(1, 1.05, 56)), this.own(new T.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.3, depthWrite: false })));
@@ -631,6 +649,13 @@ export class RiverView extends TableView<State> {
     if (this.disposed) return;
     this.clock = requestAnimationFrame(this.idle);
     const t = now / 1000;
+    this.koi.forEach(({ body, tail }, i) => {
+      const phase = t * (0.47 + i * 0.038) + i * 2.12, sign = i % 2 ? 1 : -1;
+      body.position.x = 1.82 * Math.cos(phase);
+      body.position.z = sign * (3.95 + 1.04 * Math.sin(phase));
+      body.rotation.y = Math.atan2(1.82 * Math.sin(phase), -sign * 1.04 * Math.cos(phase));
+      tail.rotation.y = 0.5 * Math.sin(t * 9 + i);
+    });
     for (const flow of this.flows) flow.texture.offset.y = (t * flow.speed) % 1;
     this.ripples.forEach((ring, i) => {
       const p = (t * 0.35 + i / 2) % 1;

@@ -2,7 +2,7 @@ import type { Move } from "../points/types";
 import { COUNT, NEXT, RING, TO_WIN, opposite, play, type State } from "./rules";
 
 /**
- * The computer of 구슬 밀기: an alpha-beta search (negamax, iterative deepening, a clock) on a board of its own
+ * The computer of 아발론: an alpha-beta search (negamax, iterative deepening, a clock) on a board of its own
  * (`Int8Array`, 0 empty, 1 side 0, 2 side 1), made and unmade in place so that it can look a few moves ahead in the
  * time a move is given. It judges a position by the marbles out (far above all else), by how near the middle each
  * side's marbles stand, by how they hold together (neighbours of their own) and by the danger at the edge: a marble on

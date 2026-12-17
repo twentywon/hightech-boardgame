@@ -1,4 +1,3 @@
-import { applyNames } from "./names";
 
 /** Every game of the collection. */
 export const allGames = [
@@ -411,7 +410,7 @@ export const allGames = [
     available: true,
   },
   {
-    name: "불 켜기",
+    name: "라이트아웃",
     en: "LIGHTS ON",
     category: "퍼즐게임",
     players: "1인용",
@@ -683,7 +682,7 @@ export const allGames = [
     available: true,
   },
   {
-    name: "숫자 코드",
+    name: "다빈치 코드",
     en: "NUMBER CODE",
     category: "보드게임",
     players: "2인용",
@@ -699,7 +698,7 @@ export const allGames = [
     available: true,
   },
   {
-    name: "전술 대전",
+    name: "택틱스코어",
     en: "TACTICAL BATTLE",
     category: "보드게임",
     players: "2인용",
@@ -723,7 +722,7 @@ export const allGames = [
     available: true,
   },
   {
-    name: "기차 선로",
+    name: "기찻길 퍼즐",
     en: "TRAIN TRACKS",
     category: "퍼즐게임",
     players: "1인용",
@@ -787,14 +786,6 @@ export const allGames = [
     available: true,
   },
   {
-    name: "코인 푸셔",
-    en: "COIN PUSHER",
-    category: "아케이드게임",
-    players: "1인용",
-    icon: "🪙",
-    available: true,
-  },
-  {
     name: "사격",
     en: "SHOOTING",
     category: "스포츠게임",
@@ -811,7 +802,7 @@ export const allGames = [
     available: true,
   },
   {
-    name: "구슬 밀기",
+    name: "아발론",
     en: "MARBLE PUSH",
     category: "보드게임",
     players: "2인용",
@@ -906,28 +897,18 @@ export const allGames = [
     available: true,
   },
   {
-    name: "활잡이 결투",
+    name: "주몽게임",
     en: "ARCHER DUEL",
     category: "아케이드게임",
     players: "2인용",
     icon: "➹",
     available: true,
   },
-  {
-    name: "시대 전쟁",
-    en: "ERA WAR",
-    category: "아케이드게임",
-    players: "2인용",
-    icon: "⚔",
-    available: true,
-  },
 ];
-// 관리자 모드 (secret; the user asked): the names changed for games, baked into the build and on this device.
-applyNames(allGames);
 
 /**
  * The student edition (built with `VITE_EDITION=student`, `npm run build:student`) leaves out the games commonly
- * thought of as gambling: the betting card games, go-stop, blackjack, the coin pusher, roulette and the slot machine (Indian poker and the claw
+ * thought of as gambling: the betting card games, go-stop, blackjack, roulette and the slot machine (Indian poker and the claw
  * machine stay in: the user asked). The full edition keeps
  * every game; nothing else differs. `import.meta.env` is missing under plain Node (browser tests import this file).
  */
@@ -940,7 +921,6 @@ export const STUDENT_EXCLUDED = [
   "SEVEN POKER",
   "TEXAS HOLDEM",
   "GO-STOP",
-  "COIN PUSHER",
   "ROULETTE",
   "SLOT MACHINE",
 ];

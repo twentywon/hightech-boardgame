@@ -1,7 +1,7 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import type { Square } from "chess.js";
-import { selectGame } from "./library";
+import { leaveTable, tableAction, selectGame } from "./library";
 import { games } from "../../src/core/catalog";
 import { toWorld } from "../../src/games/chess/coordinates";
 import { SUBJECTS, cameraDistance } from "../../src/engine/camera";
@@ -89,12 +89,8 @@ test("chess inline setup, actual mouse/touch capture, orientation, restart and o
     path: `test-results/${info.project.name}-chess.png`,
     fullPage: true,
   });
-  await page
-    .getByRole("button", { name: "보드 방향 전환", exact: true })
-    .click();
   await ready(page);
   await move(page, "e7", "e6", info);
-  await page.getByRole("button", { name: "시점 전환", exact: true }).click();
   await ready(page);
   await move(page, "g1", "f3", info);
   expect(
@@ -102,17 +98,17 @@ test("chess inline setup, actual mouse/touch capture, orientation, restart and o
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: "새 게임", exact: true }).click();
+  await tableAction(page, "restart");
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await expect(page.locator("#move-count")).toHaveText("0수");
-  await page.getByRole("button", { name: "World Table Games 홈" }).click();
+  await leaveTable(page);
   await selectGame(page);
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await expect(page.locator("canvas")).toHaveAttribute(
     "aria-label",
     "3D 오목판",
   );
-  await page.getByRole("button", { name: "World Table Games 홈" }).click();
+  await leaveTable(page);
   await selectGame(page, "리버시");
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await expect(page.locator("canvas")).toHaveAttribute(
@@ -167,12 +163,12 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   expect(ticks.maxGap).toBeLessThan(1000);
   // The count was taken while the Worker thought: the computer had not moved yet.
   await expect(page.locator("#move-count")).toHaveText("0수");
-  await page.getByRole("button", { name: "World Table Games 홈" }).click();
+  await leaveTable(page);
   await selectGame(page);
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await page.waitForTimeout(3200);
   await expect(page.locator("#move-count")).toHaveText("0수");
-  await page.getByRole("button", { name: "World Table Games 홈" }).click();
+  await leaveTable(page);
   await selectGame(page, "체스");
   await page.getByLabel("컴퓨터 대전", { exact: true }).check();
   await page.getByLabel("AI 난이도").selectOption("easy");
@@ -185,7 +181,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
     timeout: 15000,
   });
   // The new-game dialog: leaving it keeps the game, starting applies the choices.
-  await page.getByRole("button", { name: "새 게임", exact: true }).click();
+  await tableAction(page, "restart");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("컴퓨터 대전", { exact: true })).toBeChecked();
   await dialog.getByLabel("AI 난이도").selectOption("expert");
@@ -194,7 +190,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await expect(page.locator(".player").last()).toContainText("컴퓨터 · 쉬움");
   await expect(page.locator("#move-count")).toHaveText("2수");
   const freshWorker = page.waitForEvent("worker");
-  await page.getByRole("button", { name: "새 게임", exact: true }).click();
+  await tableAction(page, "restart");
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await freshWorker;
   await expect(page.locator(".player").first()).toContainText(

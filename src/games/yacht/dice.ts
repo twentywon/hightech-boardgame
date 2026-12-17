@@ -54,7 +54,18 @@ function faceMap(value: number, own: Own, size: number) {
     ctx.fillRect(rnd() * size, rnd() * size, 1, 1);
   }
   for (const { x, y, r } of pips(value, size)) {
-    const paint = value === 1 ? "#c0291b" : "#17181b";
+    // A bevel around each enamel inlay catches the warm cabin light.
+    const rim = ctx.createLinearGradient(x, y - r, x, y + r);
+    rim.addColorStop(0, "#885022");
+    rim.addColorStop(0.5, "#dca853");
+    rim.addColorStop(1, "#fff3c1");
+    ctx.fillStyle = rim;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.14, 0, Math.PI * 2);
+    ctx.fill();
+    const paint = ctx.createRadialGradient(x, y + r * 0.45, 0, x, y, r);
+    paint.addColorStop(0, value === 1 ? "#fa4436" : "#243c53");
+    paint.addColorStop(1, value === 1 ? "#940c1a" : "#070d19");
     ctx.fillStyle = paint;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -119,14 +130,14 @@ export function diceKit(own: Own) {
   const rich = capable(),
     size = rich ? 256 : 128;
   return {
-    geometry: own(block(SIZE, SIZE, SIZE, 0.09, 3)),
+    geometry: own(block(SIZE, SIZE, SIZE, 0.105, 4)),
     materials: FACES.map((value) =>
       own(
         glossy(
           {
             map: faceMap(value, own, size),
             ...(rich ? { normalMap: faceRelief(value, own, 128), normalScale: new T.Vector2(1.2, 1.2) } : {}),
-            roughness: 0.34,
+            roughness: 0.25,
           },
           0.55,
         ),

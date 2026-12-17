@@ -6,7 +6,6 @@ import { pieceGeometry, pieceMaterials } from "./pieces";
 import { chessBoard, clubRoom, TABLE_TOP, type Clock } from "./room";
 import {
   FOV,
-  OVERHEAD,
   SUBJECTS,
   TILT,
   TURN_MS,
@@ -63,7 +62,6 @@ export class ChessView {
   onPromote: () => void = () => {};
   ready = false;
   facing: Color = "w";
-  private top = false;
   private disposed = false;
   private dirty = true;
   private raf = 0;
@@ -576,8 +574,8 @@ export class ChessView {
     this.onSelect(this.squareAt(e), confirm);
   }
   private target() {
-    const distance = cameraDistance(this.camera.aspect, this.top, SUBJECTS.chess),
-      a = this.top ? OVERHEAD : TILT;
+    const distance = cameraDistance(this.camera.aspect, false, SUBJECTS.chess),
+      a = TILT;
     this.cameraTarget.set(
       0,
       Math.sin(a) * distance,
@@ -585,10 +583,9 @@ export class ChessView {
     );
   }
   /** `delay` holds the turn back until the last move has been seen. */
-  setCamera(facing: Color, top = this.top, delay = 0) {
+  setCamera(facing: Color, delay = 0) {
     this.cameraMs = facing === this.facing ? 450 : TURN_MS;
     this.facing = facing;
-    this.top = top;
     this.cameraStart.copy(this.camera.position);
     this.target();
     this.cameraAt = performance.now() + delay;

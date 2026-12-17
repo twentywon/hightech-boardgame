@@ -18,8 +18,6 @@ const FORWARD = 140,
 const AFTER = { cup: 950, water: 1400, rest: 380, picked: 900 };
 const ease = (p: number) => p * p * (3 - 2 * p);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const EYE_ICON = `<svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4h4M21 8V4h-4M3 16v4h4M21 16v4h-4"/><path d="M12 16V7l4 2-4 2"/></svg>`,
-  BALL_ICON = `<svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="5"/><path d="M5 20h14"/></svg>`;
 /** A putt being shown: the swing, the roll in step with the clock, then what it came to. */
 interface Run {
   state: State;
@@ -57,11 +55,9 @@ export class MiniGolfView extends TableView<State> {
   private sun: T.DirectionalLight;
   private card: HTMLDivElement;
   private meter: HTMLDivElement;
-  private button: HTMLButtonElement;
   /** Where the eye is now, and a glide under way to where it goes next. */
   private pose: Pose = { eye: new T.Vector3(0, 2, 4), look: new T.Vector3() };
   private glide: { from: Pose; to: Pose; start: number; ms: number; rise: number } | null = null;
-  private overview = false;
   private run: Run | null = null;
   /** My own putt just struck, waiting for the screen to make it. */
   private pending: { at: number; until: number; back: number } | null = null;
@@ -155,16 +151,7 @@ export class MiniGolfView extends TableView<State> {
     this.meter.setAttribute("aria-hidden", "true");
     this.meter.hidden = true;
     this.meter.innerHTML = "<i></i><b></b>";
-    this.button = document.createElement("button");
-    this.button.type = "button";
-    this.button.className = "mg-view";
-    this.button.setAttribute("aria-pressed", "false");
-    this.button.addEventListener("click", () => {
-      this.setOverview(!this.overview);
-      this.renderer.domElement.focus({ preventScroll: true });
-    });
-    host.append(this.card, this.meter, this.button);
-    this.labelButton();
+    host.append(this.card, this.meter);
     this.listen();
     this.begin();
     const tick = () => {
@@ -195,19 +182,9 @@ export class MiniGolfView extends TableView<State> {
     const s = this.state;
     return !!s && s.winner === null && this.marks.movable.length > 0 && !this.animating && !this.glide && !document.hidden && !document.querySelector("dialog[open]");
   }
-  private labelButton() {
-    this.button.innerHTML = this.overview ? BALL_ICON : EYE_ICON;
-    this.button.setAttribute("aria-label", this.overview ? "공 뒤에서 보기" : "홀 전체 보기");
-    this.button.setAttribute("aria-pressed", String(this.overview));
-  }
-  private setOverview(on: boolean) {
-    this.overview = on;
-    this.labelButton();
-    if (!this.run && this.state) this.glideTo(this.restPose(this.state), 750);
-  }
   /** Where the eye rests for a state: behind the ball looking along the way to play, or over the whole hole. */
   private restPose(state: State): Pose {
-    if (this.overview || state.winner !== null) return overviewPose(state.hole, this.camera.aspect || 1.6);
+    if (state.winner !== null) return overviewPose(state.hole, this.camera.aspect || 1.6);
     return aimPose(state.hole, state.ball, this.yawFor(state));
   }
   private yawFor(state: State) {
@@ -217,7 +194,7 @@ export class MiniGolfView extends TableView<State> {
     this.pose = { eye: pose.eye.clone(), look: pose.look.clone() };
     setPose(this.camera, this.pose);
     this.garden?.sky.position.copy(this.camera.position);
-    this.renderer.domElement.dataset.camera = this.glide ? "moving" : this.run ? "following" : this.overview ? "overview" : "aim";
+    this.renderer.domElement.dataset.camera = this.glide ? "moving" : this.run ? "following" : "aim";
     this.redraw();
   }
   private glideTo(to: Pose, ms: number) {
@@ -296,13 +273,8 @@ export class MiniGolfView extends TableView<State> {
     };
     el.addEventListener("pointerup", (e) => end(e, false));
     el.addEventListener("pointercancel", (e) => end(e, true));
-    // The keyboard: ← → turn the aim (with Shift finely), Space held gathers strength and let go putts, V looks over the hole.
+    // The keyboard: ← → turn the aim (with Shift finely), Space held gathers strength and let go putts.
     el.addEventListener("keydown", (e) => {
-      if (e.key === "v" || e.key === "V" || e.key === "ㅍ") {
-        e.preventDefault();
-        this.setOverview(!this.overview);
-        return;
-      }
       if (!this.ready()) return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
@@ -518,8 +490,8 @@ export class MiniGolfView extends TableView<State> {
       if (!this.glide) {
         const eye = at.clone().add(run.offset),
           look = at.clone().add(run.ahead),
-          lag = this.overview ? 0 : 0.12;
-        this.apply({ eye: this.pose.eye.clone().lerp(eye, this.overview ? 0 : 1 - lag), look: this.pose.look.clone().lerp(look, this.overview ? 0 : 1 - lag) });
+          lag = 0.12;
+        this.apply({ eye: this.pose.eye.clone().lerp(eye, 1 - lag), look: this.pose.look.clone().lerp(look, 1 - lag) });
       }
       this.lift(run.k, Math.hypot(w.x - hole.cup.x, w.z - hole.cup.z));
       if (!w.result) return;
@@ -652,7 +624,6 @@ export class MiniGolfView extends TableView<State> {
       const at = ballWorld(state.hole, state.ball);
       this.ring.position.set(at.x, at.y - R + 0.003, at.z);
     }
-    this.button.hidden = capturing();
     this.redraw();
   }
   /** The score card over the table: each hole's par and each side's strokes, the hole being played lit. */
@@ -689,7 +660,6 @@ export class MiniGolfView extends TableView<State> {
     cancelAnimationFrame(this.ticker);
     this.card.remove();
     this.meter.remove();
-    this.button.remove();
     super.dispose();
   }
 }

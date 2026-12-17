@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { selectGame } from "./library";
+import { tableAction, selectGame } from "./library";
 
 test("the browser's back button leaves a table for the collection, not the page", async ({ page }) => {
   const errors: string[] = [];
@@ -24,19 +24,19 @@ test("the browser's back button leaves a table for the collection, not the page"
   // A window over the table is closed first.
   await selectGame(page, "오목");
   await page.locator(".game-stage button.primary").click();
-  await page.getByRole("button", { name: "게임 방법" }).click();
+  await tableAction(page, "rules");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("canvas")).toBeVisible();
   // Leaving by the table's own button uses the entry up: the next back does not bring the table again.
-  await page.getByRole("button", { name: "나가기", exact: true }).click();
+  await tableAction(page, "back");
   // Its window too: Escape is 계속하기, then 나가기 leaves.
   await expect(page.locator("dialog.leave-dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog.leave-dialog")).toHaveCount(0);
   await expect(page.locator("canvas")).toBeVisible();
-  await page.getByRole("button", { name: "나가기", exact: true }).click();
+  await tableAction(page, "back");
   await page.locator("#leave-go").click();
   await expect(page.locator("main.library")).toBeVisible();
   await selectGame(page, "리버시");

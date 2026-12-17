@@ -1,3 +1,4 @@
+import { Confetti } from "../../engine/confetti";
 import * as T from "three";
 import { aim as aimRay, block, capable, glossy } from "../../engine/scene-utils";
 import { funfair } from "../../engine/scenery";
@@ -279,6 +280,7 @@ export class BasketballView extends TableView<State> {
   private ballPaint: T.MeshStandardMaterial;
   private hoop = new T.Group();
   private net: T.Mesh;
+  private cords: Float32Array;
   private rimPaint: T.MeshStandardMaterial;
   private dots: T.Mesh[] = [];
   private led: { canvas: HTMLCanvasElement; texture: T.CanvasTexture; said: string };
@@ -298,6 +300,7 @@ export class BasketballView extends TableView<State> {
   private left = 0;
   private ticker = 0;
   private shown = 0;
+  private confetti = new Confetti(this.scene, (r) => this.own(r), ["#fc6a17", "#ffda57", "#ffffff", "#39daff"]);
   constructor(host: HTMLElement, quality: "high" | "low") {
     super(host, quality, "#cfe9ff");
     this.scene.add(new T.HemisphereLight("#fff6e8", "#40305a", 1.5));
@@ -334,6 +337,7 @@ export class BasketballView extends TableView<State> {
     const netProfile = [0, 0.15, 0.3, 0.45, 0.6].map((d) => new T.Vector2(HOOP.r - 0.02 - d * 0.24, -d));
     this.net = this.add(new T.LatheGeometry(netProfile, 24), keep(new T.MeshStandardMaterial({ map: keep(netTexture("#ffffff", 7, [8, 2])), transparent: true, alphaTest: 0.35, side: T.DoubleSide, roughness: 0.9 })), 0, HOOP.y, HOOP.z, this.hoop);
     this.net.castShadow = false;
+    this.cords = new Float32Array(this.net.geometry.attributes.position.array);
     this.scene.add(this.hoop);
     // The balls: pebbled orange leather, and the aiming dots.
     // The leather's pebbles and sunk seams stand out in relief where a graphics card draws (and its sheen with them).
@@ -621,6 +625,7 @@ export class BasketballView extends TableView<State> {
       if (event.kind === "second") move(TICK);
       else if (event.kind === "score" && this.state) {
         const points = worth(this.state);
+        if (!this.reducedMotion) this.confetti.burst(now, this.world.hoopX, HOOP.y, HOOP.z, points >= 4 ? 1.1 : 0.7, points >= 4 ? 36 : 16);
         this.say(`+${points}`, points >= 4 ? "#ffb02a" : "#ffffff", now);
         move(SCORE + points);
       } else if (event.kind === "miss") move(MISS);
@@ -676,16 +681,25 @@ export class BasketballView extends TableView<State> {
   }
   /** Puts everything where the machine has it: the hoop, the balls (rolling as they go), the dots, the words. */
   private pose(now: number, real: number) {
+    if (!this.paused) this.confetti.render(now);
     const { world } = this;
     this.hoop.position.x = world.hoopX;
     // The net stretches and sways after a basket.
     const since = world.time - world.swish,
       swing = since >= 0 && since < 0.9 ? Math.exp(-since * 4) : 0;
-    this.net.scale.set(1 - swing * 0.12, 1 + swing * 0.28 * Math.abs(Math.cos(since * 14)), 1 - swing * 0.12);
+    // The wave travels from the rim down to the open end. Keep the knots at the rim fixed.
+    const vertices = this.net.geometry.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const index = 3 * i, y = this.cords[index + 1], depth = -y / 0.6,
+        wave = swing ? Math.sin(since * 25 - depth * 2.4) * depth * swing : 0,
+        bulge = 1 + wave * 0.38;
+      vertices.setXYZ(i, this.cords[index] * bulge + wave * 0.11, y - depth * swing * 0.21, this.cords[index + 2] * bulge);
+    }
+    vertices.needsUpdate = true;
     const fire = !!this.state && onFire(this.state),
       glow = fire ? 0.55 + 0.25 * Math.sin(now / 90) : 0;
     this.ballPaint.emissiveIntensity = glow * 0.6;
-    this.rimPaint.emissiveIntensity = glow;
+    this.rimPaint.emissiveIntensity = glow + swing * 1.4;
     // The ball taken up (chosen when the press or the charge began) is lifted straight up where it lay.
     const holding = this.running() && (!!this.press || !!this.charge),
       aim = holding ? this.aiming(now) : null;
@@ -713,7 +727,11 @@ export class BasketballView extends TableView<State> {
     const shown = aim && from && !capturing() ? arc(aim.power, aim.yaw, flightTime(aim.power) * 0.5, (flightTime(aim.power) * 0.5) / this.dots.length, from) : [];
     this.dots.forEach((dot, k) => {
       dot.visible = k < shown.length;
-      if (dot.visible) dot.position.set(shown[k].x, shown[k].y, shown[k].z);
+      if (dot.visible) {
+        dot.position.set(shown[k].x, shown[k].y, shown[k].z);
+        const pulse = this.reducedMotion ? 0 : 0.28 * Math.cos(now / 95 - k);
+        dot.scale.setScalar((1.15 - 0.05 * k) * (1 + pulse));
+      }
     });
     // The park's wheel turns and the bulbs twinkle.
     const { wheel, bulbs } = this.fair;

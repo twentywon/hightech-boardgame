@@ -40,7 +40,7 @@ export function shortList(numbers: number[]) {
   return parts.join(" ");
 }
 /**
- * The table of 숫자 코드: a felt-topped card table with a wooden rack for each player, the tiles standing on them
+ * The table of 다빈치 코드: a felt-topped card table with a wooden rack for each player, the tiles standing on them
  * (mine facing me, the others' backs toward me), the pool face down in the middle. A tile found is laid face up in
  * front of its place. Over the table: the names by the racks, the number picker for a guess, the bubble that asks
  * whether to go on, the number said last, and (if asked for) the numbers each hidden tile may still be.

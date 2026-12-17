@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
 import { capturing, cheer, mirrorStatus } from "./banner";
@@ -19,7 +20,6 @@ import { YutView, type YardModel } from "../games/yut/view";
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
 import { modal, setupDialog } from "./dialog";
-import type { Settings } from "../core/storage";
 import { NetTable } from "./net-table";
 import { yutMove, yutNet, yutThrow, type Seated } from "../net/screens";
 import type { Move as NetMove } from "../games/points/types";
@@ -36,7 +36,6 @@ interface Navigation {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
   preferences: YutOptions;
   remember: (options: YutOptions) => void;
@@ -45,7 +44,6 @@ export interface YutController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 const SIDES = ["청", "홍", "녹", "황"];
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -69,9 +67,7 @@ export function mountYut(
   random: Random = cryptoRandom,
 ): YutController {
   const sound = new Sound();
-  sound.enabled = nav.settings.sound;
-  let settings = nav.settings,
-    preferences = { ...nav.preferences },
+  let preferences = { ...nav.preferences },
     mode: YutMode = preferences.mode,
     state = createGame(),
     // What the panel describes: the last state whose pieces have come to rest.
@@ -116,7 +112,6 @@ export function mountYut(
       lockedUntil = 0;
       if (fresh) {
         announced = false;
-        sound.enabled = settings.sound;
         sound.unlock();
         screen();
         return;
@@ -207,7 +202,6 @@ export function mountYut(
     announced = false;
     selected = null;
     lockedUntil = 0;
-    sound.enabled = settings.sound;
     sound.unlock();
     screen();
   }
@@ -237,7 +231,7 @@ export function mountYut(
       if (button) play(Number(button.dataset.piece), Number(button.dataset.result));
     };
     try {
-      view = new YutView($("board"), settings.quality);
+      view = new YutView($("board"), autoQuality());
       // A stick knocks on the mat each time it lands or bounces; a piece set down is soft.
       view.onContact = (stick, strength = 1) => (stick ? sound.stick(0.12 + 0.24 * strength) : sound.soft());
       view.onSettled = present;
@@ -510,11 +504,6 @@ export function mountYut(
       document.removeEventListener("click", dialogClosed, true);
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", show);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

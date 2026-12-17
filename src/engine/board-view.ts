@@ -10,7 +10,6 @@ import { disposeScene, afterGPUFrame, aim, realism, glossy, fall, hop, fitCanvas
 import { discGeometry, gomokuRoom, lensGeometry, reversiBoard, reversiStudy, shellMap, softSpot } from "./board-scenes";
 import {
   FOV,
-  OVERHEAD,
   SUBJECTS,
   TILT,
   cameraDistance,
@@ -137,7 +136,6 @@ export class BoardView {
   private target = new T.Vector3();
   private transitionStart = 0;
   /** The table is seen from the far side, for the second local player. */
-  private top = false;
   private zoom = false;
   private falling: { mesh: T.Mesh; start: number; sounded: boolean }[] = [];
   private lastCount = -1;
@@ -519,19 +517,18 @@ export class BoardView {
   }
   private setTarget() {
     const distance =
-      cameraDistance(this.camera.aspect, this.top, SUBJECTS[this.variant]) *
+      cameraDistance(this.camera.aspect, false, SUBJECTS[this.variant]) *
       (this.zoom ? 0.97 : 1);
-    const angle = this.top ? OVERHEAD : TILT;
+    const angle = TILT;
     this.target.set(
       0,
       Math.sin(angle) * distance,
       Math.cos(angle) * distance,
     );
   }
-  setCamera(top: boolean, zoom = false) {
+  private zoomToWin() {
     this.dirty = true;
-    this.top = top;
-    this.zoom = zoom;
+    this.zoom = true;
     this.cameraStart.copy(this.camera.position);
     this.setTarget();
     this.transitionStart = performance.now();
@@ -588,12 +585,6 @@ export class BoardView {
           player === 1 ? "#202226" : "#fff9ec",
         );
     }
-  }
-  /** Shows or hides the Gomoku coordinate labels. */
-  setLabels(visible: boolean) {
-    if (!this.labels || this.disposed) return;
-    this.labels.visible = visible;
-    this.dirty = true;
   }
   /** Marks one recommended intersection or square, or clears the mark. */
   suggest(p: Point | null) {
@@ -664,7 +655,7 @@ export class BoardView {
       this.win.add(this.winLight);
     }
     this.ghost.visible = false;
-    if (state.winner) this.setCamera(this.top, true);
+    if (state.winner) this.zoomToWin();
   }
   setHints(points: Point[]) {
     this.clearGroup(this.hints);
@@ -734,7 +725,7 @@ export class BoardView {
       const p = this.world(last);
       this.marker.position.set(p.x, DISC_Y + 0.058, p.z);
     }
-    if (state.winner) this.setCamera(this.top, true);
+    if (state.winner) this.zoomToWin();
   }
   /** Empties a group of markers; their shared assets live until dispose. */
   private clearGroup(group: T.Group) {

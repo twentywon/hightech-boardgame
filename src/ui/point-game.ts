@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { dress, interlude, type SetResult } from "./chrome";
 import { bankrupt, capturing, cheer, mirrorStatus } from "./banner";
 import { modal, setupDialog } from "./dialog";
@@ -6,7 +7,6 @@ import type { GameOptions, Move, PointGame } from "../games/points/types";
 import { INK, PointBoardView, type BoardSpec, type Marks } from "../games/points/view";
 import { cryptoRandom } from "../core/random";
 import { Sound } from "../engine/sound";
-import type { Settings } from "../core/storage";
 import { HOST_ONLY, type NetRules } from "../net/match";
 import { pointRules, type NetSpec } from "../net/points";
 import { digest } from "../net/settled";
@@ -36,7 +36,7 @@ export type PointSetting = {
   note?: string;
   ai?: boolean;
   local?: boolean;
-  /** False: not offered over Wi-Fi, and `create` receives nothing for it there (the room's seats say it: hex conquest's 사람 수, a `local` one; 숫자 코드's 상대). */
+  /** False: not offered over Wi-Fi, and `create` receives nothing for it there (the room's seats say it: hex conquest's 사람 수, a `local` one; 다빈치 코드's 상대). */
   net?: boolean;
   fixed?: string[];
 } & (
@@ -59,8 +59,6 @@ export interface PointView<S> {
   onMove?: (move: Move) => void;
   /** Stops and starts the clock of a table that runs in real time. */
   setPaused?: (paused: boolean) => void;
-  /** Brings a view the player has turned back to where it started (the 시점 전환 of a `turnable` table). */
-  resetView?: () => void;
   /** A move of mine the screen refused (at once, or when its turn in a `queueMoves` queue came), for a view that shows it (a shake). */
   refused?: (move: Move) => void;
   sync(state: S, animate?: boolean): void;
@@ -92,7 +90,7 @@ export interface PointConfig<S> {
    */
   view?: (host: HTMLElement, quality: "high" | "low", variant: string, mode: "local" | "ai", level: Level, net: boolean, live?: LiveSession | null) => PointView<S>;
   /**
-   * What must be fetched before `view` is called (시대 전쟁's models and pictures, shipped beside the page: see
+   * What must be fetched before `view` is called (models and pictures, shipped beside the page: see
    * src/engine/assets.ts). The table shows `prepareText` with how far it has come meanwhile, and an error with 다시 시도
    * when it fails; once it has succeeded it is not waited for again.
    */
@@ -166,8 +164,6 @@ export interface PointConfig<S> {
   restartOnFail?: (state: S) => boolean;
   /** Why a move of mine is refused, said in the status line until the next move (a piece that may not stand there). */
   refusal?: (state: S, move: Move) => string | null;
-  /** The player turns the view by dragging the table; a 시점 전환 button over the table brings it back (`resetView`). */
-  turnable?: boolean;
   /** The stage window comes up as soon as one sits down, not only from 새 게임. */
   stagesFirst?: boolean;
   /** The tools stand at the lower left as the arrow keys of a keyboard do; each names its place with `area` (up, left, down, right, or drop beside them). */
@@ -251,7 +247,6 @@ interface Navigation {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
   preferences: PointOptions;
   remember: (options: PointOptions) => void;
@@ -260,7 +255,6 @@ export interface PointController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 
 /** Whether a setting is offered for a variant and a mode (`settings` of a `PointConfig`). */
@@ -300,9 +294,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   // The game the screen plays: over Wi-Fi a game with hidden things may play its views with words of its own (`HiddenView.game`).
   let game = config.game;
   const sound = new Sound();
-  sound.enabled = nav.settings.sound;
-  let settings = nav.settings,
-    preferences = { ...nav.preferences },
+  let preferences = { ...nav.preferences },
     // The game is played as for people at one screen over Wi-Fi as well; `net` tells the room apart.
     mode: "local" | "ai" = preferences.mode === "ai" ? "ai" : "local",
     variant = preferences.variant,
@@ -566,7 +558,6 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     announced = false;
     lockedUntil = 0;
     queued = [];
-    sound.enabled = settings.sound;
     sound.unlock();
     screen();
     // A game with stages asks which, in a window over the table it has just laid.
@@ -580,13 +571,16 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       `<li id="pg-side-${p}"${solo && p ? " hidden" : ""}><i class="yut-dot" style="background:${(spec?.colors ?? config.colorsOf?.(variant) ?? config.colors ?? ["#16181a", "#b9b3a4"])[p]}"></i><b>${who(p)}</b><span id="pg-count-${p}"></span></li>`;
     root.innerHTML =
       nav.header() +
-      `<main class="game-layout yacht-game point-game${config.shape ? ` board-${config.shape}` : ""}${config.noPanel ? " no-panel" : ""}${solo ? " solo" : ""}${config.toolsLayout ? ` tools-${config.toolsLayout}` : ""}${config.panel ? ` panel-${config.panel}` : ""}"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>${config.name} <small>${config.english.toUpperCase()}</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button>${config.turnable ? `<button id="camera">시점 전환</button>` : ""}<button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>${config.tableLabel}</span><span>${config.tableNote(variant, options)}</span></div><div id="board"></div><div class="pg-tools">${(config.tools ?? []).map((tool, i) => `<button id="pg-tool-${i}" class="pg-tool${tool.onBoard ? " sr-only" : ""}"${tool.area ? ` style="grid-area:${tool.area}"` : ""}${tool.name ? ` aria-label="${tool.name}"` : ""} hidden>${tool.label}</button>`).join("")}</div>${config.pausable ? `<div class="board-pause"><button id="pg-pause" class="board-icon pause-icon" aria-label="일시정지"><i aria-hidden="true"></i></button></div>` : ""}<div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar yd-sidebar pg-sidebar"><div id="turn" role="status" aria-live="polite"></div><ul class="yut-sides">${side(0)}${side(1)}</ul>${config.puzzle ? `<div class="puzzle-panel"><p class="puzzle-stage" id="pz-stage"></p><div class="puzzle-levels" role="group" aria-label="난이도">${(config.stages ?? []).map((stage) => `<button class="puzzle-level" data-stage="${stage.value}" aria-pressed="${stage.value === variant}"><b>${stage.name}</b><small>${stage.note}</small></button>`).join("")}</div><div class="puzzle-actions"><button id="pz-hint">힌트</button><button id="pg-undo">무르기</button><button id="pz-restart">처음부터</button><button id="pz-new">다른 퍼즐</button></div><button id="pz-next" class="primary" hidden>다음 스테이지 →</button></div>` : ""}<div class="yd-controls">${config.action ? `<button id="pg-action" class="primary">${config.action}</button>` : ""}${config.puzzle ? "" : `<button id="pg-undo" ${config.action || config.noUndo ? "hidden" : ""}>무르기</button>`}<p id="pg-note" class="input-help"></p><p class="input-help">${config.help ?? "마우스·터치: 말을 누른 뒤 갈 곳을 누릅니다<br>키보드: 판을 선택하고 방향키·Enter, Escape로 취소"}</p></div><div id="pg-result" class="yd-result" hidden><p id="pg-final"></p><button id="pg-again" class="primary">다시 플레이</button></div></aside></div></main>`;
+      `<main class="game-layout yacht-game point-game${config.shape ? ` board-${config.shape}` : ""}${config.noPanel ? " no-panel" : ""}${solo ? " solo" : ""}${config.toolsLayout ? ` tools-${config.toolsLayout}` : ""}${config.panel ? ` panel-${config.panel}` : ""}"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>${config.name} <small>${config.english.toUpperCase()}</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>${config.tableLabel}</span><span>${config.tableNote(variant, options)}</span></div><div id="board"></div><div class="pg-tools">${(config.tools ?? []).map((tool, i) => `<button id="pg-tool-${i}" class="pg-tool${tool.onBoard ? " sr-only" : ""}"${tool.area ? ` style="grid-area:${tool.area}"` : ""}${tool.name ? ` aria-label="${tool.name}"` : ""} hidden>${tool.label}</button>`).join("")}</div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar yd-sidebar pg-sidebar"><div id="turn" role="status" aria-live="polite"></div><ul class="yut-sides">${side(0)}${side(1)}</ul>${config.puzzle ? `<div class="puzzle-panel"><p class="puzzle-stage" id="pz-stage"></p><div class="puzzle-levels" role="group" aria-label="난이도">${(config.stages ?? []).map((stage) => `<button class="puzzle-level" data-stage="${stage.value}" aria-pressed="${stage.value === variant}"><b>${stage.name}</b><small>${stage.note}</small></button>`).join("")}</div><div class="puzzle-actions"><button id="pz-hint">힌트</button><button id="pg-undo">무르기</button><button id="pz-restart">처음부터</button><button id="pz-new">다른 퍼즐</button></div><button id="pz-next" class="primary" hidden>다음 스테이지 →</button></div>` : ""}<div class="yd-controls">${config.action ? `<button id="pg-action" class="primary">${config.action}</button>` : ""}${config.puzzle ? "" : `<button id="pg-undo" ${config.action || config.noUndo ? "hidden" : ""}>무르기</button>`}<p id="pg-note" class="input-help"></p><p class="input-help">${config.help ?? "마우스·터치: 말을 누른 뒤 갈 곳을 누릅니다<br>키보드: 판을 선택하고 방향키·Enter, Escape로 취소"}</p></div><div id="pg-result" class="yd-result" hidden><p id="pg-final"></p><button id="pg-again" class="primary">다시 플레이</button></div></aside></div></main>`;
     nav.bindHeader();
     if (net) dressNet();
     $("back").onclick = nav.back;
     $("rules").onclick = () => modal(config.rulesTitle, config.rules);
     // A puzzle keeps its buttons in the panel; any other game has them moved onto the table.
-    dress(setup, config.puzzle ? [] : ["#pg-action", "#pg-undo"]);
+    dress(setup, config.puzzle ? [] : ["#pg-action", "#pg-undo"], (on) => {
+      if (config.pausable && on !== paused) togglePause();
+      if (!on) update();
+    });
     if (config.puzzle) {
       document.querySelectorAll<HTMLButtonElement>(".puzzle-level").forEach(
         (button) =>
@@ -649,9 +643,6 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       };
     });
     if (config.toolsLayout === "stick") lever();
-    if (config.pausable) $("pg-pause").onclick = togglePause;
-    if (config.turnable) $("camera").onclick = () => view?.resetView?.();
-    if (config.newGameLabel) $("restart").textContent = config.newGameLabel;
     if (config.prepare && !prepared) return prepareTable($("board"));
     lay();
   }
@@ -685,9 +676,9 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   /** The table itself: the game's view (or the board of points) laid in `#board` and shown the state. */
   function lay() {
     try {
-      if (config.view) view = config.view($("board"), settings.quality, variant, mode, level, !!net, live);
+      if (config.view) view = config.view($("board"), autoQuality(), variant, mode, level, !!net, live);
       else {
-        const board = new PointBoardView($("board"), settings.quality, spec!);
+        const board = new PointBoardView($("board"), autoQuality(), spec!);
         view = {
           renderer: board.renderer,
           get animating() {
@@ -725,6 +716,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       canvas.setAttribute("aria-label", `${config.name} 판`);
       canvas.addEventListener("keydown", key);
       canvas.addEventListener("keyup", keyUp);
+      if (paused) view.setPaused?.(true);
       view.sync(state, false);
       // Keys that are moves must work from the start, without a first click on the table.
       if (config.keyMove || config.live || config.pausable) canvas.focus({ preventScroll: true });
@@ -941,7 +933,10 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     if (config.pausable && (e.key === "p" || e.key === "P" || e.key === "ㅔ")) {
       e.preventDefault();
       e.stopPropagation();
-      togglePause();
+      if (!e.repeat) {
+        if (capturing()) togglePause();
+        else $("pg-pause").click();
+      }
       return;
     }
     const direct = config.keyMove?.(e.key, state, e.repeat, { shift: e.shiftKey, cursor });
@@ -1013,7 +1008,9 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     thinking = true;
     const current = generation;
     update();
-    later(() => {
+    later(function think() {
+      // A local computer waits while the pause menu or a follow-up dialog is open.
+      if (!net && current === generation && (paused || document.querySelector("dialog[open]"))) return later(think, 125);
       // Over Wi-Fi with hidden things the computer plays its seat from that seat's own view.
       if (net && hidden) return netHiddenComputer(current);
       const move =
@@ -1106,15 +1103,8 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     $("move-count").textContent = `${game.ply(s)}수`;
     $("turn").dataset.player = String(turn);
     $("board").dataset.paused = String(paused && !done);
-    if (config.pausable) {
-      $("pg-pause").hidden = done;
-      // Two bars while the game runs, an arrowhead while it stands still.
-      $("pg-pause").setAttribute("aria-label", paused ? "계속하기" : "일시정지");
-      $("pg-pause").classList.toggle("paused", paused);
-      $("pg-pause").setAttribute("aria-pressed", String(paused));
-    }
     $("turn").textContent = paused && !done
-      ? "일시정지 — 오른쪽 위 ▶ 버튼을 누르면 이어집니다."
+      ? "일시정지 · 왼쪽 위 메뉴에서 계속할 수 있습니다."
       : config.puzzle
       ? done
         ? game.winner(s) === 0
@@ -1379,7 +1369,6 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     announced = false;
     lockedUntil = 0;
     queued = [];
-    sound.enabled = settings.sound;
     sound.unlock();
     openLive();
     screen();
@@ -1399,6 +1388,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       paused = on;
       view?.setPaused?.(on);
       if (document.getElementById("pg-undo")) update();
+      if (!on) document.querySelector<HTMLDialogElement>("dialog.pause-menu")?.close();
       if (!on) view?.renderer.domElement.focus({ preventScroll: true });
     };
     live = session;
@@ -1689,11 +1679,6 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       document.removeEventListener("click", dialogClosed, true);
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", show);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

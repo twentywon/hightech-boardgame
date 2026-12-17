@@ -24,16 +24,16 @@ const GAP = 1.2,
   KEEP_Z = -1.45;
 /**
  * The throw, in milliseconds from the press: the cup comes up over the tray (dice set aside before it leap in), is
- * shaken, tipped, and the dice come down on the felt at `LAND` (the sound's landing, 0.47 s), bounce once and roll to
+ * shaken, tipped, and the dice come down on the felt in sequence, bounce once and roll to
  * their faces; the cup goes back to its place.
  */
 const GATHER = 170,
   SHAKE = 300,
   LAUNCH = 320,
-  LAND = 470,
-  BOUNCE = 650,
-  REST = 980,
-  STAGGER = 18,
+  LAND = 538,
+  BOUNCE = 746,
+  REST = 1100,
+  STAGGER = 26,
   CUP_MS = 960,
   /** Dice going back into the cup after a score. */
   HOME_MS = 420;
@@ -259,9 +259,22 @@ export class YachtView {
     this.scene.add(this.pad.group);
     realism(this.renderer, this.scene);
     const kit = diceKit(own);
+    const shade = document.createElement("canvas");
+    shade.width = shade.height = 96;
+    const pen = shade.getContext("2d")!, fade = pen.createRadialGradient(48, 48, 10, 48, 48, 48);
+    fade.addColorStop(0, "#130d16");
+    fade.addColorStop(1, "rgba(19,13,22,0)");
+    pen.fillStyle = fade;
+    pen.fillRect(0, 0, 96, 96);
+    const map = own(new T.CanvasTexture(shade)), footprint = own(new T.PlaneGeometry(1.45, 1.45));
+    const shadows: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>[] = [];
     for (let i = 0; i < 5; i++) {
       const die = new T.Mesh(kit.geometry, kit.materials);
       die.castShadow = true;
+      const shadow = new T.Mesh(footprint, own(new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })));
+      shadow.rotation.x = -Math.PI / 2;
+      shadows.push(shadow);
+      this.scene.add(shadow);
       this.dice.push(die);
       this.scene.add(die);
       this.inCup(i, die.position, die.quaternion);
@@ -288,6 +301,13 @@ export class YachtView {
         wrote = this.pad.step(now);
       if (!this.dirty && !moved && !cup && !wrote) return;
       this.dirty = false;
+      shadows.forEach((shadow, i) => {
+        const { x, y, z } = this.dice[i].position, height = Math.max(0, y - SIZE / 2);
+        shadow.visible = height < 1.6 && Math.abs(z) < 2.1;
+        shadow.position.set(x + height * 0.14, 0.017, z + height * 0.07);
+        shadow.scale.setScalar(1 + height * 0.35);
+        shadow.material.opacity = 0.57 / (1 + 4 * height);
+      });
       this.renderer.render(this.scene, this.camera);
       if (!this.readyFlag && !this.cancelReady)
         this.cancelReady = afterGPUFrame(this.renderer, () => {
@@ -374,6 +394,8 @@ export class YachtView {
         second = new T.Vector3().lerpVectors(to, first, 0.38),
         way = new T.Vector3().subVectors(to, second).setY(0),
         rolling = way.length();
+      // Spread the paths coming out of the cup, then converge into the scoring row.
+      first.z += (i % 2 ? -1 : 1) * (0.26 + Math.random() * 0.22);
       first.y = second.y = SIZE / 2;
       this.tweens.push({
         die: i,
@@ -460,11 +482,13 @@ export class YachtView {
         die.scale.setScalar(1 - (1 - IN_CUP) * e);
         if (p < 1) return true;
       } else {
-        const end = REST + t.order * STAGGER,
+        const offset = t.order * STAGGER,
+          land = LAND + offset, bounce = BOUNCE + offset,
+          end = REST + offset,
           launch = LAUNCH + t.order * STAGGER;
         // The free spin it was given in the cup, gone by the time it bounces.
-        const spin = t.spins * Math.PI * 2 * (1 - ease(clamp(ms / BOUNCE))),
-          roll = ms < BOUNCE ? t.rollAngle : t.rollAngle * (1 - ease(clamp((ms - BOUNCE) / (end - BOUNCE))));
+        const spin = t.spins * Math.PI * 2 * (1 - smooth(clamp((ms - launch + 160) / (bounce - launch + 160)))),
+          roll = ms < bounce ? t.rollAngle : t.rollAngle * (1 - ease(clamp((ms - bounce) / (end - bounce))));
         die.quaternion
           .setFromAxisAngle(t.rollAxis, -roll)
           .multiply(q.setFromAxisAngle(t.axis, spin))
@@ -472,7 +496,7 @@ export class YachtView {
         die.scale.setScalar(
           ms < launch
             ? t.fromScale + (IN_CUP - t.fromScale) * smooth(clamp(ms / GATHER))
-            : IN_CUP + (1 - IN_CUP) * clamp((ms - launch) / (LAND - launch)),
+            : IN_CUP + (1 - IN_CUP) * clamp((ms - launch) / (land - launch)),
         );
         if (ms < launch) {
           // Leaping into the cup as it comes, then shaken in it.
@@ -482,28 +506,30 @@ export class YachtView {
             die.position.lerpVectors(t.from, at, smooth(p));
             die.position.y += Math.sin(Math.PI * p) * 0.9;
           } else die.position.copy(at);
-        } else if (ms < LAND) {
+        } else if (ms < land) {
           if (!t.launch) {
             this.inCup(t.die, at, turn);
             t.launch = at.clone();
           }
-          const p = (ms - launch) / (LAND - launch);
+          const p = (ms - launch) / (land - launch);
           die.position.lerpVectors(t.launch, t.first, p);
-          die.position.y += Math.sin(Math.PI * p) * 0.35;
-        } else if (ms < BOUNCE) {
+          die.position.y += 4 * p * (1 - p) * (0.58 + 0.08 * (t.die % 3));
+        } else if (ms < bounce) {
           if (!t.bounced) {
             t.bounced = true;
             this.onContact();
           }
-          const p = (ms - LAND) / (BOUNCE - LAND);
+          const p = (ms - land) / (bounce - land);
           die.position.lerpVectors(t.first, t.second, p);
-          die.position.y += Math.sin(Math.PI * p) * 0.34;
+          die.position.y += 4 * p * (1 - p) * (0.36 + 0.07 * (t.die % 2));
         } else {
-          const p = clamp((ms - BOUNCE) / (end - BOUNCE));
+          const p = clamp((ms - bounce) / (end - bounce));
           die.position.lerpVectors(t.second, t.to, ease(p));
           // A cube rolling over its edges rises and falls.
           const phase = roll % (Math.PI / 2);
-          die.position.y = SIZE / 2 + SIZE * 0.17 * Math.sin(phase * 2);
+          const rock = Math.sin(p * Math.PI * 4) * (1 - p) ** 2;
+          die.quaternion.premultiply(q.setFromAxisAngle(Z, rock * 0.26));
+          die.position.y = SIZE / 2 + SIZE * (0.17 * Math.sin(phase * 2) + 0.11 * Math.abs(rock));
         }
         if (ms < end) return true;
       }

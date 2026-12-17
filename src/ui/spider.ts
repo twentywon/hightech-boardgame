@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
 import { mirrorStatus } from "./banner";
@@ -6,7 +7,6 @@ import { SpiderView } from "../games/spider/view";
 import { createGame, deal, dealError, hint, move, movable, stuck, suitsOf, targets, type State } from "../games/spider/rules";
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
-import type { Settings } from "../core/storage";
 
 export interface SpiderOptions {
   suits: string;
@@ -15,7 +15,6 @@ interface Navigation {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
   preferences: SpiderOptions;
   remember: (options: SpiderOptions) => void;
@@ -24,14 +23,11 @@ export interface SpiderController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 /** Mounts spider solitaire. `random` shuffles; the collection passes the default. */
 export function mountSpider(root: HTMLElement, nav: Navigation, random: Random = cryptoRandom): SpiderController {
   const sound = new Sound();
-  sound.enabled = nav.settings.sound;
-  let settings = nav.settings,
-    preferences = { ...nav.preferences },
+  let preferences = { ...nav.preferences },
     state = createGame(preferences.suits, random),
     past: State[] = [],
     view: SpiderView | null = null,
@@ -57,7 +53,6 @@ export function mountSpider(root: HTMLElement, nav: Navigation, random: Random =
     past = [];
     note = "";
     announced = false;
-    sound.enabled = settings.sound;
     sound.unlock();
     screen();
   }
@@ -75,7 +70,7 @@ export function mountSpider(root: HTMLElement, nav: Navigation, random: Random =
     $("sp-undo").onclick = undo;
     $("sp-hint").onclick = showHint;
     try {
-      view = new SpiderView($("board"), settings.quality);
+      view = new SpiderView($("board"), autoQuality());
       // The cards of a completed run reaching home, and of the won game landing on the felt.
       view.onContact = () => sound.card();
       view.onSettled = update;
@@ -202,11 +197,6 @@ export function mountSpider(root: HTMLElement, nav: Navigation, random: Random =
       document.removeEventListener("cancel", dialogClosed, true);
       document.removeEventListener("click", dialogClosed, true);
       window.removeEventListener("pagehide", hide);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

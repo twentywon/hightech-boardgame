@@ -1,4 +1,4 @@
-// Files shipped beside the page instead of inside it: 시대 전쟁's models and pictures (`?separate` imports, the
+// Files shipped beside the page instead of inside it: models and pictures (`?separate` imports, the
 // `separate-files` plugin in vite.config.ts). In a build each becomes `assets/<its path under src/assets>-<hash><ext>`
 // with the same bytes (a GLB packed losslessly by pack-glb.mjs, ending `.pglb`; a picture as it is), and the import is
 // that relative path; in dev and tests it is a data URL. `src/engine/assets.ts` fetches them before a game is laid;

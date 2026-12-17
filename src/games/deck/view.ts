@@ -69,7 +69,7 @@ export abstract class DeckView<S> extends TableView<S> {
    * card for each card, `BLIND + k`, backed on both faces: what a view over Wi-Fi shows for a card out of its seat's
    * sight (`blind.ts`).
    */
-  constructor(host: HTMLElement, quality: "high" | "low", count: number, felt = true, blind = false) {
+  constructor(host: HTMLElement, quality: "high" | "low", count: number, felt = true, blind = false, reverse = drawBack) {
     super(host, quality, "#14231b");
     const keep = <R extends { dispose(): void }>(r: R) => this.own(r);
     if (felt) {
@@ -80,7 +80,7 @@ export abstract class DeckView<S> extends TableView<S> {
     }
     const geometry = keep(new T.BoxGeometry(CARD_W, 0.014, CARD_H)),
       edge = this.standard({ color: "#e8e2d4", roughness: 0.6 }),
-      back = this.standard({ map: this.paint((ctx, w, h) => drawBack(ctx, w, h)), roughness: 0.5 });
+      back = this.standard({ map: this.paint(reverse), roughness: 0.5 });
     for (let id = 0; id < count; id++) {
       const face = this.standard({ map: this.face(id), roughness: 0.45 }),
         mesh = new T.Mesh(geometry, [edge, edge, face, back, edge, edge]);

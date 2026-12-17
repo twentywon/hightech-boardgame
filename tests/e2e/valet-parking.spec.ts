@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { atTheWheel, driver } from "../valet-driver";
-import { selectGame } from "./library";
+import { tableAction, selectGame } from "./library";
 
 const canvas = (page: Page) => page.locator("#board canvas");
 /** The car in hand: where it is, which way it points, how fast it goes and how far its wheels are turned. */
@@ -267,7 +267,7 @@ test("valet parking: the lots are labelled 쉬움, 보통, 어려움 in their or
   const first = Number(await canvas(page).getAttribute("data-honks"));
   await expect.poll(async () => Number(await canvas(page).getAttribute("data-honks")), { timeout: 120000 }).toBeGreaterThan(first);
   // The lot picker names each lot with its level.
-  await page.locator("#restart").click();
+  await tableAction(page, "restart");
   const cards = page.locator("dialog[open] .stage-card");
   await expect(cards).toHaveCount(3);
   for (const [k, text] of ["마트 주차장 (쉬움)", "햄버거 가게 주차장 (보통)", "지하 주차장 (어려움)"].entries()) await expect(cards.nth(k)).toContainText(text);

@@ -26,7 +26,7 @@ export default defineConfig({
       },
     },
     {
-      // `?separate` (시대 전쟁's models and pictures): in a build a file of its own under `assets/` (a GLB packed as
+      // `?separate` (the games' models and pictures): in a build a file of its own under `assets/` (a GLB packed as
       // above, a picture as it is: the same bytes), imported as its path relative to the page; in dev and tests a
       // data URL. A game fetches them before its table is laid (`preload`, src/engine/assets.ts); see
       // scripts/separate-files.mjs, and scripts/export-html.mjs for where they land.

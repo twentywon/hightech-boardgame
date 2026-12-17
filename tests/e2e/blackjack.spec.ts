@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { leaveTable, tableAction, selectGame } from "./library";
 import { stackedValues } from "../blackjack-fixtures";
 
 /**
@@ -221,14 +221,14 @@ test("running out of chips offers a fresh session; leaving and new sessions drop
   // Start a deal and leave while the cards are still in the air.
   await bet(page, 100);
   await button(page, "카드 받기").click();
-  await button(page, "World Table Games 홈").click();
+  await leaveTable(page);
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.waitForTimeout(1500);
   // Another game runs untouched by the abandoned deal.
   await selectGame(page, "리버시");
   await button(page, /테이블에 앉기/).click();
   await expect(page.locator("#move-count")).toHaveText("0수");
-  await button(page, "World Table Games 홈").click();
+  await leaveTable(page);
   // Back at the table: a clean session.
   await selectGame(page, "블랙잭");
   await button(page, /테이블에 앉기/).click();
@@ -238,7 +238,7 @@ test("running out of chips offers a fresh session; leaving and new sessions drop
   // A new session in the middle of a round discards it.
   await dealRound(page, 50);
   await expect(chips(page)).toHaveText("950");
-  await button(page, "새 게임").click();
+  await tableAction(page, "restart");
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await settled(page);
   await expect(chips(page)).toHaveText("1,000");
@@ -254,7 +254,7 @@ test("dialogs do not collide with the result, and the table fits every screen sh
   await sit(page);
   await dealRound(page, 100);
   // Rules while it is my turn: one dialog, and the hand waits behind it.
-  await button(page, "게임 방법").click();
+  await tableAction(page, "rules");
   await expect(page.getByRole("dialog")).toContainText("보험");
   await expect(page.locator("dialog")).toHaveCount(1);
   await page.getByRole("dialog").getByRole("button", { name: "확인" }).click();
@@ -262,11 +262,11 @@ test("dialogs do not collide with the result, and the table fits every screen sh
   await button(page, "스탠드").click();
   await settled(page);
   await expect(turn(page)).toContainText("이겼습니다 (+100)");
-  // Settings over the finished round: the result stays in the page, no second dialog.
-  await button(page, "설정").click();
+  // Pause over the finished round: the result stays in the page, no second dialog.
+  await page.locator("#pg-pause").click();
   await expect(page.locator("dialog")).toHaveCount(1);
   await expect(page.locator("#bj-outcome")).toContainText("승리 +100");
-  await page.getByRole("dialog").getByRole("button", { name: "설정 저장" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "계속하기" }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
   await expect(button(page, "다음 라운드")).toBeEnabled();
   await button(page, "다음 라운드").click();

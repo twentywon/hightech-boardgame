@@ -1,3 +1,4 @@
+import { foilBack } from "../cards/faces";
 import * as T from "three";
 import type { Marks } from "../points/view";
 import { ringMesh, type Spot, type TableSubject } from "../table/view";
@@ -52,7 +53,7 @@ export class OldMaidView extends DeckView<State> {
   private held: Grip[] = [];
   /** `net`: over Wi-Fi, where the cards out of my sight are blind ones (`deck/blind.ts`). */
   constructor(host: HTMLElement, quality: "high" | "low", net = false) {
-    super(host, quality, 53, false, net);
+    super(host, quality, 53, false, net, foilBack("#3d75a1", "#132d56", "#ffe599"));
     this.renderer.setClearColor("#ece6d6");
     // Daylight from the windows at the left, and the room's even light from above.
     this.scene.add(new T.HemisphereLight("#fffaf0", "#8a7660", 1.7));
@@ -107,7 +108,7 @@ export class OldMaidView extends DeckView<State> {
     const look = STUDENTS[seat]!,
       at = L.SEATS[seat],
       body = new T.Group(),
-      blazer = this.standard({ color: "#1f2a44", roughness: 0.85 }),
+      blazer = this.standard({ color: ["", "#1f3255", "#663355", "#145251"][seat], roughness: 0.85 }),
       shirt = this.standard({ color: "#f4f4f0", roughness: 0.8 }),
       tie = this.standard({ color: seat === 2 ? "#b8263a" : "#7a1f2a", roughness: 0.6 }),
       skin = this.standard({ color: look.skin, roughness: 0.65 }),
@@ -116,6 +117,15 @@ export class OldMaidView extends DeckView<State> {
       blush = this.standard({ color: "#f2a5a0", roughness: 0.8 }),
       part = (g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => this.part(body, g, m, x, y, z);
     part(new T.CapsuleGeometry(1.45, 3.0, 8, 20), blazer, 0, 0.9, 0).scale.set(1, 1, 0.66);
+    const brass = this.standard({ color: "#f6c461", metalness: 0.4, roughness: 0.33 });
+    for (const side of [-1, 1]) {
+      const lapel = part(new T.ConeGeometry(0.26, 1.48, 3), blazer, side * 0.52, 3.16, 0.92);
+      lapel.rotation.z = Math.PI - side * 0.5;
+      lapel.scale.z = 0.5;
+    }
+    for (const y of [1.62, 2.12]) part(new T.SphereGeometry(0.092, 12, 8), brass, 0, y, 0.97);
+    part(new T.TorusGeometry(0.155, 0.037, 6, 18), brass, 0.81, 2.88, 0.87);
+    part(new T.OctahedronGeometry(0.112), shirt, 0.81, 2.88, 0.87);
     // The shirt's collar and the tie (a ribbon for the girl) in the opening of the blazer.
     part(new T.ConeGeometry(0.62, 1.3, 3), shirt, 0, 3.3, 0.86).rotation.set(Math.PI, Math.PI / 6, 0);
     if (look.style === "long") {
@@ -136,6 +146,9 @@ export class OldMaidView extends DeckView<State> {
     for (const side of [-1, 1]) {
       part(new T.SphereGeometry(0.12, 10, 8), dark, side * 0.38, 5.2, 1.06).scale.set(1, 1.25, 0.6);
       part(new T.SphereGeometry(0.17, 10, 8), blush, side * 0.62, 4.88, 0.93).scale.set(1, 0.6, 0.4);
+      part(new T.SphereGeometry(0.042, 8, 6), shirt, side * 0.38 - 0.032, 5.255, 1.127);
+      part(new T.SphereGeometry(0.22, 12, 8), skin, side * 1.02, 5.02, 0.14).scale.set(0.8, 1.35, 0.66);
+      part(new T.CapsuleGeometry(0.036, 0.19, 3, 8), hair, side * 0.4, 5.51, 1.04).rotation.z = Math.PI / 2 + side * 0.12;
       if (look.glasses) {
         part(new T.TorusGeometry(0.28, 0.035, 6, 20), dark, side * 0.38, 5.2, 1.12);
         part(new T.CylinderGeometry(0.03, 0.03, 0.9, 6).rotateX(Math.PI / 2), dark, side * 0.95, 5.25, 0.7);

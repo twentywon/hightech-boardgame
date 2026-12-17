@@ -65,7 +65,7 @@ test("slot car: the race opens on the table, holding the pedal drives my car, th
   const held = await progress(page);
   await page.waitForTimeout(800);
   expect(await progress(page)).toEqual(held);
-  await page.locator("#pg-pause").click();
+  await page.locator("#resume").click();
   expect(errors).toEqual([]);
 });
 

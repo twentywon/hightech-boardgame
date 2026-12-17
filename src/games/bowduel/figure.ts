@@ -4,7 +4,7 @@ import { grain, grainUV } from "../../engine/grain";
 import { canvas, stream, texture, type Own } from "../goldraid/paint";
 
 /**
- * The archers of 활잡이 결투 and their arrows, modelled in code. An archer is built facing +x with its feet at the
+ * The archers of 주몽게임 and their arrows, modelled in code. An archer is built facing +x with its feet at the
  * origin (the view mirrors it across for the one facing the other way); its parts stand where the rules' figure has
  * them (legs to 0.86 m, the body to 1.46 m, the head round 1.63 m), so that an arrow is seen to stand where it struck.
  * Its own colour is its coat, sash, hat band, plume and fletching; the two are otherwise alike: a lamellar vest laced

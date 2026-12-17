@@ -1,7 +1,7 @@
 import { ANGLE, POWER } from "./rules";
 
 /**
- * How a drag draws the bow in 활잡이 결투, shared by the view and the browser tests (free of Three.js): a press
+ * How a drag draws the bow in 주몽게임, shared by the view and the browser tests (free of Three.js): a press
  * anywhere on the table takes the string, and the hand is pulled back from where it pressed. The arrow points the
  * other way from the pull (pull down and back to shoot up and ahead); the longer the pull, the harder the draw. The
  * angle is the bow's rise above the level toward the foe; a pull too short lets the bow down without shooting.

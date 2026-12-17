@@ -1,0 +1,48 @@
+import { test, expect } from "@playwright/test";
+import { leaveTable, selectGame, tableAction } from "./library";
+
+test("pause menu keeps a live timer stopped through rules, restart and exit confirmation", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await expect(page.locator("#settings,.admin-dot,.admin-bar")).toHaveCount(0);
+  for (const name of ["기찻길 퍼즐", "아발론", "다빈치 코드"])
+    await expect(page.getByRole("button", { name: name + " 살펴보기" })).toHaveCount(1);
+  await expect(page.locator('[data-game="coin-pusher"],[data-game="era-war"]')).toHaveCount(0);
+  await selectGame(page, "두더지 잡기");
+  await page.locator(".game-stage button.primary").click();
+  await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  const board = page.locator("#board"), pause = page.getByRole("button", { name: "일시정지", exact: true });
+  const box = await board.boundingBox();
+  expect(box).toMatchObject({ x: 0, y: 0, ...page.viewportSize() });
+  expect((await pause.boundingBox())!.x).toBeLessThan(45);
+  await pause.click();
+  await expect(board).toHaveAttribute("data-paused", "true");
+  const menu = page.locator("dialog.pause-menu");
+  await expect(menu.getByRole("button")).toHaveText(["계속하기", "나가기", "게임 방법", "새 게임"]);
+  const time = await page.locator("#move-count").textContent();
+  await menu.locator("#rules").click();
+  await expect(page.locator("dialog .dialog-body")).toBeVisible();
+  await page.waitForTimeout(1250);
+  await expect(board).toHaveAttribute("data-paused", "true");
+  await expect(page.locator("#move-count")).toHaveText(time!);
+  await page.locator("dialog .dialog-actions button").click();
+  await expect(board).toHaveAttribute("data-paused", "false");
+  await tableAction(page, "restart");
+  await expect(page.locator(".anew")).toBeVisible();
+  await expect(board).toHaveAttribute("data-paused", "true");
+  await page.locator("#setup-cancel").click();
+  await tableAction(page, "back");
+  await expect(page.locator("#leave-stay")).toBeVisible();
+  await expect(board).toHaveAttribute("data-paused", "true");
+  await page.locator("#leave-stay").click();
+  await expect(board).toHaveAttribute("data-paused", "false");
+  await page.locator("canvas").focus();
+  await page.keyboard.press("p");
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(board).toHaveAttribute("data-paused", "false");
+  await leaveTable(page);
+  await expect(page.locator("main.library")).toBeVisible();
+  expect(errors).toEqual([]);
+});

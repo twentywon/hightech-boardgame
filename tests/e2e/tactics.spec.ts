@@ -90,14 +90,9 @@ test("tactical battle: my unit walks to a blue tile and waits, the queue moves o
   await expect.poll(() => moves(page), { timeout: 60000 }).toBeGreaterThan(2);
   await expect(page.locator("#turn")).toContainText("나 (청군) 차례", { timeout: 90000 });
   await settled(page);
+  await expect(page.locator("#camera, .tx-turn")).toHaveCount(0);
   // It stands where it went (unless the computer has felled it there).
   expect([`${to}`, "-1"]).toContain((await data(page, "units")).split(",").find((u) => u.startsWith(`${active}:`))!.split(":")[1]);
-  // The field turns a quarter at a time, and 시점 전환 brings it back.
-  await page.getByRole("button", { name: "시점을 오른쪽으로 돌리기" }).click();
-  await expect(canvas(page)).toHaveAttribute("data-quarter", "1");
-  await settled(page);
-  await page.locator("#camera").click();
-  await expect(canvas(page)).toHaveAttribute("data-quarter", "0");
   expect(errors).toEqual([]);
 });
 

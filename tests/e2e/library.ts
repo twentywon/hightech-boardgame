@@ -11,6 +11,7 @@ export async function selectGame(page: Page, name: string = "오목") {
     await page.evaluate(() => {
       const leave = document.querySelector<HTMLButtonElement>("dialog.entry[open] #setup-cancel");
       if (leave) return leave.click();
+      document.querySelector<HTMLButtonElement>("#resume")?.click();
       document.querySelectorAll("dialog").forEach((d) => d.remove());
       document.querySelector<HTMLButtonElement>("main.game-layout #back")?.click();
       // A game in play asks before it is left (the user asked).
@@ -47,7 +48,17 @@ export async function fastClock(page: Page, factor = 6) {
 
 /** Leaves a table by its 나가기, saying 나가기 again in the window a game in play asks with (the user asked for it). */
 export async function leaveTable(page: Page) {
-  await page.locator("main.game-layout #back").click();
+  await tableAction(page, "back");
   const go = page.locator("dialog.leave-dialog #leave-go");
   if (await go.count()) await go.click();
+}
+
+/** Open the table menu using the same controls as the player. */
+export async function tableAction(page: Page, id: "rules" | "restart" | "back") {
+  if (id === "rules" && await page.locator("dialog.entry[open]").count()) {
+    await page.locator("dialog.entry").getByRole("button", { name: "게임 방법" }).click();
+    return;
+  }
+  await page.locator("#pg-pause").click();
+  await page.locator(`dialog.pause-menu #${id}`).click();
 }

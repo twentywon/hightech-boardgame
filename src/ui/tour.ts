@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
 import { bankrupt, mirrorStatus } from "./banner";
@@ -33,7 +34,6 @@ import {
 } from "../games/tour/rules";
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
-import type { Settings } from "../core/storage";
 import { NetTable } from "./net-table";
 import { tourMove, tourNet, type Seated } from "../net/screens";
 import type { Move as NetMove } from "../games/points/types";
@@ -58,7 +58,6 @@ interface Navigation {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
   preferences: TourOptions;
   remember: (options: TourOptions) => void;
@@ -67,7 +66,6 @@ export interface TourController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 const flagImages = new Map<string, string>();
 /** A country's flag as an image for the page, drawn once. */
@@ -89,9 +87,7 @@ const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCode
 /** Mounts the world tour. `random` rolls the dice and draws the cards. */
 export function mountTour(root: HTMLElement, nav: Navigation, random: Random = cryptoRandom): TourController {
   const sound = new Sound();
-  sound.enabled = nav.settings.sound;
-  let settings = nav.settings,
-    preferences = { ...nav.preferences },
+  let preferences = { ...nav.preferences },
     humans = 1,
     names: string[] = ["나", "컴퓨터 1"],
     safe: string[] = ["나", "컴퓨터 1"],
@@ -157,7 +153,6 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
         announced = false;
         stamped = new Set();
         toldOf = "";
-        sound.enabled = settings.sound;
         sound.unlock();
         screen();
         return;
@@ -233,7 +228,6 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     announced = false;
     stamped = new Set();
     lockedUntil = 0;
-    sound.enabled = settings.sound;
     sound.unlock();
     screen();
   }
@@ -263,7 +257,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     $("tour-yes").onclick = () => act((s) => decide(s, true), tourMove("decide", 1));
     $("tour-no").onclick = () => act((s) => decide(s, false), tourMove("decide", 0));
     try {
-      view = new TourView($("board"), settings.quality, state.players.length);
+      view = new TourView($("board"), autoQuality(), state.players.length);
       view.onContact = () => sound.wood(3);
       // A building set down on a city sounds like a piece set down.
       view.onBuilt = () => sound.wood(3);
@@ -771,11 +765,6 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
       document.removeEventListener("click", dialogClosed, true);
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", show);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

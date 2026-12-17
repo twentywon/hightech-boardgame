@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { mirrorStatus } from "./banner";
 import { RESULT_WINDOWS, dress, finale, resultArt } from "./chrome";
 import { part, steps, notes, table } from "./guide";
@@ -24,14 +25,13 @@ import { ReversiAIClient } from "../games/reversi/client";
 import { BoardView } from "../engine/board-view";
 import { Sound } from "../engine/sound";
 import { modal, setupDialog } from "./dialog";
-import { setSettings, type Settings, type Mode } from "../core/storage";
+import { type Mode } from "../core/storage";
 import { NetTable } from "./net-table";
 import { reversiMove, reversiNet } from "../net/boards";
 interface Navigation {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
   preferences: AIOptions;
   remember: (options: AIOptions) => void;
@@ -40,7 +40,6 @@ export interface ReversiController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 export function mountReversi(
   root: HTMLElement,
@@ -48,14 +47,12 @@ export function mountReversi(
 ): ReversiController {
   const ai = new ReversiAIClient(),
     sound = new Sound();
-  sound.enabled = nav.settings.sound;
   let preferences = nav.preferences,
     state = createGame(),
     mode: Mode = "local",
     difficulty: Difficulty = preferences.difficulty,
     human: Player = 1;
-  let settings = nav.settings,
-    view: BoardView | null = null,
+  let view: BoardView | null = null,
     candidate: Point | null = null,
     showHints = true,
     generation = 0,
@@ -190,32 +187,22 @@ export function mountReversi(
     stop();
     root.innerHTML =
       nav.header() +
-      `<main class="game-layout"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>리버시 <small>REVERSI</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="camera" aria-pressed="${settings.top}">시점 전환</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE REVERSI TABLE</span><span>8 × 8 · 흑 선공</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar"><div id="turn" role="status" aria-live="polite"></div><div id="pass-notice" role="status" aria-live="polite" hidden></div><div class="player"><i class="stone black"></i><span>흑돌<small>${wifi ? net.who(0) : mode === "local" ? "플레이어 1" : human === 1 ? "나" : `컴퓨터 · ${difficultyLabels[difficulty]}`}</small></span><b id="black-count">2</b></div><div class="player"><i class="stone white"></i><span>백돌<small>${wifi ? net.who(1) : mode === "local" ? "플레이어 2" : human === 2 ? "나" : `컴퓨터 · ${difficultyLabels[difficulty]}`}</small></span><b id="white-count">2</b></div><label class="hint-toggle"><input id="hints" type="checkbox" ${showHints ? "checked" : ""}> 합법 수 안내</label><p class="hint">상대 돌을 사이에 두고 뒤집으세요.<br>마지막에 더 많은 돌을 가진 쪽이 승리합니다.</p><div class="assist"><button id="undo">무르기</button></div><p class="input-help">마우스: 클릭하여 착수<br>터치: 칸을 누르면 바로 착수<br>키보드: 방향키로 선택, Enter로 착수</p></aside></div></main>`;
+      `<main class="game-layout"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>리버시 <small>REVERSI</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE REVERSI TABLE</span><span>8 × 8 · 흑 선공</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar"><div id="turn" role="status" aria-live="polite"></div><div id="pass-notice" role="status" aria-live="polite" hidden></div><div class="player"><i class="stone black"></i><span>흑돌<small>${wifi ? net.who(0) : mode === "local" ? "플레이어 1" : human === 1 ? "나" : `컴퓨터 · ${difficultyLabels[difficulty]}`}</small></span><b id="black-count">2</b></div><div class="player"><i class="stone white"></i><span>백돌<small>${wifi ? net.who(1) : mode === "local" ? "플레이어 2" : human === 2 ? "나" : `컴퓨터 · ${difficultyLabels[difficulty]}`}</small></span><b id="white-count">2</b></div><label class="hint-toggle"><input id="hints" type="checkbox" ${showHints ? "checked" : ""}> 합법 수 안내</label><p class="hint">상대 돌을 사이에 두고 뒤집으세요.<br>마지막에 더 많은 돌을 가진 쪽이 승리합니다.</p><div class="assist"><button id="undo">무르기</button></div><p class="input-help">마우스: 클릭하여 착수<br>터치: 칸을 누르면 바로 착수<br>키보드: 방향키로 선택, Enter로 착수</p></aside></div></main>`;
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
     dress(setup, [".hint-toggle", ".assist"]);
     if (wifi) net.dress();
-    $("camera").onclick = () => {
-      settings.top = !settings.top;
-      view?.setCamera(settings.top);
-      candidate = null;
-      nav.settings.top = settings.top;
-      setSettings(settings);
-      $("camera").setAttribute("aria-pressed", String(settings.top));
-      update();
-    };
     $("hints").onchange = () => {
       showHints = $<HTMLInputElement>("hints").checked;
       update();
     };
     $("undo").onclick = takeBack;
     try {
-      view = new BoardView($("board"), settings.quality, "reversi");
+      view = new BoardView($("board"), autoQuality(), "reversi");
       view.onContact = () => sound.tile(3);
       view.onSettled = update;
       view.renderReversi(state, false);
-      if (settings.top) view.setCamera(true);
       view.onSelect = (p, confirm) => {
         // Over Wi-Fi a tap out of my turn is told why.
         if (wifi && p && confirm && view && !view.animating && !state.winner && !net.mine(state)) return net.warn(state);
@@ -268,7 +255,6 @@ export function mountReversi(
       $("board").innerHTML =
         '<div class="webgl-error"><h2>3D 화면을 시작할 수 없습니다</h2><p>WebGL을 지원하는 브라우저에서 하드웨어 가속을 확인해 주세요.</p></div>';
     }
-    sound.enabled = settings.sound;
     update();
     schedule();
     if (state.winner) {
@@ -461,7 +447,7 @@ export function mountReversi(
         part("알아 둘 자리", table(["코너", "한번 차지하면 다시 뒤집히지 않습니다. 가장 값진 자리입니다."], ["코너 옆 칸", "여기에 두면 상대에게 코너를 내주기 쉽습니다."], ["변", "뒤집힐 방향이 적어 비교적 안전합니다."])) +
         part("처음이라면", notes("코너를 먼저 차지하고, 코너 옆 칸은 되도록 피합니다.", "초반에는 많이 뒤집는 것보다 <b>상대가 둘 수 있는 칸을 줄이는 것</b>이 좋습니다.", "많이 뒤집는 수가 언제나 좋은 수는 아닙니다. 승부는 마지막 몇 수에서 크게 바뀝니다.")) +
         part("조작", table(["마우스", "칸을 클릭하면 바로 착수"], ["터치", "칸을 누르면 바로 착수"], ["키보드", "방향키로 칸 이동, Enter로 착수"])) +
-        part("버튼", table(["합법 수 안내", "켜 두면 지금 둘 수 있는 칸을 표시합니다."], ["무르기", "직전 수를 되돌립니다. 컴퓨터 대전에서는 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·색상을 고르고 새로 시작합니다."], ["시점 전환", "비스듬한 시점과 위에서 내려다보는 시점을 바꿉니다."])) +
+        part("버튼", table(["합법 수 안내", "켜 두면 지금 둘 수 있는 칸을 표시합니다."], ["무르기", "직전 수를 되돌립니다. 컴퓨터 대전에서는 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·색상을 고르고 새로 시작합니다."])) +
         part("컴퓨터 대전", notes("난이도는 입문·쉬움·보통·어려움·전문가 다섯 단계입니다.", "색상은 흑돌(선공)·백돌·무작위 중에서 고릅니다.", "대국은 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.")),
     );
   }
@@ -519,11 +505,6 @@ export function mountReversi(
       sound.dispose();
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", show);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

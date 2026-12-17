@@ -2,7 +2,7 @@ import * as T from "three";
 import { glow, puff, type Own } from "../goldraid/paint";
 
 /**
- * The little bursts of 활잡이 결투 where an arrow strikes: in the ground a puff of dust and a spray of earth and grass
+ * The little bursts of 주몽게임 where an arrow strikes: in the ground a puff of dust and a spray of earth and grass
  * bits; in an archer a quick flash of light and a few scraps of cloth in its colour (never blood). All drawn from a
  * small pool made once; `tick` moves what is alive and says whether anything still is.
  */

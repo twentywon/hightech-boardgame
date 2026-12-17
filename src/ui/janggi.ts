@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { mirrorStatus, shout } from "./banner";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
@@ -30,7 +31,7 @@ import { TURN_DELAY_MS } from "../engine/camera";
 import { difficulties, type ColorChoice, type Difficulty } from "../core/ai";
 import { Sound } from "../engine/sound";
 import { modal, setupDialog } from "./dialog";
-import type { Mode, Settings } from "../core/storage";
+import type { Mode } from "../core/storage";
 import { NetTable } from "./net-table";
 import { choosing, formationMove, janggiMove, janggiNet, type JanggiRoom } from "../net/boards";
 
@@ -48,7 +49,6 @@ interface Navigation {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
   preferences: JanggiOptions;
   remember: (options: JanggiOptions) => void;
@@ -57,7 +57,6 @@ export interface JanggiController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 const SIDE: Record<Side, string> = { cho: "초", han: "한" };
 const FORMATION_NAME: Record<Formation, string> = {
@@ -72,15 +71,12 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
     // Hints use their own Worker so they never cancel the opponent's search.
     hintAI = new JanggiAIClient(),
     sound = new Sound();
-  sound.enabled = nav.settings.sound;
-  let settings = nav.settings,
-    preferences = { ...nav.preferences },
+  let preferences = { ...nav.preferences },
     state = createGame(),
     mode: Mode = "local",
     difficulty: Difficulty = "normal",
     human: Side = "cho",
     facing: Side = "cho",
-    top = false,
     view: JanggiView | null = null,
     selected: number | null = null,
     target: number | null = null,
@@ -119,11 +115,9 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
         mode = "local";
         difficulty = preferences.difficulty;
         facing = net.seat === 1 ? "han" : "cho";
-        top = false;
         held = next;
         state = next.game;
         announced = false;
-        sound.enabled = settings.sound;
         sound.unlock();
         screen();
         return;
@@ -232,7 +226,6 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
           ? "han"
           : "cho";
     facing = mode === "ai" ? human : "cho";
-    top = false;
     // Two local players each chose a formation; the computer picks its own.
     const rival =
       mode === "ai"
@@ -243,26 +236,18 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
         ? createGame(rival, preferences.formation)
         : createGame(preferences.formation, rival);
     announced = false;
-    sound.enabled = settings.sound;
     sound.unlock();
     screen();
   }
   function screen() {
     root.innerHTML =
       nav.header() +
-      `<main class="game-layout janggi-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>장기 <small>JANGGI</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="camera" aria-pressed="false">시점 전환</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE JANGGI TABLE</span><span>9 × 10 · 초 선공</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar jg-sidebar"><div id="turn" role="status" aria-live="polite"></div>${(["cho", "han"] as const).map((side) => `<div class="player"><i class="jg-glyph ${side}">${side === "cho" ? "楚" : "漢"}</i><span>${SIDE[side]}<small>${who(side)}</small></span><b id="jg-points-${side}"></b></div>`).join("")}<button id="confirm" class="primary sr-only" disabled>기물을 선택하세요</button><div class="assist"><button id="jg-pass">한수쉼</button><button id="jg-clear">선택 취소</button></div><div class="assist"><button id="undo">무르기</button><button id="hint">힌트</button></div><div id="jg-result" class="yd-result" hidden><p id="jg-final"></p><button id="jg-again" class="primary">다시 플레이</button></div><p class="input-help">마우스: 기물을 누른 뒤 도착점을 클릭<br>터치: 기물을 누른 뒤 도착점을 누르면 이동<br>키보드: 방향키·Enter, Escape 취소</p></aside></div></main>`;
+      `<main class="game-layout janggi-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>장기 <small>JANGGI</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE JANGGI TABLE</span><span>9 × 10 · 초 선공</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar jg-sidebar"><div id="turn" role="status" aria-live="polite"></div>${(["cho", "han"] as const).map((side) => `<div class="player"><i class="jg-glyph ${side}">${side === "cho" ? "楚" : "漢"}</i><span>${SIDE[side]}<small>${who(side)}</small></span><b id="jg-points-${side}"></b></div>`).join("")}<button id="confirm" class="primary sr-only" disabled>기물을 선택하세요</button><div class="assist"><button id="jg-pass">한수쉼</button><button id="jg-clear">선택 취소</button></div><div class="assist"><button id="undo">무르기</button><button id="hint">힌트</button></div><div id="jg-result" class="yd-result" hidden><p id="jg-final"></p><button id="jg-again" class="primary">다시 플레이</button></div><p class="input-help">마우스: 기물을 누른 뒤 도착점을 클릭<br>터치: 기물을 누른 뒤 도착점을 누르면 이동<br>키보드: 방향키·Enter, Escape 취소</p></aside></div></main>`;
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
     dress(setup, [".assist"]);
     if (wifi) net.dress();
-    $("camera").onclick = () => {
-      top = !top;
-      clearSelection();
-      view?.setCamera(facing, top);
-      $("camera").setAttribute("aria-pressed", String(top));
-      update();
-    };
     $("confirm").onclick = confirm;
     $("jg-clear").onclick = clearSelection;
     $("jg-pass").onclick = () => submit(null);
@@ -270,7 +255,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
     $("hint").onclick = showHint;
     $("jg-again").onclick = () => setupDialog(setup);
     try {
-      view = new JanggiView($("board"), settings.quality, facing);
+      view = new JanggiView($("board"), autoQuality(), facing);
       view.onSelect = select;
       view.onContact = () => sound.wood(2);
       // A piece knocked off the board lands on the reed mat.
@@ -391,7 +376,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
     // Over Wi-Fi each device keeps its own side toward it.
     if (mode !== "local" || wifi || state.outcome || !view || state.turn === facing) return;
     facing = state.turn;
-    view.setCamera(facing, top, delay);
+    view.setCamera(facing, delay);
   }
   /** How many moves one press of 무르기 takes back; 0 when it is unavailable. */
   function undoCount() {
@@ -512,7 +497,6 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
     }
     $("board").dataset.animating = String(!!view?.animating);
     $("board").dataset.facing = facing;
-    $("board").dataset.top = String(top);
     const turn = $("turn");
     turn.dataset.side = state.turn;
     turn.dataset.phase = aiTurn() ? (computing ? "search" : "waiting") : "human";
@@ -589,7 +573,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
         part("무승부와 점수 판정", table(["빅장", "두 궁이 사이에 기물 없이 마주 보게 되었을 때, 상대가 다음 수에 풀지 않으면 무승부입니다."], ["반복", "같은 국면이 세 번 나오면 무승부입니다."], ["점수 판정", "양쪽이 연달아 쉬거나 200수에 이르면 남은 기물 점수로 승패를 정합니다. 차 13 · 포 7 · 마 5 · 상 3 · 사 3 · 졸·병 2, 한에 1.5 덤."])) +
         part("상차림", notes("대국 전에 궁 양옆의 마와 상 순서를 고릅니다: 마상마상·상마상마·마상상마·상마마상.", "컴퓨터 대전에서는 내 것만, 로컬 2인에서는 초와 한이 각자 고릅니다.")) +
         part("조작", table(["마우스", "기물을 누른 뒤 도착점을 클릭"], ["터치", "기물을 누른 뒤 도착점을 누르면 바로 이동"], ["키보드", "방향키로 이동, Enter로 선택·확정, Escape로 취소"])) +
-        part("버튼", table(["무르기", "직전 수를 되돌립니다. 컴퓨터 대전에서는 내 차례로 돌아갑니다."], ["힌트", "추천 수를 기물과 도착점 선택으로 보여 줍니다. 이동은 직접 확정합니다."], ["한수쉼", "두지 않고 차례를 넘깁니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·진영·상차림을 고르고 새로 시작합니다."], ["시점 전환", "비스듬한 시점과 위에서 내려다보는 시점을 바꿉니다."])) +
+        part("버튼", table(["무르기", "직전 수를 되돌립니다. 컴퓨터 대전에서는 내 차례로 돌아갑니다."], ["힌트", "추천 수를 기물과 도착점 선택으로 보여 줍니다. 이동은 직접 확정합니다."], ["한수쉼", "두지 않고 차례를 넘깁니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·진영·상차림을 고르고 새로 시작합니다."])) +
         part("그 밖에", notes("로컬 2인에서는 둘 차례인 쪽으로 판이 돌아갑니다.", "대국은 저장되지 않습니다. 새로고침하면 처음으로 돌아갑니다.")),
     );
   }
@@ -626,11 +610,6 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
       document.removeEventListener("close", dialogClosed, true);
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", show);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

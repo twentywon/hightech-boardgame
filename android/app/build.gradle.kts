@@ -1,5 +1,5 @@
 // World Table Games as an Android app: one WebView showing the exported page (copied into pages/<edition>/ by
-// build-apk.sh: index.html, and assets/ with 시대 전쟁's models and pictures). Two flavors share the code: `student` (kr.worldtable.student, the
+// build-apk.sh: index.html, and assets/ with the games' models and pictures). Two flavors share the code: `student` (kr.worldtable.student, the
 // student edition) and `full` (kr.worldtable.games, every game). No library beyond the Android platform itself.
 import java.util.Properties
 

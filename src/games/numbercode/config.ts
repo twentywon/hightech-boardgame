@@ -95,14 +95,14 @@ export const numberCodeConfig: PointConfig<State> = {
     { label: "멈추기", point: STOP, onBoard: true },
     { label: "추리 도우미", point: HELPER, show: (s) => s.winner === null, text: (s) => (s.helper ? "도우미 끄기" : "추리 도우미") },
   ],
-  name: "숫자 코드",
+  name: "다빈치 코드",
   english: "Number Code",
   number: "NO. 85 — CRACK THE CODE",
-  intro: `<p>검은 타일과 흰 타일에 숨은 숫자를 추리해 맞히는 게임. 흔히 '다빈치 코드'라는 이름으로 알려져 있습니다.<br>작은 수부터 늘어선 상대의 타일을 하나씩 짚어 숫자를 말하고, 모두의 코드를 먼저 풀어내세요.</p>`,
+  intro: `<p>검은 타일과 흰 타일에 숨은 숫자를 추리해 맞히는 게임.<br>작은 수부터 늘어선 상대의 타일을 하나씩 짚어 숫자를 말하고, 모두의 코드를 먼저 풀어내세요.</p>`,
   meta: "나 대 컴퓨터 1~3명 · 와이파이 2~4인 · 타일 24장과 조커 2장",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>CRACK THE CODE</span>`,
   artClass: "indian-art",
-  artLabel: "숫자 코드 미리보기",
+  artLabel: "다빈치 코드 미리보기",
   tableLabel: "THE CODE TABLE",
   tableNote: (_variant, options) => {
     // Over Wi-Fi the room's seats say how many play (`rivals` is not given).
@@ -124,7 +124,7 @@ export const numberCodeConfig: PointConfig<State> = {
       ),
     ) +
     part(
-      "숫자 코드의 말",
+      "다빈치 코드의 말",
       table(
         ["줄 세우기", "작은 수부터 왼쪽에, 같은 수는 검은색이 먼저. 컴퓨터의 줄도 내가 보는 쪽에서 왼쪽부터 커집니다(옆자리는 시계 방향으로 읽습니다)."],
         ["조커(−)", "숫자가 없는 타일로, 줄 어디에나 둘 수 있습니다. 받거나 가져올 때 놓을 자리를 고릅니다. 맞히려면 −를 말합니다."],

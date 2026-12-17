@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { selectGame } from "./library";
+import { leaveTable, tableAction, selectGame } from "./library";
 import { PerspectiveCamera, Vector3 } from "three";
 import {
   button,
@@ -126,13 +126,13 @@ test("seotda with three computers: the table plays on without me, and leaving dr
   expect(sum + kept).toBe(4000);
   // Deal again and leave while the computers are still acting.
   await page.locator("#bg-deal").click();
-  await button(page, "World Table Games 홈").click();
+  await leaveTable(page);
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.waitForTimeout(2500);
   await selectGame(page, "블랙잭");
   await button(page, /테이블에 앉기/).click();
   await expect(page.locator("#bj-chips")).toHaveText("1,000");
-  await button(page, "World Table Games 홈").click();
+  await leaveTable(page);
   // The choices are remembered for this page; the session is new.
   await selectGame(page, "섯다");
   await expect(page.getByLabel("상대 수")).toHaveValue("3");
@@ -143,7 +143,7 @@ test("seotda with three computers: the table plays on without me, and leaving dr
   // A new session in the middle of a hand discards it.
   await button(page, "패 받기").click();
   await settled(page);
-  await button(page, "새 게임").click();
+  await tableAction(page, "restart");
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await settled(page);
   await expect(page.locator("#bg-chips")).toHaveText("1,000");
@@ -158,7 +158,7 @@ test("seotda dialogs wait their turn and the table fits every screen shape", asy
   await button(page, "패 받기").click();
   await settled(page);
   await myTurn(page);
-  await button(page, "게임 방법").click();
+  await tableAction(page, "rules");
   await expect(page.getByRole("dialog")).toContainText("땡잡이");
   await expect(page.locator("dialog")).toHaveCount(1);
   await page.getByRole("dialog").getByRole("button", { name: "확인" }).click();

@@ -1,6 +1,6 @@
 /**
  * Files that ship beside the page instead of inside it (`import.meta.glob(..., { query: "?separate" })`, see the
- * `separate-files` plugin in vite.config.ts and scripts/separate-files.mjs): 시대 전쟁's models and pictures, which
+ * `separate-files` plugin in vite.config.ts and scripts/separate-files.mjs): models and pictures, which
  * would otherwise push the single html past what GitHub takes. In a build each is a relative path under `assets/`
  * (resolved against the page, so the same in `vite preview`, on GitHub Pages and at `file:///android_asset/` in the
  * app); in dev, in tests and in the one-file export (`EXPORT_ONE_FILE=1`) it is a data URL, read as it is.

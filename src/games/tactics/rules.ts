@@ -1,5 +1,5 @@
 /**
- * 전술 대전: two small armies of six on a field of tiles of different heights. Units act one at a time, in an order
+ * 택틱스코어: two small armies of six on a field of tiles of different heights. Units act one at a time, in an order
  * set by their speed (a charge that grows by the speed each tick; at 100 the unit acts). A unit may move and attack
  * (a healer heals instead), in either order, and then its turn ends; one that only waits comes back sooner. Damage is
  * attack less defence, more from higher ground or from behind. When a healer is the last of her side she turns into

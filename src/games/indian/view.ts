@@ -3,7 +3,7 @@ import { block, capable, wood } from "../../engine/scene-utils";
 import { FOV } from "../../engine/camera";
 import type { Marks } from "../points/view";
 import { TableView, type Spot, type TableSubject } from "../table/view";
-import { CARD, drawBack, drawFace } from "../cards/faces";
+import { CARD, foilBack, drawFace } from "../cards/faces";
 import { ROUNDS, owed, pot, type State } from "./rules";
 import { FELT, KIND, ROLES, coinGeometry, coinMaterials, flightAt, lasts, pairs, restOf, type Counts, type Flight, type Pose, type Role } from "./coins";
 import { Figure } from "./figure";
@@ -121,13 +121,23 @@ export class IndianView extends TableView<State> {
     this.own(lamp.shadow);
     this.scene.add(lamp, lamp.target);
     lounge(this.scene, (r) => this.own(r), rich);
+    // A cool rim separates the far player from the lamplit room.
+    const rim = new T.DirectionalLight("#b4d5ff", 1.15);
+    rim.position.set(-4, 6, -7);
+    this.scene.add(rim);
+    const gold = this.standard({ color: "#e4b765", metalness: 0.42, roughness: 0.45 });
+    for (const radius of [1.3, 1.38]) {
+      const trim = this.add(new T.RingGeometry(radius, radius + 0.021, 80), gold, -0.2, FELT + 0.002, -0.55);
+      trim.rotation.x = -Math.PI / 2;
+      trim.castShadow = false;
+    }
     // The figure: smooth and white, jointed like an artist's model, with a face.
     this.figure = new Figure((r) => this.own(r), (o) => this.standard(o));
     this.figure.group.position.copy(SEAT);
     this.scene.add(this.figure.group);
     // The cards: its own at its forehead, mine at the top of my view, and mine again laid down once the round is over.
     const card = this.own(cardGeometry());
-    this.back = this.standard({ map: this.texture((ctx, w, h) => drawBack(ctx, w, h)), roughness: 0.55 });
+    this.back = this.standard({ map: this.texture(foilBack("#a82e40", "#480e27", "#ffe094")), roughness: 0.4 });
     this.edge = this.standard({ color: "#f1ece0", roughness: 0.7 });
     const cardMesh = (face: T.Material) => {
       const it = new T.Mesh(card, [this.back, face, this.edge]);
@@ -277,11 +287,14 @@ export class IndianView extends TableView<State> {
     sign.said = label + value;
     const ctx = sign.canvas.getContext("2d")!,
       g = ctx.createLinearGradient(0, 0, 0, 160);
-    g.addColorStop(0, "#17402f");
+    g.addColorStop(0, "#225c54");
+    g.addColorStop(0.48, "#103c36");
     g.addColorStop(1, "#0d281d");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 384, 160);
-    ctx.strokeStyle = "#d6b25e";
+    const foil = ctx.createLinearGradient(0, 0, 384, 160);
+    ["#c69039", "#fff4c1", "#aa6a21", "#ffda77"].forEach((color, i) => foil.addColorStop(i / 3, color));
+    ctx.strokeStyle = foil;
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.roundRect(10, 10, 364, 140, 14);

@@ -4,7 +4,7 @@ import { dataUrl, mimeOf } from "./separate-files.mjs";
 
 // Export the pinned Vite build as an offline page, including its AI Workers. Two ways:
 // - split (the default): `<name>/index.html` with the code, styles and Workers inside, and beside it `<name>/assets/`
-//   with the files the build keeps apart (시대 전쟁's models and pictures, `?separate`: see scripts/separate-files.mjs),
+//   with the files the build keeps apart (models and pictures, `?separate`: see scripts/separate-files.mjs),
 //   so that no file comes near GitHub's 100 MB. This folder is what GitHub Pages and the Android app (build-apk.sh) get.
 // - EXPORT_ONE_FILE=1: the old single `<name>.html`, those files put back in as data URLs, to hand over as one file.
 // Refuse unknown loader formats rather than silently shipping broken Worker URLs.
@@ -60,14 +60,16 @@ const separate = (await files(resolve(root, "assets")))
   .map((f) => relative(root, f))
   .filter((f) => !known.has(f))
   .map((f) => f.split(sep).join("/"));
-const named = new Set([...code.matchAll(/(["'`])(assets\/[^"'`\\\s]+)\1/g)].map((m) => m[2]));
+const assetReference = /(["'`])(assets\/[^"'`\\\s]+)\1/g;
+const named = new Set([...code.matchAll(assetReference)].map((m) => m[2]));
 for (const f of separate) if (!named.has(f)) throw new Error(`Build file ${f} is not one the code asks for`);
 for (const f of named) if (!separate.includes(f)) throw new Error(`The code asks for ${f}, which the build does not have`);
-if (oneFile)
-  for (const f of separate) {
-    const url = dataUrl(mimeOf(f), await readFile(resolve(root, f)));
-    code = code.replace(new RegExp(`(["'\`])${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`, "g"), () => JSON.stringify(url));
-  }
+if (oneFile) {
+  // Replace references in a single pass. Each embedded model can add megabytes to the page.
+  const urls = new Map();
+  for (const f of separate) urls.set(f, JSON.stringify(dataUrl(mimeOf(f), await readFile(resolve(root, f)))));
+  code = code.replace(assetReference, (_, quote, file) => urls.get(file));
+}
 const prefix = [...workers.values()]
   .map(
     (w) =>
@@ -83,7 +85,7 @@ for (const match of html.matchAll(cssTag)) {
 // Third-party notices travel with the page: chess.js, the hwatu images and the rest, and the world map's data.
 const notice = (
   await Promise.all(
-    ["chess-license.txt", "hwatu-license.txt", "cards-license.txt", "sound-license.txt", "emoji-license.txt", "textures-license.txt", "map-license.txt", "qr-license.txt"].map((name) =>
+    ["chess-license.txt", "hwatu-license.txt", "cards-license.txt", "sound-license.txt", "emoji-license.txt", "textures-license.txt", "map-license.txt", "qr-license.txt", "models-license.txt"].map((name) =>
       readFile(resolve(root, name), "utf8"),
     ),
   )

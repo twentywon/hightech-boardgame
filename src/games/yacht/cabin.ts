@@ -171,14 +171,6 @@ function flightMap(own: Own) {
   ctx.fillRect(-4, -12, 6, 24);
   ctx.fillRect(-12, -6, 4, 12);
   ctx.restore();
-  ctx.fillStyle = "rgba(4,16,32,0.7)";
-  ctx.fillRect(0, H - 46, W, 46);
-  ctx.fillStyle = "#e8eef6";
-  ctx.font = '600 20px "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-  ctx.textBaseline = "middle";
-  ctx.fillText("도착까지 3:42", 18, H - 23);
-  ctx.textAlign = "right";
-  ctx.fillText("고도 11,280 m", W - 18, H - 23);
   return texture(c, own);
 }
 /** Cream leather quilted in diamonds, for the seat's headrest band and the console's pad. */

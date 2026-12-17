@@ -57,13 +57,9 @@ describe("packed models (scripts/pack-glb.mjs, src/engine/packed.ts)", () => {
       if (/\.webp/.test(text)) expect(text, f).toMatch(/\bpictureUrl\(/);
       expect(text, f).not.toMatch(/\.src = (url|pic)\b/);
     }
-    // 시대 전쟁 fetches all its files before its table is laid: every file under its folder is on the list.
-    const { ERA_WAR_FILES } = await import("../src/games/erawar/config");
-    const listed = Object.keys(ERA_WAR_FILES).map((p) => p.replace(/^(\.\.\/)+/, "src/"));
     const all = (dir: string): string[] =>
       readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? all(join(dir, f)) : [join(dir, f)]));
-    expect(listed.sort()).toEqual(all("src/assets/models/erawar").sort());
-    // So does 러시안 룰렛 (its players): every file under its folder is on its list, and each look's preload takes its
+    // 러시안 룰렛 (its players): every file under its folder is on its list, and each look's preload takes its
     // own models (fine or light) and every picture.
     const { RUSSIAN_ROULETTE_FILES } = await import("../src/games/rroulette/config");
     const { rrFiles } = await import("../src/games/rroulette/figure");
@@ -75,13 +71,13 @@ describe("packed models (scripts/pack-glb.mjs, src/engine/packed.ts)", () => {
     expect(rrFiles(true).length).toBe(rr.length - 4);
   }, 60_000);
   it("the build inlines models packed", async () => {
-    const mod = (await import("../src/assets/models/erawar/terrain.glb?inline")) as { default: string };
+    const mod = (await import("../src/assets/models/claw/toy0.glb?inline")) as { default: string };
     expect(mod.default.startsWith(`data:${PACKED_MIME};base64,`)).toBe(true);
-    expect(unpack(mod.default).length).toBe(readFileSync("src/assets/models/erawar/terrain.glb").length);
+    expect(unpack(mod.default).length).toBe(readFileSync("src/assets/models/claw/toy0.glb").length);
   });
   it("a model beside the page is a packed data URL in dev and tests (vite build makes it a file)", async () => {
-    const mod = (await import("../src/assets/models/erawar/terrain.glb?separate")) as { default: string };
+    const mod = (await import("../src/assets/models/claw/toy0.glb?separate")) as { default: string };
     expect(mod.default.startsWith(`data:${PACKED_MIME};base64,`)).toBe(true);
-    expect(Buffer.from(unpack(mod.default)).equals(readFileSync("src/assets/models/erawar/terrain.glb"))).toBe(true);
+    expect(Buffer.from(unpack(mod.default)).equals(readFileSync("src/assets/models/claw/toy0.glb"))).toBe(true);
   });
 });

@@ -11,9 +11,13 @@ import { atTheWheel, driver } from "../tests/valet-driver.ts";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const out = process.argv[2] ?? ".";
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ["--enable-unsafe-swiftshader"],
+});
 // THUMB_WIDTH widens the window for a table beside a wide side panel (a puzzle's), so that the canvas itself is 4:3.
-const page = await browser.newPage({ viewport: { width: Number(process.env.THUMB_WIDTH) || 1280, height: 1000 }, deviceScaleFactor: 2 });
+const page = await browser.newPage({ viewport: { width: Number(process.env.THUMB_WIDTH) || 1280, height: Number(process.env.THUMB_HEIGHT) || 960 }, deviceScaleFactor: Number(process.env.THUMB_SCALE) || 2 });
+page.setDefaultTimeout(75000);
 const wait = (ms) => page.waitForTimeout(ms);
 const keys = async (list, pause = 110) => {
   await page.locator("canvas").focus();
@@ -417,7 +421,7 @@ const play = {
       await wait(8000);
     }
   },
-  // 구슬 밀기: three rows of three of mine moved forward against the computer, each chosen by a tap on its two ends
+  // 아발론: three rows of three of mine moved forward against the computer, each chosen by a tap on its two ends
   // (`data-places`, canvas pixels by cell) and moved by a tap on an arrow (`data-arrow-places`, by direction; north-east
   // or north-west if open, else any open one), the computer answering each, so that the lines have met in the middle.
   "marble-push": async () => {
@@ -621,18 +625,6 @@ const play = {
     await wait(1250);
     await page.keyboard.press("p");
   },
-  // Space held a while drops a run of coins (some in the air as the picture is taken); a few have come out into the tray.
-  "coin-pusher": async () => {
-    await page.locator("canvas").focus();
-    await page.keyboard.down(" ");
-    await wait(2600);
-    await page.keyboard.up(" ");
-    await wait(3200);
-    await page.keyboard.down(" ");
-    await wait(450);
-    await page.keyboard.up(" ");
-    await page.keyboard.press("p");
-  },
   // 슬롯머신: one spin let run to its end (the reels at rest, the credits shown), then the lever pulled again and the
   // picture taken with the reels turning.
   "slot-machine": async () => {
@@ -743,7 +735,7 @@ const play = {
   // Two at one screen, six moves by the keyboard: at the last, gold's laser, bent down column 2 by its turned home
   // mirror, takes a silver deflector; the table has turned back to silver and the picture keeps the red beam lit.
   "laser-chess": async () => {
-    await press("#restart");
+    await page.locator("#restart").evaluate((button) => button.click());
     // The window opens with an animation: its start is pressed once it has come to rest.
     await page.locator("dialog[open]").getByLabel("로컬 2인", { exact: true }).check();
     await wait(900);
@@ -937,16 +929,6 @@ const play = {
     await keys(["ArrowUp", "ArrowUp", "ArrowUp", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight"], 60);
     await wait(1500);
   },
-  // 시대 전쟁: a fighter, a shooter and a mammoth rider sent out, the computer's coming; paused with both lines met in
-  // the middle of the lane (the page draws slowly here: the wait is the lane's own clock).
-  "era-war": async () => {
-    for (const k of [0, 1, 0, 2]) {
-      await page.evaluate((n) => document.querySelector(`.ew-unit[data-unit="${n}"]`)?.click(), k);
-      await wait(200);
-    }
-    await page.waitForFunction(() => Number(document.querySelector("#board canvas")?.dataset.time) > 24, null, { timeout: 280000 });
-    await page.keyboard.press("p");
-  },
   // 땅따먹기: my round patch (the land the shape a loop went, not squares), out of it on a curve with the trail
   // behind me, paused mid-loop.
   territory: async () => {
@@ -1020,13 +1002,13 @@ const play = {
     await page.keyboard.press("p");
   },
 };
-const only = process.argv[3];
+const only = process.argv.slice(3);
 for (const game of games) {
-  if (only && game.en.toLowerCase().replaceAll(" ", "-") !== only) continue;
+  if (only.length && !only.includes(game.en.toLowerCase().replaceAll(" ", "-"))) continue;
   const id = game.en.toLowerCase().replaceAll(" ", "-");
   // THUMB_QUERY=?reflect=1 builds the table as a graphics card draws it (props and lacquer that are left out under
   // software drawing, which `data-capture` set after sitting down comes too late to ask for).
-  await page.goto(`http://localhost:4175/${process.env.THUMB_QUERY ?? ""}`);
+  await page.goto(`http://localhost:${process.env.THUMB_PORT || 4175}/${process.env.THUMB_QUERY ?? ""}`);
   await page.getByRole("button", { name: `${game.name} 살펴보기`, exact: true }).click();
   await page.locator("dialog.entry[open]").waitFor();
   await wait(800);
@@ -1036,6 +1018,8 @@ for (const game of games) {
     await page.locator("canvas").waitFor();
     await wait(1800);
   }
+  // Pause the simulation for a still without covering it with the player menu.
+  await page.evaluate(() => { document.documentElement.dataset.capture = "1"; });
   await play[id]?.();
   await wait(800);
   // No selection rings or cursor: the screens leave them out while this flag is set.
@@ -1043,12 +1027,11 @@ for (const game of games) {
     document.documentElement.dataset.capture = "1";
     document.activeElement?.blur?.();
   });
-  await page.locator("h1").first().click();
   await wait(400);
   // Only the table: captions, the status line and buttons over it are hidden.
   await page.addStyleTag({ content: ".board-label, .board-nav, .board-controls, .board-pause, .board-bottom, .board-hint, .bg-acting, .pg-tools, .tour-end, .tour-toast { display: none !important; } html[data-capture] .game-layout .board-area > .board-hint { display: none !important; } #board[data-paused] canvas { filter: none !important; }" });
   await wait(200);
-  await page.locator("canvas").screenshot({ path: `${out}/${id}.png` });
+  await page.locator("canvas").screenshot({ path: `${out}/${id}.png`, timeout: 150000 });
   console.log(id);
 }
 await browser.close();

@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { mirrorStatus } from "./banner";
 import { modal, setupDialog } from "./dialog";
@@ -5,7 +6,6 @@ import { PatienceView, type Setting } from "../games/patience/view";
 import type { PatienceLayout } from "../games/patience/layout";
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
-import type { Settings } from "../core/storage";
 
 /** A move of a card or a run from one pile to another. */
 export interface PileMove {
@@ -67,7 +67,6 @@ interface Navigation<O> {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
   preferences: O;
   remember: (options: O) => void;
@@ -76,7 +75,6 @@ export interface PatienceController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 /**
  * Mounts a patience game on the screen spider's table taught: the table over the whole width, the figures and the
@@ -84,9 +82,7 @@ export interface PatienceController {
  */
 export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, config: PatienceConfig<S, O>, random: Random = cryptoRandom): PatienceController {
   const sound = new Sound();
-  sound.enabled = nav.settings.sound;
-  let settings = nav.settings,
-    preferences = nav.preferences,
+  let preferences = nav.preferences,
     state = config.create(preferences, random),
     view: PatienceView<S> | null = null,
     disposed = false,
@@ -118,7 +114,6 @@ export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, confi
     note = "";
     announced = false;
     finishing = true;
-    sound.enabled = settings.sound;
     sound.unlock();
     screen();
   }
@@ -139,7 +134,7 @@ export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, confi
     $("pc-undo").onclick = undo;
     $("pc-hint").onclick = showHint;
     try {
-      view = new PatienceView($("board"), settings.quality, config.layout, config.setting());
+      view = new PatienceView($("board"), autoQuality(), config.layout, config.setting());
       view.onSettled = settled;
       view.onDrop = drop;
       view.onTap = tap;
@@ -278,11 +273,6 @@ export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, confi
       document.removeEventListener("cancel", dialogClosed, true);
       document.removeEventListener("click", dialogClosed, true);
       window.removeEventListener("pagehide", hide);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

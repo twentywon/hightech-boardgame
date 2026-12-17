@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
 import { mirrorStatus } from "./banner";
@@ -23,7 +24,6 @@ import { YachtView } from "../games/yacht/view";
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
 import { modal, setupDialog } from "./dialog";
-import type { Settings } from "../core/storage";
 import { NetTable } from "./net-table";
 import { yachtHold, yachtNet, yachtRoll, yachtScore } from "../net/screens";
 import type { Move as NetMove } from "../games/points/types";
@@ -37,7 +37,6 @@ interface Navigation {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
   preferences: YachtOptions;
   remember: (options: YachtOptions) => void;
@@ -46,7 +45,6 @@ export interface YachtController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 const NAMES: Record<Category, [string, string]> = {
   ones: ["에이스", "1의 눈 합계"],
@@ -74,9 +72,7 @@ export function mountYacht(
   random: Random = cryptoRandom,
 ): YachtController {
   const sound = new Sound();
-  sound.enabled = nav.settings.sound;
-  let settings = nav.settings,
-    preferences = { ...nav.preferences },
+  let preferences = { ...nav.preferences },
     mode: YachtMode = preferences.mode,
     state = createGame(1),
     // What the panel describes: the last state whose dice have come to rest.
@@ -113,7 +109,6 @@ export function mountYacht(
       lockedUntil = 0;
       if (fresh) {
         announced = false;
-        sound.enabled = settings.sound;
         sound.unlock();
         screen();
         return;
@@ -180,7 +175,6 @@ export function mountYacht(
     state = shown = createGame(mode === "solo" ? 1 : 2);
     announced = false;
     lockedUntil = 0;
-    sound.enabled = settings.sound;
     sound.unlock();
     screen();
   }
@@ -206,7 +200,7 @@ export function mountYacht(
       if (button) act((s) => score(s, button.dataset.category as Category), yachtScore(button.dataset.category as Category));
     };
     try {
-      view = new YachtView($("board"), settings.quality);
+      view = new YachtView($("board"), autoQuality());
       // The roll has one recorded sound of its own; landings add nothing.
       view.onContact = () => {};
       view.onSettled = present;
@@ -478,11 +472,6 @@ export function mountYacht(
       document.removeEventListener("click", dialogClosed, true);
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", show);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

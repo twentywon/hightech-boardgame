@@ -58,7 +58,7 @@ test("train tracks: a tap marks a cell, drags lay the railway, the train runs, a
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "기차 선로");
+  await selectGame(page, "기찻길 퍼즐");
   const dialog = page.getByRole("dialog");
   // The window it is entered through is its stage window, with its 게임 방법.
   await expect(dialog.locator(".stage-card")).toHaveCount(5);

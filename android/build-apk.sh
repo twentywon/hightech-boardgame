@@ -22,7 +22,7 @@ esac
 [ -d "$ANDROID_HOME/platforms" ] || { echo "No Android SDK at $ANDROID_HOME (set ANDROID_HOME)" >&2; exit 1; }
 export ANDROID_HOME
 echo "sdk.dir=$ANDROID_HOME" > "$here/local.properties"
-# The app's assets are made afresh: index.html, and assets/ beside it (시대 전쟁's models and pictures), so that no
+# The app's assets are made afresh: index.html, and assets/ beside it (the games' models and pictures), so that no
 # file of an earlier build is left in the app.
 rm -rf "$here/pages/$edition"
 mkdir -p "$here/pages/$edition"

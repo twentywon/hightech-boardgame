@@ -1,3 +1,4 @@
+import { autoQuality } from "../engine/quality";
 import { announce, dress } from "./chrome";
 import { bankrupt, mirrorStatus, shout } from "./banner";
 import type { Action } from "../games/cards/betting";
@@ -6,7 +7,6 @@ import { CardTableView, type CardSkin } from "../games/cards/table-view";
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
 import { modal, setupDialog } from "./dialog";
-import type { Settings } from "../core/storage";
 import type { GameOptions, Move } from "../games/points/types";
 import { HOST_ONLY } from "../net/match";
 import { actMove, BET, chooseMove, dealMove, type BettingNet } from "../net/betting";
@@ -54,7 +54,6 @@ interface Navigation {
   header: () => string;
   bindHeader: () => void;
   back: () => void;
-  settings: Settings;
   setupHost: HTMLElement;
   preferences: BettingOptions;
   remember: (options: BettingOptions) => void;
@@ -63,7 +62,6 @@ export interface BettingController {
   /** Shows the game's 게임 방법. */
   rules(): void;
   dispose(): void;
-  setSettings(settings: Settings): void;
 }
 const chips = (n: number) => n.toLocaleString("ko-KR");
 /** A name as it goes into markup: a person's name over Wi-Fi is what they typed. */
@@ -83,9 +81,7 @@ export function mountBettingGame<S>(
 ): BettingController {
   const { game } = config,
     sound = new Sound();
-  sound.enabled = nav.settings.sound;
-  let settings = nav.settings,
-    preferences = { ...nav.preferences },
+  let preferences = { ...nav.preferences },
     variant = preferences.variant,
     state = game.create(preferences.opponents, preferences.variant),
     // What the panel describes: the last state whose cards have landed.
@@ -143,7 +139,6 @@ export function mountBettingGame<S>(
           if (fresh) {
             stampedOver = false;
             stampedOut = false;
-            sound.enabled = settings.sound;
             sound.unlock();
             screen();
             return;
@@ -267,7 +262,6 @@ export function mountBettingGame<S>(
     peeked.clear();
     soundedRound = -1;
     lockedUntil = 0;
-    sound.enabled = settings.sound;
     sound.unlock();
     screen();
   }
@@ -306,7 +300,7 @@ export function mountBettingGame<S>(
       if (chosen) choose(Number(chosen.dataset.value));
     };
     try {
-      view = new CardTableView($("board"), settings.quality, config.skin);
+      view = new CardTableView($("board"), autoQuality(), config.skin);
       view.onContact = () => sound.card();
       view.onSettled = present;
       view.onPeek = peek;
@@ -720,11 +714,6 @@ export function mountBettingGame<S>(
       document.removeEventListener("click", dialogClosed, true);
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", show);
-    },
-    setSettings(next) {
-      settings = next;
-      sound.enabled = next.sound;
-      view?.setQuality(next.quality);
     },
   };
 }

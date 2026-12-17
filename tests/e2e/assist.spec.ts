@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { selectGame } from "./library";
+import { leaveTable, selectGame } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 async function sit(page: Page, ai = false) {
@@ -67,18 +67,6 @@ test("undo against the computer returns to my turn", async ({
   expect(errors).toEqual([]);
 });
 
-test("coordinate labels setting persists", async ({ page }) => {
-  await page.goto("/");
-  await sit(page);
-  await page.getByRole("button", { name: "설정", exact: true }).click();
-  await expect(page.getByLabel("오목판 좌표 표시")).toBeChecked();
-  await page.getByLabel("오목판 좌표 표시").uncheck();
-  await page.getByRole("button", { name: "설정 저장" }).click();
-  await page.reload();
-  await page.getByRole("button", { name: "설정", exact: true }).click();
-  await expect(page.getByLabel("오목판 좌표 표시")).not.toBeChecked();
-});
-
 test("the exported single HTML runs its AI Workers when opened from disk", async ({
   page,
 }) => {
@@ -87,7 +75,7 @@ test("the exported single HTML runs its AI Workers when opened from disk", async
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(pathToFileURL(resolve("dist/world-table-games/index.html")).href);
   for (const game of ["오목", "리버시"] as const) {
-    await page.getByRole("button", { name: "World Table Games 홈" }).click();
+    await leaveTable(page);
     await selectGame(page, game);
     await page.getByLabel("컴퓨터 대전", { exact: true }).check();
     await page.getByRole("button", { name: "테이블에 앉기" }).click();
@@ -120,7 +108,7 @@ test("Reversi undo restores flipped discs, also against the computer", async ({
   await expect(page.locator("#white-count")).toHaveText("2");
   await expect(undo).toBeDisabled();
 
-  await page.getByRole("button", { name: "World Table Games 홈" }).click();
+  await leaveTable(page);
   await selectGame(page, "리버시");
   await page.getByLabel("컴퓨터 대전", { exact: true }).check();
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
@@ -179,7 +167,7 @@ test("Chess undo: take back a move, alone and against the computer", async ({
   await expect(undo).toBeDisabled();
 
   // Against the computer: move, let it reply, then take both back.
-  await page.getByRole("button", { name: "World Table Games 홈" }).click();
+  await leaveTable(page);
   await selectGame(page, "체스");
   await page.getByLabel("컴퓨터 대전", { exact: true }).check();
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
@@ -217,7 +205,7 @@ test("local chess and janggi turn to the player to move; gomoku and reversi stay
   await aim(page, "ArrowUp", "H7");
   await enter(page, "2수");
   // Chess: after White's move the board faces Black.
-  await page.getByRole("button", { name: "World Table Games 홈" }).click();
+  await leaveTable(page);
   await selectGame(page, "체스");
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
@@ -234,7 +222,7 @@ test("local chess and janggi turn to the player to move; gomoku and reversi stay
   await expect(board).toHaveAttribute("data-facing", "b");
   await calm();
   // Janggi: after Cho's move the board faces Han.
-  await page.getByRole("button", { name: "World Table Games 홈" }).click();
+  await leaveTable(page);
   await selectGame(page, "장기");
   await page.getByRole("button", { name: /테이블에 앉기/ }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });

@@ -1,3 +1,4 @@
+import { tableAction } from "./library";
 import { test, expect } from "@playwright/test";
 import {
   button,
@@ -130,7 +131,7 @@ test("seven-card stud with three computers fits every screen shape and resets on
   await expect(page.locator("#bg-pot")).toHaveText("40");
   await prompt(page).first().click();
   await myTurn(page);
-  await button(page, "게임 방법").click();
+  await tableAction(page, "rules");
   await expect(page.getByRole("dialog")).toContainText("로열 스트레이트 플러시");
   await expect(page.locator("dialog")).toHaveCount(1);
   await page.getByRole("dialog").getByRole("button", { name: "확인" }).click();
@@ -167,7 +168,7 @@ test("seven-card stud with three computers fits every screen shape and resets on
   await playOut(page);
   const stacks = await page.locator("#bg-seats .bg-stack").allTextContents();
   expect(stacks.reduce((n, t) => n + Number(t.match(/칩 ([\d,]+)/)![1].replace(/,/g, "")), 0)).toBe(4000);
-  await button(page, "새 게임").click();
+  await tableAction(page, "restart");
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await settled(page);
   await expect(page.locator("#bg-chips")).toHaveText("1,000");

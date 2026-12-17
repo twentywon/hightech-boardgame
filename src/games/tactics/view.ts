@@ -31,7 +31,7 @@ import {
   type State,
   type Unit,
 } from "./rules";
-import { BASE, LEVEL, RIM, TILE, WATER, YAW0, tacticsSubject, tileLocal, tileTop, turned, yawOf } from "./layout";
+import { BASE, LEVEL, RIM, TILE, WATER, YAW0, tacticsSubject, tileLocal, tileTop, turned } from "./layout";
 import { buildDungeon, type Dungeon } from "./dungeon";
 import { FACE_YAW, SIDE_COLORS, Shapes, buildFigure, type Figure } from "./figures";
 
@@ -196,10 +196,9 @@ const ASCENT = 2900;
 /** How long the card of a tapped unit stays, unless 상태 pins it. */
 export const PICKED_FOR = 3000;
 /**
- * 전술 대전's field: a diorama of tiles of grass, dirt and stone at four heights, with water, rocks and trees that
+ * 택틱스코어's field: a diorama of tiles of grass, dirt and stone at four heights, with water, rocks and trees that
  * cannot be entered, on a wooden plinth on a table; or, in 지하 감옥, a dungeon of dark masonry lit by fire
- * (`buildDungeon`). It is seen from a corner and turned a quarter at a time (↺ ↻, a drag across it, or 시점 전환
- * back). Over the canvas lie the queue of who acts next, a ring of commands by the unit whose turn it is, the cards
+ * (`buildDungeon`). It is seen from a corner. Over the canvas lie the queue of who acts next, a ring of commands by the unit whose turn it is, the cards
  * at the lower right (현재 차례 always; 선택한 유닛 for a unit tapped, for a moment, or aimed at, with what the strike
  * would do), and numbers that rise from what is struck. A tap on a highlighted tile goes to the screen as a pick; a
  * tap elsewhere while choosing cancels; a tap on a unit shows its card.
@@ -215,7 +214,6 @@ export class TacticsView extends TableView<State> {
   private activeRing: T.Mesh;
   private cursorRing: T.Mesh;
   private caster = new T.Raycaster();
-  private quarter = 0;
   /** The effects of strikes, reused: an arrow, a ball of fire with its flames, a beam, sparkles, a lance of light, a burst. */
   private arrow = new T.Group();
   private orb!: T.Mesh;
@@ -243,7 +241,6 @@ export class TacticsView extends TableView<State> {
   private confirm: HTMLButtonElement;
   /** 취소, while a tile is being chosen: it stands apart, above the turn buttons, so that it covers no tile. */
   private cancel!: HTMLButtonElement;
-  private turners: HTMLButtonElement[] = [];
   /** The unit tapped last, shown for `PICKED_FOR` (or for as long as 상태 pins it), and the tile a mouse rests on. */
   private selected: number | null = null;
   private pinned = false;
@@ -262,7 +259,7 @@ export class TacticsView extends TableView<State> {
   private keyCell: number | null = null;
   private keyShown = false;
   private pointer = { x: 0, y: 0 };
-  private press: { point: number; x: number; turning: boolean; long: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
+  private press: { point: number; x: number; dragged: boolean; long: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
   constructor(
     host: HTMLElement,
     quality: "high" | "low",
@@ -362,24 +359,7 @@ export class TacticsView extends TableView<State> {
     this.pickedCard.className = "tx-card picked";
     this.pickedCard.hidden = true;
     this.cards.append(this.nowCard, this.pickedCard);
-    const turns = document.createElement("div");
-    turns.className = "tx-turns";
-    for (const [step, label, sign] of [
-      [-1, "시점을 왼쪽으로 돌리기", "M8 5H4v4M4.5 8.5A8 8 0 1 1 6 18"],
-      [1, "시점을 오른쪽으로 돌리기", "M16 5h4v4M19.5 8.5A8 8 0 1 0 18 18"],
-    ] as const) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "tx-turn";
-      button.setAttribute("aria-label", label);
-      button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${sign}"/></svg>`;
-      button.onclick = () => {
-        if (!this.animating) this.turnTo(this.quarter + step);
-      };
-      turns.append(button);
-      this.turners.push(button);
-    }
-    this.layer.append(this.queueBar, this.ring, this.confirm, this.cancel, this.cards, turns);
+    this.layer.append(this.queueBar, this.ring, this.confirm, this.cancel, this.cards);
     if (this.dungeon) {
       // The dark closes in round the edges of the view.
       const shade = document.createElement("div");
@@ -389,7 +369,7 @@ export class TacticsView extends TableView<State> {
       this.layer.classList.add("dark");
     }
     host.append(this.layer);
-    // The pointer's place on the screen, for a drag that turns the field and a long press that shows a card.
+    // The pointer's place on the screen, to distinguish a drag from a long press.
     const el = this.renderer.domElement;
     const track = (e: PointerEvent) => {
       const rect = el.getBoundingClientRect();
@@ -761,12 +741,12 @@ export class TacticsView extends TableView<State> {
     }
     return -1;
   }
-  /** Every press is followed: a drag across the field turns it, a long press shows a card, a tap is judged on letting go. */
+  /** Every press is followed: a long press shows a card, a tap is judged on letting go. */
   protected dragStart(point: number) {
     if (!this.state) return false;
-    const press = { point, x: this.pointer.x, turning: false, long: false, timer: setTimeout(() => {}, 0) };
+    const press = { point, x: this.pointer.x, dragged: false, long: false, timer: setTimeout(() => {}, 0) };
     press.timer = setTimeout(() => {
-      if (this.press !== press || press.turning) return;
+      if (this.press !== press || press.dragged) return;
       press.long = true;
       const unit = this.unitAt(point);
       if (unit) this.select(unit.id);
@@ -778,17 +758,9 @@ export class TacticsView extends TableView<State> {
     const press = this.press;
     if (!press || press.long) return;
     const dx = this.pointer.x - press.x;
-    if (!press.turning && Math.abs(dx) > 18) {
-      press.turning = true;
+    if (!press.dragged && Math.abs(dx) > 18) {
+      press.dragged = true;
       clearTimeout(press.timer);
-      this.ring.hidden = true;
-      this.confirm.hidden = true;
-      this.cancel.hidden = true;
-    }
-    if (press.turning) {
-      this.root.rotation.y = yawOf(this.quarter) + (dx / Math.max(200, this.renderer.domElement.clientWidth)) * Math.PI * 1.3;
-      this.face();
-      this.redraw();
     }
   }
   protected dragEnd() {
@@ -796,12 +768,7 @@ export class TacticsView extends TableView<State> {
     this.press = null;
     if (!press) return;
     clearTimeout(press.timer);
-    if (press.turning) {
-      const turned = Math.round((this.root.rotation.y - YAW0) / (Math.PI / 2));
-      this.turnTo(turned, this.root.rotation.y);
-      return;
-    }
-    if (!press.long) this.tap(press.point);
+    if (!press.long && !press.dragged) this.tap(press.point);
   }
   /** A tap: while a tile is being chosen, that tile (or else 취소); otherwise a unit's card. */
   private tap(point: number) {
@@ -823,32 +790,6 @@ export class TacticsView extends TableView<State> {
     this.hovered = point;
     this.mark(this.marks);
     if (this.state?.aim === "attack") this.showCards();
-  }
-  /** Turns the field to a quarter (counted from the first view), the short way round. */
-  private turnTo(quarter: number, from = this.root.rotation.y) {
-    const q = ((quarter % 4) + 4) % 4;
-    let to = yawOf(q);
-    while (to - from > Math.PI) to -= Math.PI * 2;
-    while (from - to > Math.PI) to += Math.PI * 2;
-    this.quarter = q;
-    this.ring.hidden = true;
-    this.confirm.hidden = true;
-    this.cancel.hidden = true;
-    if (this.reducedMotion || Math.abs(to - from) < 1e-4) {
-      this.root.rotation.y = yawOf(q);
-      if (this.state) this.place(this.state);
-      this.mark(this.marks);
-      this.redraw();
-      return;
-    }
-    this.tween(0, 380, (p) => {
-      this.root.rotation.y = from + (to - from) * ease(p);
-      this.face();
-    });
-  }
-  /** Back to the first view (the 시점 전환 over the table). */
-  resetView() {
-    if (!this.animating) this.turnTo(0);
   }
   /** The health bars face the eye whichever way the field is turned. */
   private face() {
@@ -916,7 +857,7 @@ export class TacticsView extends TableView<State> {
     }
   }
   protected place(state: State) {
-    this.root.rotation.y = yawOf(this.quarter);
+    this.root.rotation.y = YAW0;
     this.hideEffects();
     for (const unit of state.units) this.stand(unit);
     const active = state.units[state.active];
@@ -943,7 +884,7 @@ export class TacticsView extends TableView<State> {
     el.aim = s.aim ?? "";
     el.preview = String(s.preview);
     el.turns = String(s.turns);
-    el.quarter = String(this.quarter);
+    el.quarter = String(0);
     el.queue = queue(s, 8).join(",");
     el.units = s.units.map((u) => `${u.id}:${u.cell}:${u.hp}`).join(",");
     el.field = this.field.id;
@@ -1044,7 +985,7 @@ export class TacticsView extends TableView<State> {
       who = this.mode === "ai" ? (unit.side === 0 ? "나" : "컴퓨터") : `플레이어 ${unit.side + 1}`,
       looks = ["홍군 쪽", "동쪽", "청군 쪽", "서쪽"][unit.facing],
       // The way it looks, as the field is seen now: up the screen is away from the eye.
-      way = turned(DX[unit.facing], DZ[unit.facing], this.quarter),
+      way = turned(DX[unit.facing], DZ[unit.facing], 0),
       angle = (Math.atan2(way.x, -way.z) * 180) / Math.PI,
       power = unit.job === "healer" ? ["회복", "14"] : unit.job === "angel" ? ["공격", "즉사"] : ["공격", String(stats.power)],
       hurt = hit && !hit.heal ? unit.side === s.units[s.active].side ? "friend" : "foe" : "heal",
@@ -1186,7 +1127,7 @@ export class TacticsView extends TableView<State> {
       e.preventDefault();
       this.keyShown = true;
       const from = this.keyCell ?? s.units[s.active].cell,
-        d = (arrows[e.key] + this.quarter) % 4,
+        d = arrows[e.key],
         r = rowOf(from) + DZ[d],
         c = colOf(from) + DX[d];
       if (r >= 0 && r < 10 && c >= 0 && c < 10) this.keyCell = r * 10 + c;
@@ -1209,8 +1150,6 @@ export class TacticsView extends TableView<State> {
       const unit = this.unitAt(this.keyCell ?? -1);
       if (unit && unit.id !== s.active) this.selected = unit.id;
       this.pin(!this.pinned);
-    } else if (e.key === "q" || e.key === "Q" || e.key === "e" || e.key === "E") {
-      if (!this.animating) this.turnTo(this.quarter + (e.key.toLowerCase() === "e" ? 1 : -1));
     }
   }
   /** Runs `fn` once, `delay` milliseconds from now, as part of the animation. */
@@ -1223,7 +1162,7 @@ export class TacticsView extends TableView<State> {
       }
     });
   }
-  /** A point of a unit on the field (before turning): its tile's top, raised by `y`. */
+  /** A point of a unit on the field (before dragged): its tile's top, raised by `y`. */
   private local(cell: number, y = 0) {
     const at = tileLocal(cell);
     return new T.Vector3(at.x, tileTop(this.field.id, cell) + y, at.z);
@@ -1431,7 +1370,7 @@ export class TacticsView extends TableView<State> {
   }
   /**
    * The angel's coming, from `begin` for `ASCENT` milliseconds. A ring of runes opens under the healer and turns, motes
-   * of light are drawn into her as she rises, glowing and turning faster; a shaft of light comes down on her; at the
+   * of light are drawn into her as she rises, glowing and dragged faster; a shaft of light comes down on her; at the
    * flash she is the angel, high in the shaft, coming down onto her tile as her wings unfold and her halo settles,
    * while rings of light run out over the floor and feathers drift down.
    */
@@ -1565,7 +1504,7 @@ export class TacticsView extends TableView<State> {
         mote.scale.setScalar(1.5 * (1 - p));
       });
     });
-    // Feathers drift down round her, swaying and turning, and fade as they reach the floor.
+    // Feathers drift down round her, swaying and dragged, and fade as they reach the floor.
     const fall = ASCENT - (flash - begin) - 150,
       down = this.plumes[0].material as T.MeshBasicMaterial;
     this.tween(flash + 150, fall, (p) => {
