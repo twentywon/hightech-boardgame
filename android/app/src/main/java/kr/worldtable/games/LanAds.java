@@ -129,7 +129,7 @@ final class LanAds {
                     registration = null;
                     current = null;
                     if (++failures <= 3) work.postDelayed(later, RETRY_MS);
-                    else events.error("host", "이 기기에서는 방을 와이파이에 알릴 수 없습니다. 주소 입력이나 QR로 연결하세요.");
+                    else events.error("host", "이 기기에서는 방을 와이파이에 알릴 수 없습니다. 와이파이 연결을 확인한 뒤 다시 시도하세요.");
                 });
             }
 
@@ -155,7 +155,7 @@ final class LanAds {
         } catch (RuntimeException e) {
             busy = false;
             registration = null;
-            events.error("host", "방을 와이파이에 알리지 못했습니다. 주소 입력이나 QR로 연결하세요.");
+            events.error("host", "방을 와이파이에 알리지 못했습니다. 와이파이 연결을 확인한 뒤 다시 시도하세요.");
         }
     }
 
@@ -171,7 +171,7 @@ final class LanAds {
     /** Looks for rooms until `stopDiscovery`: each found one is resolved and told with its attributes. */
     void discover() {
         if (nsd == null) {
-            events.error("discover", "이 기기에서는 방을 찾을 수 없습니다. 주소 입력이나 QR로 연결하세요.");
+            events.error("discover", "이 기기에서는 방을 찾을 수 없습니다. 와이파이 연결을 확인한 뒤 다시 시도하세요.");
             return;
         }
         stopDiscovery();
@@ -188,7 +188,7 @@ final class LanAds {
             public void onStartDiscoveryFailed(String type, int code) {
                 work.post(() -> {
                     if (discovery == this) discovery = null;
-                    events.error("discover", "방을 찾지 못했습니다. 와이파이를 확인하고 다시 찾기를 누르세요.");
+                    events.error("discover", "방을 찾지 못했습니다. 와이파이를 확인하고 다시 시도하세요.");
                 });
             }
 
@@ -221,7 +221,7 @@ final class LanAds {
             nsd.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, listener);
         } catch (RuntimeException e) {
             discovery = null;
-            events.error("discover", "방을 찾지 못했습니다. 와이파이를 확인하고 다시 찾기를 누르세요.");
+            events.error("discover", "방을 찾지 못했습니다. 와이파이를 확인하고 다시 시도하세요.");
         }
     }
 

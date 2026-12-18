@@ -1,4 +1,5 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+import { newPin, pinTag, PinAttempts } from "../src/net/pin";
 import { Lan, LAN_PORT, ROOM_SCHEME, adLine, adOf, joinProblem, readRoomCode, roomCode, typedAddress, type LanBridge, type LanEvent, type LanSelf } from "../src/net/lan";
 import { qrModules, qrPixels, readQr } from "../src/net/qr";
 import { codeProblem } from "../src/net/sdp";
@@ -145,22 +146,106 @@ async function wifiRoom<S>(rules: NetRules<S>, game: string, title: string, seat
     hostApp = wifi.app("192.168.0.12"),
     guestApp = wifi.app("192.168.0.23");
   const host = new HostRoom<S>({ game, title, name: "민수", variant: "classic", options: {}, seats, quiet: true }, rules, "hostid");
-  hostApp.lan.host(host as HostRoom<unknown>);
+  await hostApp.lan.host(host as HostRoom<unknown>);
   const stop = guestApp.lan.find();
   await settle();
   const guest = new GuestRoom<S>({ game, title, name: "지아", quiet: true }, rules, "guestid");
+  guest.usePin(host.me, host.lanPin!);
   return { wifi, hostApp, guestApp, host, guest, stop };
 }
 
+describe("four digit invitations", () => {
+  test("all four positions count, including zeroes, and the rate limit expires", async () => {
+    const random = vi.spyOn(crypto, "getRandomValues").mockImplementationOnce((array) => {
+      (array as Uint16Array)[0] = 7;
+      return array;
+    });
+    try {
+      expect(newPin()).toBe("0007");
+    } finally {
+      random.mockRestore();
+    }
+    const lan = new FakeWifi().app("10.0.0.2").lan;
+    lan.find();
+    const attrs = { app: APP_VERSION, g: "gomoku", id: "host", k: await pinTag("0007") };
+    lan.receive({ e: "found", name: "wtg-host", address: "10.0.0.3", port: LAN_PORT, attrs });
+    await expect(lan.resolvePin("7")).rejects.toThrow("4자리");
+    expect((await lan.resolvePin("0007")).id).toBe("host");
+    lan.receive({ e: "found", name: "wtg-other", address: "10.0.0.4", port: LAN_PORT, attrs: { ...attrs, id: "other" } });
+    await expect(lan.resolvePin("0007")).rejects.toThrow("겹쳤습니다");
+    const tries = new PinAttempts();
+    vi.useFakeTimers();
+    try {
+      for (let i = 0; i < 5; ++i) tries.fail("A");
+      expect(tries.blocked("A")).toBe(true);
+      expect(tries.blocked("B")).toBe(false);
+      vi.advanceTimersByTime(30001);
+      expect(tries.blocked("A")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("a conflicting announcement changes one host's code and removes it again on close", async () => {
+    const { host, hostApp, guestApp, wifi } = await wifiRoom(tttRules, "tic-tac-toe", "틱택토", TTT_SEATS);
+    const old = host.lanPin!;
+    const ad = wifi.services.get(hostApp.hosting!.name)!;
+    expect(ad.attrs.k).toBe(await pinTag(old));
+    wifi.announce({ ...ad, name: "wtg-aaa", attrs: { ...ad.attrs, id: "aaa" } });
+    await settle();
+    await vi.waitFor(() => expect(host.lanPin).toMatch(/^\d{4}$/));
+    expect(host.lanPin).not.toBe(old);
+    expect((await guestApp.lan.resolvePin(host.lanPin!)).id).toBe(host.me);
+    host.leave();
+    expect(host.lanPin).toBe("");
+    expect(hostApp.finding).toBe(false);
+  });
+
+  test("host checks the room and PIN, then only admits returning devices once play begins", async () => {
+    const game = "tic-tac-toe", title = "틱택토";
+    const { host, hostApp, guestApp, guest } = await wifiRoom(tttRules, game, title, TTT_SEATS);
+    const pin = host.lanPin!, address = hostApp.lan.address;
+    const attempt = async (id: string, room: string, code: string) => {
+      const other = new GuestRoom({ game, title, name: guest.name, quiet: true }, tttRules, id);
+      if (code) other.usePin(room, code);
+      other.connect(await guestApp.lan.dial(address));
+      await settle();
+      expect(other.online).toBe(false);
+    };
+    await attempt("a", host.me, "");
+    await attempt("b", "wrong", pin);
+    await attempt("c", host.me, pin === "0000" ? "0001" : "0000");
+    expect(host.people).toHaveLength(1);
+    guest.connect(await guestApp.lan.dial(address));
+    await settle();
+    expect(guest.online).toBe(true);
+    await attempt(guest.me, host.me, pin);
+    expect(guest.online).toBe(true);
+    host.begin();
+    await settle();
+    expect(host.lanPin).toBe("");
+    expect(guestApp.lan.list(game)[0].pinKey).toBeUndefined();
+    guestApp.dropWifi();
+    await settle();
+    await attempt("other", host.me, pin);
+    await attempt(guest.me, host.me, pin);
+    guest.connect(await guestApp.lan.dial(address));
+    await settle();
+    expect(guest.online).toBe(true);
+    expect(guest.mySeat).toBe(1);
+    expect(host.people).toHaveLength(2);
+  });
+});
+
 describe("rooms announced on the Wi-Fi", () => {
-  test("the host's room is listed with its title, game and people, and joined with one tap", async () => {
+  test("the host's room is listed with its title, game and people, and joined with the four-digit code", async () => {
     const { hostApp, guestApp, host, guest } = await wifiRoom(tttRules, "tic-tac-toe", "틱택토", TTT_SEATS);
     expect(hostApp.lan.address).toBe(`192.168.0.12:${LAN_PORT}`);
     const rooms = guestApp.lan.list("tic-tac-toe");
     expect(rooms).toHaveLength(1);
     expect(adLine(rooms[0])).toBe("민수의 방 · 틱택토 · 1/2명");
     expect(joinProblem(rooms[0], SELF, "tic-tac-toe")).toBeNull();
-    // The tap: a connection to the room's address, and the room's own hello.
+    // A connection to the room's address, and the room's own hello.
     guest.connect(await guestApp.lan.dial(rooms[0].address));
     await settle();
     expect(guest.online).toBe(true);
@@ -180,7 +265,7 @@ describe("rooms announced on the Wi-Fi", () => {
     expect(hostApp.calls.filter((c) => c === "update").length).toBe(updates);
   });
 
-  test("tic-tac-toe is played over the app's connection; a dropped guest taps the room again and is back in its seat", async () => {
+  test("tic-tac-toe is played over the app's connection; a dropped guest reconnects and is back in its seat", async () => {
     const { guestApp, host, guest } = await wifiRoom(tttRules, "tic-tac-toe", "틱택토", TTT_SEATS);
     guest.connect(await guestApp.lan.dial(guestApp.lan.list("tic-tac-toe")[0].address));
     await settle();
@@ -268,7 +353,7 @@ describe("rooms announced on the Wi-Fi", () => {
     await expect(guestApp.lan.dial(`192.168.0.12:${LAN_PORT}`)).rejects.toThrow("열린 방이 없습니다");
   });
 
-  test("rooms of another version, edition or game are listed greyed and cannot be joined", () => {
+  test("rooms of another version, edition or game cannot be joined", () => {
     const lan = new Lan(new FakeWifi().app("10.0.0.2"), SELF);
     const found = (name: string, attrs: Record<string, string>): LanEvent => ({
       e: "found",

@@ -1,10 +1,8 @@
 package kr.worldtable.games;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.wifi.WifiManager;
@@ -14,7 +12,6 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
-import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.widget.Toast;
 import android.webkit.WebChromeClient;
@@ -23,21 +20,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/**
- * The whole app: one full-screen WebView showing the exported page from the app's assets (index.html, and beside it
- * assets/ with 시대 전쟁's models and pictures).
- * The page needs nothing from the network; links that lead out of it are not followed. For 와이파이 여럿이 the page
- * connects to other devices on the same Wi-Fi by WebRTC (no server) and may read a pairing QR code with the camera,
- * which is granted to the page only after the person allows it here. Inside the app the page needs no QR code:
- * {@link LanBridge} (`window.wtgNet`) hosts a room on a small server announced on the Wi-Fi and finds the rooms of
- * the others; the host's window also shows the room's address as a QR code that a guest's QR 찍기 reads with the
- * same camera permission, to join at once.
- */
+/** Full-screen offline WebView. LanBridge hosts and discovers Wi-Fi rooms for four-digit invitations. */
 public class MainActivity extends Activity {
-    private static final int CAMERA_REQUEST = 7;
     private WebView web;
-    /** The page's request for the camera while Android asks the person. */
-    private PermissionRequest pendingCamera;
     /** Lets the Wi-Fi hand multicast to the app while it is on screen: mDNS names of the other devices need it. */
     private WifiManager.MulticastLock multicast;
     /** The Wi-Fi rooms of 와이파이 여럿이 (hosting, finding, connections). */
@@ -66,42 +51,13 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         // The page is opened from file:// (the export works there: its Workers start from blob URLs).
         settings.setAllowFileAccess(true);
-        // 시대 전쟁's models and pictures ship as files beside the page (file:///android_asset/assets/...), read by the
-        // page with XMLHttpRequest before its table is laid (src/engine/assets.ts). From a file:// page that needs this
-        // (deprecated, still honoured). It only lets this page, our own asset, read files; the page keeps its file://
-        // origin, so its saved settings (localStorage) and the camera check below are the same as before.
+        // Allow this local asset to read the offline game files shipped with it.
         settings.setAllowFileAccessFromFileURLs(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setTextZoom(100);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
-        web.setWebChromeClient(new WebChromeClient() {
-            /** The camera, and only the camera, for the page inside the app: granted once the person allows it. */
-            @Override
-            public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> {
-                    boolean video = false;
-                    for (String resource : request.getResources())
-                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) video = true;
-                    if (!video || !"file".equals(request.getOrigin().getScheme())) {
-                        request.deny();
-                        return;
-                    }
-                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                        request.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
-                    } else {
-                        if (pendingCamera != null) pendingCamera.deny();
-                        pendingCamera = request;
-                        requestPermissions(new String[] { Manifest.permission.CAMERA }, CAMERA_REQUEST);
-                    }
-                });
-            }
-
-            @Override
-            public void onPermissionRequestCanceled(PermissionRequest request) {
-                if (pendingCamera == request) pendingCamera = null;
-            }
-        });
+        web.setWebChromeClient(new WebChromeClient());
         lan = new LanBridge(this, web);
         web.addJavascriptInterface(lan, "wtgNet");
         web.setWebViewClient(new WebViewClient() {
@@ -151,17 +107,6 @@ public class MainActivity extends Activity {
         web.onResume();
         hideBars();
         Toast.makeText(this, "화면을 다시 불러왔습니다. 와이파이 방은 다시 열어 주세요.", Toast.LENGTH_LONG).show();
-    }
-
-    /** The person's answer to the camera: the page's waiting request is granted or denied with it. */
-    @Override
-    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
-        super.onRequestPermissionsResult(code, permissions, results);
-        if (code != CAMERA_REQUEST || pendingCamera == null) return;
-        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED)
-            pendingCamera.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
-        else pendingCamera.deny();
-        pendingCamera = null;
     }
 
     /** Full screen: the system bars come back with a swipe from the edge and go again by themselves. */

@@ -34,7 +34,7 @@ import type { GameOptions, Move } from "../games/points/types";
  */
 export const PROTOCOL = 1;
 /** Bumped whenever a rule or a move changes meaning, so that devices of different builds do not play together. */
-export const APP_VERSION = "2026.11-net15";
+export const APP_VERSION = "2026.12-net16";
 
 /** A seat: waiting for a person, taken by a person, played by the host's computer, or left out (an empty corner). */
 export type SeatKind = "open" | "person" | "computer" | "closed";
@@ -73,8 +73,14 @@ export interface NetMove {
   salt?: number;
 }
 export type Request = "undo" | "new";
+export interface LanJoin {
+  room: string;
+  pin: string;
+  /** A random secret held by one guest and the host only, never included in the seat list. */
+  ticket: string;
+}
 export type Message =
-  | { t: "hello"; v: number; app: string; role: "host" | "guest"; game: string; title: string; name: string; id: string }
+  | { t: "hello"; v: number; app: string; role: "host" | "guest"; game: string; title: string; name: string; id: string; join?: LanJoin }
   | { t: "seats"; seats: SeatInfo[]; people: PersonInfo[] }
   | { t: "sit"; seat: number | null }
   | { t: "start"; start: StartInfo }
@@ -129,6 +135,12 @@ const isCount = (x: unknown): x is number => isInt(x) && x >= 0;
 /** A list of at most `most` finite numbers (a live table's state or a hand's controls). */
 const isNums = (x: unknown, most: number): x is number[] => Array.isArray(x) && x.length <= most && x.every(isNum);
 
+function validJoin(raw: unknown): raw is LanJoin {
+  if (!raw || typeof raw !== "object") return false;
+  const { room, pin, ticket } = raw as LanJoin;
+  return isStr(room, 64) && !!room && isStr(pin, 4) && /^\d{4}$/.test(pin) && isStr(ticket, 64) && ticket.length >= 14;
+}
+
 /** A message read back, checked field by field; null for anything else (a message of another version but hello). */
 export function decode(text: string): Message | null {
   let m: Record<string, unknown>;
@@ -139,7 +151,8 @@ export function decode(text: string): Message | null {
   }
   if (!m || typeof m !== "object") return null;
   if (m.t === "hello")
-    return isInt(m.v) && isStr(m.app, 64) && (m.role === "host" || m.role === "guest") && isStr(m.game, 80) && isStr(m.title, 80) && isStr(m.name, 40) && isStr(m.id, 64)
+    return isInt(m.v) && isStr(m.app, 64) && (m.role === "host" || m.role === "guest") && isStr(m.game, 80) && isStr(m.title, 80) && isStr(m.name, 40) && isStr(m.id, 64) && !!m.id &&
+      (m.join === undefined || validJoin(m.join))
       ? (m as Message)
       : null;
   if (m.v !== PROTOCOL) return null;

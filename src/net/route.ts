@@ -4,9 +4,8 @@ import { joinProblem, readRoomCode, type LanSelf, type RoomCode } from "./lan";
 import { codeProblem, gameTag, readInvite } from "./sdp";
 
 /**
- * The collection's 참가하기 (whatever game is chosen): a room's QR code (`roomCode`, inside the app), a room tapped in
- * the app's list, or the host's two-way invite (`WTGG:<GAME>/WTG1…`, any browser) is routed to the game it is of, so
- * that the page opens that game's table straight in Wi-Fi mode as a guest. Free of the page and of Three.js.
+ * The collection routes a room found by four-digit code, a legacy room QR or a browser WebRTC offer
+ * to its game. Only the browser offer and the Android PIN are accepted for new connections.
  */
 /** A game in the catalog: its id (the catalog's English name in lower case, spaces as hyphens) and its Wi-Fi play. */
 export interface Playable {

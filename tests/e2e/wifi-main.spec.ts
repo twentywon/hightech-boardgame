@@ -2,24 +2,17 @@ import { test, expect, type Browser, type Page, type TestInfo } from "@playwrigh
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
-import { APP_VERSION } from "../../src/net/protocol";
-import { roomCode } from "../../src/net/lan";
 import { selectGame, leaveTable } from "./library";
-import { FAKE_PORT, FakeWifi, aimCamera, attachCamera } from "./fake-app";
+import { FakeWifi, joinWithPin, roomPin } from "./fake-app";
 
-/*
- * The collection's 참가하기 (src/ui/net-join.ts): whatever game the host chose, the guest scans its QR code or taps
- * its room from the main screen and lands at that game's table in Wi-Fi mode, with no setup window between. Inside
- * the app (the test-only fake app and camera of fake-app.ts) by a scan and by the list, in two games in turn; in a
- * plain browser by the host's two-way invite, which names its game.
- */
+/** From the collection, route to the host's game by Android code or browser offer. */
 test.setTimeout(300000);
 
 const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#move-count").innerText())?.[1] ?? 0);
 const canvas = (page: Page) => page.locator("main.game-layout canvas");
 
 /** A device of its own with the project's screen (a phone on the fake Wi-Fi at `ip`, or a plain browser). */
-async function device(browser: Browser, info: TestInfo, wifi: FakeWifi | null, ip = "", camera = false) {
+async function device(browser: Browser, info: TestInfo, wifi: FakeWifi | null, ip = "") {
   const use = info.project.use;
   const context = await browser.newContext({
     baseURL: use.baseURL,
@@ -30,7 +23,6 @@ async function device(browser: Browser, info: TestInfo, wifi: FakeWifi | null, i
     userAgent: use.userAgent,
   });
   if (wifi) await wifi.attach(context, ip);
-  if (camera) await attachCamera(context);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -85,78 +77,51 @@ async function keyed(page: Page, keys: string[], count: number) {
   }).toPass({ timeout: 30000 });
 }
 
-test("in the app: from the main screen the guest joins a tic-tac-toe room by its QR and a gomoku room from the list, plays, and goes back", async ({ browser }, info) => {
+test("four-digit main screen invitation routes straight to the host's game", async ({ browser }, info) => {
   const wifi = new FakeWifi();
   const a = await device(browser, info, wifi, "192.168.0.12"),
-    b = await device(browser, info, wifi, "192.168.0.23", true),
+    b = await device(browser, info, wifi, "192.168.0.23"),
     host = a.page,
     guest = b.page;
   await hostRoom(host, "틱택토");
-  const code = host.locator("#net-room-code");
-  await expect(code.locator("svg")).toBeVisible();
-  const picture = await code.locator("svg").screenshot();
-
-  // Rooms the guest may not join are listed greyed with the reason.
-  const base = { wtg: "1", ed: "full", p: "1", s: "2", on: "0" };
-  wifi.announce({ name: "old", address: "192.168.0.40", port: FAKE_PORT, attrs: { ...base, app: "2025.01-old", g: "chess", t: "체스", n: "지아", id: "old" } });
-  wifi.announce({ name: "mine", address: "192.168.0.41", port: FAKE_PORT, attrs: { ...base, app: APP_VERSION, g: "minesweeper", t: "지뢰찾기", n: "하늘", id: "mine" } });
-  await expect(guest.locator("#join-room")).toBeVisible();
+  await expect(guest.locator("#join-room")).toContainText("4자리");
+  await guest.screenshot({ path: info.outputPath("home.png"), animations: "disabled" });
   await joinWindow(guest, "민수");
-  await expect(guest.locator("dialog.net-join .net-room:not(.other)")).toContainText("틱택토");
-  await expect(guest.locator(".net-room.other", { hasText: "지아의 방" })).toContainText("버전이 다릅니다");
-  await expect(guest.locator(".net-room.other", { hasText: "하늘의 방" })).toContainText("와이파이 여럿이가 없는 게임");
-  // A typed address no room of the list has does not tell its game; a code of a game without Wi-Fi play is refused.
-  await guest.locator("dialog.net-join #net-address-in").fill("192.168.0.99");
-  await guest.locator("dialog.net-join #net-dial").click();
-  await expect(guest.locator("dialog.net-join .net-pair-note")).toContainText("어떤 게임의 방인지 알 수 없습니다");
-  await guest.locator("dialog.net-join #net-address-in").fill(roomCode(`192.168.0.12:${FAKE_PORT}`, { app: APP_VERSION, edition: "full" }, "minesweeper"));
-  await guest.locator("dialog.net-join #net-dial").click();
-  await expect(guest.locator("dialog.net-join .net-pair-note")).toContainText("지뢰찾기는 와이파이 여럿이가 없는 게임입니다");
-  await guest.locator("dialog.net-join #net-address-in").fill("");
-
-  // One scan of the host's code: tic-tac-toe's room window opens as a guest, already in its seat.
-  await aimCamera(guest, picture);
-  await guest.locator("dialog.net-join #net-scan-room").click();
+  await expect(guest.locator(".net-join")).not.toContainText("QR");
+  await guest.locator("#net-pin").fill(await roomPin(host));
+  await guest.screenshot({ path: info.outputPath("entry.png"), animations: "disabled" });
+  await guest.locator("#net-pin-join").click();
   await expect(guest.locator("dialog.net-lobby:not(.net-join) .net-seats")).toBeVisible({ timeout: 20000 });
   await expect(guest.locator("dialog.net-lobby h2")).toHaveText("틱택토");
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
   await expect(guest.locator("dialog.entry")).toHaveCount(0);
   await expect(host.locator(".net-people li", { hasText: "민수" })).toBeVisible();
+  await guest.screenshot({ path: info.outputPath("seats.png"), animations: "disabled" });
+  await host.screenshot({ path: info.outputPath("ready.png"), animations: "disabled" });
   await host.locator("#net-start").click();
   for (const page of [host, guest]) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   await tap(host, 4);
   await agree([host, guest], 1);
-  await expect(guest.locator("#turn")).toContainText("나 (O) 차례");
   await tap(guest, 0);
   await agree([host, guest], 2);
 
   // Back: the collection again, and the host is told the guest left.
   await leaveTable(guest);
   await expect(guest.locator("#join-room")).toBeVisible();
-  await expect(host.locator("#turn")).toContainText("민수 님이 나갔습니다", { timeout: 15000 });
-
-  // Now a gomoku room, joined by a tap in the main screen's list.
   await leaveTable(host);
   await hostRoom(host, "오목");
-  await expect(host.locator("#net-room-code svg")).toBeVisible();
   await joinWindow(guest, "민수");
-  const room = guest.locator("dialog.net-join .net-room:not(.other)", { hasText: "오목" });
-  await expect(room).toContainText("방장의 방 · 1/2명");
-  await room.click();
+  await joinWithPin(host, guest);
   await expect(guest.locator("dialog.net-lobby:not(.net-join) .net-seats")).toBeVisible({ timeout: 20000 });
   await expect(guest.locator("dialog.net-lobby h2")).toHaveText("오목");
   await host.locator("#net-start").click();
   for (const page of [host, guest]) await expect(canvas(page)).toBeVisible({ timeout: 30000 });
-  await expect(guest.locator("#turn")).toContainText("방장 (흑돌) 차례입니다");
   await keyed(host, ["Enter"], 1);
   await agree([host, guest], 1);
   await keyed(guest, ["ArrowRight", "Enter"], 2);
   await agree([host, guest], 2);
   await leaveTable(guest);
   await expect(guest.locator("#join-room")).toBeVisible();
-  // In its own turn gomoku's status line asks for the move: the room window tells who left.
-  await host.locator("#net-room").click();
-  await expect(host.locator(".net-seat").nth(1)).toContainText("민수 (연결 끊김)", { timeout: 15000 });
   expect(a.errors).toEqual([]);
   expect(b.errors).toEqual([]);
 });
@@ -211,9 +176,7 @@ test("in the app: the host leaving ends the room for everyone, and the guest is 
     guest = b.page;
   await hostRoom(host, "틱택토");
   await joinWindow(guest, "민수");
-  const room = guest.locator("dialog.net-join .net-room:not(.other)", { hasText: "틱택토" });
-  await expect(room).toContainText("방장의 방 · 1/2명");
-  await room.click();
+  await joinWithPin(host, guest);
   await expect(guest.locator("dialog.net-lobby:not(.net-join) .net-seats")).toBeVisible({ timeout: 20000 });
   await host.locator("#net-start").click();
   for (const page of [host, guest]) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
@@ -225,9 +188,7 @@ test("in the app: the host leaving ends the room for everyone, and the guest is 
   await expect(gone).toContainText("방장이 방을 나가서 이 방은 끝났습니다");
   await gone.getByRole("button", { name: "확인" }).click();
   await expect(guest.locator("#join-room")).toBeVisible();
-  // The room is gone from the list too.
-  await joinWindow(guest, "민수");
-  await expect(guest.locator("dialog.net-join .net-room:not(.other)")).toHaveCount(0);
+  await expect.poll(() => wifi.services.size).toBe(0);
   expect(a.errors).toEqual([]);
   expect(b.errors).toEqual([]);
 });

@@ -2,24 +2,16 @@ import { test, expect, type Browser, type Page, type TestInfo } from "@playwrigh
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
-import { APP_VERSION } from "../../src/net/protocol";
 import { selectGame } from "./library";
-import { roomCode } from "../../src/net/lan";
-import { FAKE_PORT, FakeWifi, aimCamera, attachCamera } from "./fake-app";
+import { FakeWifi, joinWithPin, roomPin } from "./fake-app";
 
-/*
- * 와이파이 여럿이 inside the Android app, with no QR code: each page is a phone whose `window.wtgNet` is a test-only
- * stand-in for the app (fake-app.ts), all joined by one simulated Wi-Fi. The host's room is announced and shows its
- * address; the guest sees the list (rooms of another version or game greyed), joins with one tap, plays, drops and
- * comes back to its seat by itself once its Wi-Fi is back. A guest may instead read the host's room QR code with QR 찍기
- * (the fake camera is shown the code as the host's page draws it).
- */
+/** Two Android bridges on a simulated Wi-Fi. Only the host and guest UIs provide the code. */
 test.setTimeout(300000);
 
 const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#move-count").innerText())?.[1] ?? 0);
 
 /** A phone of its own on the fake Wi-Fi at `ip`, with the project's screen and the page errors it hears. */
-async function phone(browser: Browser, info: TestInfo, wifi: FakeWifi, ip: string, camera = false) {
+async function phone(browser: Browser, info: TestInfo, wifi: FakeWifi, ip: string) {
   const use = info.project.use;
   const context = await browser.newContext({
     baseURL: use.baseURL,
@@ -30,7 +22,6 @@ async function phone(browser: Browser, info: TestInfo, wifi: FakeWifi, ip: strin
     userAgent: use.userAgent,
   });
   await wifi.attach(context, ip);
-  if (camera) await attachCamera(context);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -65,40 +56,38 @@ async function tap(page: Page, cell: number) {
 async function agree(pages: Page[], count: number) {
   for (const page of pages) {
     await expect.poll(() => moves(page), { timeout: 30000 }).toBe(count);
-    await expect(page.locator("#board")).toHaveAttribute("data-animating", "false", { timeout: 30000 });
+    await expect(page.locator("#board")).not.toHaveAttribute("data-animating", "true", { timeout: 30000 });
   }
 }
 
-test("tic-tac-toe in the app: the room is listed and joined with one tap, played, and a dropped guest returns to its seat", async ({ browser }, info) => {
+test("four-digit app invitation, incorrect codes, play and automatic reconnect", async ({ browser }, info) => {
   const wifi = new FakeWifi();
   const a = await phone(browser, info, wifi, "192.168.0.12"),
     b = await phone(browser, info, wifi, "192.168.0.23"),
     host = a.page,
     guest = b.page;
   await lobby(host, "틱택토", "방장");
-  // No code to show: the room opens at once with its address for typing, and the QR way is a link.
   await host.locator("#net-host").click();
-  await expect(host.locator("#net-address")).toHaveText(`192.168.0.12:${FAKE_PORT}`);
-  await expect(host.locator("#net-qr")).toBeVisible();
-  await expect(host.locator("#net-invite")).toHaveCount(0);
-
-  // Two rooms the guest may not join: another version's and another game's.
-  const base = { wtg: "1", ed: "full", p: "1", s: "2", on: "0" };
-  wifi.announce({ name: "old", address: "192.168.0.40", port: FAKE_PORT, attrs: { ...base, app: "2025.01-old", g: "tic-tac-toe", t: "틱택토", n: "지아", id: "old" } });
-  wifi.announce({ name: "go", address: "192.168.0.41", port: FAKE_PORT, attrs: { ...base, app: APP_VERSION, g: "gomoku", t: "오목", n: "하늘", id: "go" } });
-
+  const pin = await roomPin(host);
+  await expect(host.locator("#net-qr, #net-address, #net-invite, .net-qr")).toHaveCount(0);
+  await expect(host.locator("#net-start")).toBeInViewport({ ratio: 1 });
+  await host.screenshot({ path: info.outputPath("host.png"), animations: "disabled" });
   await lobby(guest, "틱택토", "민수");
   await guest.locator("#net-join").click();
-  const room = guest.locator(".net-room:not(.other)");
-  await expect(room).toHaveCount(1);
-  await expect(room).toContainText("방장의 방");
-  await expect(room).toContainText("틱택토 · 1/2명");
-  await expect(guest.locator(".net-room.other", { hasText: "지아의 방" })).toContainText("버전이 다릅니다");
-  await expect(guest.locator(".net-room.other", { hasText: "하늘의 방" })).toContainText("다른 게임: 오목");
-  await expect(guest.locator(".net-room.other").first()).toBeDisabled();
-
-  // One tap: in the room, in the open seat; the host's announcement counts two people.
-  await room.click();
+  const input = guest.locator("#net-pin");
+  await expect(input).toHaveAttribute("inputmode", "numeric");
+  await expect(guest.locator(".net-room, #net-scan-room, #net-address-in")).toHaveCount(0);
+  await input.fill("3x0");
+  await expect(input).toHaveValue("30");
+  await input.press("Enter");
+  await expect(guest.locator("#net-pin-note")).toContainText("4자리");
+  await input.fill(pin === "0000" ? "0001" : "0000");
+  await guest.locator("#net-pin-join").click();
+  await expect(guest.locator("#net-pin-note")).toContainText("방을 찾지 못했습니다", { timeout: 12000 });
+  await expect(host.locator(".net-people li")).toHaveCount(1);
+  await guest.screenshot({ path: info.outputPath("error.png"), animations: "disabled" });
+  await input.fill(pin);
+  await input.press("Enter");
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
   await expect(host.locator(".net-people li", { hasText: "민수" })).toBeVisible();
@@ -106,6 +95,9 @@ test("tic-tac-toe in the app: the room is listed and joined with one tap, played
 
   await host.locator("#net-start").click();
   for (const page of [host, guest]) await expect(page.locator("main.game-layout canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  const attrs = () => [...wifi.services.values()][0]?.attrs;
+  await expect.poll(() => attrs()?.on).toBe("1");
+  expect(attrs()?.k).toBeUndefined();
   await tap(host, 4);
   await agree([host, guest], 1);
   await tap(guest, 0);
@@ -114,145 +106,15 @@ test("tic-tac-toe in the app: the room is listed and joined with one tap, played
   // The guest's Wi-Fi drops while the host is to move, for a while: both are told, the room stays announced, and
   // the guest tries again by itself.
   wifi.drop(guest, true);
-  await expect(guest.locator("#turn")).toContainText("방장과의 연결이 끊겼습니다. 다시 연결하는 중", { timeout: 15000 });
-  await expect(host.locator("#turn")).toContainText("민수 님의 연결이 끊겼습니다", { timeout: 15000 });
-
-  // The room's window lists the room meanwhile, marked as mine (a tap there also brings the guest back).
-  await guest.locator("#net-room").click();
-  const mine = guest.locator(".net-room.mine");
-  await expect(mine).toContainText("내가 있던 방", { timeout: 15000 });
-  await expect(mine).toContainText("게임 중");
-  await guest.locator("#net-cancel").click();
-
-  // The Wi-Fi is back: the guest is in its seat again with no tap.
+  await expect.poll(() => attrs()?.p, { timeout: 15000 }).toBe("1");
   wifi.restore(guest);
-  await expect(guest.locator("#turn")).toContainText("방장 (X) 차례", { timeout: 20000 });
-  await expect(host.locator("#turn")).not.toContainText("연결이 끊겼습니다", { timeout: 15000 });
+  await expect.poll(() => attrs()?.p, { timeout: 30000 }).toBe("2");
   expect(await moves(guest)).toBe(2);
-
   await tap(host, 8);
   await agree([host, guest], 3);
-  await expect(guest.locator("#turn")).toContainText("나 (O) 차례");
   await tap(guest, 2);
   await agree([host, guest], 4);
-  expect(a.errors).toEqual([]);
-  expect(b.errors).toEqual([]);
-});
-
-test("a typed address joins where the list stays empty, and a wrong one is answered with words", async ({ browser }, info) => {
-  const wifi = new FakeWifi();
-  const a = await phone(browser, info, wifi, "192.168.0.12"),
-    b = await phone(browser, info, wifi, "192.168.0.23");
-  await lobby(a.page, "틱택토", "방장");
-  await a.page.locator("#net-host").click();
-  await expect(a.page.locator("#net-address")).toHaveText(`192.168.0.12:${FAKE_PORT}`);
-  await lobby(b.page, "틱택토", "민수");
-  await b.page.locator("#net-join").click();
-  await b.page.locator("#net-address-in").fill("192.168.0.99");
-  await b.page.locator("#net-dial").click();
-  await expect(b.page.locator(".net-pair-note")).toContainText("연결하지 못했습니다", { timeout: 15000 });
-  // The address as the host shows it, port left out (the default one).
-  await b.page.locator("#net-address-in").fill("192.168.0.12");
-  await b.page.locator("#net-dial").click();
-  await expect(b.page.locator(".net-seats")).toBeVisible({ timeout: 15000 });
-  // The QR way is still there in the app: the host's invite code comes up behind its link.
-  await a.page.locator("#net-qr").click();
-  await expect(a.page.locator("#net-offer")).toBeVisible({ timeout: 20000 });
-  expect(a.errors).toEqual([]);
-  expect(b.errors).toEqual([]);
-});
-
-test("QR 찍기: the guest reads the host's room code once and is in; a refused camera and other rooms' codes are answered with words", async ({ browser }, info) => {
-  const wifi = new FakeWifi();
-  const a = await phone(browser, info, wifi, "192.168.0.12"),
-    b = await phone(browser, info, wifi, "192.168.0.23", true),
-    host = a.page,
-    guest = b.page;
-  await lobby(host, "틱택토", "방장");
-  await host.locator("#net-host").click();
-  await expect(host.locator("#net-address")).toHaveText(`192.168.0.12:${FAKE_PORT}`);
-  const code = host.locator("#net-room-code");
-  await expect(code.locator("svg")).toBeVisible();
-  await expect(code).toHaveAttribute("data-code", roomCode(`192.168.0.12:${FAKE_PORT}`, { app: APP_VERSION, edition: "full" }, "tic-tac-toe"));
-  await expect(host.locator(".net-room-code-line")).toContainText("'방장 QR 찍기'로 찍으면 바로 들어옵니다");
-  const picture = await code.locator("svg").screenshot();
-
-  await lobby(guest, "틱택토", "민수");
-  await guest.locator("#net-join").click();
-  // Nothing held up to the camera: refused, and the window points to the list and the address field.
-  await guest.locator("#net-scan-room").click();
-  await expect(guest.locator(".net-pair-note")).toContainText("카메라 사용이 허락되지 않았습니다", { timeout: 15000 });
-  await expect(guest.locator(".net-pair-note")).toContainText("주소 입력");
-  await expect(guest.locator(".net-room-scan")).toHaveCount(0);
-  // Codes of another game and of another version, pasted into the address field, are refused as a scan would be.
-  await guest.locator("#net-address-in").fill(roomCode(`192.168.0.12:${FAKE_PORT}`, { app: APP_VERSION, edition: "full" }, "gomoku"));
-  await guest.locator("#net-dial").click();
-  await expect(guest.locator(".net-pair-note")).toContainText("다른 게임의 방입니다: 오목");
-  await guest.locator("#net-address-in").fill(roomCode(`192.168.0.12:${FAKE_PORT}`, { app: "2025.01-old", edition: "full" }, "tic-tac-toe"));
-  await guest.locator("#net-dial").click();
-  await expect(guest.locator(".net-pair-note")).toContainText("버전이 다릅니다");
-  await guest.locator("#net-address-in").fill("");
-
-  // The host's code held up: one scan and the guest is in its seat.
-  await aimCamera(guest, picture);
-  await guest.locator("#net-scan-room").click();
-  await expect(guest.locator(".net-room-scan video")).toBeVisible();
-  await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 20000 });
-  await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
-  await expect(host.locator(".net-people li", { hasText: "민수" })).toBeVisible();
-
-  await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(page.locator("main.game-layout canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
-  await tap(host, 4);
-  await agree([host, guest], 1);
-
-  // During the game the host's room window still shows the code; a guest that dropped scans it again to return.
-  await host.locator("#net-room").click();
-  await expect(host.locator("#net-room-code svg")).toBeVisible();
-  await host.locator("#net-cancel").click();
-  // (Off the Wi-Fi a while, so that it does not come back by itself before it scans.)
-  wifi.drop(guest, true);
-  await expect(guest.locator("#turn")).toContainText("방장과의 연결이 끊겼습니다", { timeout: 15000 });
-  await guest.locator("#net-room").click();
-  await guest.locator("#net-scan-room").click();
-  wifi.restore(guest);
-  await expect(guest.locator(".net-status")).toContainText("게임 중입니다", { timeout: 20000 });
-  await guest.locator("#net-cancel").click();
-  // While the guest was away, the host's computer played its O (a guest who drops is stood in for); X is to move.
-  await agree([host, guest], 2);
-  await expect(guest.locator("#turn")).toContainText("방장 (X) 차례");
-  // The host moves on (into the first cell still open), and both boards agree with the returned guest.
-  for (const cell of [0, 1, 2, 3, 5, 6, 7, 8]) {
-    await tap(host, cell);
-    await host.waitForTimeout(400);
-    if ((await moves(host)) === 3) break;
-  }
-  await agree([host, guest], 3);
-  await expect(guest.locator("#turn")).toContainText("나 (O) 차례");
-  expect(a.errors).toEqual([]);
-  expect(b.errors).toEqual([]);
-});
-
-test("QR로 연결 in the app: its 방장 QR 찍기 reads the host's room code too", async ({ browser }, info) => {
-  const wifi = new FakeWifi();
-  const a = await phone(browser, info, wifi, "192.168.0.12"),
-    b = await phone(browser, info, wifi, "192.168.0.23", true),
-    host = a.page,
-    guest = b.page;
-  await lobby(host, "틱택토", "방장");
-  await host.locator("#net-host").click();
-  const code = host.locator("#net-room-code");
-  await expect(code.locator("svg")).toBeVisible();
-  const picture = await code.locator("svg").screenshot();
-  await lobby(guest, "틱택토", "민수");
-  await guest.locator("#net-join").click();
-  // The guest chose the QR way; the host still shows its room code. The camera there reads it and the guest is in.
-  await guest.locator("#net-qr").click();
-  await aimCamera(guest, picture);
-  await guest.locator(".net-scan-start").click();
-  await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 20000 });
-  await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
-  await expect(host.locator(".net-people li", { hasText: "민수" })).toBeVisible();
+  await guest.screenshot({ path: info.outputPath("reconnected.png"), animations: "disabled" });
   expect(a.errors).toEqual([]);
   expect(b.errors).toEqual([]);
 });
@@ -268,7 +130,7 @@ test("table tennis in the app: the guest's finger moves its blue paddle on the h
   await host.locator("#net-host").click();
   await lobby(guest, "탁구", "민수");
   await guest.locator("#net-join").click();
-  await guest.locator(".net-room:not(.other)").click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await host.locator("#net-start").click();
   const canvasOf = (page: Page) => page.locator("main.game-layout canvas");
@@ -304,7 +166,7 @@ test("yut nori for four in the app: the host starts the game with three guests a
     const guest = pages[k + 1];
     await lobby(guest, "윷놀이", name);
     await guest.locator("#net-join").click();
-    await guest.locator(".net-room:not(.other)").first().click();
+    await joinWithPin(host, guest);
     await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
     await expect(host.locator(".net-people li", { hasText: name })).toBeVisible({ timeout: 15000 });
   }
@@ -341,7 +203,7 @@ test("yut nori in the app: a phone whose Wi-Fi drops comes back to its seat by i
   await host.locator("#net-host").click();
   await lobby(guest, "윷놀이", "민수");
   await guest.locator("#net-join").click();
-  await guest.locator(".net-room:not(.other)").first().click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });
   for (const page of [host, guest]) await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });

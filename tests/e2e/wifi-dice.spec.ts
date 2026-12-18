@@ -7,11 +7,11 @@ import { LUDO_SUBJECT, dieAt, tokenAt } from "../../src/games/ludo/view";
 import { DICE as UR_DICE, UR_SUBJECT, pieceAt } from "../../src/games/ur/view";
 import type { TableSubject } from "../../src/games/table/view";
 import { selectGame } from "./library";
-import { FakeWifi } from "./fake-app";
+import { FakeWifi, joinWithPin } from "./fake-app";
 
 /*
  * 와이파이 여럿이 for the games of dice and for tactical battle: pages of one browser, each its own device, joined by
- * pasted pairing codes (the QR way) or by the app's room list on a simulated Wi-Fi (fake-app.ts). The player to move
+ * pasted pairing codes (the QR way) or by the app's four-digit code on a simulated Wi-Fi (fake-app.ts). The player to move
  * throws on their own device; the throw is decided on the host when it takes it, and every device shows the same
  * dice and the same board (the canvases carry them as data attributes).
  */
@@ -69,11 +69,11 @@ async function pair(host: Page, guest: Page, game: string, name: string) {
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(host.locator(".net-people li", { hasText: name })).toBeVisible();
 }
-/** The guest joins the host's room from the app's list with one tap. */
-async function joinListed(guest: Page, game: string, name: string) {
+/** The guest joins the host's room using the app's four-digit code. */
+async function joinCode(host: Page, guest: Page, game: string, name: string) {
   await lobby(guest, game, name);
   await guest.locator("#net-join").click();
-  await guest.locator(".net-room:not(.other)").click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
 }
 async function start(host: Page, pages: Page[]) {
@@ -194,7 +194,7 @@ test("ludo in the app: two phones and the host's computer as yellow, the road's 
     [host, guest] = pages;
   await lobby(host, "루도", "방장");
   await host.locator("#net-host").click();
-  await joinListed(guest, "루도", "민수");
+  await joinCode(host, guest, "루도", "민수");
   // 빨강 the host, 초록 the guest; 노랑 the host's computer, 파랑 left out.
   await host.locator('.net-kind[data-seat="2"][data-kind="computer"]').click();
   await host.locator('.net-kind[data-seat="3"][data-kind="closed"]').click();
@@ -257,7 +257,7 @@ test("backgammon in the app: white throws on the host's phone and the guest's ph
     [host, guest] = pages;
   await lobby(host, "백개먼", "방장");
   await host.locator("#net-host").click();
-  await joinListed(guest, "백개먼", "민수");
+  await joinCode(host, guest, "백개먼", "민수");
   await start(host, pages);
   await refusedAt(guest, BG_SUBJECT, DICE_AT);
   await roll(host, "주사위 굴리기");

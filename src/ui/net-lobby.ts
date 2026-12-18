@@ -2,31 +2,19 @@ import { GuestRoom, HostRoom, cleanName, type Link } from "../net/room";
 import { answerInvite, invite, webrtcAvailable, type PeerLink } from "../net/peer";
 import { qrSvg } from "../net/qr";
 import { codeProblem, gameTag, readInvite, PREFIX } from "../net/sdp";
-import { cameraProblem, scan, type CameraTrouble } from "../net/scan";
+import { cameraProblem, scan } from "../net/scan";
 import type { NetRules } from "../net/match";
 import type { Camps } from "../net/points";
 import type { SeatInfo, SeatKind } from "../net/protocol";
-import { LOCAL_APP, appLan, joinProblem, readRoomCode, roomCode, typedAddress, LAN_PORT, type RoomAd } from "../net/lan";
+import { LOCAL_APP, appLan, joinProblem } from "../net/lan";
+import { bindPin, pinForm } from "./net-pin";
 import { games } from "../core/catalog";
 import { idOf } from "../net/route";
 import type { GameOptions } from "../games/points/types";
 import { getPlayerName, setPlayerName } from "../core/storage";
 import { modal } from "./dialog";
 
-/**
- * The window of a room played over one Wi-Fi (와이파이 여럿이): who is in, who sits where, and the pairing of a new
- * device by QR codes both ways (the host shows an offer, the guest reads it and shows its answer, the host reads
- * that). Every code is also shown as text with a copy button and taken pasted (no camera: a page opened from a file,
- * a browser test). Before a game it is the lobby; during one, the 방 button over the table opens it again (people
- * and their connection, the host's 다음 사람 연결 for someone coming back, a guest's 다시 참가).
- *
- * Inside the Android app (`window.wtgNet`, `src/net/lan.ts`) no code is needed: 방 만들기 opens the room at once and
- * announces it on the Wi-Fi (its address shown for typing where announcements do not get through), and 참가하기
- * lists the rooms found, joined with one tap; a guest that dropped taps its room again to return to its seat. The
- * host's window also shows the room's address as a QR code (`roomCode`), which a guest's QR 찍기 reads once to join
- * at once, with the same checks as a tap (and again to come back after a drop). The two-way QR way stays there
- * behind QR로 연결.
- */
+/** Hosts choose seats and start the game. Android pairs by a short LAN code and browsers by WebRTC offers. */
 export type AnyRoom<S> = HostRoom<S> | GuestRoom<S>;
 export interface LobbyOptions<S> {
   game: string;
@@ -93,6 +81,8 @@ export interface JoinPlan {
   game: string;
   name: string;
   address?: string;
+  roomId?: string;
+  pin?: string;
   offer?: string;
 }
 let planned: JoinPlan | null = null;
@@ -103,16 +93,6 @@ export function planJoin(plan: JoinPlan | null) {
 export const joinPending = () => !!planned;
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const KIND_WORD: Partial<Record<SeatKind, string>> = { open: "비어 있음", computer: "컴퓨터", closed: "닫힘" };
-/** A game's Korean title from its id (the catalog's English name in lower case, spaces as hyphens). */
-const titleOf = (id: string) => games.find((g) => idOf(g.en) === id)?.name ?? id;
-/** Where a guest whose camera cannot read the room's code turns instead. */
-const ELSEWHERE = "위 방 목록에서 방을 누르거나, 방장의 기기에 나온 주소를 주소 입력에 넣어 주세요.";
-const CAMERA_WORDS: Record<CameraTrouble, string> = {
-  unsupported: `이 기기에서는 카메라로 찍을 수 없습니다. ${ELSEWHERE}`,
-  denied: `카메라 사용이 허락되지 않았습니다. ${ELSEWHERE} 찍으려면 휴대폰 설정에서 이 앱의 카메라를 허용해 주세요.`,
-  missing: `이 기기에서 카메라를 찾지 못했습니다. ${ELSEWHERE}`,
-  broken: `카메라를 켤 수 없습니다. ${ELSEWHERE}`,
-};
 
 async function copy(text: string, field: HTMLTextAreaElement | null) {
   try {
@@ -138,16 +118,13 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     pairing: { link: PeerLink; accept?: (answer: string) => Promise<string | null>; code: string } | null = null,
     pairNote = "",
     busy = false;
-  // The app's Wi-Fi rooms (null in a plain browser), whether the QR way is chosen there, and the search for rooms.
   const lan = appLan(LOCAL_APP);
-  let qr = !lan,
-    stopFind: (() => void) | null = null,
-    // A guest's camera is reading the host's room code (QR 찍기).
-    roomScan = false;
+  let stopFind: (() => void) | null = null;
+  let stopPin: (() => void) | undefined;
   const unwatch = lan?.watch(() => lanChanged()) ?? null;
   const d = document.createElement("dialog");
   d.className = "setup-dialog net-lobby";
-  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES · 와이파이 여럿이</div><h2></h2><p class="setup-note">같은 와이파이에 있는 기기끼리 ${lan ? "" : "QR 코드로 "}바로 연결합니다. 인터넷도 서버도 쓰지 않습니다.</p><div class="dialog-body net-body"></div><div class="dialog-actions"><button id="net-cancel">← 뒤로</button></div>`;
+  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES · 와이파이 여럿이</div><h2></h2><p class="setup-note">${lan ? "같은 와이파이에 연결된 앱끼리 함께 플레이합니다." : "같은 와이파이에 있는 기기끼리 QR 코드로 바로 연결합니다."}</p><div class="dialog-body net-body"></div><div class="dialog-actions"><button id="net-cancel">← 뒤로</button></div>`;
   d.querySelector("h2")!.textContent = o.title;
   const body = d.querySelector<HTMLElement>(".net-body")!,
     cancel = d.querySelector<HTMLButtonElement>("#net-cancel")!;
@@ -160,6 +137,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     if (closed) return;
     closed = true;
     stopScan?.();
+    stopPin?.();
     stopFind?.();
     unwatch?.();
     // A pairing never finished is let go (a link that opened belongs to the room by now).
@@ -293,86 +271,61 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   const pasteBlock = (id: string, what: string, go: string, goId: string, scan: string) =>
     `<div class="net-paste"><label>${what}<textarea id="${id}" rows="2" spellcheck="false" autocapitalize="characters" placeholder="${PREFIX}…"></textarea></label><div class="net-paste-actions"><button class="net-scan-start" data-for="${id}">${scan}</button><button id="${goId}" class="net-go">${go}</button></div><div class="net-scan" hidden><video playsinline muted></video><button class="net-scan-stop">그만 찍기</button></div></div>`;
 
-  /**
-   * The host's address (inside the app): as a QR code for a guest's QR 찍기, as text for typing, with the way to the
-   * two-way QR codes while they are not shown.
-   */
-  const addressBlock = () => {
-    if (!lan) return "";
-    const code = lan.address ? roomCode(lan.address, lan.self, o.game) : "",
-      picture = code ? `<div id="net-room-code" class="net-room-code" data-code="${escape(code)}">${qrSvg(code, "방 주소 QR 코드")}</div>` : "";
-    return `<div class="net-address${code ? " coded" : ""}">${picture}<div class="net-address-text">${code ? `<p class="net-room-code-line">참가자 앱에서 '방장 QR 찍기'로 찍으면 바로 들어옵니다.</p>` : ""}<span>목록에 안 보이면 참가하는 기기의 주소 입력에:</span><b id="net-address">${escape(lan.address || (lan.problem ? "주소 없음" : "주소를 여는 중…"))}</b>${qr ? "" : `<button id="net-qr" class="net-link">QR로 연결</button>`}</div></div>${lan.problem ? `<p class="net-problem net-lan-problem">${escape(lan.problem)}</p>` : ""}`;
+  const members = () => {
+    if (o.camps) return campsBlock();
+    const count = room?.host ? ` <small>${room.people.length}/8</small>` : "";
+    return `<div class="net-members"><section><h3>자리</h3>${seatList()}</section><section><h3>사람${count}</h3>${peopleList()}</section></div>`;
   };
-  /** The person id of the host this guest was with (its room in the list is marked). */
-  const myHost = () => room?.people.find((p) => p.host)?.id ?? "";
-  /** One room found on the Wi-Fi: its title, game and people; another version's or game's is shown greyed. */
-  const roomItem = (ad: RoomAd) => {
-    const problem = joinProblem(ad, lan!.self, o.game),
-      mine = !!myHost() && ad.id === myHost();
-    return `<li><button class="net-room${problem ? " other" : ""}${mine ? " mine" : ""}" data-room="${escape(ad.name)}" ${problem ? "disabled" : ""}><span class="net-room-title"><b>${escape(ad.host)}의 방</b>${mine ? "<small>내가 있던 방</small>" : ""}</span><span class="net-room-meta">${escape(ad.title)} · ${ad.people}/${ad.seats}명${ad.playing ? " · 게임 중" : ""}</span>${problem ? `<small class="net-room-why">${escape(problem)}</small>` : `<span class="net-room-go">${mine ? "돌아가기" : "들어가기"}</span>`}</button></li>`;
+  const pinCard = () => {
+    if (!lan || started()) return "";
+    const code = lan.address && !lan.problem ? host()?.lanPin : "";
+    const issue = lan.problem || lan.findProblem;
+    return `<section class="net-pin-card" aria-live="polite">
+      ${code ? `<span>초대 코드</span><strong id="net-room-code" data-code="${code}">${code}</strong>
+        <small>첫 화면의 <b>참가하기</b>에서 입력하세요.</small>` : !issue ? "초대 코드를 만드는 중…" : ""}
+      ${issue ? `<p class="net-problem">${escape(issue)}</p>` : ""}
+    </section>`;
   };
-  const roomList = () => {
-    const rooms = lan!.list(o.game);
-    return `<ul class="net-rooms" aria-label="같은 와이파이의 방">${
-      rooms.length
-        ? rooms.map(roomItem).join("")
-        : `<li class="net-rooms-empty">${escape(lan!.findProblem || "방을 찾는 중… 같은 와이파이에서 방장이 방 만들기를 누르면 여기에 나옵니다.")}</li>`
-    }</ul>`;
-  };
-  /** The camera reading the host's room code, while QR 찍기 is on. */
-  const roomScanBlock = () =>
-    roomScan
-      ? `<div class="net-scan net-room-scan"><video playsinline muted></video><p>방장의 기기에 나온 QR 코드를 화면에 비추세요.</p><button id="net-scan-stop" class="net-scan-stop">그만 찍기</button></div>`
-      : "";
-  /** The rooms on the Wi-Fi, the camera for the host's room code, a field for a typed address, and the way to the QR codes. */
-  const findBlock = () =>
-    `<section class="net-find${roomScan ? " scanning" : ""}"><div class="net-find-head"><h3>같은 와이파이의 방</h3><span class="net-find-tools"><button id="net-refind" class="net-link">다시 찾기</button><button id="net-scan-room" class="net-scan-room" ${busy || roomScan ? "disabled" : ""}>방장 QR 찍기</button></span></div>${roomScanBlock()}${roomList()}<div class="net-dial"><label for="net-address-in">주소 입력</label><input id="net-address-in" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.0.12:${LAN_PORT}"><button id="net-dial" class="net-go" ${busy ? "disabled" : ""}>연결</button></div><p class="net-pair-note" role="status">${escape(pairNote)}</p><button id="net-qr" class="net-link">QR로 연결</button></section>`;
 
   function render() {
     if (closed) return;
     stopScan?.();
     stopScan = null;
     const net = webrtcAvailable() || !!lan;
-    // What is being typed stays through a redraw.
-    const typed = body.querySelector<HTMLInputElement>("#net-address-in")?.value ?? "";
     let html = "",
       finding = false;
     if (!room) {
       html = net
-        ? `<label class="net-name-field">내 이름<input id="net-name" maxlength="12" value="${escape(typedName())}" placeholder="플레이어" autocomplete="nickname"></label><div class="net-roles"><button id="net-host" class="net-role"><b>방 만들기</b><small>${lan ? "이 기기가 방장이 됩니다. 같은 와이파이의 기기들이 방 목록에서 바로 들어옵니다." : "이 기기가 방장이 됩니다. 다른 기기를 한 대씩 연결하고 시작합니다."}</small></button><button id="net-join" class="net-role"><b>참가하기</b><small>${lan ? "같은 와이파이에 열린 방 목록에서 골라 들어갑니다. 같은 게임을 고른 뒤 누르세요." : "방장의 기기에 나온 QR 코드를 읽어 들어갑니다. 같은 게임을 고른 뒤 누르세요."}</small></button></div>`
+        ? `<label class="net-name-field">내 이름<input id="net-name" maxlength="12" value="${escape(typedName())}" placeholder="플레이어" autocomplete="nickname"></label><div class="net-roles"><button id="net-host" class="net-role"><b>방 만들기</b><small>${lan ? "함께할 사람에게 초대 코드 4자리를 알려 주세요." : "이 기기가 방장이 됩니다. 다른 기기를 한 대씩 연결하고 시작합니다."}</small></button><button id="net-join" class="net-role"><b>참가하기</b><small>${lan ? "방장이 알려 준 숫자 4자리를 입력하세요." : "방장의 기기에 나온 QR 코드를 읽어 들어갑니다. 같은 게임을 고른 뒤 누르세요."}</small></button></div>`
         : `<p class="net-problem">이 브라우저에서는 기기끼리 바로 연결(WebRTC)을 쓸 수 없습니다. 최신 Chrome에서 열어 주세요.</p>`;
     } else if (room.host) {
       const h = room as HostRoom<S>,
         problem = h.startProblem(o.least) ?? o.camps?.problem?.(h.seats) ?? null;
       // While a device is being paired its codes come first (the QR code must be in view to be read).
       const status = started()
-          ? `<p class="net-status">게임 중입니다. 연결이 끊긴 사람은 ${lan ? "방 목록에서 이 방을 다시 누르거나 아래 QR 코드를 찍으면 같은 자리로 돌아옵니다" : "다음 사람 연결로 다시 들어올 수 있습니다"}.</p>`
-          : `<p class="net-status">${lan ? "방을 열었습니다. 같은 와이파이의 기기에서 이 게임의 참가하기를 누르면 이 방이 보입니다." : "방을 열었습니다. 다음 사람 연결을 눌러 기기를 한 대씩 연결하세요."}</p>`,
-        room_ = o.camps ? campsBlock() : `<h3>자리</h3>${seatList()}<h3>사람 <small>${room.people.length}/8</small></h3>${peopleList()}`,
+          ? `<p class="net-status">${lan ? "게임이 시작되어 초대가 끝났습니다. 연결이 끊기면 자동으로 다시 연결합니다." : "게임 중입니다. 연결이 끊긴 사람은 다음 사람 연결로 다시 들어올 수 있습니다."}</p>`
+          : lan ? "" : `<p class="net-status">방을 열었습니다. 다음 사람 연결을 눌러 기기를 한 대씩 연결하세요.</p>`,
+        room_ = members(),
         pair = pairing
           ? `<section class="net-pair"><h3>다음 사람 연결</h3><ol class="net-steps"><li>참가할 기기에서 같은 게임 → 와이파이 여럿이 → 참가하기를 누르고 '방장 QR 찍기'로 이 QR 코드를 찍습니다.</li><li>그 기기에 나온 답 QR 코드를 '참가자 QR 찍기'로 찍거나, 답 코드를 붙여 넣고 연결을 누릅니다.</li></ol>${codeBlock(pairing.code, "net-offer", "초대 코드")}${pasteBlock("net-answer-in", "참가하는 기기의 답 코드", "연결", "net-connect", "참가자 QR 찍기")}<p class="net-pair-note" role="status">${escape(pairNote)}</p></section>`
-          : qr
+          : !lan
             ? `<button id="net-invite" class="net-invite" ${busy || room.people.length >= 8 ? "disabled" : ""}>${busy ? "초대 코드를 만드는 중…" : "다음 사람 연결"}</button>${pairNote ? `<p class="net-pair-note" role="status">${escape(pairNote)}</p>` : ""}`
             : pairNote
               ? `<p class="net-pair-note" role="status">${escape(pairNote)}</p>`
               : "",
         begin = started() ? "" : `<p class="net-problem" ${problem ? "" : "hidden"}>${escape(problem ?? "")}</p><button id="net-start" class="primary" ${problem ? "disabled" : ""}>시작</button>`;
-      html = pairing ? pair + room_ + begin : status + addressBlock() + room_ + pair + begin;
+      html = pairing ? pair + room_ + begin : status + pinCard() + room_ + pair + begin;
     } else {
       const g = room as GuestRoom<S>;
-      finding = !!lan && !qr && !g.online && !pairing;
+      finding = !!lan && !g.online && !g.match && !g.redialing && !g.connecting && !busy;
       const status = g.online
         ? started()
           ? "게임 중입니다."
-          : `${escape(g.hostName)} 님의 방에 들어왔습니다. 자리를 고르고 방장이 시작하기를 기다리세요.`
+          : `${escape(g.hostName)} 님의 방입니다. 자리를 확인하고 시작을 기다리세요.`
         : pairing
           ? "방장이 '참가자 QR 찍기'로 아래 답 QR 코드를 찍게 하거나, 답 코드를 복사해 방장에게 보내세요. 연결되면 자리가 나옵니다."
-          : finding
-            ? g.match
-              ? `${escape(g.reason || "방장과의 연결이 끊겼습니다.")} 목록에서 방을 다시 누르면 같은 자리로 돌아갑니다.`
-              : g.reason
-                ? `${escape(g.reason)} 목록에서 방을 다시 골라 주세요.`
-                : "같은 와이파이에 열린 방입니다. 들어갈 방을 누르거나, 방장의 기기에 나온 QR 코드를 방장 QR 찍기로 찍으세요."
+          : lan
+            ? escape(g.connecting ? "연결하는 중…" : pairNote || g.reason || "방장이 알려 준 숫자 4자리를 입력하세요.")
             : g.match
               ? `${escape(g.reason || "방장과의 연결이 끊겼습니다.")} 방장이 다음 사람 연결을 누르면 새 초대 코드로 다시 참가하세요.`
               : g.reason
@@ -381,135 +334,68 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       html =
         `<p class="net-status" role="status">${status}</p>` +
         (g.online
-          ? o.camps
-            ? campsBlock()
-            : `<h3>자리</h3>${seatList()}<h3>사람</h3>${peopleList()}`
+          ? members()
           : pairing
             ? `<section class="net-pair">${codeBlock(pairing.code, "net-answer", "답 코드")}<p class="net-pair-note" role="status">${escape(pairNote)}</p></section>`
-            : finding
-              ? findBlock()
-              : `<section class="net-pair">${pasteBlock("net-offer-in", "방장의 초대 코드", "다음", "net-accept", "방장 QR 찍기")}<p class="net-pair-note" role="status">${escape(pairNote)}</p>${lan ? `<button id="net-list" class="net-link">방 목록으로</button>` : ""}</section>`);
+            : lan
+              ? finding ? pinForm : g.match && !g.redialing && !g.connecting && !busy ? `<button id="net-retry" class="primary">다시 연결</button>` : ""
+              : `<section class="net-pair">${pasteBlock("net-offer-in", "방장의 초대 코드", "다음", "net-accept", "방장 QR 찍기")}<p class="net-pair-note" role="status">${escape(pairNote)}</p></section>`);
     }
-    // The app looks for rooms only while their list is shown.
-    if (!finding) roomScan = false;
+    stopPin?.();
     if (finding && !stopFind) stopFind = lan!.find();
     else if (!finding && stopFind) {
       stopFind();
       stopFind = null;
     }
     body.innerHTML = html;
-    const field = body.querySelector<HTMLInputElement>("#net-address-in");
-    if (field && typed) field.value = typed;
     cancel.textContent = started() ? "닫기" : "← 뒤로";
+    // Keep Start within reach even when the seats scroll on a landscape phone.
+    if (lan) {
+      const actions = cancel.parentElement!;
+      actions.querySelector("#net-start")?.remove();
+      const start = body.querySelector("#net-start");
+      if (start) actions.append(start);
+    }
     bind();
   }
-  /** The app's rooms or address changed: only those parts are drawn again (a typed address stays). */
   function lanChanged() {
-    if (closed || !lan) return;
-    const list = body.querySelector(".net-rooms");
-    if (list) {
-      list.outerHTML = roomList();
-      bindRooms();
-    }
-    const address = body.querySelector(".net-address");
-    if (address) {
-      body.querySelector(".net-lan-problem")?.remove();
-      address.outerHTML = addressBlock();
-      onPress("#net-qr", chooseQr);
-    }
+    if (closed) return;
+    const card = body.querySelector(".net-pin-card");
+    if (card) card.outerHTML = pinCard();
   }
-  function bindRooms() {
-    body.querySelectorAll<HTMLButtonElement>(".net-room").forEach(
-      (b) =>
-        (b.onclick = () => {
-          const ad = lan?.rooms.get(b.dataset.room ?? "");
-          if (ad && !joinProblem(ad, lan!.self, o.game)) join(ad.address);
-        }),
-    );
-  }
-  /** The QR way inside the app: the host's next invite code, or the guest's field for one. */
-  function chooseQr() {
-    qr = true;
-    pairNote = "";
-    if (room?.host) return startInvite();
-    render();
-  }
-  /** A guest joins the room at `address` (a tapped room, or one typed). */
-  function join(address: string) {
+  /** Keep the original device's ticket on a retry, even after invitations close. */
+  function join(address: string, roomId: string, pin: string) {
     const g = guest();
     if (!g || !lan || busy) return;
+    g.usePin(roomId, pin);
+    const app = lan;
+    g.redial = () => app.dial(address);
+    connectGuest();
+  }
+  function connectGuest() {
+    const g = guest();
+    if (!g?.redial || busy || g.online) return;
     busy = true;
-    note("연결하는 중…");
-    body.querySelectorAll<HTMLButtonElement>(".net-room, #net-dial, #net-scan-room").forEach((b) => (b.disabled = true));
-    lan.dial(address).then(
+    pairNote = "연결하는 중…";
+    render();
+    g.redial().then(
       (link) => {
         busy = false;
-        if (closed) return link.close();
+        if (closed || g.online) return link.close();
         pairNote = "";
-        // A drop later on is mended by dialling the same address again, with no tap.
-        const app = lan!;
-        g.redial = () => app.dial(address);
-        g.connect(link as Link);
+        g.connect(link);
         render();
       },
-      (error: Error) => {
+      () => {
         busy = false;
-        pairNote = `연결하지 못했습니다(${error.message}). 두 기기가 같은 와이파이에 있는지(손님용·IoT 와이파이는 기기끼리의 연결을 막습니다), 방이 아직 열려 있는지 확인하세요.`;
-        render();
-      },
-    );
-  }
-  /** A room's code read by the camera or pasted: joined at once, as a tap in the list, with the same checks. */
-  function takeRoomCode(text: string) {
-    roomScan = false;
-    const code = readRoomCode(text);
-    if (!code) {
-      // The host's invite of the two-way QR way: taken up as there.
-      if (!codeProblem(text)) {
-        qr = true;
-        pairNote = "";
-        render();
-        return void takeOffer(text);
-      }
-      pairNote = "방 주소 QR 코드가 아닙니다. 방장의 기기에서 방 만들기 뒤에 나온 QR 코드를 찍어 주세요.";
-      return render();
-    }
-    const problem = joinProblem({ ...code, title: titleOf(code.game) }, lan!.self, o.game);
-    if (problem) {
-      pairNote = problem.startsWith("버전")
-        ? `${problem}. 두 기기에 같은 버전의 같은 앱을 설치해 주세요.`
-        : `다른 게임의 방입니다: ${titleOf(code.game)}. 첫 화면(게임 컬렉션)의 참가하기로 찍으면 그 게임으로 바로 들어갑니다.`;
-      return render();
-    }
-    render();
-    join(code.address);
-  }
-  /** Starts the camera of QR 찍기 into the view just drawn. */
-  function startRoomScan() {
-    const view = body.querySelector<HTMLElement>(".net-room-scan"),
-      video = view?.querySelector("video");
-    if (!view || !video) return;
-    // On a phone on its side the window is short: the camera's picture and its stop button are brought into view.
-    view.scrollIntoView?.({ block: "nearest" });
-    stopScan?.();
-    stopScan = scan(
-      video,
-      (text) => !!readRoomCode(text) || !codeProblem(text),
-      (text) => {
-        stopScan = null;
-        takeRoomCode(text);
-      },
-      (_words, why) => {
-        stopScan = null;
-        roomScan = false;
-        pairNote = CAMERA_WORDS[why];
+        pairNote = "연결하지 못했습니다. 같은 와이파이에서 기기 간 연결이 허용되는지 확인해 주세요.";
         render();
       },
     );
   }
 
   const onPress = (selector: string, fn: () => void) => {
-    const button = body.querySelector<HTMLButtonElement>(selector);
+    const button = d.querySelector<HTMLButtonElement>(selector);
     if (button) button.onclick = fn;
   };
   function bind() {
@@ -518,7 +404,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       room = new HostRoom({ game: o.game, title: o.title, name: lastName, variant: o.variant, options: o.options, seats: o.seats }, o.rules);
       o.opened(room);
       // Inside the app the room is open to the Wi-Fi at once.
-      lan?.host(room as HostRoom<unknown>);
+      void lan?.host(room as HostRoom<unknown>);
       render();
     });
     onPress("#net-join", () => {
@@ -531,34 +417,12 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     onPress("#net-connect", () => takeAnswer(body.querySelector<HTMLTextAreaElement>("#net-answer-in")!.value));
     onPress("#net-accept", () => takeOffer(body.querySelector<HTMLTextAreaElement>("#net-offer-in")!.value));
     onPress("#net-start", () => host()?.begin());
-    onPress("#net-qr", chooseQr);
-    onPress("#net-list", () => {
-      qr = false;
-      pairNote = "";
-      render();
+    onPress("#net-retry", connectGuest);
+    if (lan) stopPin = bindPin(body, lan, (ad, pin) => {
+      const problem = joinProblem(ad, lan.self, o.game);
+      if (problem) return ad.game === o.game ? problem : `${ad.title} 방입니다. 첫 화면의 참가하기에서 입력해 주세요.`;
+      join(ad.address, ad.id, pin);
     });
-    onPress("#net-refind", () => lan?.refind());
-    onPress("#net-scan-room", () => {
-      roomScan = true;
-      pairNote = "";
-      render();
-    });
-    onPress("#net-scan-stop", () => {
-      roomScan = false;
-      render();
-    });
-    if (roomScan) startRoomScan();
-    onPress("#net-dial", () => {
-      const value = body.querySelector<HTMLInputElement>("#net-address-in")?.value ?? "";
-      // A room's code pasted whole joins as when it is scanned.
-      if (readRoomCode(value)) return takeRoomCode(value);
-      const typed = typedAddress(value);
-      if ("text" in typed) return note(typed.text);
-      join(typed.address);
-    });
-    const field = body.querySelector<HTMLInputElement>("#net-address-in");
-    if (field) field.onkeydown = (e) => e.key === "Enter" && body.querySelector<HTMLButtonElement>("#net-dial")?.click();
-    bindRooms();
     body.querySelectorAll<HTMLButtonElement>(".net-sit").forEach((b) => (b.onclick = () => sit(Number(b.dataset.seat))));
     body.querySelectorAll<HTMLButtonElement>(".net-stand").forEach((b) => (b.onclick = () => sit(null)));
     body.querySelectorAll<HTMLButtonElement>(".net-kind").forEach((b) => (b.onclick = () => host()?.setKind(Number(b.dataset.seat), b.dataset.kind as SeatKind)));
@@ -593,9 +457,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
         stopScan?.();
         stopScan = scan(
           video,
-          // Inside the app the host's room code (the QR code its window shows first) is read here too: both
-          // buttons are called 방장 QR 찍기, and this one used to look past that code for ever.
-          (text) => !codeProblem(text) || (!!lan && !!readRoomCode(text)),
+          (text) => !codeProblem(text),
           (text) => {
             view.hidden = true;
             field.value = text;
@@ -671,8 +533,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   async function takeOffer(code: string) {
     const g = guest();
     if (!g || busy) return;
-    // Inside the app a room's code scanned or pasted here joins as it does from the list of rooms.
-    if (lan && readRoomCode(code)) return takeRoomCode(code);
     const problem = codeProblem(code);
     if (problem) return note(problem);
     // An invite names its game: one of another game is not answered here.
@@ -713,12 +573,11 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     lastName = plan.name;
     room = new GuestRoom({ game: o.game, title: o.title, name: lastName }, o.rules);
     o.opened(room);
-    if (plan.offer) qr = true;
   }
   render();
   openQuietly(d);
   if (plan?.offer) void takeOffer(plan.offer);
-  else if (plan?.address) join(plan.address);
+  else if (plan?.address && plan.roomId && plan.pin) join(plan.address, plan.roomId, plan.pin);
   return {
     dialog: d,
     refresh() {
@@ -740,6 +599,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     close() {
       closed = true;
       stopScan?.();
+      stopPin?.();
       stopFind?.();
       unwatch?.();
       if (d.open) d.close();

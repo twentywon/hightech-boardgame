@@ -11,6 +11,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -134,6 +137,23 @@ final class LanBridge {
     @JavascriptInterface
     public boolean available() {
         return ads.available();
+    }
+
+    /** Same truncated SHA-256 as src/net/pin.ts for local WebViews that lack crypto.subtle. */
+    @JavascriptInterface
+    public String pinTag(String pin) {
+        if (pin == null || !pin.matches("[0-9]{4}")) throw new IllegalArgumentException("PIN");
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(("wtg-room-" + pin).getBytes(StandardCharsets.UTF_8));
+            StringBuilder tag = new StringBuilder(32);
+            for (int i = 0; i < 16; i++) {
+                tag.append(Character.forDigit((hash[i] & 0xff) >>> 4, 16));
+                tag.append(Character.forDigit(hash[i] & 15, 16));
+            }
+            return tag.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Opens the room's server and announces it: `{ id, attrs }`. */

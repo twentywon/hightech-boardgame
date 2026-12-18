@@ -1,10 +1,10 @@
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { selectGame } from "./library";
-import { FakeWifi } from "./fake-app";
+import { FakeWifi, joinWithPin } from "./fake-app";
 
 /*
  * 와이파이 여럿이 for the games with hidden things (`src/net/hidden.ts`): two pages of one browser, each its own device,
- * joined by pasted pairing codes (the QR way) or by the app's room list on a simulated Wi-Fi (fake-app.ts). Each device
+ * joined by pasted pairing codes (the QR way) or by the app's four-digit code on a simulated Wi-Fi (fake-app.ts). Each device
  * shows only its own seat: its own fleet, number or hand. Secrets are chosen on each device at the same time; the
  * game begins once both have chosen. The canvases carry what they show as data attributes (`data-shown`, the ships
  * in sight of each side; `data-mine`, `data-theirs`, `data-entry`, the numbers on the scoreboard).
@@ -233,7 +233,7 @@ test("dominoes in the app: each phone holds its own hand, the two lay in turn an
   await host.locator("#net-host").click();
   await lobby(guest, "도미노", "민수");
   await guest.locator("#net-join").click();
-  await guest.locator(".net-room:not(.other)").click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await start(host, pages);
   for (const page of pages) await expect(page.locator("#pg-count-0")).toHaveText("패 7장");

@@ -1,12 +1,11 @@
+import { newPin, pinTag, PinAttempts, PIN_WAIT } from "./pin";
 import type { HostRoom, Link } from "./room";
 import { APP_VERSION, PROTOCOL } from "./protocol";
 
 /**
- * Wi-Fi play inside the Android app, with no QR code: the host's app opens a room on a small TCP server of its own
- * and announces it on the Wi-Fi by DNS-SD (`NsdManager`, type `_wtgroom._tcp`); the others' apps list the rooms
- * they find and join with one tap (or by scanning the host's room QR code, `roomCode`, or by a typed address where
- * announcements are filtered). Free of the page and of
- * Three.js, like the rest of `src/net/`: the app is reached through a `LanBridge` (`window.wtgNet`, see
+ * Android hosts advertise a room over DNS-SD. A guest matches its four-digit invitation on the same Wi-Fi
+ * and connects directly over TCP. The bridge is independent of the UI and game engines.
+ * The app is reached through a `LanBridge` (`window.wtgNet`, see
  * `android/app/src/main/java/kr/worldtable/games/LanBridge.java`), whose events come back through `receive`
  * (`window.wtgNetEvent`). Every connection is a `Link`, so `HostRoom` and `GuestRoom` play over it as over WebRTC.
  *
@@ -16,6 +15,8 @@ import { APP_VERSION, PROTOCOL } from "./protocol";
 export interface LanBridge {
   /** Whether the app can host and find rooms (false: the page keeps to the QR way). */
   available(): boolean;
+  /** Used by a file WebView without Web Crypto digest support. */
+  pinTag?(pin: string): string;
   /** Opens the server and announces the room: JSON `{ id, attrs }` (the TXT attributes, all text). */
   host(info: string): void;
   /** The room's attributes changed (people, seats, a game begun): JSON of the attributes. */
@@ -71,6 +72,7 @@ export interface RoomAd {
   people: number;
   seats: number;
   playing: boolean;
+  pinKey?: string;
 }
 /** What this page is: rooms of another version or edition are shown but cannot be joined. */
 export interface LanSelf {
@@ -104,6 +106,7 @@ export function adOf(found: Extract<LanEvent, { e: "found" }>): RoomAd | null {
     people: int(a.p, 1),
     seats: int(a.s, 2),
     playing: a.on === "1",
+    pinKey: a.on !== "1" && /^[a-f0-9]{32}$/.test(a.k) ? a.k : undefined,
   };
 }
 /** The attributes a host's room is announced with. */
@@ -145,7 +148,7 @@ export function typedAddress(text: string): { address: string } | { text: string
 }
 
 /**
- * A room's address as the host's QR code carries it, for a guest's app to join with one scan (QR 찍기):
+ * Legacy room codes are recognized so browsers can explain why an old code is not a WebRTC offer.
  * `WTGROOM://192.168.0.12:47297/TIC-TAC-TOE/FULL/1/2026.11-NET3` (address, game, edition, protocol, app version).
  * All in capitals so that the code is written in the QR's compact alphanumeric mode (a game id with another
  * character, such as morris's apostrophe, falls back to bytes); the reader takes any case.
@@ -177,6 +180,7 @@ export class LanLink implements Link {
   constructor(
     private readonly lan: Lan,
     readonly peer: string,
+    readonly remote?: string,
   ) {}
   get onmessage() {
     return this.listener;
@@ -217,7 +221,7 @@ export class LanLink implements Link {
 export class Lan {
   /** Rooms found on the Wi-Fi, by service name. */
   readonly rooms = new Map<string, RoomAd>();
-  /** The room this device hosts, its address for typing (`192.168.0.12:47297`), and why hosting failed. */
+  /** The room this device hosts, its listening address (`192.168.0.12:47297`), and why hosting failed. */
   hosted: HostRoom<unknown> | null = null;
   address = "";
   problem = "";
@@ -230,6 +234,9 @@ export class Lan {
   private listeners = new Set<() => void>();
   private finding = 0;
   private told = "";
+  private pinKey = "";
+  private stopSurvey?: () => void;
+  private readonly attempts = new PinAttempts();
   constructor(
     readonly bridge: LanBridge,
     readonly self: LanSelf,
@@ -266,7 +273,7 @@ export class Lan {
           this.bridge.close(event.peer);
           return;
         }
-        const link = new LanLink(this, event.peer);
+        const link = new LanLink(this, event.peer, event.from);
         this.links.set(event.peer, link);
         this.incoming.add(event.peer);
         room.connect(link);
@@ -306,6 +313,9 @@ export class Lan {
         const ad = adOf(event);
         if (!ad) return;
         this.rooms.set(ad.name, ad);
+        const room = this.hosted;
+        // If two hosts open together, only the one with the larger id changes its code.
+        if (room && room.lanPin && ad.pinKey === this.pinKey && ad.id < room.me) void this.assignPin(room);
         return this.changed();
       }
       case "lost":
@@ -323,26 +333,107 @@ export class Lan {
     this.incoming.delete(peer);
   }
 
-  /** Opens `room` on the Wi-Fi: announced, guests let in as they connect, until the room is left. */
-  host(room: HostRoom<unknown>) {
-    if (this.hosted && this.hosted !== room) this.unhost();
+  private async tag(pin: string) {
+    if (!crypto.subtle && this.bridge.pinTag) return this.bridge.pinTag(pin);
+    return pinTag(pin);
+  }
+  /** Listen while the lobby is open so two rooms cannot silently share the same invitation. */
+  async host(room: HostRoom<unknown>) {
+    if (this.hosted === room) return;
+    if (this.hosted) this.unhost();
     this.hosted = room;
     this.address = "";
     this.problem = "";
-    this.told = JSON.stringify(adAttrs(room, this.self));
+    this.told = "";
+    room.lanPin = "";
     room.onstate = () => {
-      if (room.left) return this.hosted === room && this.unhost();
-      const attrs = JSON.stringify(adAttrs(room, this.self));
-      if (attrs === this.told || this.hosted !== room) return;
-      this.told = attrs;
-      this.bridge.update(attrs);
+      if (room.left) return this.unhost();
+      if (room.match) this.retirePin(room);
+      this.announce(room);
     };
-    this.bridge.host(JSON.stringify({ id: room.me, attrs: JSON.parse(this.told) }));
+    this.stopSurvey = this.find();
+    await this.assignPin(room);
+  }
+  private async assignPin(room: HostRoom<unknown>) {
+    const old = room.lanPin;
+    room.lanPin = "";
+    this.pinKey = "";
     this.changed();
+    try {
+      const first = Number(newPin());
+      for (let i = 0; i < 10000; ++i) {
+        const pin = String((first + i) % 10000).padStart(4, "0");
+        if (pin === old) continue;
+        const key = await this.tag(pin);
+        if (this.hosted !== room || room.left || room.match) return;
+        if (this.list("").some((ad) => ad.pinKey === key)) continue;
+        room.lanPin = pin;
+        this.pinKey = key;
+        this.announce(room);
+        this.changed();
+        return;
+      }
+    } catch {
+      // No usable secure random source, digest or network bridge.
+    }
+    if (this.hosted === room && !room.left && !room.match) {
+      this.problem = "초대 코드를 만들지 못했습니다. 방을 다시 열어 주세요.";
+      this.changed();
+    }
+  }
+  private announce(room: HostRoom<unknown>) {
+    const attrs = adAttrs(room, this.self);
+    if (this.pinKey) attrs.k = this.pinKey;
+    const json = JSON.stringify(attrs);
+    if (this.told === json) return;
+    if (this.told) this.bridge.update(json);
+    else this.bridge.host(JSON.stringify({ id: room.me, attrs }));
+    this.told = json;
+  }
+  private retirePin(room: HostRoom<unknown>) {
+    room.lanPin = "";
+    this.pinKey = "";
+    this.stopSurvey?.();
+    this.stopSurvey = undefined;
+  }
+  /** Wait briefly for late Android service resolutions. Never pick arbitrarily between duplicates. */
+  async resolvePin(pin: string, signal?: AbortSignal): Promise<RoomAd> {
+    if (!/^\d{4}$/.test(pin)) throw new Error("숫자 4자리를 입력해 주세요.");
+    if (this.attempts.blocked()) throw new Error(PIN_WAIT);
+    const key = await this.tag(pin);
+    const matching = () => this.list("").filter((ad) => ad.pinKey === key);
+    if (!matching().length && !signal?.aborted && !this.findProblem) {
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          clearTimeout(timer);
+          stop();
+          signal?.removeEventListener("abort", done);
+          resolve();
+        };
+        const stop = this.watch(() => {
+          if (matching().length || this.findProblem) done();
+        });
+        const timer = setTimeout(done, 3500);
+        signal?.addEventListener("abort", done, { once: true });
+      });
+    }
+    if (signal?.aborted) throw new Error("참가가 취소되었습니다.");
+    const rooms = matching();
+    if (new Set(rooms.map((ad) => ad.id)).size > 1) throw new Error("코드가 겹쳤습니다. 방장에게 새 코드를 확인해 주세요.");
+    if (!rooms.length) {
+      if (this.findProblem) throw new Error(this.findProblem);
+      this.attempts.fail();
+      throw new Error(this.attempts.blocked() ? PIN_WAIT : "방을 찾지 못했습니다. 같은 와이파이인지, 초대 코드가 맞는지 확인해 주세요.");
+    }
+    this.attempts.clear();
+    return rooms[0];
   }
   private unhost() {
     const room = this.hosted;
-    if (room) room.onstate = null;
+    if (room) {
+      room.onstate = null;
+      this.retirePin(room);
+    }
     this.hosted = null;
     this.address = "";
     this.problem = "";

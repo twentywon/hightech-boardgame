@@ -1,6 +1,7 @@
+import { PinAttempts, PIN_WAIT } from "./pin";
 import type { GameOptions, Move } from "../games/points/types";
 import { HOST_ONLY, Match, type NetRules } from "./match";
-import { APP_VERSION, PROTOCOL, decode, encode, type LiveMessage, type Message, type NetMove, type PersonInfo, type Request, type SeatInfo, type SeatKind, type StartInfo } from "./protocol";
+import { APP_VERSION, PROTOCOL, decode, encode, type LanJoin, type LiveMessage, type Message, type NetMove, type PersonInfo, type Request, type SeatInfo, type SeatKind, type StartInfo } from "./protocol";
 import { newSeed } from "./random";
 import { keepAwake, letGo } from "./awake";
 
@@ -11,6 +12,7 @@ import { keepAwake, letGo } from "./awake";
  * and is told.
  */
 export interface Link {
+  readonly remote?: string;
   send(text: string): void;
   close(): void;
   onmessage: ((text: string) => void) | null;
@@ -144,6 +146,10 @@ export interface HostSetup {
 }
 /** The host's room: it admits guests, keeps the seats, starts games and puts every move in order. */
 export class HostRoom<S> extends Room<S> {
+  /** null for browser pairing, empty when a LAN room is closed to new guests. */
+  lanPin: string | null = null;
+  private readonly tickets = new Map<string, string>();
+  private readonly attempts = new PinAttempts();
   readonly host = true;
   readonly game: string;
   readonly title: string;
@@ -277,8 +283,24 @@ export class HostRoom<S> extends Room<S> {
     if (m.role !== "guest") return this.refuse(link, "방장끼리는 연결할 수 없습니다. 한 사람은 참가하기를 고르세요.");
     if (m.game !== this.game) return this.refuse(link, `방장은 '${this.title}' 방을 열었습니다. 같은 게임에서 참가하기를 고르세요.`);
     const name = cleanName(m.name);
-    // The same person again (by id, or by name after the page was opened anew), or someone new.
-    let who = this.person(m.id) ?? this.people.find((p) => !p.host && !p.connected && p.name === name) ?? null;
+    let who = this.person(m.id);
+    if (who?.host) return this.refuse(link, "방장과 같은 기기 번호로 참가할 수 없습니다.");
+    if (this.lanPin !== null) {
+      // The room id is public. Only the original device can reclaim an occupied seat.
+      const returning = who && m.join?.room === this.me && this.tickets.get(m.id) === m.join.ticket;
+      if (!returning) {
+        if (this.attempts.blocked(link.remote)) return this.refuse(link, PIN_WAIT);
+        if (this.match || !this.lanPin) return this.refuse(link, "지금은 새로 참가할 수 없습니다.");
+        if (who || m.join?.room !== this.me || m.join.pin !== this.lanPin) {
+          this.attempts.fail(link.remote);
+          return this.refuse(link, "초대 코드가 맞지 않습니다. 방장의 코드를 확인해 주세요.");
+        }
+        this.attempts.clear(link.remote);
+      }
+    } else {
+      // Browser pairing can still recover a previous name after a page reload.
+      who ??= this.people.find((p) => !p.host && !p.connected && p.name === name) ?? null;
+    }
     const back = !!who;
     if (!who) {
       if (this.people.length >= MOST_PEOPLE) return this.refuse(link, `방이 가득 찼습니다(${MOST_PEOPLE}명).`);
@@ -287,6 +309,7 @@ export class HostRoom<S> extends Room<S> {
       while (this.people.some((p) => p.name === unique)) unique = `${name}${n++}`;
       who = { id: m.id, name: unique, host: false, connected: true };
       this.people.push(who);
+      if (this.lanPin !== null && m.join) this.tickets.set(m.id, m.join.ticket);
     }
     // An older channel of the same person is let go.
     for (const [other, id] of this.links)
@@ -342,6 +365,7 @@ export class HostRoom<S> extends Room<S> {
       const seat = this.seatOf(who.id);
       if (seat !== null) this.seats[seat] = { ...this.seats[seat], kind: "open", person: null };
       this.people = this.people.filter((p) => p !== who);
+      this.tickets.delete(who.id);
     }
     if (this.pending?.waiting.includes(who.id) || this.pending?.from === who.id) this.dropRequest(`${who.name} 님이 없어 요청을 취소했습니다.`);
     this.broadcast(this.seatsMessage());
@@ -501,6 +525,7 @@ export class HostRoom<S> extends Room<S> {
       link.close();
     }
     this.links.clear();
+    this.tickets.clear();
     if (this.timer) clearInterval(this.timer);
     this.onstate?.();
   }
@@ -571,8 +596,13 @@ export class GuestRoom<S> extends Room<S> {
     };
     if (typeof setTimeout !== "undefined" && !this.quiet) setTimeout(again, 2500);
   }
+  private join?: LanJoin;
+  usePin(room: string, pin: string) {
+    const ticket = this.join?.room === room ? this.join.ticket : personId() + personId();
+    this.join = { room, pin, ticket };
+  }
   private greet() {
-    this.say({ t: "hello", v: PROTOCOL, app: APP_VERSION, role: "guest", game: this.game, title: this.title, name: this.name, id: this.me });
+    this.say({ t: "hello", v: PROTOCOL, app: APP_VERSION, role: "guest", game: this.game, title: this.title, name: this.name, id: this.me, join: this.join });
   }
   private say(message: Message) {
     try {
@@ -616,7 +646,7 @@ export class GuestRoom<S> extends Room<S> {
           this.comeBack(tries + 1);
         };
         redial().then((link) => {
-          // Back in the meantime (a tap in the room's list) or gone: this channel is not needed.
+          // Back in the meantime or gone: this channel is not needed.
           if (this.link || this.quit) return link.close();
           this.connect(link);
           this.events.changed?.();
@@ -645,7 +675,7 @@ export class GuestRoom<S> extends Room<S> {
     if (!m) return;
     switch (m.t) {
       case "hello":
-        if (m.v !== PROTOCOL || m.app !== APP_VERSION) {
+        if (m.v !== PROTOCOL || m.app !== APP_VERSION || (this.join && this.join.room !== m.id)) {
           this.say({ t: "bye", reason: "버전이 다릅니다." });
           // Not a channel that failed: nothing is tried again.
           this.left = true;
@@ -725,6 +755,9 @@ export class GuestRoom<S> extends Room<S> {
   /** A real-time table's message to the host (`live.ts`). */
   sendLive(message: LiveMessage) {
     if (this.online) this.say(message);
+  }
+  get connecting() {
+    return !!this.link && !this.connected;
   }
   /** Whether a channel to the host is open. */
   get online() {
