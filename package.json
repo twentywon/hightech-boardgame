@@ -15,6 +15,7 @@
     "build:pages": "npm run build:html:one && node scripts/export-pages.mjs",
     "build:html:one": "npm run build && EXPORT_ONE_FILE=1 node scripts/export-html.mjs",
     "build:apk": "npm run build:html && bash android/build-apk.sh",
+    "build:apk:preview": "npm run build:html && bash android/build-apk.sh preview",
     "build:apk:full": "npm run build:apk",
     "chess:measure": "vitest run --config chess-performance.config.ts",
     "e2e": "playwright test --trace off && PW_WORKERS=1 playwright test --trace off --grep @alone"

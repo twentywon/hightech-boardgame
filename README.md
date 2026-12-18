@@ -58,12 +58,19 @@ npm test
 npm run build:html       # dist/world-table-games/ 안에 그림과 모형을 포함한 index.html 생성
 npm run build:html:one   # dist/world-table-games.html 한 파일로 내보내기
 npm run build:pages      # dist/world-table-games-pages/에 공개 웹용 파일 생성
-npm run build:apk        # dist/world-table-games.apk 생성
+npm run build:apk          # dist/world-table-games.apk 생성
+npm run build:apk:preview  # dist/world-table-games-4digit.apk 생성
 ```
 
 공개 웹은 `npm run build:pages`로 만든 `dist/world-table-games-pages/`의 내용을 `share` 저장소의 `full/`에 올립니다. 업로드 크기 제한에 맞춰 그림, 모형과 음악을 자바스크립트 파일에 나눠 담고, 첫 화면에서 모두 불러옵니다. 단일 HTML과 앱에는 같은 데이터를 파일 안에 담습니다. 루트의 안내 페이지는 그대로 둡니다. `npm run build:apk:full`도 같은 APK를 만듭니다.
 
-안드로이드 앱은 월드 테이블 게임(`kr.worldtable.games`) 하나입니다. 가로 화면 WebView에서 실행하고 와이파이 여럿이에서 초대 코드 4자리로 참가합니다. JDK 17 이상, Gradle 8.13 이상, Android SDK(platform 35, build-tools 35)가 필요하고 `ANDROID_HOME`으로 SDK 위치를 알려 줍니다. 서명 키는 `WTG_KEYSTORE`, `WTG_KEYSTORE_PASSWORD`, `WTG_KEY_ALIAS`로 주고, 없으면 `~/.wtg/`에 한 번 만들어 씁니다. 앱을 업데이트해 덮어 설치하려면 같은 키로 서명해야 하므로 그 키를 잘 보관하세요. 게임 중 휴대폰의 뒤로 가기 키를 누르면 일시정지 메뉴가 열립니다. 앱 첫 화면(컬렉션)에서 누르면 바로 꺼지지 않고 앱을 종료할지 묻습니다.
+[World Table Games APK 바로 받기](https://raw.githubusercontent.com/twentywon/hightech-boardgame/android-download/World-Table-Games.apk) · [설치용 QR 코드](https://twentywon.github.io/share/app/qr.png)
+
+안드로이드 앱의 표시 이름은 모든 언어와 빌드에서 **World Table Games**로 고정합니다. 기본 앱은 `kr.worldtable.games`, 기존 4자리 초대 테스트 앱은 `kr.worldtable.games.preview`를 사용합니다. 두 앱은 함께 설치할 수 있습니다. 기본 빌드에 포함한 HTML로 테스트 앱도 만들려면 `npm run build:apk` 다음에 `bash android/build-apk.sh preview`를 실행합니다.
+
+앱은 가로 화면 WebView에서 실행하고 와이파이 여럿이에서 초대 코드 4자리로 참가합니다. JDK 17 이상, Gradle 8.13 이상, Android SDK(platform 35, build-tools 35)가 필요하고 `ANDROID_HOME`으로 SDK 위치를 알려 줍니다. 서명 키는 `WTG_KEYSTORE`, `WTG_KEYSTORE_PASSWORD`, `WTG_KEY_ALIAS`로 주고, 없으면 `~/.wtg/`에 한 번 만들어 씁니다. 앱을 업데이트해 덮어 설치하려면 같은 키로 서명해야 하므로 그 키를 잘 보관하세요. 게임 중 휴대폰의 뒤로 가기 키를 누르면 일시정지 메뉴가 열립니다. 앱 첫 화면(컬렉션)에서 누르면 바로 꺼지지 않고 앱을 종료할지 묻습니다.
+
+설치용 QR은 공개 저장소의 `android-download` 브랜치에 있는 `World-Table-Games.apk` 파일을 가리킵니다. 기존 QR을 계속 쓰려면 새 테스트 APK도 동일한 서명과 패키지 이름을 유지하고 빌드 번호를 올려 같은 경로에 배포하세요.
 
 ## 브라우저 테스트
 

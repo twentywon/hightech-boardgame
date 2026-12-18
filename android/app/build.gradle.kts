@@ -11,7 +11,8 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "kr.worldtable.games"
+        // Keep previously installed four-digit builds updatable alongside the original app.
+        applicationId = if (System.getenv("WTG_PREVIEW_APK") == "1") "kr.worldtable.games.preview" else "kr.worldtable.games"
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("WTG_VERSION_CODE") ?: "1").toInt()

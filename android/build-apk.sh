@@ -5,12 +5,18 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(dirname "$here")"
-if [[ $# -gt 1 || "${1-full}" != full ]]; then
-  echo "Usage: bash android/build-apk.sh [full]" >&2
+if [[ $# -gt 1 || ( "${1-full}" != full && "${1-full}" != preview ) ]]; then
+  echo "Usage: bash android/build-apk.sh [full|preview]" >&2
   exit 1
 fi
+export WTG_PREVIEW_APK=0
+filename=world-table-games.apk
+if [[ "${1-full}" == preview ]]; then
+  export WTG_PREVIEW_APK=1
+  filename=world-table-games-4digit.apk
+fi
 page="${WTG_PAGE:-$root/dist/world-table-games}"
-apk="${WTG_APK_OUT:-$root/dist/world-table-games.apk}"
+apk="${WTG_APK_OUT:-$root/dist/$filename}"
 [ -f "$page" ] || [ -f "$page/index.html" ] || { echo "Missing $page: run npm run build:html first" >&2; exit 1; }
 : "${ANDROID_HOME:=${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
 [ -d "$ANDROID_HOME/platforms" ] || { echo "No Android SDK at $ANDROID_HOME (set ANDROID_HOME)" >&2; exit 1; }
