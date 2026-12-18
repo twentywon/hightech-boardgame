@@ -103,13 +103,13 @@ export const slotCarConfig: PointConfig<State> = {
   english: "Slot Car",
   number: "NO. 103 — FOUR LANES",
   intro: `<p>다락방 취미실의 커다란 테이블에 깔린 슬롯카 트랙.<br>가속 페달을 누르고 있으면 차가 빨라집니다. 코너에서 너무 빠르면 튕겨 나가니, 코너 앞에서 페달을 떼고 정해진 바퀴를 먼저 도세요.</p>`,
-  meta: "컴퓨터 대전 · 로컬 2–4인 · 온라인 멀티 · 레인 최대 4개 · 실시간",
+  meta: "AI 대전 · 로컬 2–4인 · 온라인 멀티 · 레인 최대 4개 · 실시간",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>FOUR LANES</span>`,
   artClass: "foosball-art",
   artLabel: "슬롯카 트랙 미리보기",
   tableLabel: "THE ATTIC RACEWAY",
   tableNote: (variant, options) => `${COURSES.find((c) => c.value === variant)?.name ?? COURSES[0].name} · ${options.laps ?? DEFAULT_LAPS}바퀴`,
-  firstNote: "컴퓨터 대전에서는 내가 빨간 1번 차를 몹니다. 오른쪽 아래의 가속 페달(또는 스페이스)을 누르고 있으면 달립니다.",
+  firstNote: "AI 대전에서는 내가 빨간 1번 차를 몹니다. 오른쪽 아래의 가속 페달(또는 스페이스)을 누르고 있으면 달립니다.",
   rulesTitle: "튕겨 나가지 않게, 정해진 바퀴를 먼저",
   rules:
     part(
@@ -137,7 +137,7 @@ export const slotCarConfig: PointConfig<State> = {
     part(
       "모드",
       table(
-        ["컴퓨터 대전", "나는 빨간 1번 차를 몰고, 컴퓨터 차 1~3대와 겨룹니다. 1위로 들어와야 이깁니다."],
+        ["AI 대전", "나는 빨간 1번 차를 몰고, 컴퓨터 차 1~3대와 겨룹니다. 1위로 들어와야 이깁니다."],
         ["로컬 2–4인", "한 화면에서 2~4명이 각자 자기 차를 몹니다. 페달은 화면 모서리에 하나씩, 앉은 쪽을 향해 놓이고, 여러 손가락으로 동시에 눌러도 됩니다."],
         [
           "온라인 멀티",
@@ -148,7 +148,7 @@ export const slotCarConfig: PointConfig<State> = {
     part(
       "페달",
       table(
-        ["누르기", "화면의 큰 가속 페달을 누르고 있는 동안 가속합니다. 컴퓨터 대전에서는 테이블 아무 곳이나 누르고 있어도 됩니다."],
+        ["누르기", "화면의 큰 가속 페달을 누르고 있는 동안 가속합니다. AI 대전에서는 테이블 아무 곳이나 누르고 있어도 됩니다."],
         ["키보드", "스페이스(또는 ↑)가 1번 차, Enter가 2번 차입니다. 숫자 1~4는 그 번호의 차입니다."],
       ),
     ) +
@@ -176,6 +176,6 @@ export const slotCarConfig: PointConfig<State> = {
         "같은 코너라도 안쪽 레인은 더 천천히 돌아야 합니다.",
       ),
     ),
-  help: "가속 페달을 누르고 있으면 가속, 떼면 감속<br>컴퓨터 대전: 테이블 아무 곳이나 눌러도 됩니다<br>키보드: 스페이스(1번) · Enter(2번) · 숫자 1~4",
+  help: "가속 페달을 누르고 있으면 가속, 떼면 감속<br>AI 대전: 테이블 아무 곳이나 눌러도 됩니다<br>키보드: 스페이스(1번) · Enter(2번) · 숫자 1~4",
   startWord: "트랙에 서기",
 };

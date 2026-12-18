@@ -35,7 +35,7 @@ test("tactical battle: my unit walks to a blue tile and waits, the queue moves o
   await page.goto("/");
   await selectGame(page, "택틱스코어");
   const dialog = page.locator("dialog.entry");
-  await dialog.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await dialog.getByLabel("AI 대전", { exact: true }).check();
   await dialog.locator(".choice[data-label='숲 속 공터']").click();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);

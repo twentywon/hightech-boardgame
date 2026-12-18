@@ -1,3 +1,6 @@
+import { ONLINE_AI, playingLevel, type AILevel } from "../core/ai";
+import { levelField } from "./ai-level";
+import { getPlayerName } from "../core/storage";
 import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
@@ -29,9 +32,9 @@ import type { Move as NetMove } from "../games/points/types";
 export type YutMode = "local" | "ai" | "net";
 export interface YutOptions {
   mode: YutMode;
-  /** People at a shared table (two to four) and the names they gave. Against the computer it is one against one. */
+  level?: AILevel;
+  /** People at a shared table (two to four) on one screen. Against the computer it is one against one. */
   players?: number;
-  names?: string[];
 }
 interface Navigation {
   header: () => string;
@@ -153,34 +156,27 @@ export function mountYut(
     setupForm(host);
   }
   function setupForm(host: HTMLElement) {
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 09 — FOUR STICKS</span><h2>윷놀이 <span>Yut Nori</span></h2><p>마당에 멍석을 깔고 윷가락 네 개를 던집니다.<br>말 네 개를 먼저 모두 내면 이깁니다.</p><div class="game-meta">2–4인 · 말 4개 · 윷가락 4개</div><div class="mode-select"><label><input type="radio" name="yut-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="yut-mode" value="local"> 로컬 멀티</label><label><input type="radio" name="yut-mode" value="net"> 온라인 방 만들기</label></div><small id="yut-options" class="session-note" hidden>컴퓨터 대전에서는 내가 청으로 먼저 던집니다.</small><small id="yut-net" class="session-note" hidden>기기 2–4대가 한 마당에서 각자 자기 말을 둡니다. 자리와 이름은 방에서 정합니다.</small><div id="yut-people" hidden><div class="ai-options"><label>인원<select id="yut-players">${[2, 3, 4].map((n) => `<option value="${n}" ${seats() === n ? "selected" : ""}>${n}명</option>`).join("")}</select></label></div><div class="tour-names" role="group" aria-label="플레이어 이름">${Array.from({ length: seats() }, (_, i) => `<label>${SIDES[i]} 이름<input class="yut-name" maxlength="8" autocomplete="off" placeholder="플레이어 ${i + 1}" value="${escape(preferences.names?.[i] ?? "")}"></label>`).join("")}</div></div><button id="yut-start" class="primary">마당에 앉기 <span>↗</span></button></div><div class="feature-art yut-art" role="img" aria-label="윷놀이 마당 미리보기"><div class="yut-mini">${[0, 1, 2, 3].map((i) => `<i class="yut-mini-stick s${i}"></i>`).join("")}</div><span>FOUR STICKS, ONE YARD</span></div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 09 — FOUR STICKS</span><h2>윷놀이 <span>Yut Nori</span></h2><p>마당에 멍석을 깔고 윷가락 네 개를 던집니다.<br>말 네 개를 먼저 모두 내면 이깁니다.</p><div class="game-meta">2–4인 · 말 4개 · 윷가락 4개</div><div class="mode-select"><label><input type="radio" name="yut-mode" value="ai"> AI 대전</label><label><input type="radio" name="yut-mode" value="local"> 로컬 멀티</label><label><input type="radio" name="yut-mode" value="net"> 온라인 방 만들기</label></div><div class="ai-options" id="yut-ai">${levelField("yut-difficulty", preferences.level)}</div><small id="yut-options" class="session-note" hidden>AI 대전에서는 내가 청으로 먼저 던집니다.</small><small id="yut-net" class="session-note" hidden>기기 2–4대가 한 마당에서 각자 자기 말을 둡니다. 자리와 이름은 방에서 정합니다.</small><div id="yut-people" hidden><div class="ai-options"><label>인원<select id="yut-players">${[2, 3, 4].map((n) => `<option value="${n}" ${seats() === n ? "selected" : ""}>${n}명</option>`).join("")}</select></label></div></div><button id="yut-start" class="primary">마당에 앉기 <span>↗</span></button></div><div class="feature-art yut-art" role="img" aria-label="윷놀이 마당 미리보기"><div class="yut-mini">${[0, 1, 2, 3].map((i) => `<i class="yut-mini-stick s${i}"></i>`).join("")}</div><span>FOUR STICKS, ONE YARD</span></div></section>`;
     const radios = document.querySelectorAll<HTMLInputElement>("input[name=yut-mode]");
+    const level = $<HTMLSelectElement>("yut-difficulty");
     const remember = () => {
-      const typed = [...host.querySelectorAll<HTMLInputElement>(".yut-name")].map((input) => input.value);
       preferences = {
         mode: [...radios].find((r) => r.checked)!.value as YutMode,
+        level: playingLevel(level.value),
         players: Number($<HTMLSelectElement>("yut-players").value),
-        names: [...typed, ...(preferences.names ?? []).slice(typed.length)],
       };
-      $("yut-options").hidden = preferences.mode !== "ai";
+      $("yut-ai").hidden = preferences.mode !== "ai";
       $("yut-people").hidden = preferences.mode !== "local";
       $("yut-net").hidden = preferences.mode !== "net";
       nav.remember({ ...preferences });
     };
-    host.querySelectorAll<HTMLInputElement>(".yut-name").forEach((input) => (input.oninput = remember));
-    // More or fewer people: the form is drawn again with a name field for each.
-    $("yut-players").onchange = () => {
-      remember();
-      const begin = host.querySelector<HTMLButtonElement>("#yut-start")?.textContent;
-      setupForm(host);
-      const button = host.querySelector<HTMLButtonElement>("#yut-start");
-      if (button && begin) button.textContent = begin;
-    };
+    $("yut-players").onchange = remember;
+    level.onchange = remember;
     radios.forEach((r) => {
       r.checked = r.value === preferences.mode;
       r.onchange = remember;
     });
-    $("yut-options").hidden = preferences.mode !== "ai";
+    $("yut-ai").hidden = preferences.mode !== "ai";
     $("yut-people").hidden = preferences.mode !== "local";
     $("yut-net").hidden = preferences.mode !== "net";
     $("yut-start").onclick = start;
@@ -192,8 +188,7 @@ export function mountYut(
     played = null;
     mode = preferences.mode;
     const count = mode === "local" ? seats() : 2;
-    // A name is kept as typed; it is escaped where it enters markup.
-    names = mode === "local" ? Array.from({ length: count }, (_, i) => preferences.names?.[i]?.trim() ?? "") : [];
+    names = [getPlayerName()];
     state = shown = createGame(count);
     announced = false;
     selected = null;
@@ -321,7 +316,7 @@ export function mountYut(
         computer();
         return;
       }
-      const chosen = state.throwsLeft > 0 ? null : (choose(state) ?? moves(state)[0]);
+      const chosen = state.throwsLeft > 0 ? null : (choose(state, wifi() ? ONLINE_AI : preferences.level, random) ?? moves(state)[0]);
       if (wifi()) {
         // The host's computer moves for its seat through the room.
         net.commit(chosen ? yutMove(chosen.piece, chosen.result) : yutThrow(), yutNet.toMove(played!));
@@ -455,7 +450,7 @@ export function mountYut(
         part("패", table(["도", "평평한 면 하나. 1칸"], ["개", "평평한 면 둘. 2칸"], ["걸", "평평한 면 셋. 3칸"], ["윷", "평평한 면 넷. 4칸, 한 번 더 던집니다."], ["모", "모두 엎어짐. 5칸, 한 번 더 던집니다."], ["빽도", "붉은 점이 있는 윷가락 하나만 평평한 면. 말판 위의 말 하나를 <b>한 칸 뒤로</b> 옮깁니다. 말판에 말이 없으면 쓰지 못하고 차례가 넘어갑니다."])) +
         part("말 움직이기", table(["지름길", "<b>모서리나 중앙에 멈춘 말</b>은 다음에 지름길로 갑니다. 지나가기만 하면 가던 길로 계속 갑니다."], ["업기", "내 말이 있는 자리에 가면 업어서 함께 움직입니다."], ["잡기", "상대 말이 있는 자리에 가면 그 말을 대기로 돌려보내고 <b>한 번 더</b> 던집니다."], ["나기", "한 바퀴를 돌아 출발점을 <b>지나가면</b> 말이 납니다. 출발점에 딱 멈춘 말은 다음 패로 납니다."])) +
         part("처음이라면", notes("업은 말은 빨리 가지만 잡히면 함께 돌아갑니다.", "상대 말 바로 앞(1–3칸)에 서면 잡히기 쉽습니다.", "모서리에 멈추면 지름길을 탈 수 있습니다.")) +
-        part("조작", table(["던지기", "마당의 윷가락을 누르거나 <b>윷 던지기</b> 버튼을 누릅니다."], ["말 옮기기", "마당에서 말을 누르면 갈 수 있는 자리에 금색 고리가 뜹니다. 고리를 누르면 옮깁니다. 오른쪽 버튼으로도 똑같이 옮길 수 있습니다."], ["새 게임", "설정 창이 뜹니다. 로컬 2인과 컴퓨터 대전을 고릅니다."])) +
+        part("조작", table(["던지기", "마당의 윷가락을 누르거나 <b>윷 던지기</b> 버튼을 누릅니다."], ["말 옮기기", "마당에서 말을 누르면 갈 수 있는 자리에 금색 고리가 뜹니다. 고리를 누르면 옮깁니다. 오른쪽 버튼으로도 똑같이 옮길 수 있습니다."], ["새 게임", "설정 창이 뜹니다. 로컬 2인과 AI 대전을 고릅니다."])) +
         part("그 밖에", notes("윷가락은 네 개 모두 반반의 확률로 뒤집힙니다.", "무르기와 저장은 없습니다. 새로고침하면 처음으로 돌아갑니다.")),
     );
   }

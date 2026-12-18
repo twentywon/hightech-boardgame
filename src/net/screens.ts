@@ -128,7 +128,7 @@ export const tourNet: BoardNet<Seated<tour.State>> = {
  * for the stage that hides information; a room asked for them plays world conquest). Each player's cards are shown
  * only on that player's own screen, but the state that holds them, like every move, is on every device: a player who
  * reads the page's memory could see them until the hidden-information stage. The host's options say the map, how the
- * game begins, the move rule, the mode, the rounds and the computers' level.
+ * game begins, the move rule, the mode and the rounds.
  */
 export const CONQUEST_ACTIONS = ["trade", "place", "attack", "occupy", "fortify", "next"] as const;
 /** Territories and card ids are packed by sevens of bits (every map has fewer than 128 of each). */

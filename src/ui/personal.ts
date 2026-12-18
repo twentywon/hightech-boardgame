@@ -34,6 +34,36 @@ function standings() {
     <p class="pref-hint">이 기기에서 다른 사람과 끝까지 플레이한 온라인 경기만 기록합니다.</p>`;
 }
 
+/** The name is the completion marker, including names saved by older versions. */
+export function firstNickname() {
+  if (getPlayerName()) return;
+  const d = document.createElement("dialog");
+  d.className = "personal-sheet first-nickname";
+  d.setAttribute("aria-labelledby", "nickname-title");
+  d.innerHTML = `<form>
+    <div class="nickname-emblem">${glyph('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2Z"/>')}</div>
+    <h2 id="nickname-title" tabindex="-1" autofocus>닉네임을 정해 주세요</h2>
+    <p id="nickname-tip">개인 설정에서 언제든 바꿀 수 있어요.</p>
+    <label class="pref-name"><span class="sr-only">플레이어 닉네임</span>
+      <input id="first-name" maxlength="12" placeholder="닉네임 입력" autocomplete="nickname" enterkeyhint="done" aria-describedby="nickname-tip"></label>
+    <button type="submit" class="primary" disabled>시작하기</button>
+  </form>`;
+  const input = d.querySelector("input")!;
+  const start = d.querySelector("button")!;
+  input.oninput = () => { start.disabled = !cleanName(input.value, ""); };
+  d.querySelector("form")!.onsubmit = e => {
+    e.preventDefault();
+    const name = cleanName(input.value, "");
+    if (!name) return;
+    setPlayerName(name);
+    d.close();
+    d.remove();
+  };
+  d.oncancel = e => e.preventDefault();
+  document.body.append(d);
+  d.showModal();
+}
+
 export function personalSettings(updateLog: () => string) {
   const d = document.createElement("dialog");
   d.className = "personal-sheet";
@@ -48,7 +78,7 @@ export function personalSettings(updateLog: () => string) {
     d.innerHTML = `<div class="pref-titlebar">${main ? "" : `<button class="pref-back" aria-label="개인 설정으로 돌아가기">${arrow}</button>`}
       <h2 id="pref-title" tabindex="-1" autofocus>${heading}</h2><button class="pref-close" aria-label="닫기">${cross}</button></div>
       <div class="pref-body">${main ? `
-        <label class="pref-name" for="personal-name"><span>멀티플레이 닉네임</span>
+        <label class="pref-name" for="personal-name"><span>플레이어 닉네임</span>
           <input id="personal-name" maxlength="12" placeholder="플레이어" autocomplete="nickname" enterkeyhint="done"></label>
         <div class="pref-audio">${soundRow("music", "배경음")}${soundRow("effects", "효과음")}</div>
         <div class="pref-links"><button id="online-history">${trophy}온라인 전적${arrow}</button>
@@ -60,7 +90,10 @@ export function personalSettings(updateLog: () => string) {
     if (!main) return;
     const name = d.querySelector<HTMLInputElement>("#personal-name")!;
     name.value = getPlayerName();
-    name.oninput = () => setPlayerName(cleanName(name.value, ""));
+    name.oninput = () => {
+      const value = cleanName(name.value, "");
+      if (value) setPlayerName(value);
+    };
     name.onblur = () => { name.value = getPlayerName(); };
     name.onkeydown = (e) => { if (!e.isComposing && e.key === "Enter") name.blur(); };
     d.querySelectorAll<HTMLButtonElement>("[data-audio]").forEach(b => {

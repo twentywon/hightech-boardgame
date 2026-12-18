@@ -1,3 +1,4 @@
+import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
@@ -32,11 +33,12 @@ async function device(browser: Browser, info: TestInfo) {
   return { page, errors };
 }
 async function lobby(page: Page, game: string, name: string) {
+  await profile(page, name);
   await selectGame(page, game);
   await page.getByLabel("온라인 방 만들기", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await page.locator("#net-name").fill(name);
+  await expect(page.locator("#net-name")).toHaveCount(0);
 }
 /** The host makes a room and invites, the guest enters a code and the host accepts, and the game begins. */
 async function begin(host: Page, guest: Page, game: string) {

@@ -1,3 +1,4 @@
+import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { selectGame, leaveTable } from "./library";
@@ -33,13 +34,14 @@ async function device(browser: Browser, info: TestInfo) {
 }
 /** The waiting room with a mode and a score limit, then its Wi-Fi room's window with my name. */
 async function lobby(page: Page, name: string, mode: "flat" | "gravity", goals: string) {
+  await profile(page, name);
   await selectGame(page, "축구");
   const dialog = page.locator("dialog[open]");
   await dialog.locator(`#so-mode + .choice-group .choice[data-value="${mode}"]`).click();
   await dialog.locator(`#so-goals + .choice-group .choice[data-value="${goals}"]`).click();
   await dialog.locator("#so-wifi").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await page.locator("#net-name").fill(name);
+  await expect(page.locator("#net-name")).toHaveCount(0);
 }
 async function pair(host: Page, guest: Page, name: string) {
   await joinWindow(guest, name);

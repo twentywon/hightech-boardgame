@@ -1,19 +1,32 @@
 import "./style.css";
 import "./ui/personal.css";
-import { appBack } from "./ui/personal";
+import { Sound } from "./engine/sound";
+import { appBack, firstNickname } from "./ui/personal";
 import { playIntro } from "./ui/intro";
 import "./ui/app";
 import { attachMusic, musicFor } from "./engine/music";
 
 const root = document.querySelector<HTMLElement>("#app")!;
+const androidApp = location.href.startsWith("file:///android_asset/");
+let opening = androidApp || new URLSearchParams(location.search).get("intro") === "1";
 const syncMusic = attachMusic(() => {
+  if (opening) return null;
   if (root.querySelector(":scope > main.library")) return "lounge";
   if (!root.querySelector(":scope > main.game-layout:not([data-menu-paused])")) return null;
   return musicFor(document.documentElement.dataset.game ?? "");
 });
 const menuChanges = new MutationObserver(syncMusic);
-const androidApp = location.href.startsWith("file:///android_asset/");
-if (androidApp || new URLSearchParams(location.search).get("intro") === "1") playIntro();
+if (opening) playIntro(() => {
+  opening = false;
+  syncMusic();
+  const welcome = new Sound();
+  if (welcome.enabled) {
+    welcome.unlock(false);
+    welcome.chime();
+    window.setTimeout(() => welcome.dispose(), 1400);
+  }
+  firstNickname();
+});
 window.addEventListener("wtg-back", () => {
   if (!document.getElementById("wtg-intro") && !atTable()) appBack();
 });

@@ -25,7 +25,7 @@ test("a tile enters its game at once and asks its settings in a window, without 
   await expect(page.getByRole("region", { name: "리버시 대국 설정" })).toBeVisible();
   await expect(window.getByRole("button", { name: "테이블에 앉기" })).toHaveCount(1);
   await expect(window.getByLabel("로컬 멀티")).toBeChecked();
-  await window.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await window.getByLabel("AI 대전", { exact: true }).check();
   // The lists are chosen with buttons (the user asked); the list itself follows them, unseen.
   await window.getByRole("button", { name: "쉬움", exact: true }).click();
   await expect(window.getByLabel("AI 난이도")).toHaveValue("easy");
@@ -44,7 +44,7 @@ test("a tile enters its game at once and asks its settings in a window, without 
 
   // Another game: its start sits down with what was chosen in the window.
   await selectGame(page);
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("aria-label", "3D 오목판", { timeout: 20000 });
@@ -106,18 +106,18 @@ test("inline game selections keep independent preferences when storage writes ar
   await page.addInitScript(() => { Storage.prototype.setItem = () => { throw Error("Storage disabled"); }; });
   await page.goto("/");
   await selectGame(page);
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
-  await page.getByLabel("AI 난이도").selectOption("expert");
+  await page.getByLabel("AI 대전", { exact: true }).check();
+  await page.getByLabel("AI 난이도").selectOption("hard");
   await page.getByLabel("플레이어 색상").selectOption("white");
   await selectGame(page, "리버시");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await page.getByLabel("AI 난이도").selectOption("easy");
   await selectGame(page);
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
-  await expect(page.getByLabel("AI 난이도")).toHaveValue("expert");
+  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 난이도")).toHaveValue("hard");
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   await selectGame(page, "리버시");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("easy");
 });

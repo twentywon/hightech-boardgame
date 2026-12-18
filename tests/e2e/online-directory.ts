@@ -90,12 +90,19 @@ export async function approve(host: Page) {
   await button.click();
 }
 
+export async function profile(page: Page, name: string) {
+  await page.locator("#personal").click();
+  await page.locator("#personal-name").fill(name);
+  await page.locator(".pref-close").click();
+}
+
 /** Only the collection accepts a new invitation. The host determines the game and its settings. */
 export async function joinWindow(page: Page, name: string) {
+  await profile(page, name);
   await page.locator("#join-room").click();
   const dialog = page.locator("dialog.net-join[open]");
   await expect(dialog).toBeVisible();
-  await dialog.locator("#net-name").fill(name);
+  await expect(dialog.locator("#net-name")).toHaveCount(0);
 }
 
 export async function joinWithPin(host: Page, guest: Page) {

@@ -7,7 +7,7 @@ async function start(page: Page, game: "gomoku" | "reversi", ai = false) {
   await page.goto("/");
   await selectGame(page, game === "gomoku" ? "오목" : "리버시");
   if (ai) {
-    await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+    await page.getByLabel("AI 대전", { exact: true }).check();
     await page.getByLabel("플레이어 색상").selectOption("white");
   }
   await page.getByRole("button", {

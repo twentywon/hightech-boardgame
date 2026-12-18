@@ -46,7 +46,7 @@ test("archery: three arrows by press, hold and release, the computer answering e
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "양궁");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await page.locator("#pg-variant").selectOption("match");
   await page.locator(".game-stage button.primary").click();
   const canvas = page.locator("canvas");

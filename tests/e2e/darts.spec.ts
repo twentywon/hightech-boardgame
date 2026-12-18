@@ -41,7 +41,7 @@ test("darts: three swipes throw three darts, the score comes down, the turn pass
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "다트");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await page.locator("#pg-variant").selectOption("501");
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });

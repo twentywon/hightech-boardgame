@@ -54,7 +54,7 @@ describe("soccer rules", () => {
   test("a match: players from the roster, the score limit ends it, side 0 is my team", () => {
     const s = createGame("flat", { roster: "C|MCC", goals: "3", minutes: "0", level: "expert" });
     expect(s.players.map((p) => `${p.team}${p.who}`)).toEqual(["0cpu", "1me", "1cpu", "1cpu"]);
-    expect([s.home, s.goals, s.minutes, s.level]).toEqual([1, 3, 0, "expert"]);
+    expect([s.home, s.goals, s.minutes, s.level]).toEqual([1, 3, 0, "hard"]);
     let t = s;
     for (const team of [1, 0, 1, 1]) t = soccer.play(t, { from: -1, to: GOAL + team, extra: -1 })!;
     expect(t.score).toEqual([1, 3]);
@@ -221,9 +221,9 @@ describe("soccer pitch", () => {
       }
     expect(clever).toBeGreaterThan(old * 1.3);
   });
-  test("over Wi-Fi the computer players always play 어려움, whatever level was last picked at one screen", () => {
-    expect(NET_LEVEL).toBe("hard");
-    expect(createNet("flat", { goals: "3", minutes: "0", level: "beginner" }, [true, true, true, false, false, false]).level).toBe("hard");
+  test("online stand-ins always play 보통, whatever level was last picked at one screen", () => {
+    expect(NET_LEVEL).toBe("normal");
+    expect(createNet("flat", { goals: "3", minutes: "0", level: "beginner" }, [true, true, true, false, false, false]).level).toBe("normal");
   });
   test("the clock runs except while a goal is celebrated, and its end is told once", () => {
     const w = createWorld("flat", [0, 1], "normal", 1, 120);

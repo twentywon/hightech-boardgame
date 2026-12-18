@@ -1,11 +1,11 @@
 import { onlineAvailable, type OnlineJoin } from "../net/online";
-import { bindOnline, nameField, onlineNotice, pinForm } from "./net-pin";
-import { keepName, openQuietly, typedName } from "./net-lobby";
+import { bindOnline, onlineNotice, pinForm } from "./net-pin";
+import { openQuietly } from "./net-lobby";
 
 export const canJoin = onlineAvailable;
 
 export function joinLabel() {
-  return "참가하기";
+  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6M3 12h12m-5-5 5 5-5 5"/></svg>참가하기`;
 }
 
 /** The host's game is selected only after approval. */
@@ -14,14 +14,11 @@ export function openJoin(games: ReadonlySet<string>, go: (target: OnlineJoin) =>
   d.className = "setup-dialog net-lobby net-join";
   d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES · 온라인 멀티</div>
     <h2>참가하기</h2><p class="setup-note">${onlineNotice}</p>
-    <div class="dialog-body net-body">${nameField}${pinForm}</div>
+    <div class="dialog-body net-body">${pinForm}</div>
     <div class="dialog-actions"><button id="net-cancel">← 뒤로</button></div>`;
   const body = d.querySelector<HTMLElement>(".net-body")!;
-  const name = body.querySelector<HTMLInputElement>("#net-name")!;
-  name.value = typedName();
-  keepName(body);
   document.body.append(d);
-  const stop = bindOnline(body, () => name.value, (target) => {
+  const stop = bindOnline(body, (target) => {
     if (!games.has(target.game)) return "이 버전에서 참가할 수 없는 게임입니다.";
     finish();
     go(target);

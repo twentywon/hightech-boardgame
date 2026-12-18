@@ -17,8 +17,8 @@ async function sit(page: Page, game: string, mode: "local" | "ai", variant?: str
   await selectGame(page, game);
   await page.locator(`input[name=pg-mode][value=${mode}]`).check();
   // The difficulty belongs to the computer: it is offered only against it.
-  await expect(page.getByLabel("컴퓨터 난이도")).toBeVisible({ visible: mode === "ai" });
-  if (level) await page.getByLabel("컴퓨터 난이도").selectOption(level);
+  await expect(page.getByLabel("AI 난이도")).toBeVisible({ visible: mode === "ai" });
+  if (level) await page.getByLabel("AI 난이도").selectOption(level);
   if (variant) await page.locator("#pg-variant").selectOption(variant);
   await page.getByRole("button", { name: /앉기/ }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });

@@ -105,6 +105,6 @@ export const archeryConfig: PointConfig<State> = {
     ),
   help: "마우스·터치: 누르고 있으면 활을 당기고, 끌어서 겨눈 뒤 떼면 쏩니다<br>키보드: 스페이스나 Enter를 누르고 있는 동안 당기며 방향키로 겨누고, 떼면 쏩니다",
   sides: ["빨강", "파랑"],
-  firstNote: "컴퓨터 대전에서는 내가 빨강 화살로 먼저 쏩니다.",
+  firstNote: "AI 대전에서는 내가 빨강 화살로 먼저 쏩니다.",
   startWord: "사로에 서기",
 };

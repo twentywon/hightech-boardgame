@@ -1,3 +1,4 @@
+import { ONLINE_AI } from "../core/ai";
 import { recordOnline } from "../core/personal";
 import { autoQuality } from "../engine/quality";
 import { dress, interlude, type SetResult } from "./chrome";
@@ -315,8 +316,6 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     chosen: { from?: number; to?: number } = {},
     cursor: number | null = null;
   const timers = new Set<ReturnType<typeof setTimeout>>();
-  /** Online the computer's strength matters only where it may take a seat or stand in for someone who dropped. */
-  const netLevel = !!config.net && (config.net.standIn !== false || !config.net.seats || config.net.seats(preferences.variant).some((seat) => seat.kinds.includes("computer")));
   // A game online: its room (null at one screen or against the computer), the room's window while it is open,
   // the states the room has told and the table has still to show (each in turn, once the table rests), a move of
   // mine sent to the host and not yet answered, and why the host is gone.
@@ -376,7 +375,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
         },
         () => start(),
       );
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">${config.number}</span><h2>${config.name} <span>${config.english}</span></h2>${config.intro}<div class="game-meta">${config.meta}</div><div class="mode-select" ${alone && !wifi ? "hidden" : ""}><label><input type="radio" name="pg-mode" value="ai"> 컴퓨터 대전</label>${alone ? "" : `<label title="${config.localLabel ?? "한 기기에서 함께 플레이"}"><input type="radio" name="pg-mode" value="local"> 로컬 멀티</label>`}${config.net ? `<label><input type="radio" name="pg-mode" value="net"> 온라인 방 만들기</label>` : ""}</div><div class="ai-options">${config.variants ? `<label>${config.variantLabel ?? "종류"}<select id="pg-variant">${config.variants.map((v) => `<option value="${v.value}" ${preferences.variant === v.value ? "selected" : ""}>${v.label}</option>`).join("")}</select></label>` : ""}${(config.settings ?? []).map((s) => settingField(s, settled(s, preferences.settings?.[s.id]))).join("")}<label id="pg-level-field">컴퓨터 난이도<select id="pg-level">${(Object.keys(LEVELS) as Level[]).map((l) => `<option value="${l}" ${preferences.level === l ? "selected" : ""}>${LEVELS[l].label}</option>`).join("")}</select></label></div><small id="pg-options" class="session-note" hidden>${config.firstNote ?? `컴퓨터 대전에서는 내가 ${config.sides[0]}으로 먼저 둡니다.`}</small><button id="pg-start" class="primary">${config.startWord} <span>↗</span></button></div><div class="feature-art ${config.artClass}" role="img" aria-label="${config.artLabel}">${config.art}</div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">${config.number}</span><h2>${config.name} <span>${config.english}</span></h2>${config.intro}<div class="game-meta">${config.meta}</div><div class="mode-select" ${alone && !wifi ? "hidden" : ""}><label><input type="radio" name="pg-mode" value="ai"> AI 대전</label>${alone ? "" : `<label title="${config.localLabel ?? "한 기기에서 함께 플레이"}"><input type="radio" name="pg-mode" value="local"> 로컬 멀티</label>`}${config.net ? `<label><input type="radio" name="pg-mode" value="net"> 온라인 방 만들기</label>` : ""}</div><div class="ai-options">${config.variants ? `<label>${config.variantLabel ?? "종류"}<select id="pg-variant">${config.variants.map((v) => `<option value="${v.value}" ${preferences.variant === v.value ? "selected" : ""}>${v.label}</option>`).join("")}</select></label>` : ""}${(config.settings ?? []).map((s) => settingField(s, settled(s, preferences.settings?.[s.id]))).join("")}<label id="pg-level-field">AI 난이도<select id="pg-level">${(Object.keys(LEVELS) as Level[]).map((l) => `<option value="${l}" ${preferences.level === l ? "selected" : ""}>${LEVELS[l].label}</option>`).join("")}</select></label></div><small id="pg-options" class="session-note" hidden>${config.firstNote ?? `AI 대전에서는 내가 ${config.sides[0]}으로 먼저 둡니다.`}</small><button id="pg-start" class="primary">${config.startWord} <span>↗</span></button></div><div class="feature-art ${config.artClass}" role="img" aria-label="${config.artLabel}">${config.art}</div></section>`;
     const radios = document.querySelectorAll<HTMLInputElement>("input[name=pg-mode]");
     /** The game's own settings as the form has them, each shown only where it is offered. */
     const readSettings = () => {
@@ -408,7 +407,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       };
       $("pg-options").hidden = solo || preferences.mode !== "ai";
       // Online the host's computer may take a seat: its strength is chosen here too.
-      $("pg-level-field").hidden = solo || preferences.mode === "local" || (preferences.mode === "net" && !netLevel);
+      $("pg-level-field").hidden = solo || preferences.mode !== "ai";
       nav.remember({ ...preferences });
     };
     if (alone && !(wifi && preferences.mode === "net")) preferences = { ...preferences, mode: "ai" };
@@ -425,7 +424,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       }
     $("pg-level").onchange = remember;
     $("pg-options").hidden = solo || preferences.mode !== "ai";
-    $("pg-level-field").hidden = solo || preferences.mode === "local" || (preferences.mode === "net" && !netLevel);
+    $("pg-level-field").hidden = solo || preferences.mode !== "ai";
     // A game's own numbers: − and + step within bounds, a typed number counts once it is whole and in bounds (and is
     // brought within them when the field is left); rules and choices are remembered as they change.
     for (const setting of config.settings ?? []) {
@@ -1236,7 +1235,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       game: document.documentElement.dataset.game ?? config.english,
       title: config.name,
       variant: v,
-      options: config.ownSetup ? { ...(preferences.settings ?? {}) } : optionsOf(config.settings, preferences, "net"),
+      options: config.ownSetup ? { ...preferences.settings, level: ONLINE_AI } : optionsOf(config.settings, preferences, "net"),
       seats: netSeats(v),
       camps: config.net!.camps,
       least: config.net!.least ?? 2,
@@ -1333,7 +1332,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     game = hidden?.game ?? config.game;
     variant = match.start.variant;
     options = match.start.options;
-    level = preferences.level;
+    level = ONLINE_AI;
     state = shown = seen(match.state);
     spec = config.board?.(variant) ?? null;
     past = [];

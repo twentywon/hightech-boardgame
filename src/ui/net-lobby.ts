@@ -3,9 +3,9 @@ import type { NetRules } from "../net/match";
 import type { Camps } from "../net/points";
 import type { SeatInfo, SeatKind } from "../net/protocol";
 import { OnlineHost, onlineAvailable, type OnlineJoin } from "../net/online";
-import { nameField, onlineNotice, unavailable } from "./net-pin";
+import { onlineNotice, unavailable } from "./net-pin";
 import type { GameOptions } from "../games/points/types";
-import { getPlayerName, setPlayerName } from "../core/storage";
+import { getPlayerName } from "../core/storage";
 import { modal } from "./dialog";
 
 export type AnyRoom<S> = HostRoom<S> | GuestRoom<S>;
@@ -38,16 +38,6 @@ export interface Lobby {
   readonly dialog: HTMLDialogElement;
   refresh(): void;
   close(): void;
-}
-/** The name typed last; it is kept on the device (`getPlayerName`), so every game's room and the collection's
- * 참가하기 window start with it (the user asked). */
-export const typedName = getPlayerName;
-/** Keeps what is typed in the name field (#net-name) as it is typed, so a name set once comes back in every room. */
-export function keepName(body: HTMLElement) {
-  body.addEventListener("input", (e) => {
-    const field = e.target as HTMLInputElement;
-    if (field.id === "net-name") setPlayerName(cleanName(field.value, "").trim());
-  });
 }
 /** A waiting guest has no table or back button. During a match keep the existing end-of-room notice. */
 export function roomGone(started: boolean, back: () => void, kicked: boolean) {
@@ -94,7 +84,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   const body = d.querySelector<HTMLElement>(".net-body")!,
     cancel = d.querySelector<HTMLButtonElement>("#net-cancel")!;
   const hint = d.querySelector<HTMLElement>(".setup-note")!;
-  keepName(body);
   document.body.append(d);
   const started = () => !!room?.match;
   const host = () => (room?.host ? (room as HostRoom<S>) : null);
@@ -259,10 +248,10 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     const actions = cancel.parentElement!;
     actions.querySelector("#net-start, #net-host")?.remove();
     cancel.textContent = started() ? "닫기" : "← 뒤로";
+    d.classList.toggle("net-create", !room);
     if (!room) {
       if (onlineAvailable()) {
-        body.innerHTML = `${nameField}<p class="net-status">방을 만들면 공유할 4자리 코드가 표시됩니다.</p>`;
-        body.querySelector<HTMLInputElement>("#net-name")!.value = typedName();
+        body.innerHTML = `<p class="net-status">방을 만들면 공유할 4자리 코드가 표시됩니다.</p>`;
         actions.insertAdjacentHTML("beforeend", `<button id="net-host" class="primary">방 만들기</button>`);
       } else body.innerHTML = `<p class="net-problem">${unavailable}</p>`;
     } else if (room.host) {
@@ -314,7 +303,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   };
   function bind() {
     onPress("#net-host", () => {
-      const lastName = cleanName(body.querySelector<HTMLInputElement>("#net-name")!.value);
+      const lastName = cleanName(getPlayerName());
       room = new HostRoom({ game: o.game, title: o.title, name: lastName, variant: o.variant, options: o.options, seats: o.seats }, o.rules);
       o.opened(room);
       service = new OnlineHost(room, render);

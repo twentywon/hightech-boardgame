@@ -1,4 +1,4 @@
-import { server, joinWindow, joinWithPin, roomPin, approve } from "./online-directory";
+import { profile, server, joinWindow, joinWithPin, roomPin, approve } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
@@ -31,6 +31,7 @@ async function device(browser: Browser, info: TestInfo) {
 }
 /** The host opens a room of `game` from its setup, as before. */
 async function hostRoom(page: Page, game: string, capture?: TestInfo) {
+  await profile(page, "방장");
   await selectGame(page, game);
   if (game === "축구") await page.locator("#so-wifi").click();
   else {
@@ -38,7 +39,7 @@ async function hostRoom(page: Page, game: string, capture?: TestInfo) {
     await page.locator(".game-stage button.primary").click();
   }
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await page.locator("#net-name").fill("방장");
+  await expect(page.locator("#net-name")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "참가하기" })).toHaveCount(0);
   await expect(page.locator("#net-join, #net-pin, #net-pin-join")).toHaveCount(0);
   await expect(page.locator("#net-host")).toBeInViewport({ ratio: 0.99 });
@@ -192,13 +193,14 @@ test("online four-digit invitation, approval, direct play and automatic return",
   const a = await device(browser, info);
   const b = await device(browser, info);
   const host = a.page, guest = b.page;
+  await profile(host, "방장");
   await selectGame(host, "틱택토");
   await host.getByLabel("온라인 방 만들기", { exact: true }).check();
   await host.locator(".game-stage button.primary").click();
   await expect(host.locator("[data-net], .net-transport, .net-qr, #net-invite")).toHaveCount(0);
   await expect(host.locator("dialog.net-lobby")).not.toContainText("와이파이");
   await expect(host.locator("dialog.net-lobby")).toContainText("온라인 멀티");
-  await host.locator("#net-name").fill("방장");
+  await expect(host.locator("#net-name")).toHaveCount(0);
   expect((await server.status(host)).sockets).toBe(0);
   await expect(host.locator("#net-host")).toBeInViewport({ ratio: 0.99 });
   await expect(host.locator("#net-join, #net-pin, #net-pin-join")).toHaveCount(0);
@@ -210,7 +212,7 @@ test("online four-digit invitation, approval, direct play and automatic return",
   await expect(guest.locator(".net-join")).not.toContainText(/와이파이|QR/);
   await expect(guest.locator("[data-net], #net-offer-in")).toHaveCount(0);
   expect((await server.status(guest)).sockets).toBe(0);
-  await expect(guest.locator("#net-name")).toHaveValue("민수");
+  await expect(guest.locator("#net-name")).toHaveCount(0);
   await guest.locator("#net-pin").fill(pin);
   await expect(guest.locator("#net-pin-join")).toBeInViewport({ ratio: 0.99 });
   await guest.screenshot({ path: info.outputPath("online-code.png"), animations: "disabled" });
@@ -334,3 +336,35 @@ for (const inPlay of [false, true]) {
     }
   });
 }
+
+test("profile: names from settings, code-only invitation and normal stand-in after hard chess", async ({ browser }, info) => {
+  const a = await device(browser, info), b = await device(browser, info);
+  const host = a.page, guest = b.page;
+  try {
+    await profile(host, "다온");
+    await selectGame(host, "체스");
+    await host.getByLabel("AI 대전", { exact: true }).check();
+    await host.locator("#chess-difficulty").selectOption("hard");
+    await host.getByLabel("온라인 방 만들기", { exact: true }).check();
+    await expect(host.locator("#chess-options")).toBeHidden();
+    await host.locator("#chess-start").click();
+    await expect(host.locator("#net-name")).toHaveCount(0);
+    await host.screenshot({ path: info.outputPath("create.png"), animations: "disabled" });
+    await host.locator("#net-host").click();
+    await joinWindow(guest, "여름");
+    await guest.locator("#net-pin").fill(await roomPin(host));
+    await guest.screenshot({ path: info.outputPath("pin.png"), animations: "disabled" });
+    await guest.locator("#net-pin-join").click();
+    await expect(host.locator(".net-request")).toContainText("여름", { timeout: 30000 });
+    await approve(host);
+    await expect(guest.locator(".net-people")).toContainText("다온", { timeout: 20000 });
+    await expect(host.locator(".net-people")).toContainText("여름");
+    await host.screenshot({ path: info.outputPath("players.png"), animations: "disabled" });
+    await host.locator("#net-start").click();
+    for (const p of [host, guest]) await expect(p.locator("#turn")).toHaveAttribute("data-difficulty", "normal", { timeout: 30000 });
+    expect([...a.errors, ...b.errors]).toEqual([]);
+  } finally {
+    await host.context().close();
+    await guest.context().close();
+  }
+});

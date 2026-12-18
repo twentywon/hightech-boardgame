@@ -27,7 +27,7 @@ const settled = (page: Page) =>
 const rollButton = (page: Page) => page.locator("#yd-roll");
 const die = (page: Page, i: number) => page.locator(`#yd-die-${i}`);
 const turn = (page: Page) => page.locator("#turn");
-async function sit(page: Page, mode: "혼자 하기" | "로컬 멀티" | "컴퓨터 대전" = "혼자 하기") {
+async function sit(page: Page, mode: "혼자 하기" | "로컬 멀티" | "AI 대전" = "혼자 하기") {
   await page.goto("/");
   await selectGame(page, "요트 다이스");
   await page.getByLabel(mode, { exact: true }).check();
@@ -158,7 +158,7 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await loadDice(page, [1, 1, 1, 1, 1, 2, 3, 4, 6, 6]);
   await page.goto("/");
   await selectGame(page, "요트 다이스");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await button(page, /테이블에 앉기/).click();
   await settled(page);
   await expect(page.locator(".yd-sheet thead")).toContainText("컴퓨터");
@@ -187,7 +187,7 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await leaveTable(page);
   // The mode chosen earlier is remembered for this page; the game is new.
   await selectGame(page, "요트 다이스");
-  await expect(page.getByLabel("컴퓨터 대전", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("로컬 멀티", { exact: true }).check();
   await button(page, /테이블에 앉기/).click();
   await settled(page);

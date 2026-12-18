@@ -92,7 +92,7 @@ test("soccer: against the computer, a match to one goal ends with the result", a
   await fastClock(page);
   const errors = await enter(page);
   await choose(page, "so-goals", "1");
-  await choose(page, "so-difficulty", "expert");
+  await choose(page, "so-difficulty", "hard");
   await dialog(page).locator("#so-start").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   await expect(canvas(page)).toHaveAttribute("data-mode", "flat");

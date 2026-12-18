@@ -7,7 +7,7 @@ import { leaveTable, selectGame } from "./library";
 const count = (page: Page) => page.locator("#move-count");
 async function sit(page: Page, ai = false) {
   await selectGame(page);
-  if (ai) await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  if (ai) await page.getByLabel("AI 대전", { exact: true }).check();
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await expect(page.locator("canvas")).toBeVisible();
   await page.locator("canvas").focus();
@@ -77,7 +77,7 @@ test("the exported single HTML runs its AI Workers when opened from disk", async
   for (const game of ["오목", "리버시"] as const) {
     await leaveTable(page);
     await selectGame(page, game);
-    await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+    await page.getByLabel("AI 대전", { exact: true }).check();
     await page.getByRole("button", { name: "테이블에 앉기" }).click();
     await page.locator("canvas").focus();
     await enter(page, "1수");
@@ -110,7 +110,7 @@ test("Reversi undo restores flipped discs, also against the computer", async ({
 
   await leaveTable(page);
   await selectGame(page, "리버시");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await page.locator("canvas").focus();
   await enter(page, "1수");
@@ -169,7 +169,7 @@ test("Chess undo: take back a move, alone and against the computer", async ({
   // Against the computer: move, let it reply, then take both back.
   await leaveTable(page);
   await selectGame(page, "체스");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", {
     timeout: 20000,

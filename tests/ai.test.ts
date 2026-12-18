@@ -200,7 +200,7 @@ describe("Versioned AI preferences and session", () => {
     const map = storage();
     expect(getAIOptions()).toEqual({ difficulty: "normal", color: "black" });
     setAIOptions({ difficulty: "expert", color: "random" });
-    expect(getAIOptions()).toEqual({ difficulty: "expert", color: "random" });
+    expect(getAIOptions()).toEqual({ difficulty: "hard", color: "random" });
     for (const value of [
       "{",
       "null",

@@ -48,7 +48,7 @@ export const badmintonConfig: PointConfig<State> = {
   english: "Badminton",
   number: "NO. 106 — RALLY POINT",
   intro: `<p>실내 체육관의 배드민턴 코트, 선수의 머리 뒤쪽에서 코트와 네트를 내려다봅니다.<br>선수는 셔틀콕을 따라 저절로 움직입니다. 화면을 밀어 치세요. 빠르게 밀수록 세고 멀리 나갑니다. 높이 뜬 셔틀콕은 점프하고 밀면 스매싱입니다.</p>`,
-  meta: `컴퓨터 대전 · 온라인 멀티 · 단식 · ${SHORT_GAME}점 또는 ${FULL_GAME}점 · 실시간`,
+  meta: `AI 대전 · 온라인 멀티 · 단식 · ${SHORT_GAME}점 또는 ${FULL_GAME}점 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>RALLY POINT</span>`,
   artClass: "foosball-art",
   artLabel: "배드민턴 코트 미리보기",

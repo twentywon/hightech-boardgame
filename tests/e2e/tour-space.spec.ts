@@ -1,3 +1,4 @@
+import { profile } from "./online-directory";
 import { test, expect } from "@playwright/test";
 import { selectGame } from "./library";
 import { loadShuffles } from "./shuffles";
@@ -13,10 +14,9 @@ test("world tour: on 우주여행 the spaces ahead light up on the board and the
   // 철수 rolls a double one onto the golden key, and draws the space travel invitation.
   await loadShuffles(page, [...die(1, 1), SPACE_CARD]);
   await page.goto("/");
+  await profile(page, "철수");
   await selectGame(page, "세계 일주");
   await page.locator("#tour-humans").selectOption("2");
-  await page.locator(".tour-name").nth(0).fill("철수");
-  await page.locator(".tour-name").nth(1).fill("영희");
   await page.locator("#tour-opponents").selectOption("0");
   await page.locator("#tour-start").click();
   const canvas = page.locator("canvas");

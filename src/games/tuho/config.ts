@@ -101,6 +101,6 @@ export const tuhoConfig: PointConfig<State> = {
     ),
   help: "마우스·터치: 누른 채 아래로 당겼다 놓아 던집니다(위로 밀어도 됩니다)<br>키보드: ←→로 방향, ↑↓로 세기를 고르고 Enter나 스페이스로 던집니다",
   sides: ["홍", "청"],
-  firstNote: "컴퓨터 대전에서는 내가 홍(빨강 깃) 화살로 먼저 던집니다.",
+  firstNote: "AI 대전에서는 내가 홍(빨강 깃) 화살로 먼저 던집니다.",
   startWord: "줄 앞에 서기",
 };

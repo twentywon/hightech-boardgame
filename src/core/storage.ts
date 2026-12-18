@@ -5,20 +5,22 @@ import {
   type Difficulty,
 } from "./ai";
 export type Mode = "local" | "ai";
-/** The name a person last typed for Wi-Fi rooms, kept on this device for every game's room (the user asked). */
+/** One device profile. Keep the same name key when updating an older installation. */
 const NAME_KEY = "wtg.name.v1";
+let sessionName = "";
 export function getPlayerName(): string {
   try {
-    return (localStorage.getItem(NAME_KEY) ?? "").slice(0, 12);
+    return [...(localStorage.getItem(NAME_KEY) ?? "").trim()].slice(0, 12).join("");
   } catch {
-    return "";
+    return sessionName;
   }
 }
 export function setPlayerName(name: string) {
+  sessionName = [...name.trim()].slice(0, 12).join("");
   try {
-    localStorage.setItem(NAME_KEY, name);
+    localStorage.setItem(NAME_KEY, sessionName);
   } catch {
-    /* Storage may be disabled: the name is then asked each time. */
+    /* The session can still use this profile if persistent storage is unavailable. */
   }
 }
 export function getAIOptions(key = "wtg.ai.v1"): AIOptions {

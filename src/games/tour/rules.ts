@@ -1,3 +1,4 @@
+import type { AILevel } from "../../core/ai";
 import { josa } from "../../core/josa";
 import type { Random } from "../../core/random";
 
@@ -588,9 +589,20 @@ export function decide(state: State, yes: boolean): State | null {
   return pass(s, s.doubles > 0);
 }
 /** A computer traveller buys and builds while it keeps a reserve for fees. */
-export function wants(state: State) {
+export function wants(state: State, level: AILevel = "normal") {
   const p = state.players[state.turn],
     space = SPACES[p.at],
     cost = state.phase === "buy" ? space.price : buildCost(space, state.levels[p.at] + 1);
-  return p.money - cost >= (state.phase === "buy" ? 250 : 400);
+  const balance = p.money - cost;
+  if (level === "easy") return balance >= 650;
+  if (level === "normal") return balance >= (state.phase === "buy" ? 250 : 400);
+  // Reserve cash for likely tolls within a two-dice roll, weighted by the odds of that sum.
+  let expected = 0;
+  for (let sum = 2; sum <= 12; sum++) {
+    const i = (p.at + sum) % SPACES.length;
+    if (state.owners[i] < 0 || state.owners[i] === state.turn) continue;
+    const toll = SPACES[i].kind === "ship" ? SHIP_TOLL : feeOf(SPACES[i], state.levels[i]);
+    expected += (6 - Math.abs(7 - sum)) * toll / 36;
+  }
+  return balance >= 120 + 2 * expected;
 }

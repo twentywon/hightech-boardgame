@@ -101,6 +101,6 @@ export const minigolfConfig: PointConfig<State> = {
     ),
   help: "마우스·터치: 공을 누른 채 뒤로 당겼다 놓아 칩니다<br>키보드: ← → 방향, 스페이스를 눌렀다 떼면 치기",
   sides: ["빨강", "파랑"],
-  firstNote: "컴퓨터 대전에서는 내가 빨간 공으로 먼저 칩니다.",
+  firstNote: "AI 대전에서는 내가 빨간 공으로 먼저 칩니다.",
   startWord: "출발 매트에 서기",
 };

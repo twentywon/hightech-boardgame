@@ -1,3 +1,6 @@
+import { ONLINE_AI, playingLevel, type AILevel } from "../core/ai";
+import { levelField } from "./ai-level";
+import { getPlayerName } from "../core/storage";
 import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
@@ -49,9 +52,9 @@ const josa = (word: string, after: string, otherwise: string) => {
 export interface TourOptions {
   /** Computers at the table. */
   opponents: number;
-  /** People at the table (one to four, taking turns on this screen), and the names they gave. */
+  level?: AILevel;
+  /** People at the table (one to four, taking turns on this screen). */
   humans?: number;
-  names?: string[];
   /** Played online (온라인 멀티): each device moves its own traveller, seats and names from the room. */
   wifi?: boolean;
 }
@@ -181,21 +184,21 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     setupForm(host);
   }
   function setupForm(host: HTMLElement) {
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 19 — AROUND THE WORLD</span><h2>세계 일주 <span>World Tour</span></h2><p>주사위를 굴려 세계의 도시를 돌며 땅을 사고 건물을 올립니다.<br>내 도시에 묵는 여행자에게서 숙박료를 받으세요.</p><div class="game-meta">2–4명 (사람 1–4명, 나머지는 컴퓨터) · ${SPACES.length}칸 · 시작 자금 ${won(START_MONEY)}</div><div class="mode-select"><label><input type="radio" name="tour-mode" value="local" ${preferences.wifi ? "" : "checked"}> 로컬 멀티</label><label><input type="radio" name="tour-mode" value="net" ${preferences.wifi ? "checked" : ""}> 온라인 방 만들기</label></div><small id="tour-net" class="session-note" ${preferences.wifi ? "" : "hidden"}>기기 2–4대가 각자 자기 여행자를 움직입니다. 자리와 이름, 컴퓨터는 방에서 정합니다.</small><div class="ai-options" id="tour-here" ${preferences.wifi ? "hidden" : ""}><label>사람 수<select id="tour-humans">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${people() === n ? "selected" : ""}>${n}명</option>`).join("")}</select></label><label>컴퓨터 수<select id="tour-opponents">${Array.from({ length: SEATS - people() - (people() === 1 ? 1 : 0) + 1 }, (_, k) => k + (people() === 1 ? 1 : 0)).map((n) => `<option value="${n}" ${Math.max(people() === 1 ? 1 : 0, Math.min(SEATS - people(), preferences.opponents)) === n ? "selected" : ""}>${n ? `컴퓨터 ${n}명` : "없음"}</option>`).join("")}</select></label></div><div class="tour-names" role="group" aria-label="여행자 이름" ${preferences.wifi ? "hidden" : ""}>${Array.from({ length: people() }, (_, i) => `<label>${people() === 1 ? "내 이름" : `플레이어 ${i + 1} 이름`}<input class="tour-name" data-seat="${i}" maxlength="8" autocomplete="off" placeholder="${people() === 1 ? "나" : `플레이어 ${i + 1}`}" value="${escape(preferences.names?.[i] ?? "")}"></label>`).join("")}</div><button id="tour-start" class="primary">여행 떠나기 <span>↗</span></button></div><div class="feature-art tour-art" role="img" aria-label="세계 일주 판 미리보기"><div class="pg-mini tour"><i></i><i></i><i></i></div><span>BUY, BUILD, COLLECT</span></div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 19 — AROUND THE WORLD</span><h2>세계 일주 <span>World Tour</span></h2><p>주사위를 굴려 세계의 도시를 돌며 땅을 사고 건물을 올립니다.<br>내 도시에 묵는 여행자에게서 숙박료를 받으세요.</p><div class="game-meta">2–4명 (사람 1–4명, 나머지는 컴퓨터) · ${SPACES.length}칸 · 시작 자금 ${won(START_MONEY)}</div><div class="mode-select"><label><input type="radio" name="tour-mode" value="local" ${preferences.wifi ? "" : "checked"}> 로컬 멀티</label><label><input type="radio" name="tour-mode" value="net" ${preferences.wifi ? "checked" : ""}> 온라인 방 만들기</label></div><small id="tour-net" class="session-note" ${preferences.wifi ? "" : "hidden"}>기기 2–4대가 각자 자기 여행자를 움직입니다. 자리와 이름, 컴퓨터는 방에서 정합니다.</small><div class="ai-options" id="tour-here" ${preferences.wifi ? "hidden" : ""}><label>사람 수<select id="tour-humans">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${people() === n ? "selected" : ""}>${n}명</option>`).join("")}</select></label><label>컴퓨터 수<select id="tour-opponents">${Array.from({ length: SEATS - people() - (people() === 1 ? 1 : 0) + 1 }, (_, k) => k + (people() === 1 ? 1 : 0)).map((n) => `<option value="${n}" ${Math.max(people() === 1 ? 1 : 0, Math.min(SEATS - people(), preferences.opponents)) === n ? "selected" : ""}>${n ? `컴퓨터 ${n}명` : "없음"}</option>`).join("")}</select></label>${levelField("tour-difficulty", preferences.level)}</div><button id="tour-start" class="primary">여행 떠나기 <span>↗</span></button></div><div class="feature-art tour-art" role="img" aria-label="세계 일주 판 미리보기"><div class="pg-mini tour"><i></i><i></i><i></i></div><span>BUY, BUILD, COLLECT</span></div></section>`;
     const read = () => {
-      const names = [...host.querySelectorAll<HTMLInputElement>(".tour-name")].map((input) => input.value);
       const net = host.querySelector<HTMLInputElement>("input[name=tour-mode][value=net]")?.checked ?? false;
-      preferences = { opponents: Number($<HTMLSelectElement>("tour-opponents").value), humans: Number($<HTMLSelectElement>("tour-humans").value), names: [...names, ...(preferences.names ?? []).slice(names.length)], wifi: net };
+      preferences = { opponents: Number($<HTMLSelectElement>("tour-opponents").value), humans: Number($<HTMLSelectElement>("tour-humans").value), level: playingLevel($<HTMLSelectElement>("tour-difficulty").value), wifi: net };
       nav.remember({ ...preferences });
-      // Online the seats are taken in the room: the people, computers and names are not asked here.
+      // Online the seats are taken in the room: the people and computers are not asked here.
       $("tour-net").hidden = !net;
       $("tour-here").hidden = net;
-      host.querySelector<HTMLElement>(".tour-names")!.hidden = net;
+      $("tour-difficulty-field").hidden = !preferences.opponents;
     };
     host.querySelectorAll<HTMLInputElement>("input[name=tour-mode]").forEach((input) => (input.onchange = read));
+    $("tour-difficulty-field").hidden = !Number($<HTMLSelectElement>("tour-opponents").value);
+    $("tour-difficulty").onchange = read;
     $("tour-opponents").onchange = read;
-    host.querySelectorAll<HTMLInputElement>(".tour-name").forEach((input) => (input.oninput = read));
-    // More or fewer people: the form is drawn again with a name field for each.
+    // Redraw the available computer count when the number of people changes.
     $("tour-humans").onchange = () => {
       read();
       const begin = host.querySelector<HTMLButtonElement>("#tour-start")?.textContent;
@@ -213,9 +216,9 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     played = null;
     humans = people();
     const computers = Math.max(humans === 1 ? 1 : 0, Math.min(SEATS - humans, preferences.opponents));
-    // People sit first, in the order they gave their names; computers after them.
+    // The profile owns the first seat. Other local seats are numbered.
     names = [
-      ...Array.from({ length: humans }, (_, i) => preferences.names?.[i]?.trim() || (humans === 1 ? "나" : `플레이어 ${i + 1}`)),
+      ...Array.from({ length: humans }, (_, i) => (i === 0 && getPlayerName()) || (humans === 1 ? "나" : `플레이어 ${i + 1}`)),
       ...Array.from({ length: computers }, (_, i) => `컴퓨터 ${i + 1}`),
     ];
     // A name is what its owner typed: written as text it goes in as it is, into markup only escaped.
@@ -537,7 +540,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
               ? follow(state)
               : state.phase === "end"
                 ? endTurn(state)
-                : decide(state, wants(state));
+                : decide(state, wants(state, preferences.level));
       if (next) apply(next);
     }, state.phase === "end" ? 350 : 700);
   }
@@ -563,7 +566,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
                 ? tourMove("follow")
                 : s.phase === "end"
                   ? tourMove("end")
-                  : tourMove("decide", wants(s) ? 1 : 0);
+                  : tourMove("decide", wants(s, ONLINE_AI) ? 1 : 0);
       // A purchase it cannot pay for is passed by.
       if (net.commit(sent, tourNet.toMove(played)) && sent.from === 4) net.commit(tourMove("decide", 0), tourNet.toMove(played));
       update();

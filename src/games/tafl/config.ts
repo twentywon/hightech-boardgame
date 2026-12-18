@@ -13,7 +13,7 @@ export const taflConfig: PointConfig<State> = {
     { value: "defenders", label: "왕과 방어 (13개)" },
     { value: "attackers", label: "공격 (24개)" },
   ],
-  variantLabel: "내 말 (컴퓨터 대전)",
+  variantLabel: "내 말 (AI 대전)",
   sidesOf: (variant) => (variant === "attackers" ? ["공격", "방어"] : ["방어", "공격"]),
   colorsOf: (variant) => (variant === "attackers" ? [RAIDER, DEFENDER] : [DEFENDER, RAIDER]),
   firstNote: "공격이 먼저 둡니다. 방어를 고르면 컴퓨터가 먼저 움직입니다.",

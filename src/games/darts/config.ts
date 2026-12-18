@@ -70,6 +70,6 @@ export const dartsConfig: PointConfig<State> = {
     ),
   help: "마우스·터치: 누른 채 위로 밀었다가 놓아 던집니다<br>키보드: 방향키로 노리는 곳을 옮기고 Enter나 스페이스로 던집니다",
   sides: ["빨강", "파랑"],
-  firstNote: "컴퓨터 대전에서는 내가 빨강 다트로 먼저 던집니다.",
+  firstNote: "AI 대전에서는 내가 빨강 다트로 먼저 던집니다.",
   startWord: "던지는 선에 서기",
 };

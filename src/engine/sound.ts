@@ -155,16 +155,16 @@ interface Loop {
 }
 export class Sound {
   private context: AudioContext | null = null;
-  get enabled() { return audioOn("effects"); }
+  get enabled() { return audioOn("effects") && (typeof document === "undefined" || !document.getElementById("wtg-intro")); }
   /** Sounds that last while something goes on (a motor, a winch, balls rolling), by recording. */
   private loops = new Map<string, Loop>();
   private watch = 0;
-  unlock() {
+  unlock(loadRecordings = true) {
     if (!this.enabled) return;
     try {
       this.context ??= new AudioContext();
       void this.context.resume().catch(() => {});
-      decode(this.context);
+      if (loadRecordings) decode(this.context);
     } catch {}
   }
   dispose() {

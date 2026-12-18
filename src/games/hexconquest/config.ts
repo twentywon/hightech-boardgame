@@ -205,7 +205,7 @@ export const hexConquestConfig: PointConfig<State> = {
   english: "Hex Conquest",
   number: "NO. 93 — TAKE THE CAPITALS",
   intro: `<p>육각형 칸으로 나뉜 세계 지도 위에서 네 나라가 맞섭니다. 지도와 나라를 골라 시작하고, 군대를 움직여 땅과 마을·도시를 넓히고, 동맹과 연설로 기회를 잡아 다른 나라의 수도를 차지하세요.<br>옛 플래시 게임 '헥스 엠파이어'와 같은 종류의 게임입니다. 지도는 판마다 새로 만들어집니다.</p>`,
-  meta: `컴퓨터 대전 1~3국 · 로컬 ${PEOPLE_MIN}~${PEOPLE_MAX}인 · 온라인 ${PEOPLE_MIN}~${PEOPLE_MAX}인 · 20×11 헥스 · 무작위 지도`,
+  meta: `AI 대전 1~3국 · 로컬 ${PEOPLE_MIN}~${PEOPLE_MAX}인 · 온라인 ${PEOPLE_MIN}~${PEOPLE_MAX}인 · 20×11 헥스 · 무작위 지도`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>TAKE THE CAPITALS</span>`,
   artClass: "morris-art",
   artLabel: "헥스 정복전 미리보기",
@@ -228,7 +228,7 @@ export const hexConquestConfig: PointConfig<State> = {
     part(
       "모드",
       table(
-        ["컴퓨터 대전", "내 나라 하나와 컴퓨터 나라 1~3개가 겨룹니다. 컴퓨터의 실력은 난이도로 고릅니다."],
+        ["AI 대전", "내 나라 하나와 컴퓨터 나라 1~3개가 겨룹니다. 컴퓨터의 실력은 난이도로 고릅니다."],
         [`로컬 ${PEOPLE_MIN}–${PEOPLE_MAX}인`, `${PEOPLE_MIN}~${PEOPLE_MAX}명이 한 화면에서 차례로 합니다. 1번 플레이어부터 차례로 수도를 눌러 나라를 고르고, 이미 고른 수도를 다시 누르면 그 사람부터 다시 고릅니다. 다 고르기 전에 <b>시작</b>을 누르면 남은 사람은 서로 먼 귀퉁이에 앉습니다.`],
         ["온라인 멀티", `기기 ${PEOPLE_MIN}~${PEOPLE_MAX}대가 한 나라씩 맡습니다. 방장이 방을 만들고 참가자가 초대 코드로 들어오면, 저마다 방에서 나라를 고릅니다. 아무도 고르지 않은 나라는 빈 땅이 됩니다. 지도는 방장이 <b>다른 맵</b>으로 바꾸고 <b>시작</b>을 누릅니다. 자기 나라 차례에만 움직이고, 동맹 제안은 받은 사람의 기기에 나옵니다.`],
         ["차례", `플레이어 번호와 상관없이 ${ORDER.map((n) => NAMES[n]).join(" → ")} 순서로 돕니다. 상태 줄에 지금 움직일 나라가 나옵니다(예: 청국 차례).`],

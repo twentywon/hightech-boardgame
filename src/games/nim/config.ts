@@ -34,7 +34,7 @@ export const nimConfig: PointConfig<State> = {
       ],
     },
   ],
-  firstNote: "컴퓨터 대전에서는 내가 앞자리에 앉습니다.",
+  firstNote: "AI 대전에서는 내가 앞자리에 앉습니다.",
   sidesOf: () => NAMES,
   colorsOf: (variant) => (modeOf(variant) === "ice" ? ICE_COLORS : NIM_COLORS),
   // The keyboard walks the things that may be taken, in order from the open end (left and right).
@@ -90,8 +90,8 @@ export const nimConfig: PointConfig<State> = {
         ["고리 수", `${RINGS.min}~${RINGS.max}개. 처음에는 ${RINGS.value}개입니다. 고리는 다섯 개마다 호두나무와 단풍나무로 색이 바뀌어 한눈에 셀 수 있습니다.`],
         ["최대 개수", `한 번에 가져갈 수 있는 최대 개수로, ${MOST.min}~${MOST.max}개입니다. 처음에는 ${MOST.value}개입니다.`],
         ["마지막을 가져가면 진다", "켜면 마지막 고리를 가져가는 쪽이 집니다(처음 설정). 끄면 마지막 고리를 가져가는 쪽이 이깁니다."],
-        ["먼저 하는 쪽", "컴퓨터 대전에서 나, 컴퓨터, 무작위 가운데 고릅니다. 로컬 2인에서는 앞자리가 먼저 합니다."],
-        ["컴퓨터 난이도", "쉬움은 아무렇게나, 보통은 대개 바르게, 어려움은 언제나 가장 좋은 수로 가져갑니다."],
+        ["먼저 하는 쪽", "AI 대전에서 나, 컴퓨터, 무작위 가운데 고릅니다. 로컬 2인에서는 앞자리가 먼저 합니다."],
+        ["AI 난이도", "쉬움은 아무렇게나, 보통은 대개 바르게, 어려움은 언제나 가장 좋은 수로 가져갑니다."],
       ),
     ) +
     part(

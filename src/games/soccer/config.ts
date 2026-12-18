@@ -68,7 +68,7 @@ export const soccerConfig: PointConfig<State> = {
   english: "Soccer",
   number: "NO. 104 — TWO PITCHES",
   intro: `<p>작은 경기장의 실시간 축구. 하스볼 같은 평면 축구와, 옆에서 보며 점프하는 중력 축구.</p>`,
-  meta: "컴퓨터 대전 · 한 화면 2인 · 온라인 멀티 · 최대 3 대 3 · 실시간",
+  meta: "AI 대전 · 한 화면 2인 · 온라인 멀티 · 최대 3 대 3 · 실시간",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>TWO PITCHES</span>`,
   artClass: "foosball-art",
   artLabel: "축구 경기장 미리보기",
@@ -119,7 +119,7 @@ export const soccerConfig: PointConfig<State> = {
     part(
       "모드",
       table(
-        ["컴퓨터 대전", "나(와 2P)와 컴퓨터가 팀을 나눠 뜁니다. 내 팀이 이기면 승리입니다."],
+        ["AI 대전", "나(와 2P)와 컴퓨터가 팀을 나눠 뜁니다. 내 팀이 이기면 승리입니다."],
         ["한 화면", "나와 2P가 서로 다른 팀이면 한 화면에서 겨룹니다. 이긴 팀 이름이 나옵니다."],
         [
           "온라인 멀티",
@@ -130,9 +130,9 @@ export const soccerConfig: PointConfig<State> = {
     part(
       "레벨",
       table(
-        ["입문 · 쉬움", "공을 늦게 보고 엉뚱한 곳을 노립니다."],
+        ["쉬움", "공을 늦게 보고 엉뚱한 곳을 노립니다."],
         ["보통", "알맞게 따라가고 가끔 슛합니다."],
-        ["어려움 · 전문가", "빠르게 공 뒤로 돌아가 정확히 찹니다."],
+        ["어려움", "빠르게 공 뒤로 돌아가 정확히 찹니다."],
       ),
     ) +
     part(

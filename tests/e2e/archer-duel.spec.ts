@@ -1,3 +1,4 @@
+import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { fastClock, selectGame } from "./library";
@@ -39,7 +40,7 @@ async function sit(page: Page, mode: "ai" | "local") {
   await fastClock(page);
   await page.goto("/");
   await selectGame(page, "주몽게임");
-  await page.getByLabel(mode === "ai" ? "컴퓨터 대전" : "로컬 멀티", { exact: true }).check();
+  await page.getByLabel(mode === "ai" ? "AI 대전" : "로컬 멀티", { exact: true }).check();
   // One field only: the windy one was taken out, so there is nothing to choose.
   await expect(page.locator("#pg-variant")).toHaveCount(0);
   if (mode === "ai") await page.locator("#pg-level").selectOption("easy");
@@ -148,11 +149,12 @@ async function device(browser: Browser, info: TestInfo) {
   return { page, errors };
 }
 async function lobby(page: Page, name: string) {
+  await profile(page, name);
   await selectGame(page, "주몽게임");
   await page.getByLabel("온라인 방 만들기", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await page.locator("#net-name").fill(name);
+  await expect(page.locator("#net-name")).toHaveCount(0);
 }
 async function begin(host: Page, guest: Page) {
   await lobby(host, "방장");

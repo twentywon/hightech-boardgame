@@ -82,6 +82,6 @@ export const bowDuelConfig: PointConfig<State> = {
     ),
   help: "마우스·터치: 화면을 누른 채 뒤로 끌어 당기고, 떼면 쏩니다<br>키보드: ↑↓ 각도, ←→ 힘, 스페이스·Enter로 쏘기",
   sides: ["빨강", "파랑"],
-  firstNote: "컴퓨터 대전에서는 내가 빨간 활잡이로 먼저 쏩니다.",
+  firstNote: "AI 대전에서는 내가 빨간 활잡이로 먼저 쏩니다.",
   startWord: "언덕에 서기",
 };

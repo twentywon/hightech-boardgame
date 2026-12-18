@@ -161,7 +161,7 @@ test("go: a tap lays a stone, the computer answers, a pass is offered, and resig
   await selectGame(page, "바둑");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "게임 방법" })).toBeVisible();
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await page.locator("#pg-variant").selectOption("9");
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);

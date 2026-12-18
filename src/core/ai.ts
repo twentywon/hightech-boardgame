@@ -1,3 +1,4 @@
+/** Engine profiles include legacy levels used by search evaluations and older result records. */
 export const difficulties = [
   "beginner",
   "easy",
@@ -13,6 +14,15 @@ export const difficultyLabels = {
   hard: "어려움",
   expert: "전문가",
 } as const;
+/** New games expose only these strengths. Older saved choices move to the nearest one. */
+export const aiLevels = ["easy", "normal", "hard"] as const;
+export type AILevel = (typeof aiLevels)[number];
+export const ONLINE_AI = "normal" as const;
+export function playingLevel(value: unknown): AILevel {
+  if (value === "beginner" || value === "easy") return "easy";
+  if (value === "expert" || value === "hard") return "hard";
+  return "normal";
+}
 export type ColorChoice = "black" | "white" | "random";
 export interface AIOptions {
   difficulty: Difficulty;
@@ -22,10 +32,7 @@ export const defaultAI: AIOptions = { difficulty: "normal", color: "black" };
 export function normalizeAI(value: unknown): AIOptions {
   const s = value as Partial<AIOptions> | null;
   return {
-    difficulty:
-      s && difficulties.includes(s.difficulty as Difficulty)
-        ? s.difficulty!
-        : "normal",
+    difficulty: playingLevel(s?.difficulty),
     color:
       s && ["black", "white", "random"].includes(s.color!) ? s.color! : "black",
   };

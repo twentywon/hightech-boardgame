@@ -1,3 +1,4 @@
+import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { selectGame, leaveTable } from "./library";
@@ -34,12 +35,13 @@ async function device(browser: Browser, info: TestInfo) {
   return { page, errors };
 }
 async function lobby(page: Page, name: string, variant: string) {
+  await profile(page, name);
   await selectGame(page, "땅따먹기");
   await page.getByLabel("온라인 방 만들기", { exact: true }).check();
   await page.locator("dialog[open] #pg-variant").selectOption(variant);
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await page.locator("#net-name").fill(name);
+  await expect(page.locator("#net-name")).toHaveCount(0);
 }
 async function pair(host: Page, guest: Page, name: string) {
   // The guest chose a longer round: the host's is the room's.

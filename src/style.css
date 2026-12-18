@@ -2227,10 +2227,6 @@ html { -webkit-tap-highlight-color: transparent; }
 .fleet .ship.waiting { opacity:.4; }
 #pg-side-1 .fleet .ship:not(.sunk) i { background:#b3473a; }
 /* Names of the travellers in the tour's setup form. */
-.tour-names { display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px 12px;max-width:360px;margin:0 0 16px; }
-.tour-names label { display:grid;gap:4px;font-size:12px;color:#6b6a62; }
-.tour-names input { width:100%;min-height:40px;padding:0 12px;border:1.5px solid #cfc6b2;border-radius:10px;background:#fff;color:#16181a;font:inherit;font-size:15px; }
-.tour-names input:focus-visible { outline:3px solid var(--brass, #c9a85c);outline-offset:1px; }
 
 /* A choice made by tapping the table: its buttons are not shown. They stay, a pixel each and clear of the
    visible buttons, for the keyboard, readers and the tests. */
@@ -3427,7 +3423,6 @@ dialog.net-lobby h3 { display:flex;align-items:baseline;gap:6px;margin:14px 0 6p
 dialog.net-lobby h3 small { font-weight:500;color:var(--ink-faint, #8a8780); }
 dialog.net-lobby .net-status { margin:0 0 4px;color:var(--ink, #16181a);font-weight:600; }
 dialog.net-lobby .net-problem { margin:8px 0 0;color:#a33a22;font-size:13px; }
-dialog.net-lobby .net-name-field { display:grid;gap:6px;margin:4px 0 12px;font-size:12px;font-weight:600;color:var(--ink-soft, #5c5a55); }
 dialog.net-lobby input { width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--line, #d9d3c4);border-radius:12px;background:#fff;color:var(--ink, #16181a);font:inherit;font-size:15px; }
 dialog.net-lobby .net-seats, dialog.net-lobby .net-people { margin:0;padding:0;list-style:none; }
 dialog.net-lobby .net-seat { display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;padding:8px 2px;border-bottom:1px solid var(--line, #d9d3c4); }
@@ -3497,17 +3492,15 @@ dialog.setup-dialog .net-new .net-leave { min-height:44px;border:1.5px solid var
   dialog.setup-dialog.net-lobby { width:min(96vw, 860px);padding:16px 20px; }
   dialog.net-lobby h2 { margin:4px 0 4px;font-size:19px; }
   dialog.net-lobby .setup-note { display:none; }
-  dialog.net-lobby:has(.net-name-field) .setup-note {
+  dialog.net-lobby:is(.net-create, .net-join) .setup-note {
     display:block;margin:2px 0 4px;font-size:12px;line-height:1.35;
   }
-  dialog.setup-dialog.net-lobby:has(.net-name-field) {
+  dialog.setup-dialog.net-lobby:is(.net-create, .net-join) {
     width:min(94vw,720px);max-width:min(94vw,720px);padding:12px 18px;
   }
   dialog.net-lobby:has(.net-request) .eyebrow { display:none; }
-  dialog.net-lobby:has(.net-name-field) .net-body { margin-block:3px;padding-block:0; }
-  dialog.net-lobby:has(.net-name-field) .dialog-actions { margin-top:6px;padding-top:0; }
-  dialog.net-lobby .net-name-field { grid-template-columns:auto minmax(0, 1fr);gap:10px;align-items:center;margin:0 0 7px; }
-  dialog.net-lobby .net-name-field input { padding:6px 12px; }
+  dialog.net-lobby:is(.net-create, .net-join) .net-body { margin-block:3px;padding-block:0; }
+  dialog.net-lobby:is(.net-create, .net-join) .dialog-actions { margin-top:6px;padding-top:0; }
   dialog.net-lobby .net-pin-form { margin-top:4px;gap:4px; }
   dialog.net-lobby #net-pin { padding-block:5px; }
   dialog.net-lobby #net-pin-note { margin:0;min-height:0; }
@@ -3534,8 +3527,6 @@ html[data-capture] .game-layout .net-ask { display:none !important; }
   .library .hero-join .net-pin-mark { width:28px;height:28px;padding:4px; }
   .library .hero-join b { font-size:15px; }
   .library .hero-join small { font-size:11px; }
-  dialog.net-join .net-name-field { grid-template-columns:auto minmax(0, 1fr);align-items:center;margin:0 0 8px; }
-  dialog.net-join .net-name-field input { padding:6px 12px; }
 }
 dialog.net-lobby:focus { outline:none; }
 /* 슬롯 카: no status line over the race (the board of laps and places says it all; #turn stays as the live region).

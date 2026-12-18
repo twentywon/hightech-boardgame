@@ -120,7 +120,6 @@ const SOCCER: Record<string, string> = {
   flat: svg(48, 26, `<rect x="4" y="3" width="40" height="20" rx="1.5" fill="#3f9a45" stroke="#fff" stroke-width="1"/><path d="M24 3v20" stroke="#fff" stroke-width="1"/><circle cx="24" cy="13" r="4" fill="none" stroke="#fff" stroke-width="1"/><rect x="1.5" y="9.5" width="2.5" height="7" fill="none" stroke="#fff" stroke-width="1"/><rect x="44" y="9.5" width="2.5" height="7" fill="none" stroke="#fff" stroke-width="1"/><circle cx="16" cy="11" r="2.6" fill="#e3343a"/><circle cx="32" cy="15" r="2.6" fill="#2b6fe3"/><circle cx="24" cy="13" r="1.4" fill="#fff"/>`),
   gravity: svg(48, 26, `<rect x="2" y="20" width="44" height="4" fill="#3f9a45"/><path d="M3 20V12h5M45 20V12h-5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="17" cy="16.5" r="3.4" fill="#e3343a"/><circle cx="31" cy="16.5" r="3.4" fill="#2b6fe3"/><circle cx="24" cy="6.5" r="2.2" fill="#fff" stroke="currentColor" stroke-width=".8"/><path d="M19 12.5 Q22 8 23 7.5" fill="none" stroke="currentColor" stroke-width=".9" stroke-dasharray="1.4 1.4"/>`),
 };
-const LEVEL_BARS: Record<string, [number, number]> = { beginner: [1, 5], easy: [2, 5], normal: [3, 5], hard: [4, 5], expert: [5, 5] };
 const POINT_LEVEL: Record<string, [number, number]> = { easy: [1, 3], normal: [2, 3], hard: [3, 3] };
 export function choiceIcon(select: string, value: string, label: string, game = ""): ChoiceIcon | null {
   // The player's colour: stones, kings, the two janggi sides; either of them for 무작위.
@@ -133,8 +132,7 @@ export function choiceIcon(select: string, value: string, label: string, game = 
       ? { svg: svg(40, 26, piece(14, 13, 10, "楚", "#1f7a3a") + piece(26, 13, 10, "漢", "#c0392b")), only: false }
       : { svg: svg(26, 26, piece(13, 13, 11, value === "black" ? "楚" : "漢", value === "black" ? "#1f7a3a" : "#c0392b")), only: false };
   // How hard the computer plays: bars, with the word.
-  if (/difficulty$/.test(select) && LEVEL_BARS[value]) return { svg: bars(...LEVEL_BARS[value]), only: false };
-  if (select === "pg-level" && POINT_LEVEL[value]) return { svg: bars(...POINT_LEVEL[value]), only: false };
+  if ((select.endsWith("-difficulty") || select === "pg-level") && POINT_LEVEL[value]) return { svg: bars(...POINT_LEVEL[value]), only: false };
   // How many: people, and computers.
   if (select === "tour-humans" || select === "yut-players" || select === "cq-humans" || (select === "pg-set-people" && game === "hex-conquest")) return { svg: people(Number(value)), only: true };
   if (select === "cq-opponents" && Number(value) > 0) return { svg: computers(Number(value)), only: true };

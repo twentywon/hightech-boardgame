@@ -1,3 +1,4 @@
+import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { fastClock, selectGame } from "./library";
@@ -28,12 +29,13 @@ async function device(browser: Browser, info: TestInfo) {
   return { page, errors };
 }
 async function lobby(page: Page, name: string) {
+  await profile(page, name);
   await selectGame(page, "러시안 룰렛");
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await page.getByLabel("온라인 방 만들기", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await page.locator("#net-name").fill(name);
+  await expect(page.locator("#net-name")).toHaveCount(0);
 }
 async function pair(host: Page, guest: Page, name: string) {
   await lobby(host, "방장");

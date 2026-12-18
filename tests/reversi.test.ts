@@ -316,7 +316,7 @@ describe("Reversi preferences", () => {
       setItem: (k: string, v: string) => map.set(k, v),
     });
     setOptions({ difficulty: "expert", color: "random" });
-    expect(getOptions()).toEqual({ difficulty: "expert", color: "random" });
+    expect(getOptions()).toEqual({ difficulty: "hard", color: "random" });
     expect(map.get("wtg.ai.v1")).toBe("gomoku preferences");
     expect(map.has(OPTIONS_KEY)).toBe(true);
     vi.stubGlobal("localStorage", {

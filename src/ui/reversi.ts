@@ -15,7 +15,7 @@ import {
   type Point,
 } from "../games/reversi/rules";
 import {
-  difficulties,
+  aiLevels, ONLINE_AI,
   difficultyLabels,
   type Difficulty,
   type ColorChoice,
@@ -77,7 +77,7 @@ export function mountReversi(
     begin(next, fresh) {
       wifi = true;
       mode = "local";
-      difficulty = preferences.difficulty;
+      difficulty = ONLINE_AI;
       state = next;
       if (fresh) {
         sound.unlock();
@@ -120,7 +120,7 @@ export function mountReversi(
     if (wifi && net.playing && host !== nav.setupHost) return net.newGame(host);
     if (host === nav.setupHost) stop();
     host.innerHTML =
-      `<section class="featured"><div class="feature-copy"><h2>리버시 <span>Reversi</span></h2><p>코너를 지키고, 다음 수를 열어두세요.<br>마지막 순간까지 승부는 바뀔 수 있습니다.</p><div class="game-meta">2인 · 8×8 보드 · 전략</div><div class="mode-select"><label><input type="radio" name="rv-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="rv-mode" value="local" checked> 로컬 멀티</label><label><input type="radio" name="rv-mode" value="net"> 온라인 방 만들기</label></div><div id="rv-options" class="ai-options" hidden><label>AI 난이도<select id="rv-difficulty">${difficulties.map((d) => `<option value="${d}" ${preferences.difficulty === d ? "selected" : ""}>${difficultyLabels[d]}</option>`).join("")}</select></label><label>플레이어 색상<select id="rv-color">${[
+      `<section class="featured"><div class="feature-copy"><h2>리버시 <span>Reversi</span></h2><p>코너를 지키고, 다음 수를 열어두세요.<br>마지막 순간까지 승부는 바뀔 수 있습니다.</p><div class="game-meta">2인 · 8×8 보드 · 전략</div><div class="mode-select"><label><input type="radio" name="rv-mode" value="ai"> AI 대전</label><label><input type="radio" name="rv-mode" value="local" checked> 로컬 멀티</label><label><input type="radio" name="rv-mode" value="net"> 온라인 방 만들기</label></div><div id="rv-options" class="ai-options" hidden><label>AI 난이도<select id="rv-difficulty">${aiLevels.map((d) => `<option value="${d}" ${preferences.difficulty === d ? "selected" : ""}>${difficultyLabels[d]}</option>`).join("")}</select></label><label>플레이어 색상<select id="rv-color">${[
         ["black", "흑돌"],
         ["white", "백돌"],
         ["random", "무작위"],
@@ -132,10 +132,8 @@ export function mountReversi(
         .join(
           "",
         )}</select></label><small>선택한 설정은 다음 새 대국부터 적용됩니다.</small></div><button id="rv-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art reversi-art" role="img" aria-label="리버시판 미리보기"><div class="reversi-mini">${Array.from({ length: 64 }, (_, i) => `<i>${i === 27 || i === 36 ? '<b class="white"></b>' : i === 28 || i === 35 ? '<b class="black"></b>' : ""}</i>`).join("")}</div><span>THE ART OF REVERSAL</span></div></section>`;
-    // Online only the computer's level is asked (for a seat the host gives the computer); sides are taken in the room.
     const arrange = (chosen: string) => {
-      $("rv-options").hidden = chosen === "local";
-      $("rv-color").closest("label")!.hidden = chosen === "net";
+      $("rv-options").hidden = chosen !== "ai";
     };
     const chosen = () => document.querySelector<HTMLInputElement>("input[name=rv-mode]:checked")!.value;
     document.querySelectorAll<HTMLInputElement>("input[name=rv-mode]").forEach(
@@ -443,8 +441,8 @@ export function mountReversi(
         part("알아 둘 자리", table(["코너", "한번 차지하면 다시 뒤집히지 않습니다. 가장 값진 자리입니다."], ["코너 옆 칸", "여기에 두면 상대에게 코너를 내주기 쉽습니다."], ["변", "뒤집힐 방향이 적어 비교적 안전합니다."])) +
         part("처음이라면", notes("코너를 먼저 차지하고, 코너 옆 칸은 되도록 피합니다.", "초반에는 많이 뒤집는 것보다 <b>상대가 둘 수 있는 칸을 줄이는 것</b>이 좋습니다.", "많이 뒤집는 수가 언제나 좋은 수는 아닙니다. 승부는 마지막 몇 수에서 크게 바뀝니다.")) +
         part("조작", table(["마우스", "칸을 클릭하면 바로 착수"], ["터치", "칸을 누르면 바로 착수"], ["키보드", "방향키로 칸 이동, Enter로 착수"])) +
-        part("버튼", table(["합법 수 안내", "켜 두면 지금 둘 수 있는 칸을 표시합니다."], ["무르기", "직전 수를 되돌립니다. 컴퓨터 대전에서는 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·색상을 고르고 새로 시작합니다."])) +
-        part("컴퓨터 대전", notes("난이도는 입문·쉬움·보통·어려움·전문가 다섯 단계입니다.", "색상은 흑돌(선공)·백돌·무작위 중에서 고릅니다.", "대국은 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.")),
+        part("버튼", table(["합법 수 안내", "켜 두면 지금 둘 수 있는 칸을 표시합니다."], ["무르기", "직전 수를 되돌립니다. AI 대전에서는 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·색상을 고르고 새로 시작합니다."])) +
+        part("AI 대전", notes("난이도는 쉬움·보통·어려움 세 단계입니다.", "색상은 흑돌(선공)·백돌·무작위 중에서 고릅니다.", "대국은 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.")),
     );
   }
   function result() {

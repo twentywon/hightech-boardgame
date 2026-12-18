@@ -1,3 +1,4 @@
+import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { selectGame, leaveTable } from "./library";
@@ -33,6 +34,7 @@ async function device(browser: Browser, info: TestInfo) {
 }
 /** The setup with 온라인 멀티, a course and laps chosen, and the room window opened with my name. */
 async function lobby(page: Page, name: string, course: string, laps: number) {
+  await profile(page, name);
   await selectGame(page, "슬롯 카");
   const dialog = page.locator("dialog[open]");
   await page.getByLabel("온라인 방 만들기", { exact: true }).check();
@@ -40,7 +42,7 @@ async function lobby(page: Page, name: string, course: string, laps: number) {
   await dialog.locator("#pg-set-laps").selectOption(String(laps));
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await page.locator("#net-name").fill(name);
+  await expect(page.locator("#net-name")).toHaveCount(0);
 }
 async function pair(host: Page, guest: Page, name: string) {
   // The guest chose another course and more laps: the host's choice is the room's.

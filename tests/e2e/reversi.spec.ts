@@ -95,11 +95,11 @@ test("Reversi difficulty/color persist independently; changes apply next match",
 }) => {
   await page.goto("/");
   await selectGame(page);
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
-  await page.getByLabel("AI 난이도").selectOption("expert");
+  await page.getByLabel("AI 대전", { exact: true }).check();
+  await page.getByLabel("AI 난이도").selectOption("hard");
   await page.getByLabel("플레이어 색상").selectOption("white");
   await open(page);
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("black");
   await expect(page.getByLabel("AI 난이도").locator("option")).toHaveCount(5);
@@ -107,7 +107,7 @@ test("Reversi difficulty/color persist independently; changes apply next match",
   await page.getByLabel("플레이어 색상").selectOption("white");
   await page.reload();
   await open(page);
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("easy");
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   const openingWorker = page.waitForEvent("worker", { timeout: 15000 });
@@ -120,7 +120,7 @@ test("Reversi difficulty/color persist independently; changes apply next match",
   // The dialog opens on the mode being played; leaving it changes nothing.
   await tableAction(page, "restart");
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("컴퓨터 대전", { exact: true })).toBeChecked();
+  await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await dialog.getByLabel("AI 난이도").selectOption("hard");
   await dialog.getByRole("button", { name: "계속하기" }).click();
   await expect(page.locator(".player").first()).toContainText("컴퓨터 · 쉬움");
@@ -138,8 +138,8 @@ test("Reversi difficulty/color persist independently; changes apply next match",
 /** Sits down against the expert as black and plays a first move, so that it starts thinking. */
 async function provoke(page: Page, game: "오목" | "리버시") {
   await selectGame(page, game);
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
-  await page.getByLabel("AI 난이도").selectOption("expert");
+  await page.getByLabel("AI 대전", { exact: true }).check();
+  await page.getByLabel("AI 난이도").selectOption("hard");
   await page.getByLabel("플레이어 색상").selectOption("black");
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await page.locator("canvas").focus();
@@ -205,7 +205,7 @@ test("Reversi random color is resolved once and storage failure is safe", async 
 }) => {
   await page.goto("/");
   await open(page);
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await page.getByLabel("플레이어 색상").selectOption("random");
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   const human = (await page.locator(".player").first().textContent())!.includes("나") ? 1 : 2;
@@ -221,11 +221,11 @@ test("Reversi random color is resolved once and storage failure is safe", async 
   });
   await tableAction(page, "restart");
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("AI 난이도").selectOption("expert");
+  await dialog.getByLabel("AI 난이도").selectOption("hard");
   await dialog.getByLabel("플레이어 색상").selectOption("white");
   await dialog.getByRole("button", { name: "새 게임 시작" }).click();
   await expect(page.locator(".player").first()).toContainText(
-    "컴퓨터 · 전문가",
+    "컴퓨터 · 어려움",
   );
   await expect(page.locator("#move-count")).toHaveText("1수", {
     timeout: 15000,

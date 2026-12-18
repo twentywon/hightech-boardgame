@@ -28,7 +28,7 @@ import { profiles } from "../games/janggi/ai";
 import { JanggiAIClient } from "../games/janggi/client";
 import { JanggiView } from "../games/janggi/view";
 import { TURN_DELAY_MS } from "../engine/camera";
-import { difficulties, type ColorChoice, type Difficulty } from "../core/ai";
+import { aiLevels, ONLINE_AI, type ColorChoice, type Difficulty } from "../core/ai";
 import { Sound } from "../engine/sound";
 import { guideDialog, setupDialog } from "./dialog";
 import type { Mode } from "../core/storage";
@@ -109,7 +109,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): TableController
         stop();
         wifi = true;
         mode = "local";
-        difficulty = preferences.difficulty;
+        difficulty = ONLINE_AI;
         facing = net.seat === 1 ? "han" : "cho";
         held = next;
         state = next.game;
@@ -174,7 +174,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): TableController
     if (host === nav.setupHost) stop();
     const option = (value: string, label: string, current: string) =>
       `<option value="${value}" ${value === current ? "selected" : ""}>${label}</option>`;
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><h2>장기 <span>Janggi</span></h2><p>초와 한, 아홉 줄 열 칸의 전장.<br>궁을 지키고 상대의 궁을 외통으로 몰아넣으세요.</p><div class="game-meta">2인 · 9×10 · 기물 32개</div><div class="mode-select"><label><input type="radio" name="jg-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="jg-mode" value="local"> 로컬 멀티</label><label><input type="radio" name="jg-mode" value="net"> 온라인 방 만들기</label></div><div class="ai-options"><label><span id="jg-formation-label">상차림</span><select id="jg-formation" aria-labelledby="jg-formation-label">${FORMATIONS.map((f) => option(f, FORMATION_NAME[f], preferences.formation)).join("")}</select></label><label id="jg-rival">한(2P) 상차림<select id="jg-formation-2">${FORMATIONS.map((f) => option(f, FORMATION_NAME[f], preferences.rivalFormation)).join("")}</select></label><label id="jg-level">AI 난이도<select id="jg-difficulty">${difficulties.map((d) => option(d, profiles[d].label, preferences.difficulty)).join("")}</select></label><label id="jg-side">내 진영<select id="jg-color">${option("black", "초 (선공)", preferences.color)}${option("white", "한 (후공)", preferences.color)}${option("random", "무작위", preferences.color)}</select></label><small>상차림은 궁 양옆의 마와 상 순서이며 각자 자기 쪽에서 본 왼쪽부터입니다. 선택한 설정은 새 대국부터 적용됩니다.</small></div><button id="jg-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art janggi-art" role="img" aria-label="장기판 미리보기"><div class="jg-mini">${["車", "馬", "象", "士", "", "士", "象", "馬", "車"].map((g) => `<i>${g ? `<b class="han">${g}</b>` : ""}</i>`).join("")}${Array.from({ length: 9 }, (_, i) => `<i>${i === 4 ? '<b class="han big">漢</b>' : ""}</i>`).join("")}${Array.from({ length: 9 }, (_, i) => `<i>${i === 4 ? '<b class="cho big">楚</b>' : ""}</i>`).join("")}${["車", "象", "馬", "士", "", "士", "象", "馬", "車"].map((g) => `<i>${g ? `<b class="cho">${g}</b>` : ""}</i>`).join("")}</div><span>CHO AND HAN, ACROSS THE BOARD</span></div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><h2>장기 <span>Janggi</span></h2><p>초와 한, 아홉 줄 열 칸의 전장.<br>궁을 지키고 상대의 궁을 외통으로 몰아넣으세요.</p><div class="game-meta">2인 · 9×10 · 기물 32개</div><div class="mode-select"><label><input type="radio" name="jg-mode" value="ai"> AI 대전</label><label><input type="radio" name="jg-mode" value="local"> 로컬 멀티</label><label><input type="radio" name="jg-mode" value="net"> 온라인 방 만들기</label></div><div class="ai-options"><label><span id="jg-formation-label">상차림</span><select id="jg-formation" aria-labelledby="jg-formation-label">${FORMATIONS.map((f) => option(f, FORMATION_NAME[f], preferences.formation)).join("")}</select></label><label id="jg-rival">한(2P) 상차림<select id="jg-formation-2">${FORMATIONS.map((f) => option(f, FORMATION_NAME[f], preferences.rivalFormation)).join("")}</select></label><label id="jg-level">AI 난이도<select id="jg-difficulty">${aiLevels.map((d) => option(d, profiles[d].label, preferences.difficulty)).join("")}</select></label><label id="jg-side">내 진영<select id="jg-color">${option("black", "초 (선공)", preferences.color)}${option("white", "한 (후공)", preferences.color)}${option("random", "무작위", preferences.color)}</select></label><small>상차림은 궁 양옆의 마와 상 순서이며 각자 자기 쪽에서 본 왼쪽부터입니다. 선택한 설정은 새 대국부터 적용됩니다.</small></div><button id="jg-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art janggi-art" role="img" aria-label="장기판 미리보기"><div class="jg-mini">${["車", "馬", "象", "士", "", "士", "象", "馬", "車"].map((g) => `<i>${g ? `<b class="han">${g}</b>` : ""}</i>`).join("")}${Array.from({ length: 9 }, (_, i) => `<i>${i === 4 ? '<b class="han big">漢</b>' : ""}</i>`).join("")}${Array.from({ length: 9 }, (_, i) => `<i>${i === 4 ? '<b class="cho big">楚</b>' : ""}</i>`).join("")}${["車", "象", "馬", "士", "", "士", "象", "馬", "車"].map((g) => `<i>${g ? `<b class="cho">${g}</b>` : ""}</i>`).join("")}</div><span>CHO AND HAN, ACROSS THE BOARD</span></div></section>`;
     const radios = document.querySelectorAll<HTMLInputElement>("input[name=jg-mode]");
     const remember = () => {
       const chosen = [...radios].find((r) => r.checked)!.value;
@@ -190,11 +190,9 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): TableController
       nav.remember({ ...preferences });
     };
     // Two local players each pick a formation; against the computer only mine is asked.
-    // Online each device chooses its own side's formation, and the host the computer's level for a seat it gives
-    // the computer; the sides are taken in the room.
     const arrange = () => {
       const local = !wantWifi && preferences.mode !== "ai";
-      $("jg-level").hidden = local;
+      $("jg-level").hidden = local || wantWifi;
       $("jg-side").hidden = local || wantWifi;
       $("jg-rival").hidden = !local;
       $("jg-formation-label").textContent = local ? "초(1P) 상차림" : "내 상차림";
@@ -567,9 +565,9 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): TableController
         part("기물별 이동", `<dl class="piece-moves"><dt>궁 楚·漢</dt><dd>궁성 안에서 선을 따라 한 칸. 궁성 밖으로 나갈 수 없습니다.</dd><dt>사 士</dt><dd>궁과 같이 궁성 안에서 선을 따라 한 칸.</dd><dt>차 車</dt><dd>가로·세로 직선으로 원하는 만큼. 기물을 넘을 수 없습니다. 궁성 안에서는 대각선도 따라갑니다.</dd><dt>포 包</dt><dd>직선 위의 기물 하나를 반드시 넘어 그 뒤로 원하는 만큼. 포는 넘을 수 없고 포를 잡을 수도 없습니다. 궁성 대각선에서도 가운데 기물을 넘어 갑니다.</dd><dt>마 馬</dt><dd>직선 한 칸 뒤 대각선 한 칸. 지나는 첫 칸에 기물이 있으면 못 갑니다.</dd><dt>상 象</dt><dd>직선 한 칸 뒤 같은 대각선으로 두 칸. 지나는 두 칸 중 하나라도 막히면 못 갑니다.</dd><dt>졸 卒·병 兵</dt><dd>앞이나 옆으로 한 칸. 뒤로는 못 갑니다. 상대 궁성 안에서는 대각선 앞으로도 갑니다.</dd></dl>`) +
         part("장군과 한수쉼", table(["장군", "궁이 다음 수에 잡힐 위치에 놓인 상태입니다. 반드시 바로 풀어야 합니다: 궁을 피하거나, 공격하는 기물을 잡거나, 길을 막습니다."], ["외통", "장군을 풀 방법이 하나도 없으면 집니다."], ["한수쉼", "장군이 아닐 때는 두지 않고 차례를 넘길 수 있습니다."])) +
         part("무승부와 점수 판정", table(["빅장", "두 궁이 사이에 기물 없이 마주 보게 되었을 때, 상대가 다음 수에 풀지 않으면 무승부입니다."], ["반복", "같은 국면이 세 번 나오면 무승부입니다."], ["점수 판정", "양쪽이 연달아 쉬거나 200수에 이르면 남은 기물 점수로 승패를 정합니다. 차 13 · 포 7 · 마 5 · 상 3 · 사 3 · 졸·병 2, 한에 1.5 덤."])) +
-        part("상차림", notes("대국 전에 궁 양옆의 마와 상 순서를 고릅니다: 마상마상·상마상마·마상상마·상마마상.", "컴퓨터 대전에서는 내 것만, 로컬 2인에서는 초와 한이 각자 고릅니다.")) +
+        part("상차림", notes("대국 전에 궁 양옆의 마와 상 순서를 고릅니다: 마상마상·상마상마·마상상마·상마마상.", "AI 대전에서는 내 것만, 로컬 2인에서는 초와 한이 각자 고릅니다.")) +
         part("조작", table(["마우스", "기물을 누른 뒤 도착점을 클릭"], ["터치", "기물을 누른 뒤 도착점을 누르면 바로 이동"], ["키보드", "방향키로 이동, Enter로 선택·확정, Escape로 취소"])) +
-        part("버튼", table(["무르기", "직전 수를 되돌립니다. 컴퓨터 대전에서는 내 차례로 돌아갑니다."], ["힌트", "추천 수를 기물과 도착점 선택으로 보여 줍니다. 이동은 직접 확정합니다."], ["한수쉼", "두지 않고 차례를 넘깁니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·진영·상차림을 고르고 새로 시작합니다."])) +
+        part("버튼", table(["무르기", "직전 수를 되돌립니다. AI 대전에서는 내 차례로 돌아갑니다."], ["힌트", "추천 수를 기물과 도착점 선택으로 보여 줍니다. 이동은 직접 확정합니다."], ["한수쉼", "두지 않고 차례를 넘깁니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·진영·상차림을 고르고 새로 시작합니다."])) +
         part("그 밖에", notes("로컬 2인에서는 둘 차례인 쪽으로 판이 돌아갑니다.", "대국은 저장되지 않습니다. 새로고침하면 처음으로 돌아갑니다.")),
     );
   }

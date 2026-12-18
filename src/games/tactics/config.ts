@@ -61,7 +61,7 @@ export const tacticsConfig: PointConfig<State> = {
     if (kind === "fire") sound.crackle(strength);
     if (kind === "angel") sound.heavenly();
   },
-  firstNote: "컴퓨터 대전에서는 내가 청군을 이끕니다. 빠른 병사부터 움직입니다.",
+  firstNote: "AI 대전에서는 내가 청군을 이끕니다. 빠른 병사부터 움직입니다.",
   name: "택틱스코어",
   english: "Tactical Battle",
   number: "NO. 87 — SPEED DECIDES",

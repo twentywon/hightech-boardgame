@@ -1,38 +1,52 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { selectGame } from "./library";
 
-/*
- * The name typed for a Wi-Fi room is kept on the device, so every game's room and the collection's 참가하기 start
- * with it, after a reload too; and no window opens with the name field focused, which would bring a phone's keyboard
- * up at once (the user asked for both).
- */
-async function lobby(page: Page, game: string) {
-  await page.goto("/");
-  await selectGame(page, game);
-  await page.getByLabel("온라인 방 만들기", { exact: true }).check();
-  await page.locator(".game-stage button.primary").click();
-  await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  return page.locator("dialog.net-lobby #net-name");
-}
+const games = [
+  ["체커", "pg-level"], ["오목", "ai-difficulty"], ["리버시", "rv-difficulty"],
+  ["장기", "jg-difficulty"], ["요트 다이스", "yd-difficulty"], ["윷놀이", "yut-difficulty"],
+  ["세계 일주", "tour-difficulty"], ["주사위 대륙 쟁탈전", "cq-difficulty"], ["축구", "so-difficulty"],
+];
 
-test("a Wi-Fi name is typed once and kept for every game's room; no field is focused as a window opens", async ({ page }) => {
+test("profile: three levels remain local and setup no longer edits names", async ({ page }, info) => {
+  test.setTimeout(190000);
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  let name = await lobby(page, "틱택토");
-  await expect(name).toHaveValue("");
-  await expect(name).not.toBeFocused();
-  await name.fill("철수");
-  // Another game, after a reload: the name is there and the field still waits for a tap.
-  name = await lobby(page, "오목");
-  await expect(name).toHaveValue("철수");
-  await expect(name).not.toBeFocused();
-  await expect(page.locator("dialog.net-lobby[open]")).toBeFocused();
-  await name.fill("영희");
-  // The collection's 참가하기 starts with it too.
+  page.on("pageerror", e => errors.push(e.message));
   await page.goto("/");
-  await page.locator("#join-room").click();
-  const join = page.locator("dialog.net-join[open] #net-name");
-  await expect(join).toHaveValue("영희");
-  await expect(join).not.toBeFocused();
+  const entry = page.locator("dialog.entry[open]");
+  const capture = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
+  for (const [game, id] of games) {
+    await selectGame(page, game);
+    await expect(entry).not.toContainText("설정을 고른 뒤 시작하세요");
+    await expect(entry.locator("input[maxlength]")).toHaveCount(0);
+    const ai = entry.getByLabel("AI 대전", { exact: true });
+    if (await ai.count()) await ai.check();
+    const choices = entry.locator(`#${id} + .choice-group`);
+    await expect(choices).toBeVisible();
+    const buttons = choices.locator("button");
+    await expect(buttons).toHaveText(["쉬움", "보통", "어려움"]);
+    await buttons.last().click();
+    await expect(entry.locator(`#${id}`)).toHaveValue("hard");
+    if (game === "체커" || game === "세계 일주" || game === "윷놀이") {
+      await choices.evaluate(el => el.closest(".setup-host")!.scrollTop = 0);
+      for (const b of await buttons.all()) await expect(b).toBeInViewport({ ratio: 0.95 });
+    }
+    await capture(id);
+    if (game === "축구") {
+      await page.locator("#so-wifi").click();
+      await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
+      await expect(page.locator("dialog.net-lobby")).not.toContainText("AI 난이도");
+      break;
+    }
+    await entry.getByLabel("온라인 방 만들기", { exact: true }).check();
+    await expect(choices).toBeHidden();
+    await expect(entry.locator("label:visible").filter({ hasText: "AI 난이도" })).toHaveCount(0);
+    await capture(id + "-online");
+    if (await ai.count()) {
+      await ai.check();
+      await expect(choices).toBeVisible();
+      await expect(entry.locator(`#${id}`)).toHaveValue("hard");
+    }
+    await entry.locator("#setup-cancel").click();
+  }
   expect(errors).toEqual([]);
 });

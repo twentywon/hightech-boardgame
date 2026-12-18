@@ -43,7 +43,7 @@ async function tap(page: Page, mode: Mode, cell: number) {
 
 test("tic-tac-toe: a tap marks a square and the computer answers", async ({ page }) => {
   const errors = await sit(page, "틱택토", async (p) => {
-    await p.getByLabel("컴퓨터 대전", { exact: true }).check();
+    await p.getByLabel("AI 대전", { exact: true }).check();
     await p.locator("#pg-variant").selectOption("classic");
   });
   await tap(page, "classic", 4);
@@ -63,7 +63,7 @@ test("tic-tac-toe: four down through the layers of the cube wins for two at one 
 
 test("air hockey: my mallet follows the hand, the puck moves, and a pause holds the table", async ({ page }) => {
   const errors = await sit(page, "에어하키", async (p) => {
-    await p.getByLabel("컴퓨터 대전", { exact: true }).check();
+    await p.getByLabel("AI 대전", { exact: true }).check();
   });
   await expect(page.locator("canvas")).toHaveAttribute("data-players", "1");
   const canvas = page.locator("canvas"),

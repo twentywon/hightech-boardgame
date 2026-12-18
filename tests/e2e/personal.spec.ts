@@ -6,13 +6,19 @@ const capture = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
 const back = (page: Page) => page.evaluate(() => { window.dispatchEvent(new Event("wtg-back")); });
 
-test("personal: launch film, independent audio, nickname, history, updates and app exit", async ({ page }, info) => {
+test("profile: five seconds of silence, first name, sound preferences and relaunch", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.addInitScript(() => {
     const media: HTMLAudioElement[] = [];
     const nativePlay = HTMLAudioElement.prototype.play;
-    Object.assign(window, { musicAttempts: media });
+    const effects: boolean[] = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      effects.push(!!document.getElementById("wtg-intro"));
+      start.call(this, when);
+    };
+    Object.assign(window, { musicAttempts: media, effects });
     HTMLAudioElement.prototype.play = function () {
       media.push(this);
       return nativePlay.call(this);
@@ -23,16 +29,33 @@ test("personal: launch film, independent audio, nickname, history, updates and a
   const attempts = () => page.evaluate(() => (window as unknown as { musicAttempts: HTMLAudioElement[] }).musicAttempts.length);
   const sounding = () => page.evaluate(() => (window as unknown as { musicAttempts: HTMLAudioElement[] }).musicAttempts.some(a => !a.paused));
   await expect(film).toBeVisible();
-  await expect.poll(attempts).toBeGreaterThan(0);
-  await page.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > 1.45, null, { timeout: 4500 });
-  await expect(film).toHaveJSProperty("duration", 3);
-  if (process.env.APP_AUTOPLAY) expect(await sounding()).toBe(true);
+  const chimes = () => page.evaluate(() => (window as unknown as { effects: boolean[] }).effects);
+  await page.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > 2.45, null, { timeout: 6000 });
+  await expect(film).toHaveJSProperty("duration", 5);
   await page.screenshot({ path: info.outputPath("intro.png") });
-  await expect(page.locator("#wtg-intro")).toHaveCount(0, { timeout: 5000 });
+  expect(await attempts()).toBe(0);
+  expect(await chimes()).toEqual([]);
+  await expect(page.locator("#wtg-intro")).toHaveCount(0, { timeout: 6000 });
+  await expect.poll(attempts).toBeGreaterThan(0);
+  if (process.env.APP_AUTOPLAY) {
+    await expect.poll(sounding).toBe(true);
+    await expect.poll(async () => (await chimes()).length).toBeGreaterThan(0);
+  }
+  expect(await chimes()).not.toContain(true);
+  const first = page.locator(".first-nickname");
+  const start = first.getByRole("button", { name: "시작하기" });
+  await expect(first).toBeVisible();
+  await capture(page, info, "first");
+  await page.locator("#first-name").fill("   ");
+  await expect(start).toBeDisabled();
+  await page.locator("#first-name").fill("봄날");
+  await start.click();
   await expect(page.locator("#join-room")).toHaveText("참가하기");
+  await expect(page.locator("#join-room svg")).toBeVisible();
   await capture(page, info, "main");
   await page.locator("#personal").click();
   await expect.poll(sounding).toBe(true);
+  await expect(page.locator("#personal-name")).toHaveValue("봄날");
   await page.locator("#personal-name").fill("은하");
   const bgm = page.getByRole("switch", { name: "배경음" });
   const sound = page.getByRole("switch", { name: "효과음" });
@@ -50,8 +73,12 @@ test("personal: launch film, independent audio, nickname, history, updates and a
   await expect(page.locator(".update-log")).toContainText("개인 설정");
   await capture(page, info, "log");
   await page.locator(".pref-close").click();
-  await page.goto("/");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(film).toBeVisible();
+  await expect(page.locator("#wtg-intro")).toHaveCount(0, { timeout: 8000 });
+  await expect(first).toHaveCount(0);
   expect(await attempts()).toBe(0);
+  expect(await chimes()).toEqual([]);
   await page.locator("#personal").click();
   await expect(bgm).not.toBeChecked();
   await expect(sound).not.toBeChecked();
@@ -61,9 +88,18 @@ test("personal: launch film, independent audio, nickname, history, updates and a
   await expect.poll(sounding).toBe(true);
   await back(page);
   await page.locator("#join-room").click();
-  await expect(page.locator("#net-name")).toHaveValue("은하");
+  await expect(page.locator("#net-name")).toHaveCount(0);
+  await expect(page.locator(".net-join input")).toHaveCount(1);
+  await capture(page, info, "join");
   await back(page);
   await expect(page.locator(".net-lobby")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("personal: exit stays separate from the profile", async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto("/");
   await back(page);
   await expect(page.locator(".exit-sheet")).toBeVisible();
   await capture(page, info, "exit");
@@ -78,7 +114,7 @@ test("personal: launch film, independent audio, nickname, history, updates and a
 
 test("personal: available mode icons and guides for a board, two dice games and a solo puzzle", async ({ page }, info) => {
   await page.goto("/");
-  const all = ["컴퓨터 대전", "로컬 멀티", "온라인 방 만들기"];
+  const all = ["AI 대전", "로컬 멀티", "온라인 방 만들기"];
   const cases: [string, string, string[], boolean][] = [
     ["checkers", "체커", all, false], ["yacht", "요트 다이스", ["혼자 하기", ...all], true],
     ["tour", "세계 일주", all.slice(1), true], ["pour", "물 나누기", [], true],

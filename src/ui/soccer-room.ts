@@ -1,5 +1,5 @@
 import { modeIcon } from "./choice-icons";
-import { difficulties, difficultyLabels, type Difficulty } from "../core/ai";
+import { aiLevels, difficultyLabels, type Difficulty } from "../core/ai";
 import { DEFAULT_GOALS, DEFAULT_MINUTES, GOAL_CHOICES, MINUTE_CHOICES, levelOf } from "../games/soccer/rules";
 import {
   CAP,
@@ -27,7 +27,7 @@ import type { PointOptions } from "./point-game";
  * panel with the room's title at its upper left and the Wi-Fi room's button at its upper right; three columns, 레드,
  * 관전 · 대기 and 블루, each a list of rows (나 in gold, 2P, 컴퓨터); a press on a row picks it and a press on a column's
  * head moves it there (a computer moved to the waiting list is taken away); a team's empty place takes a computer.
- * Under it the settings (경기장, 시간 제한, 점수 제한, 컴퓨터 난이도) and the start. The rules of the rows are
+ * Under it the settings (경기장, 시간 제한, 점수 제한, AI 난이도) and the start. The rules of the rows are
  * `roster.ts`; this only draws and wires them. On a phone only one person plays a device, so it has no 2P.
  */
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -45,7 +45,7 @@ export function soccerSetup(host: HTMLElement, preferences: PointOptions, rememb
     picked: Place | null = null;
   // 2P has no place on a phone.
   if (people.length === 1) roster = { teams: [roster.teams[0].filter((w) => w !== "p2"), roster.teams[1].filter((w) => w !== "p2")] };
-  host.innerHTML = `<section class="so-entry featured"><div class="feature-copy"><p class="so-intro">하스볼 같은 실시간 축구. 원판 선수를 움직여 공을 차 넣으세요. <b>평면 축구</b>는 위에서 본 경기장에서 최대 3 대 3, <b>중력 축구</b>는 옆에서 본 경기장에서 점프하며 최대 2 대 2로 뜁니다.</p><div class="so-room"><div class="so-room-top"><div class="so-room-title"><b>축구 대기실</b><small id="so-room-sub"></small></div><div class="so-room-tools"><button type="button" id="so-wifi" class="so-tool">${modeIcon("net")}온라인 방 만들기</button></div></div><div class="so-camps" id="so-camps"></div><p class="so-room-note" id="so-room-note" role="status"></p></div><div class="ai-options so-settings"><label>경기장<select id="so-mode">${MODES.map((m) => option(m, MODE_NAMES[m], mode)).join("")}</select></label><label>시간 제한<select id="so-minutes">${MINUTE_CHOICES.map((n) => option(n, n ? `${n}분` : "무제한", minutes)).join("")}</select></label><label>점수 제한<select id="so-goals">${GOAL_CHOICES.map((n) => option(n, n ? `${n}골` : "무제한", goals)).join("")}</select></label><label id="so-level-field">컴퓨터 난이도<select id="so-difficulty">${difficulties.map((d) => option(d, difficultyLabels[d], level)).join("")}</select></label></div><p class="session-note so-keys" id="so-keys"></p><button id="so-start" class="primary">킥오프 <span>↗</span></button></div></section>`;
+  host.innerHTML = `<section class="so-entry featured"><div class="feature-copy"><p class="so-intro">하스볼 같은 실시간 축구. 원판 선수를 움직여 공을 차 넣으세요. <b>평면 축구</b>는 위에서 본 경기장에서 최대 3 대 3, <b>중력 축구</b>는 옆에서 본 경기장에서 점프하며 최대 2 대 2로 뜁니다.</p><div class="so-room"><div class="so-room-top"><div class="so-room-title"><b>축구 대기실</b><small id="so-room-sub"></small></div><div class="so-room-tools"><button type="button" id="so-wifi" class="so-tool">${modeIcon("net")}온라인 방 만들기</button></div></div><div class="so-camps" id="so-camps"></div><p class="so-room-note" id="so-room-note" role="status"></p></div><div class="ai-options so-settings"><label>경기장<select id="so-mode">${MODES.map((m) => option(m, MODE_NAMES[m], mode)).join("")}</select></label><label>시간 제한<select id="so-minutes">${MINUTE_CHOICES.map((n) => option(n, n ? `${n}분` : "무제한", minutes)).join("")}</select></label><label>점수 제한<select id="so-goals">${GOAL_CHOICES.map((n) => option(n, n ? `${n}골` : "무제한", goals)).join("")}</select></label><label id="so-level-field">AI 난이도<select id="so-difficulty">${aiLevels.map((d) => option(d, difficultyLabels[d], level)).join("")}</select></label></div><p class="session-note so-keys" id="so-keys"></p><button id="so-start" class="primary">킥오프 <span>↗</span></button></div></section>`;
   const $ = <E extends HTMLElement>(id: string) => host.querySelector<E>(`#${id}`)!;
   const keep = () => {
     preferences = {

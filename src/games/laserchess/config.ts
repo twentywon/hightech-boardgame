@@ -99,7 +99,7 @@ export const laserChessConfig: PointConfig<State> = {
       ),
     ),
   help: "마우스·터치: 말을 누르고, 점이나 ↺ ↻ 버튼을 누릅니다<br>키보드: 방향키·Enter로 말과 칸을 고르고, 돌리기는 Tab으로 버튼을 고릅니다",
-  firstNote: "컴퓨터 대전에서는 내가 은빛으로 먼저 둡니다.",
+  firstNote: "AI 대전에서는 내가 은빛으로 먼저 둡니다.",
   sides: SIDES,
   startWord: "테이블에 앉기",
 };

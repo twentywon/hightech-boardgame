@@ -151,7 +151,7 @@ test("battleship: I lay my fleet, a shot lands in the other waters, the computer
 test("hare and hounds as the hare: the computer's hounds move first, then the hare is mine", async ({ page }) => {
   await page.goto("/");
   await selectGame(page, "토끼와 사냥개");
-  await page.getByLabel("내 말 (컴퓨터 대전)").selectOption("hare");
+  await page.getByLabel("내 말 (AI 대전)").selectOption("hare");
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator("#pg-side-0")).toContainText("나 (토끼)");

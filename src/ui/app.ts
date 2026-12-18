@@ -133,7 +133,7 @@ import {
 import { AIClient } from "../games/gomoku/ai/client";
 import {
   profiles,
-  difficulties,
+  aiLevels, ONLINE_AI,
   type Difficulty,
   type ColorChoice,
 } from "../games/gomoku/ai/difficulty";
@@ -164,15 +164,15 @@ let janggiOptions: JanggiOptions = {
 };
 // Kept for this page only, like the chess preferences.
 let yachtOptions: YachtOptions = { mode: "solo" };
-let yutOptions: YutOptions = { mode: "ai", players: 2, names: [] };
+let yutOptions: YutOptions = { mode: "ai", players: 2 };
 let spider: SpiderController | null = null;
 let spiderOptions: SpiderOptions = { suits: "1" };
 /** Klondike and FreeCell share the patience screen; what was last chosen for each is kept for this page only. */
 let patience: PatienceController | null = null;
 let klondikeOptions: KlondikeOptions = { draw: "1" };
 let freecellOptions: FreeCellOptions = { deal: "random", number: "1" };
-let tourOptions: TourOptions = { opponents: 1, humans: 1, names: [] };
-let conquestOptions: ConquestOptions = { ...CONQUEST_DEFAULTS, names: [] };
+let tourOptions: TourOptions = { opponents: 1, humans: 1 };
+let conquestOptions: ConquestOptions = { ...CONQUEST_DEFAULTS };
 /** The games that share the point-board screen, and what was last chosen for each. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const pointGames: Record<string, { config: PointConfig<any>; options: PointOptions }> = {
@@ -304,7 +304,7 @@ const gomokuRoom: NetTable<typeof state> = new NetTable<typeof state>({
   begin(next, fresh) {
     wifi = true;
     mode = "local";
-    difficulty = aiOptions.difficulty;
+    difficulty = ONLINE_AI;
     if (fresh) {
       state = next;
       lockedUntil = 0;
@@ -351,7 +351,7 @@ function newMatch() {
   refusal = "";
 }
 function difficultyOptions(selected: Difficulty) {
-  return difficulties
+  return aiLevels
     .map(
       (d) =>
         `<option value="${d}" ${d === selected ? "selected" : ""}>${profiles[d].label}</option>`,
@@ -497,7 +497,7 @@ type GameSelection =
   | "territory"
   | null;
 function gomokuSetup() {
-  return `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 01 — STRATEGY</span><h2>오목 <span>Gomoku</span></h2><p>다섯 개의 돌, 무한한 가능성.<br>단순한 규칙 속 깊은 한 수를 만나보세요.</p><div class="game-meta">2인 · 약 10분 · 전략 보드게임</div><div class="mode-select"><label><input type="radio" name="mode" value="ai" ${mode === "ai" && !wantWifi ? "checked" : ""}> 컴퓨터 대전</label><label><input type="radio" name="mode" value="local" ${mode === "local" && !wantWifi ? "checked" : ""}> 로컬 멀티</label><label><input type="radio" name="mode" value="net" ${wantWifi ? "checked" : ""}> 온라인 방 만들기</label></div>${aiForm()}<label class="rule-option"><input type="checkbox" id="allow-33" ${allowDoubleThree ? "checked" : ""}> 삼삼(3-3) 허용<small>끄면 열린 삼을 한 번에 두 개 만드는 수를 둘 수 없습니다.</small></label><button class="primary" id="start">테이블에 앉기 <span>↗</span></button></div><div class="feature-art" role="img" aria-label="나무 오목판 미리보기"><div class="mini-board"><div class="mini-grid">${[35, 36, 37, 48, 49, 61, 62, 73].map((n, i) => `<i style="--r:${Math.floor(n / 11)};--c:${n % 11}" class="${i % 2 ? "white" : "black"}"></i>`).join("")}</div></div><span>한 수에 담긴 작은 여행</span></div></section>`;
+  return `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 01 — STRATEGY</span><h2>오목 <span>Gomoku</span></h2><p>다섯 개의 돌, 무한한 가능성.<br>단순한 규칙 속 깊은 한 수를 만나보세요.</p><div class="game-meta">2인 · 약 10분 · 전략 보드게임</div><div class="mode-select"><label><input type="radio" name="mode" value="ai" ${mode === "ai" && !wantWifi ? "checked" : ""}> AI 대전</label><label><input type="radio" name="mode" value="local" ${mode === "local" && !wantWifi ? "checked" : ""}> 로컬 멀티</label><label><input type="radio" name="mode" value="net" ${wantWifi ? "checked" : ""}> 온라인 방 만들기</label></div>${aiForm()}<label class="rule-option"><input type="checkbox" id="allow-33" ${allowDoubleThree ? "checked" : ""}> 삼삼(3-3) 허용<small>끄면 열린 삼을 한 번에 두 개 만드는 수를 둘 수 없습니다.</small></label><button class="primary" id="start">테이블에 앉기 <span>↗</span></button></div><div class="feature-art" role="img" aria-label="나무 오목판 미리보기"><div class="mini-board"><div class="mini-grid">${[35, 36, 37, 48, 49, 61, 62, 73].map((n, i) => `<i style="--r:${Math.floor(n / 11)};--c:${n % 11}" class="${i % 2 ? "white" : "black"}"></i>`).join("")}</div></div><span>한 수에 담긴 작은 여행</span></div></section>`;
 }
 /** Wires the gomoku setup panel, in the collection or in the new-game dialog. */
 function bindGomokuSetup() {
@@ -518,10 +518,8 @@ function bindGomokuSetup() {
     showStats();
   };
   $("ai-color").onchange = rememberAI;
-  // Online only the computer's level is asked (for a seat the host gives the computer); sides are taken in the room.
   const arrange = (chosen: string) => {
-    $("ai-options").hidden = chosen === "local";
-    $("ai-color").closest("label")!.hidden = chosen === "net";
+    $("ai-options").hidden = chosen !== "ai";
   };
   arrange(document.querySelector<HTMLInputElement>("input[name=mode]:checked")!.value);
   document.querySelectorAll<HTMLInputElement>("input[name=mode]").forEach((input) =>
@@ -565,7 +563,7 @@ function enter(id: Exclude<GameSelection, null>, category: string, people: strin
     game = games.find((g) => g.en.toLowerCase().replaceAll(" ", "-") === id);
   if (!panel || !game) return;
   const shot = thumb(id);
-  // The panel itself goes into the window, so that a setup that draws itself again (the tour's names, a game whose
+  // The panel itself goes into the window, so that a setup that draws itself again (the tour's seat counts, a game whose
   // choices change its form) draws there; the window's body is now the region its name was given to.
   panel.removeAttribute("role");
   panel.removeAttribute("aria-label");
@@ -1025,7 +1023,7 @@ function showResult() {
 function showRules() {
   guideDialog(
     "다섯 개를 연결하세요",
-    `<h3>기본 규칙</h3><ol><li>15×15 판의 <b>선이 만나는 점</b>에 돌을 놓습니다.</li><li><b>흑돌이 먼저</b> 두고, 한 번에 하나씩 번갈아 둡니다.</li><li>한 번 놓은 돌은 옮기거나 들어낼 수 없습니다.</li><li>가로·세로·대각선 중 한 방향으로 <b>자기 돌 5개 이상</b>을 먼저 이으면 이깁니다. 6개 이상(장목)도 승리로 칩니다.</li><li>225곳이 모두 찰 때까지 승부가 나지 않으면 무승부입니다.</li></ol><h3>알아 둘 모양</h3><dl class="piece-moves"><dt>열린 삼</dt><dd>양쪽이 비어 있는 세 돌. 한 수 더 두면 열린 사가 됩니다. 상대는 지금 막아야 합니다.</dd><dt>닫힌 삼</dt><dd>한쪽이 막힌 세 돌. 당장 위협은 아닙니다.</dd><dt>열린 사</dt><dd>양쪽이 비어 있는 네 돌. 양쪽을 다 막을 수 없어 사실상 승리입니다.</dd><dt>닫힌 사</dt><dd>한쪽이 막힌 네 돌. 상대가 남은 한쪽을 바로 막아야 합니다.</dd><dt>띈 삼·띈 사</dt><dd>사이에 한 칸이 빈 삼·사. 붙어 있는 모양과 같은 위협입니다.</dd></dl><h3>삼삼(3-3) 규칙</h3><dl class="piece-moves"><dt>삼삼이란</dt><dd>돌 하나로 열린 삼을 <b>한 번에 두 개</b> 만드는 수입니다.</dd><dt>설정</dt><dd>새 게임 창의 "삼삼(3-3) 허용"에서 고릅니다. 기본은 허용입니다.</dd><dt>금지로 두면</dt><dd>흑·백 모두 삼삼 자리에 둘 수 없습니다.<br>그 수로 다섯이 완성되면 둘 수 있습니다.<br>한쪽이 막힌 삼은 세지 않습니다.<br>금지 자리를 누르면 "삼삼 금지 자리입니다"라고 안내하고 돌은 놓이지 않습니다.<br>컴퓨터도 그 자리에 두지 않습니다.</dd><dt>사삼·사사</dt><dd>사와 삼을 함께 만드는 수(사삼)와 사사는 제한하지 않습니다.</dd></dl><h3>처음이라면</h3><ul><li>첫 수는 가운데(H8) 근처에 두는 것이 좋습니다.</li><li>상대의 <b>열린 삼</b>과 <b>사</b>는 보이는 즉시 막습니다.</li><li>내 돌은 한 줄로만 늘리지 말고, 두 방향으로 동시에 이어지게 둡니다.</li><li>사와 삼을 한 번에 만드는 수(사삼)는 막기 어려운 결정타입니다.</li></ul><h3>조작</h3><dl class="piece-moves"><dt>마우스</dt><dd>교차점을 클릭하면 바로 착수</dd><dt>터치</dt><dd>교차점을 누르면 바로 착수</dd><dt>키보드</dt><dd>방향키로 자리 이동, Enter로 착수</dd></dl><p>돌이 놓이는 동안과 시점이 바뀌는 동안에는 착수할 수 없습니다.</p><h3>버튼</h3><dl class="piece-moves"><dt>무르기</dt><dd>직전 수를 되돌립니다. 컴퓨터 대전에서는 컴퓨터의 응수까지 되돌려 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다.</dd><dt>새 게임</dt><dd>설정 창이 뜹니다. 대전 방식·난이도·색상·삼삼 허용을 고르고 새로 시작합니다. "계속하기"를 누르면 하던 대국으로 돌아갑니다.</dd></dl><h3>컴퓨터 대전</h3><ul><li>난이도는 입문·쉬움·보통·어려움·전문가 다섯 단계입니다.</li><li>색상은 흑돌(선공)·백돌·무작위 중에서 고릅니다.</li><li>난이도별 승·패·무 전적이 이 기기에 기록됩니다.</li><li>대국 자체는 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.</li></ul>`,
+    `<h3>기본 규칙</h3><ol><li>15×15 판의 <b>선이 만나는 점</b>에 돌을 놓습니다.</li><li><b>흑돌이 먼저</b> 두고, 한 번에 하나씩 번갈아 둡니다.</li><li>한 번 놓은 돌은 옮기거나 들어낼 수 없습니다.</li><li>가로·세로·대각선 중 한 방향으로 <b>자기 돌 5개 이상</b>을 먼저 이으면 이깁니다. 6개 이상(장목)도 승리로 칩니다.</li><li>225곳이 모두 찰 때까지 승부가 나지 않으면 무승부입니다.</li></ol><h3>알아 둘 모양</h3><dl class="piece-moves"><dt>열린 삼</dt><dd>양쪽이 비어 있는 세 돌. 한 수 더 두면 열린 사가 됩니다. 상대는 지금 막아야 합니다.</dd><dt>닫힌 삼</dt><dd>한쪽이 막힌 세 돌. 당장 위협은 아닙니다.</dd><dt>열린 사</dt><dd>양쪽이 비어 있는 네 돌. 양쪽을 다 막을 수 없어 사실상 승리입니다.</dd><dt>닫힌 사</dt><dd>한쪽이 막힌 네 돌. 상대가 남은 한쪽을 바로 막아야 합니다.</dd><dt>띈 삼·띈 사</dt><dd>사이에 한 칸이 빈 삼·사. 붙어 있는 모양과 같은 위협입니다.</dd></dl><h3>삼삼(3-3) 규칙</h3><dl class="piece-moves"><dt>삼삼이란</dt><dd>돌 하나로 열린 삼을 <b>한 번에 두 개</b> 만드는 수입니다.</dd><dt>설정</dt><dd>새 게임 창의 "삼삼(3-3) 허용"에서 고릅니다. 기본은 허용입니다.</dd><dt>금지로 두면</dt><dd>흑·백 모두 삼삼 자리에 둘 수 없습니다.<br>그 수로 다섯이 완성되면 둘 수 있습니다.<br>한쪽이 막힌 삼은 세지 않습니다.<br>금지 자리를 누르면 "삼삼 금지 자리입니다"라고 안내하고 돌은 놓이지 않습니다.<br>컴퓨터도 그 자리에 두지 않습니다.</dd><dt>사삼·사사</dt><dd>사와 삼을 함께 만드는 수(사삼)와 사사는 제한하지 않습니다.</dd></dl><h3>처음이라면</h3><ul><li>첫 수는 가운데(H8) 근처에 두는 것이 좋습니다.</li><li>상대의 <b>열린 삼</b>과 <b>사</b>는 보이는 즉시 막습니다.</li><li>내 돌은 한 줄로만 늘리지 말고, 두 방향으로 동시에 이어지게 둡니다.</li><li>사와 삼을 한 번에 만드는 수(사삼)는 막기 어려운 결정타입니다.</li></ul><h3>조작</h3><dl class="piece-moves"><dt>마우스</dt><dd>교차점을 클릭하면 바로 착수</dd><dt>터치</dt><dd>교차점을 누르면 바로 착수</dd><dt>키보드</dt><dd>방향키로 자리 이동, Enter로 착수</dd></dl><p>돌이 놓이는 동안과 시점이 바뀌는 동안에는 착수할 수 없습니다.</p><h3>버튼</h3><dl class="piece-moves"><dt>무르기</dt><dd>직전 수를 되돌립니다. AI 대전에서는 컴퓨터의 응수까지 되돌려 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다.</dd><dt>새 게임</dt><dd>설정 창이 뜹니다. 대전 방식·난이도·색상·삼삼 허용을 고르고 새로 시작합니다. "계속하기"를 누르면 하던 대국으로 돌아갑니다.</dd></dl><h3>AI 대전</h3><ul><li>난이도는 쉬움·보통·어려움 세 단계입니다.</li><li>색상은 흑돌(선공)·백돌·무작위 중에서 고릅니다.</li><li>난이도별 승·패·무 전적이 이 기기에 기록됩니다.</li><li>대국 자체는 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.</li></ul>`,
   );
 }
 menu();

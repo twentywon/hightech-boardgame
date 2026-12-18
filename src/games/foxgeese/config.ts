@@ -17,7 +17,7 @@ export const foxGeeseConfig: PointConfig<State> = {
     { value: "geese", label: "거위 (열세 마리)" },
     { value: "fox", label: "여우 (한 마리)" },
   ],
-  variantLabel: "내 말 (컴퓨터 대전)",
+  variantLabel: "내 말 (AI 대전)",
   sidesOf: (variant) => (variant === "fox" ? ["여우", "거위"] : ["거위", "여우"]),
   colorsOf: (variant) => (variant === "fox" ? [FOX, GOOSE] : [GOOSE, FOX]),
   firstNote: "거위가 먼저 둡니다. 여우를 고르면 컴퓨터가 먼저 움직입니다.",

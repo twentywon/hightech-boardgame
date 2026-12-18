@@ -128,7 +128,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "장기");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await page.getByLabel("AI 난이도").selectOption("easy");
   await expect(page.getByLabel("한(2P) 상차림")).toBeHidden();
@@ -154,7 +154,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   await leaveTable(page);
   await expect(page.locator("canvas")).toHaveCount(0);
   await selectGame(page, "장기");
-  await expect(page.getByLabel("컴퓨터 대전", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("내 상차림")).toHaveValue("ENEN");
   await page.getByLabel("내 진영").selectOption("white");
   await button(page, /테이블에 앉기/).click();

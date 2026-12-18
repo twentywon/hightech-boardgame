@@ -1,4 +1,6 @@
-import { FINISHED, WAITING, moves, remaining, route, type Move, type Result, type State } from "./rules";
+import type { AILevel } from "../../core/ai";
+import { cryptoRandom, type Random } from "../../core/random";
+import { FINISHED, WAITING, move, moves, remaining, route, type Move, type Result, type State } from "./rules";
 
 /** Chance of each throw with evenly weighted sticks. */
 const CHANCE: [Result, number][] = [
@@ -36,12 +38,22 @@ export function value(state: State, m: Move): number {
   if (m.from !== WAITING) score += threat(rivals, m.from) * worth(m.from, count) * 0.9;
   return score;
 }
-/** The move the computer makes, or null when there is none. */
-export function choose(state: State): Move | null {
+/** Look one move further when another throw result is already known. */
+function continuation(state: State, m: Move) {
+  const next = move(state, m.piece, m.result);
+  if (!next || next.turn !== state.turn) return 0;
+  if (next.winner === state.turn) return 1000;
+  const choices = moves(next);
+  return choices.length ? Math.max(...choices.map(choice => value(next, choice))) * 0.8 : 0;
+}
+export function choose(state: State, level: AILevel = "normal", random: Random = cryptoRandom): Move | null {
   let best: Move | null = null,
     top = -Infinity;
-  for (const m of moves(state)) {
-    const v = value(state, m);
+  const choices = moves(state);
+  if (level === "easy" && choices.length > 1 && random() < 0.5)
+    return choices[Math.floor(random() * choices.length)];
+  for (const m of choices) {
+    const v = value(state, m) + (level === "hard" ? continuation(state, m) : 0);
     if (v > top) {
       top = v;
       best = m;

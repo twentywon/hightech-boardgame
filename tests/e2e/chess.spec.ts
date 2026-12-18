@@ -125,16 +125,16 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   test.setTimeout(120000);
   await page.goto("/");
   await selectGame(page, "체스");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
-  await page.getByLabel("AI 난이도").selectOption("expert");
+  await page.getByLabel("AI 난이도").selectOption("hard");
   await page.getByLabel("플레이어 색상").selectOption("black");
   const worker = page.waitForEvent("worker");
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await worker;
   await expect(page.locator(".player").first()).toContainText(
-    "컴퓨터 · 전문가",
+    "컴퓨터 · 어려움",
   );
   // The table's first frame (its scene built, its shaders made) takes about a second under software drawing at
   // desktop size, Worker or not (measured with the easy level too): the count starts once the table has drawn, while
@@ -170,7 +170,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
   await selectGame(page, "체스");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await page.getByLabel("AI 난이도").selectOption("easy");
   await page.getByLabel("플레이어 색상").selectOption("white");
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
@@ -183,8 +183,8 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   // The new-game dialog: leaving it keeps the game, starting applies the choices.
   await tableAction(page, "restart");
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("컴퓨터 대전", { exact: true })).toBeChecked();
-  await dialog.getByLabel("AI 난이도").selectOption("expert");
+  await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
+  await dialog.getByLabel("AI 난이도").selectOption("hard");
   await dialog.getByLabel("플레이어 색상").selectOption("black");
   await dialog.getByRole("button", { name: "계속하기" }).click();
   await expect(page.locator(".player").last()).toContainText("컴퓨터 · 쉬움");
@@ -194,7 +194,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await freshWorker;
   await expect(page.locator(".player").first()).toContainText(
-    "컴퓨터 · 전문가",
+    "컴퓨터 · 어려움",
   );
   await expect(page.locator("#move-count")).toHaveText("1수", {
     timeout: 15000,
@@ -251,7 +251,7 @@ test("chess underpromotion can be cancelled; reload has no saved game or prefere
   await page.reload();
   await expect(page.locator(".featured")).toHaveCount(0);
   await selectGame(page, "체스");
-  await page.getByLabel("컴퓨터 대전", { exact: true }).check();
+  await page.getByLabel("AI 대전", { exact: true }).check();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   await expect(page.getByRole("button", { name: /이어하기/ })).toHaveCount(0);

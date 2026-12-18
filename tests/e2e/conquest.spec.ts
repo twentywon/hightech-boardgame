@@ -1,3 +1,4 @@
+import { profile } from "./online-directory";
 import { test, expect, type Page } from "@playwright/test";
 import { selectGame } from "./library";
 
@@ -75,6 +76,7 @@ test("continent conquest: on the world map against two computers, claim by taps,
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await profile(page, "<장군>");
   await selectGame(page, "주사위 대륙 쟁탈전");
   const dialog = page.locator("dialog.entry");
   // One person against two computers on the world map, claiming by turns, is what the window opens on.
@@ -83,7 +85,7 @@ test("continent conquest: on the world map against two computers, claim by taps,
   await expect(dialog.locator("#cq-map, #cq-size, #cq-setup")).toHaveCount(0);
   await expect(dialog.locator("#cq-move")).toHaveValue("adjacent");
   await expect(dialog.locator("#cq-mode")).toHaveValue("conquest");
-  await dialog.locator(".cq-name").fill("<장군>");
+  await expect(dialog.locator(".cq-name")).toHaveCount(0);
   await begin(page);
   await expect(page.locator("#cq-players li")).toHaveCount(3);
   // A name is text, never markup.
