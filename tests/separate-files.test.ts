@@ -119,7 +119,8 @@ describe("export (scripts/export-html.mjs)", () => {
     const html = readFileSync(join(root, "page/index.html"), "utf8");
     expect(html).toContain("<script type=\"module\">");
     expect(html).toContain("<style>body{margin:0}</style>");
-    expect(html).toContain("qr notice");
+    expect(html).not.toContain("qr notice");
+    expect(html).toContain("map notice");
     expect(html).toContain("models notice");
     expect(html).toContain(`\`${model.fileName}\``);
     expect(html).not.toContain("data:image/webp");

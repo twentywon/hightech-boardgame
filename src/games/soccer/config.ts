@@ -18,7 +18,7 @@ export const soccerConfig: PointConfig<State> = {
   noPanel: true,
   ownSetup: soccerSetup,
   view: (host, quality, variant, _mode, _level, _net, live) => new SoccerView(host, quality, variant, live),
-  // Over Wi-Fi (와이파이 여럿이) one device a person, up to six (평면) or four (중력): the seats are red 1, blue 1, red 2,
+  // Online (온라인 멀티) one device a person, up to six (평면) or four (중력): the seats are red 1, blue 1, red 2,
   // …, so that people coming in fill the teams in turn, shown in the room's window as two camps. A seat nobody takes
   // may be the host's computer's; the rest are left out. The match is run by the host's view (`src/net/live.ts`,
   // `net.ts`): each guest sends its hand, the host tells the pitch; goals and the clock's end are the host's moves.
@@ -68,7 +68,7 @@ export const soccerConfig: PointConfig<State> = {
   english: "Soccer",
   number: "NO. 104 — TWO PITCHES",
   intro: `<p>작은 경기장의 실시간 축구. 하스볼 같은 평면 축구와, 옆에서 보며 점프하는 중력 축구.</p>`,
-  meta: "컴퓨터 대전 · 한 화면 2인 · 와이파이 여럿이 · 최대 3 대 3 · 실시간",
+  meta: "컴퓨터 대전 · 한 화면 2인 · 온라인 멀티 · 최대 3 대 3 · 실시간",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>TWO PITCHES</span>`,
   artClass: "foosball-art",
   artLabel: "축구 경기장 미리보기",
@@ -122,8 +122,8 @@ export const soccerConfig: PointConfig<State> = {
         ["컴퓨터 대전", "나(와 2P)와 컴퓨터가 팀을 나눠 뜁니다. 내 팀이 이기면 승리입니다."],
         ["한 화면", "나와 2P가 서로 다른 팀이면 한 화면에서 겨룹니다. 이긴 팀 이름이 나옵니다."],
         [
-          "와이파이 여럿이",
-          `같은 와이파이의 기기 하나에 한 사람씩, 평면은 최대 ${CAP.flat * 2}명, 중력은 최대 ${CAP.gravity * 2}명이 뜁니다. 방의 대기실에서 레드나 블루 머리를 눌러 팀에 들어갑니다. 방장이 컴퓨터 선수를 넣고 빼며, 경기장 · 시간 · 점수는 방장이 고른 대로입니다. 연결이 끊긴 사람의 선수는 돌아올 때까지 방장 기기의 컴퓨터가 뜁니다. 방장이 나가면 방이 끝납니다.`,
+          "온라인 멀티",
+          `한 기기에서 한 사람씩, 평면은 최대 ${CAP.flat * 2}명, 중력은 최대 ${CAP.gravity * 2}명이 뜁니다. 방의 대기실에서 레드나 블루 머리를 눌러 팀에 들어갑니다. 방장이 컴퓨터 선수를 넣고 빼며, 경기장 · 시간 · 점수는 방장이 고른 대로입니다. 연결이 끊긴 사람의 선수는 돌아올 때까지 방장 기기의 컴퓨터가 뜁니다. 방장이 나가면 방이 끝납니다.`,
         ],
       ),
     ) +

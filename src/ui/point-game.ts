@@ -16,7 +16,7 @@ import { LiveGuest, LiveHost, type LiveSession } from "../net/live";
 import { openLobby, roomGone, type AnyRoom, type Lobby } from "./net-lobby";
 
 export interface PointOptions {
-  /** "net": several devices on one Wi-Fi (와이파이 여럿이), for a game with `net`; the game itself is then played as "local". */
+  /** "net": several devices on one Wi-Fi (온라인 멀티), for a game with `net`; the game itself is then played as "local". */
   mode: "local" | "ai" | "net";
   variant: string;
   level: Level;
@@ -36,7 +36,7 @@ export type PointSetting = {
   note?: string;
   ai?: boolean;
   local?: boolean;
-  /** False: not offered over Wi-Fi, and `create` receives nothing for it there (the room's seats say it: hex conquest's 사람 수, a `local` one; 다빈치 코드's 상대). */
+  /** False: not offered online, and `create` receives nothing for it there (the room's seats say it: hex conquest's 사람 수, a `local` one; 다빈치 코드's 상대). */
   net?: boolean;
   fixed?: string[];
 } & (
@@ -63,13 +63,13 @@ export interface PointView<S> {
   refused?: (move: Move) => void;
   sync(state: S, animate?: boolean): void;
   /**
-   * Over Wi-Fi (shot games): a shot of mine as it is being made, before it is a move (a curling stone on its way,
+   * Online (shot games): a shot of mine as it is being made, before it is a move (a curling stone on its way,
    * swept so far), for the room to show the others (`live`); and another device's shot so told, shown as it goes.
    * The move it ends in comes through `sync` as any other.
    */
   onLiveShot?: ((move: Move) => void) | null;
   liveShot?(move: Move): void;
-  /** Over Wi-Fi: the side this device plays (null: it watches) and the sides' names as the room has them (나 for mine). */
+  /** Online: the side this device plays (null: it watches) and the sides' names as the room has them (나 for mine). */
   netSeat?(side: number | null, names: [string, string]): void;
   setMarks(marks: Marks): void;
   setQuality(quality: "high" | "low"): void;
@@ -84,8 +84,8 @@ export interface PointConfig<S> {
   colors?: [string, string];
   keyPoints?: (state: S) => { x: number; z: number }[];
   /**
-   * A board drawn its own way instead of as pieces on points. `net`: over Wi-Fi (a view with hidden things draws its
-   * side 0 open and speaks of 상대 rather than 컴퓨터; `mode` is then "ai"); `live`: a real-time table over Wi-Fi is
+   * A board drawn its own way instead of as pieces on points. `net`: online (a view with hidden things draws its
+   * side 0 open and speaks of 상대 rather than 컴퓨터; `mode` is then "ai"); `live`: a real-time table online is
    * given its room's session (`src/net/live.ts`).
    */
   view?: (host: HTMLElement, quality: "high" | "low", variant: string, mode: "local" | "ai", level: Level, net: boolean, live?: LiveSession | null) => PointView<S>;
@@ -108,7 +108,7 @@ export interface PointConfig<S> {
   noPanel?: boolean;
   /** How the panel shows the two tallies: "big" writes them large at the right of each side; "scoreboard" sets the two sides against each other like a stadium board. */
   panel?: "big" | "scoreboard";
-  /** The two tallies as markup, for a game that draws them; it must tell no more than `tally` does. `mode` names the sides; `seat` is this device's over Wi-Fi (null watching, left out elsewhere). */
+  /** The two tallies as markup, for a game that draws them; it must tell no more than `tally` does. `mode` names the sides; `seat` is this device's online (null watching, left out elsewhere). */
   tallyHtml?: (state: S, mode: "local" | "ai", seat?: number | null) => [string, string];
   /** True when the game has ended with side 0 out of money: the 파산 stamp is shown. */
   bankrupt?: (state: S) => boolean;
@@ -122,7 +122,7 @@ export interface PointConfig<S> {
    * `interlude`; null otherwise. It is not asked for when the move ends the match (`finale` tells that alone), and
    * it waits for the table to rest like the cheer when `cheerOnRest` is set.
    */
-  /** Over Wi-Fi `seat` is this device's (null watching), so that the set is told as its win or loss; left out elsewhere. */
+  /** Online `seat` is this device's (null watching), so that the set is told as its win or loss; left out elsewhere. */
   setResult?: (before: S, state: S, mode: "local" | "ai", seat?: number | null) => SetResult | null;
   /** No table for two: one side's pieces are hidden from the other. Such a game may still have `net` (each person has a device). */
   computerOnly?: boolean;
@@ -186,7 +186,7 @@ export interface PointConfig<S> {
   localLabel?: string;
   /** Who moves first against the computer, when it is not simply side 0. */
   firstNote?: string;
-  /** Play over one Wi-Fi (와이파이 여럿이): offered as a third mode for a game that sets it. */
+  /** Play online (온라인 멀티): offered as a third mode for a game that sets it. */
   net?: NetSpec<S>;
   /**
    * A setup of the game's own instead of the usual form (축구's two-camp waiting room, the user asked): it is drawn
@@ -284,11 +284,11 @@ function settingField(setting: PointSetting, value: number | boolean | string) {
 }
 /** Mounts a point-board game: its setup panel in the collection, then its table. */
 export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: PointConfig<S>): PointController {
-  // The game the screen plays: over Wi-Fi a game with hidden things may play its views with words of its own (`HiddenView.game`).
+  // The game the screen plays: online a game with hidden things may play its views with words of its own (`HiddenView.game`).
   let game = config.game;
   const sound = new Sound();
   let preferences = { ...nav.preferences },
-    // The game is played as for people at one screen over Wi-Fi as well; `net` tells the room apart.
+    // The game is played as for people at one screen online as well; `net` tells the room apart.
     mode: "local" | "ai" = preferences.mode === "ai" ? "ai" : "local",
     variant = preferences.variant,
     level = preferences.level,
@@ -318,13 +318,13 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     chosen: { from?: number; to?: number } = {},
     cursor: number | null = null;
   const timers = new Set<ReturnType<typeof setTimeout>>();
-  /** Over Wi-Fi the computer's strength matters only where it may take a seat or stand in for someone who dropped. */
+  /** Online the computer's strength matters only where it may take a seat or stand in for someone who dropped. */
   const netLevel = !!config.net && (config.net.standIn !== false || !config.net.seats || config.net.seats(preferences.variant).some((seat) => seat.kinds.includes("computer")));
-  // A game over Wi-Fi: its room (null at one screen or against the computer), the room's window while it is open,
+  // A game online: its room (null at one screen or against the computer), the room's window while it is open,
   // the states the room has told and the table has still to show (each in turn, once the table rests), a move of
   // mine sent to the host and not yet answered, and why the host is gone.
   let net: { room: AnyRoom<S> } | null = null,
-    // A real-time table's stream over Wi-Fi (`live.ts`), one a game of the room; null otherwise.
+    // A real-time table's stream online (`live.ts`), one a game of the room; null otherwise.
     live: LiveSession | null = null,
     lobby: Lobby | null = null,
     inbox: S[] = [],
@@ -341,7 +341,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   const over = (s: S = state) => game.winner(s) !== null;
   const solo = !!config.solo,
     alone = solo || !!config.computerOnly,
-    // 와이파이 여럿이 is offered to a game that has it, a game against the computer only included (each person has a device).
+    // 온라인 멀티 is offered to a game that has it, a game against the computer only included (each person has a device).
     wifi = !!config.net && !solo;
   const computerTurn = (s: S = state) => (net ? netComputer(s) : mode === "ai" && !solo && game.turn(s) === 1 && !over(s));
   const sides = () => config.sidesOf?.(variant, shown) ?? config.sides;
@@ -379,7 +379,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
         },
         () => start(),
       );
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">${config.number}</span><h2>${config.name} <span>${config.english}</span></h2>${config.intro}<div class="game-meta">${config.meta}</div><div class="mode-select" ${alone && !wifi ? "hidden" : ""}>${alone ? "" : `<label><input type="radio" name="pg-mode" value="local"> ${config.localLabel ?? "로컬 2인"}</label>`}<label><input type="radio" name="pg-mode" value="ai"> 컴퓨터 대전</label>${config.net ? `<label><input type="radio" name="pg-mode" value="net"> 와이파이 · 온라인</label>` : ""}</div><div class="ai-options">${config.variants ? `<label>${config.variantLabel ?? "종류"}<select id="pg-variant">${config.variants.map((v) => `<option value="${v.value}" ${preferences.variant === v.value ? "selected" : ""}>${v.label}</option>`).join("")}</select></label>` : ""}${(config.settings ?? []).map((s) => settingField(s, settled(s, preferences.settings?.[s.id]))).join("")}<label id="pg-level-field">컴퓨터 난이도<select id="pg-level">${(Object.keys(LEVELS) as Level[]).map((l) => `<option value="${l}" ${preferences.level === l ? "selected" : ""}>${LEVELS[l].label}</option>`).join("")}</select></label></div><small id="pg-options" class="session-note" hidden>${config.firstNote ?? `컴퓨터 대전에서는 내가 ${config.sides[0]}으로 먼저 둡니다.`}</small><button id="pg-start" class="primary">${config.startWord} <span>↗</span></button></div><div class="feature-art ${config.artClass}" role="img" aria-label="${config.artLabel}">${config.art}</div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">${config.number}</span><h2>${config.name} <span>${config.english}</span></h2>${config.intro}<div class="game-meta">${config.meta}</div><div class="mode-select" ${alone && !wifi ? "hidden" : ""}>${alone ? "" : `<label><input type="radio" name="pg-mode" value="local"> ${config.localLabel ?? "로컬 2인"}</label>`}<label><input type="radio" name="pg-mode" value="ai"> 컴퓨터 대전</label>${config.net ? `<label><input type="radio" name="pg-mode" value="net"> 온라인 멀티</label>` : ""}</div><div class="ai-options">${config.variants ? `<label>${config.variantLabel ?? "종류"}<select id="pg-variant">${config.variants.map((v) => `<option value="${v.value}" ${preferences.variant === v.value ? "selected" : ""}>${v.label}</option>`).join("")}</select></label>` : ""}${(config.settings ?? []).map((s) => settingField(s, settled(s, preferences.settings?.[s.id]))).join("")}<label id="pg-level-field">컴퓨터 난이도<select id="pg-level">${(Object.keys(LEVELS) as Level[]).map((l) => `<option value="${l}" ${preferences.level === l ? "selected" : ""}>${LEVELS[l].label}</option>`).join("")}</select></label></div><small id="pg-options" class="session-note" hidden>${config.firstNote ?? `컴퓨터 대전에서는 내가 ${config.sides[0]}으로 먼저 둡니다.`}</small><button id="pg-start" class="primary">${config.startWord} <span>↗</span></button></div><div class="feature-art ${config.artClass}" role="img" aria-label="${config.artLabel}">${config.art}</div></section>`;
     const radios = document.querySelectorAll<HTMLInputElement>("input[name=pg-mode]");
     /** The game's own settings as the form has them, each shown only where it is offered. */
     const readSettings = () => {
@@ -410,7 +410,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
         ...(config.settings ? { settings: readSettings() } : preferences.settings ? { settings: preferences.settings } : {}),
       };
       $("pg-options").hidden = solo || preferences.mode !== "ai";
-      // Over Wi-Fi the host's computer may take a seat: its strength is chosen here too.
+      // Online the host's computer may take a seat: its strength is chosen here too.
       $("pg-level-field").hidden = solo || preferences.mode === "local" || (preferences.mode === "net" && !netLevel);
       nav.remember({ ...preferences });
     };
@@ -537,7 +537,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     );
   }
   function start(pick = !!config.stages && !!config.stagesFirst) {
-    // Over Wi-Fi the room's window comes first; the game begins when the host starts it.
+    // Online the room's window comes first; the game begins when the host starts it.
     if (wifi && preferences.mode === "net") return openRoom();
     leaveRoom();
     game = config.game;
@@ -846,7 +846,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   }
   function togglePause() {
     if (!config.pausable || over()) return;
-    // Over Wi-Fi a pause is the room's: anyone seated pauses (or lets run) the table for everyone.
+    // Online a pause is the room's: anyone seated pauses (or lets run) the table for everyone.
     if (live) {
       if (live.seat !== null) live.pause(!paused);
       return;
@@ -980,7 +980,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     later(function think() {
       // A local computer waits while the pause menu or a follow-up dialog is open.
       if (!net && current === generation && (paused || document.querySelector("dialog[open]"))) return later(think, 125);
-      // Over Wi-Fi with hidden things the computer plays its seat from that seat's own view.
+      // Online with hidden things the computer plays its seat from that seat's own view.
       if (net && hidden) return netHiddenComputer(current);
       const move =
           current === generation && computerTurn()
@@ -994,7 +994,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
         update();
         return;
       }
-      // Over Wi-Fi the host's computer moves through the room, which tells every device (this one included).
+      // Online the host's computer moves through the room, which tells every device (this one included).
       if (net) {
         if ((net.room as HostRoom<S>).play(move!, netComputerSeat(state) ?? netRules().toMove(state))) update();
         return;
@@ -1030,7 +1030,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       waitingSet = null;
     }
     update();
-    // Over Wi-Fi a move the room told while the table was moving is shown now.
+    // Online a move the room told while the table was moving is shown now.
     if (drain()) return;
     if (queued.length) {
       // The next move given ahead; with "all", a refused one drops those after it, and none is played after the end.
@@ -1062,11 +1062,11 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       bot = computerTurn(s),
       done = over(s),
       turn = game.turn(s),
-      // Over Wi-Fi nothing is offered on another seat's turn.
+      // Online nothing is offered on another seat's turn.
       next = done || bot || waiting || (net && !netMine(s)) ? null : stage();
     $("board").dataset.animating = String(!!view?.animating || state !== shown || thinking);
     $("board").dataset.turn = String(turn);
-    // A shot game over Wi-Fi: a digest of the state shown, the same on every device that shows the same (as data-dice).
+    // A shot game online: a digest of the state shown, the same on every device that shows the same (as data-dice).
     if (net && rules?.settled) $("board").dataset.state = digest(s);
     $("move-count").textContent = `${game.ply(s)}수`;
     $("turn").dataset.player = String(turn);
@@ -1175,11 +1175,11 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
             : `${mode === "ai" ? (winner === 0 ? "이겼습니다!" : "컴퓨터가 이겼습니다.") : `${who(winner as number)} 승리!`} ${game.reason(s)}`;
     }
   }
-  // ─────────────── Over Wi-Fi (와이파이 여럿이) ───────────────
+  // ─────────────── Online (온라인 멀티) ───────────────
   /** The game as a room plays it: laid from the room's start and seed, the seat to move, what a room refuses. */
   const rules: NetRules<S> | null = config.net ? pointRules(config.game, config.net) : null;
   const netRules = () => rules!;
-  // ── Hidden information over Wi-Fi (`src/net/hidden.ts`): the screen shows its seat's view of the room's state. ──
+  // ── Hidden information online (`src/net/hidden.ts`): the screen shows its seat's view of the room's state. ──
   const hidden = config.net?.hidden ?? null;
   /** The room's state each view on this screen was made from. */
   const truths = new WeakMap<object, S>();
@@ -1424,7 +1424,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   function netComputer(s: S) {
     return netComputerSeat(s) !== null;
   }
-  /** A side as the status line names it over Wi-Fi: who sits there, and the side. */
+  /** A side as the status line names it online: who sits there, and the side. */
   function netWho(player: number): string | null {
     if (hidden) return netSeatName(netSideSeat(shown, player));
     const room = net!.room,
@@ -1454,7 +1454,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       room = net!.room;
     return seat === null ? "" : `${room.nameOf(seat) || "빈자리"} (${room.seats[seat]?.label ?? ""})`;
   }
-  /** The status line over Wi-Fi while this device does not move (null: the usual words). */
+  /** The status line online while this device does not move (null: the usual words). */
   function netLine(s: S): string | null {
     const room = net!.room;
     if (!room.host && !(room as GuestRoom<S>).online) return `${lost || "방장과 연결되어 있지 않습니다."} 방 버튼으로 다시 참가할 수 있습니다.`;
@@ -1495,7 +1495,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
               : "상대 차례입니다.",
     );
   }
-  /** A move of mine over Wi-Fi: the host plays it through the room, a guest sends it (shown when the host relays it). */
+  /** A move of mine online: the host plays it through the room, a guest sends it (shown when the host relays it). */
   function netCommit(move: Move): boolean {
     // A real-time table reports what happened (a goal) whatever else is going on, as at one screen.
     if (paused || (!config.live && busy()) || over()) return false;
@@ -1530,7 +1530,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     }
     return true;
   }
-  /** Undo over Wi-Fi is a request the others accept. */
+  /** Undo online is a request the others accept. */
   function netUndo() {
     if (busy()) return;
     const text = net!.room.request("undo");
@@ -1542,7 +1542,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       seat = room.mySeat;
     return !config.noUndo && seat !== null && !!room.match && room.match.undoFor(seat) !== null && !room.pending && (room.host || (room as GuestRoom<S>).online);
   }
-  /** 새 게임 over Wi-Fi: a request to begin again with the same seats, or leaving the room. */
+  /** 새 게임 online: a request to begin again with the same seats, or leaving the room. */
   function netNewGame(host: HTMLElement) {
     const dialog = host.closest("dialog");
     host.innerHTML = `<div class="net-new"><p>다른 사람이 모두 수락하면 같은 자리로 새 게임을 시작합니다.</p><button id="net-new" class="primary">새 게임 요청</button><button id="net-leave" class="net-leave">방에서 나가기</button></div>`;
@@ -1561,10 +1561,10 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     queueMicrotask(() => {
       ask.textContent = "새 게임 요청";
       const note = dialog?.querySelector(".setup-note");
-      if (note) note.textContent = "와이파이로 함께 하는 중입니다. 새 게임은 모두가 수락해야 시작합니다.";
+      if (note) note.textContent = "온라인으로 함께 플레이 중입니다. 새 게임은 모두가 수락해야 시작합니다.";
     });
   }
-  /** The table's own controls over Wi-Fi: the room's button over the table, and the place where a request is answered. */
+  /** The table's own controls online: the room's button over the table, and the place where a request is answered. */
   function dressNet() {
     const button = document.createElement("button");
     button.id = "net-room";

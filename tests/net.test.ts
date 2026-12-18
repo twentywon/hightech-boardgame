@@ -1,7 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { fromBase45, toBase45 } from "../src/net/codec";
-import { buildSdp, codeProblem, packCompact, packSignal, parseSdp, unpackCompact, unpackSignal } from "../src/net/sdp";
-import { qrModules, qrPixels, readQr } from "../src/net/qr";
 import { APP_VERSION, PROTOCOL, decode, encode, type Message, type SeatInfo } from "../src/net/protocol";
 import { HOST_ONLY, Match, NOBODY, type NetRules } from "../src/net/match";
 import { GuestRoom, HostRoom, memoryLinks, type Link } from "../src/net/room";
@@ -17,107 +14,6 @@ import type { Move, PointGame } from "../src/games/points/types";
 const settle = async () => {
   for (let i = 0; i < 40; i++) await Promise.resolve();
 };
-
-const CHROME_OFFER = [
-  "v=0",
-  "o=- 4611731400430051336 2 IN IP4 127.0.0.1",
-  "s=-",
-  "t=0 0",
-  "a=group:BUNDLE 0",
-  "a=extmap-allow-mixed",
-  "a=msid-semantic: WMS",
-  "m=application 61733 UDP/DTLS/SCTP webrtc-datachannel",
-  "c=IN IP4 0.0.0.0",
-  "a=candidate:2999745851 1 udp 2122260223 4b9c1c2d-2a0e-4f8e-a0f7-5d8d4f1e0b7c.local 61733 typ host generation 0 network-id 1 network-cost 10",
-  "a=candidate:1180912 1 udp 2122194687 192.168.0.23 50001 typ host generation 0 network-id 2",
-  "a=candidate:84738 1 udp 2122129151 fe80::1c2b:3aff:fe4d:5e6f 50002 typ host generation 0 network-id 3",
-  "a=candidate:4233069003 1 tcp 1518280447 192.168.0.23 9 typ host tcptype active generation 0 network-id 1 network-cost 10",
-  "a=ice-ufrag:Hn0S",
-  "a=ice-pwd:hW3n0hK6hrXzMSzQjGx1pT8n",
-  "a=ice-options:trickle",
-  "a=fingerprint:sha-256 4F:1A:2B:3C:4D:5E:6F:70:81:92:A3:B4:C5:D6:E7:F8:09:1A:2B:3C:4D:5E:6F:70:81:92:A3:B4:C5:D6:E7:D1",
-  "a=setup:actpass",
-  "a=mid:0",
-  "a=sctp-port:5000",
-  "a=max-message-size:262144",
-  "",
-].join("\r\n");
-
-describe("codes", () => {
-  test("base45 follows RFC 9285 and round-trips any bytes", () => {
-    const text = (s: string) => toBase45(new TextEncoder().encode(s));
-    expect(text("AB")).toBe("BB8");
-    expect(text("Hello!!")).toBe("%69 VD92EX0");
-    expect(text("ietf!")).toBe("QED8WEX0");
-    const random = streamFor(7, 1);
-    for (let n = 0; n < 60; n++) {
-      const bytes = Uint8Array.from({ length: n }, () => Math.floor(random() * 256));
-      expect([...fromBase45(toBase45(bytes))!]).toEqual([...bytes]);
-    }
-    expect(fromBase45("GGW")).toBeNull();
-    expect(fromBase45("a")).toBeNull();
-  });
-
-  test("a data channel offer shrinks to its few values and is rebuilt with them", async () => {
-    const compact = parseSdp("offer", CHROME_OFFER)!;
-    expect(compact).not.toBeNull();
-    expect(compact.ufrag).toBe("Hn0S");
-    expect(compact.setup).toBe("actpass");
-    // UDP only, in order; the mDNS name, the IPv4 and the IPv6 address all kept.
-    expect(compact.candidates.map((c) => c.address)).toEqual(["4b9c1c2d-2a0e-4f8e-a0f7-5d8d4f1e0b7c.local", "192.168.0.23", "fe80::1c2b:3aff:fe4d:5e6f"]);
-    const bytes = packCompact(compact);
-    expect(bytes.length).toBeLessThan(120);
-    const back = unpackCompact(bytes)!;
-    expect(back.candidates.map((c) => c.address)).toEqual(["4b9c1c2d-2a0e-4f8e-a0f7-5d8d4f1e0b7c.local", "192.168.0.23", "fe80:0:0:0:1c2b:3aff:fe4d:5e6f"]);
-    expect([...back.fingerprint]).toEqual([...compact.fingerprint]);
-
-    const code = await packSignal({ type: "offer", sdp: CHROME_OFFER });
-    expect(codeProblem(code)).toBeNull();
-    // Short enough for a QR code a phone reads off another phone's screen.
-    expect(code.length).toBeLessThan(180);
-    const signal = (await unpackSignal(`  ${code}\n`))!;
-    expect(signal.type).toBe("offer");
-    const again = parseSdp("offer", signal.sdp)!;
-    expect({ ...again, fingerprint: [...again.fingerprint] }).toEqual({ ...back, fingerprint: [...back.fingerprint] });
-    expect(signal.sdp).toContain("a=fingerprint:sha-256 4F:1A:2B");
-    expect(signal.sdp).toContain("a=candidate:1 1 udp");
-    // The answer side keeps its role and type.
-    const answer = await packSignal({ type: "answer", sdp: CHROME_OFFER.replace("a=setup:actpass", "a=setup:active") });
-    const read = (await unpackSignal(answer))!;
-    expect(read.type).toBe("answer");
-    expect(read.sdp).toContain("a=setup:active");
-    expect(buildSdp(parseSdp("answer", read.sdp)!)).toContain("a=mid:0");
-  });
-
-  test("a description of another shape is sent whole, deflated, and comes back the same", async () => {
-    const odd = CHROME_OFFER.replace("m=application", "m=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=application");
-    expect(parseSdp("offer", odd)).toBeNull();
-    const code = await packSignal({ type: "offer", sdp: odd });
-    expect(await unpackSignal(code)).toEqual({ type: "offer", sdp: odd });
-  });
-
-  test("codes that are cut, damaged or not ours are told apart", async () => {
-    const code = await packSignal({ type: "offer", sdp: CHROME_OFFER });
-    expect(codeProblem(code.slice(0, -1))).toMatch(/끝까지/);
-    expect(codeProblem("hello")).toMatch(/연결 코드가 아닙니다/);
-    expect(codeProblem("WTG9ABC.")).toMatch(/업데이트/);
-    expect(codeProblem("")).toMatch(/붙여 넣거나/);
-    expect(await unpackSignal("WTG1a.")).toBeNull();
-  });
-
-  test("a pairing code survives a QR code: made, seen as pixels, read back", async () => {
-    const code = await packSignal({ type: "offer", sdp: CHROME_OFFER });
-    const modules = qrModules(code);
-    // Alphanumeric mode keeps it small: version 7 or less (45 modules), easy for a phone camera.
-    expect(modules.length).toBeLessThanOrEqual(45);
-    const { data, width, height } = qrPixels(code, 3);
-    expect(readQr(data, width, height)).toBe(code);
-    // Any text, in byte mode.
-    const text = "hello, wtg {room}";
-    const pixels = qrPixels(text, 4);
-    expect(readQr(pixels.data, pixels.width, pixels.height)).toBe(text);
-  });
-});
 
 describe("messages", () => {
   test("every message goes out and comes back as it was", () => {
@@ -336,16 +232,6 @@ describe("a room", () => {
     expect(synced).toBe(1);
     expect(g.match!.moves).toEqual(host.match!.moves);
     expect(g.match!.state).toEqual(host.match!.state);
-    // A page opened anew (a new id) comes back to the seat by its name.
-    const fresh = new GuestRoom<T>({ game: "tic-tac-toe", title: "틱택토", name: "민수", quiet: true }, tttRules, "other-id");
-    b.onclose?.();
-    await settle();
-    const [c, d] = memoryLinks();
-    host.connect(c);
-    fresh.connect(d);
-    await settle();
-    expect(fresh.match!.state).toEqual(host.match!.state);
-    expect(host.people.filter((p) => p.name === "민수")).toHaveLength(1);
   });
 
   test("the host leaving tells every guest", async () => {

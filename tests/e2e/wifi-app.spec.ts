@@ -1,17 +1,17 @@
+import { server, joinWithPin, roomPin, approve } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
 import { selectGame } from "./library";
-import { FakeWifi, joinWithPin, roomPin } from "./fake-app";
 
 /** Two Android bridges on a simulated Wi-Fi. Only the host and guest UIs provide the code. */
 test.setTimeout(300000);
 
 const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#move-count").innerText())?.[1] ?? 0);
 
-/** A phone of its own on the fake Wi-Fi at `ip`, with the project's screen and the page errors it hears. */
-async function phone(browser: Browser, info: TestInfo, wifi: FakeWifi, ip: string) {
+/** A phone of its own in a separate browser context, with the project's screen and the page errors it hears. */
+async function phone(browser: Browser, info: TestInfo) {
   const use = info.project.use;
   const context = await browser.newContext({
     baseURL: use.baseURL,
@@ -21,7 +21,6 @@ async function phone(browser: Browser, info: TestInfo, wifi: FakeWifi, ip: strin
     hasTouch: use.hasTouch,
     userAgent: use.userAgent,
   });
-  await wifi.attach(context, ip);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -30,9 +29,10 @@ async function phone(browser: Browser, info: TestInfo, wifi: FakeWifi, ip: strin
 }
 async function lobby(page: Page, game: string, name: string) {
   await selectGame(page, game);
-  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
+  await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
+  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
 async function cellAt(page: Page, cell: number) {
@@ -61,9 +61,8 @@ async function agree(pages: Page[], count: number) {
 }
 
 test("four-digit app invitation, incorrect codes, play and automatic reconnect", async ({ browser }, info) => {
-  const wifi = new FakeWifi();
-  const a = await phone(browser, info, wifi, "192.168.0.12"),
-    b = await phone(browser, info, wifi, "192.168.0.23"),
+  const a = await phone(browser, info),
+    b = await phone(browser, info),
     host = a.page,
     guest = b.page;
   await lobby(host, "틱택토", "방장");
@@ -88,27 +87,24 @@ test("four-digit app invitation, incorrect codes, play and automatic reconnect",
   await guest.screenshot({ path: info.outputPath("error.png"), animations: "disabled" });
   await input.fill(pin);
   await input.press("Enter");
+  await approve(host);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
   await expect(host.locator(".net-people li", { hasText: "민수" })).toBeVisible();
-  await expect.poll(() => wifi.services.get([...wifi.services.keys()].find((k) => k.startsWith("wtg-"))!)?.attrs.p).toBe("2");
 
   await host.locator("#net-start").click();
   for (const page of [host, guest]) await expect(page.locator("main.game-layout canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
-  const attrs = () => [...wifi.services.values()][0]?.attrs;
-  await expect.poll(() => attrs()?.on).toBe("1");
-  expect(attrs()?.k).toBeUndefined();
   await tap(host, 4);
   await agree([host, guest], 1);
   await tap(guest, 0);
   await agree([host, guest], 2);
 
-  // The guest's Wi-Fi drops while the host is to move, for a while: both are told, the room stays announced, and
-  // the guest tries again by itself.
-  wifi.drop(guest, true);
-  await expect.poll(() => attrs()?.p, { timeout: 15000 }).toBe("1");
-  wifi.restore(guest);
-  await expect.poll(() => attrs()?.p, { timeout: 30000 }).toBe("2");
+  const initial = (await server.status(guest)).sockets;
+  await server.drop(guest);
+  await expect.poll(async () => {
+    const next = await server.status(guest);
+    return next.sockets > initial && next.channels === 1;
+  }, { timeout: 30000 }).toBe(true);
   expect(await moves(guest)).toBe(2);
   await tap(host, 8);
   await agree([host, guest], 3);
@@ -121,9 +117,8 @@ test("four-digit app invitation, incorrect codes, play and automatic reconnect",
 
 test("table tennis in the app: the guest's finger moves its blue paddle on the host and its tap tosses its serve", async ({ browser }, info) => {
   test.skip(info.project.name !== "mobile", "fingers are the phone's");
-  const wifi = new FakeWifi();
-  const a = await phone(browser, info, wifi, "192.168.0.12"),
-    b = await phone(browser, info, wifi, "192.168.0.23"),
+  const a = await phone(browser, info),
+    b = await phone(browser, info),
     host = a.page,
     guest = b.page;
   await lobby(host, "탁구", "방장");
@@ -156,8 +151,7 @@ test("table tennis in the app: the guest's finger moves its blue paddle on the h
 
 test("yut nori for four in the app: the host starts the game with three guests and every phone lays the yard and plays on", async ({ browser }, info) => {
   test.skip(info.project.name !== "mobile", "the app is the phone's");
-  const wifi = new FakeWifi();
-  const phones = [await phone(browser, info, wifi, "192.168.0.12"), await phone(browser, info, wifi, "192.168.0.23"), await phone(browser, info, wifi, "192.168.0.34"), await phone(browser, info, wifi, "192.168.0.45")],
+  const phones = [await phone(browser, info), await phone(browser, info), await phone(browser, info), await phone(browser, info)],
     pages = phones.map((p) => p.page),
     [host] = pages;
   await lobby(host, "윷놀이", "방장");
@@ -194,9 +188,8 @@ test("yut nori for four in the app: the host starts the game with three guests a
 
 test("yut nori in the app: a phone whose Wi-Fi drops comes back to its seat by itself, without a tap, once the Wi-Fi is back", async ({ browser }, info) => {
   test.skip(info.project.name !== "mobile", "the app is the phone's");
-  const wifi = new FakeWifi();
-  const a = await phone(browser, info, wifi, "192.168.0.12"),
-    b = await phone(browser, info, wifi, "192.168.0.23"),
+  const a = await phone(browser, info),
+    b = await phone(browser, info),
     host = a.page,
     guest = b.page;
   await lobby(host, "윷놀이", "방장");
@@ -211,13 +204,13 @@ test("yut nori in the app: a phone whose Wi-Fi drops comes back to its seat by i
   const rest = (page: Page) => expect(page.locator("#board")).not.toHaveAttribute("data-animating", "true", { timeout: 60000 });
   // The guest's Wi-Fi goes for a while: both are told, and the host's computer stands in for the guest meanwhile.
   await rest(guest);
-  wifi.drop(guest, true);
+  await server.offline(guest, true);
   await expect(guest.locator("#turn")).toContainText("방장과의 연결이 끊겼습니다", { timeout: 15000 });
   await expect(guest.locator("#turn")).toContainText("다시 연결하는 중", { timeout: 15000 });
   await expect(host.locator(".yut-sides")).toContainText("민수", { timeout: 15000 });
   await guest.waitForTimeout(4000);
   // The Wi-Fi is back: the guest returns to its own seat with no tap, and both yards agree.
-  wifi.restore(guest);
+  await server.offline(guest, false);
   await expect(guest.locator("#turn")).not.toContainText("끊겼습니다", { timeout: 20000 });
   await expect(guest.locator("#yut-side-1")).toContainText("나 (홍)");
   await rest(host);

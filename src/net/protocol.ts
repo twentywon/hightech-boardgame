@@ -73,14 +73,14 @@ export interface NetMove {
   salt?: number;
 }
 export type Request = "undo" | "new";
-export interface LanJoin {
+export interface RoomJoin {
   room: string;
   pin: string;
   /** A random secret held by one guest and the host only, never included in the seat list. */
   ticket: string;
 }
 export type Message =
-  | { t: "hello"; v: number; app: string; role: "host" | "guest"; game: string; title: string; name: string; id: string; join?: LanJoin }
+  | { t: "hello"; v: number; app: string; role: "host" | "guest"; game: string; title: string; name: string; id: string; join?: RoomJoin }
   | { t: "seats"; seats: SeatInfo[]; people: PersonInfo[] }
   | { t: "sit"; seat: number | null }
   | { t: "start"; start: StartInfo }
@@ -135,9 +135,9 @@ const isCount = (x: unknown): x is number => isInt(x) && x >= 0;
 /** A list of at most `most` finite numbers (a live table's state or a hand's controls). */
 const isNums = (x: unknown, most: number): x is number[] => Array.isArray(x) && x.length <= most && x.every(isNum);
 
-function validJoin(raw: unknown): raw is LanJoin {
+function validJoin(raw: unknown): raw is RoomJoin {
   if (!raw || typeof raw !== "object") return false;
-  const { room, pin, ticket } = raw as LanJoin;
+  const { room, pin, ticket } = raw as RoomJoin;
   return isStr(room, 64) && !!room && isStr(pin, 4) && /^\d{4}$/.test(pin) && isStr(ticket, 64) && ticket.length >= 14;
 }
 

@@ -1,3 +1,4 @@
+import { server, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
@@ -7,11 +8,10 @@ import { LUDO_SUBJECT, dieAt, tokenAt } from "../../src/games/ludo/view";
 import { DICE as UR_DICE, UR_SUBJECT, pieceAt } from "../../src/games/ur/view";
 import type { TableSubject } from "../../src/games/table/view";
 import { selectGame } from "./library";
-import { FakeWifi, joinWithPin } from "./fake-app";
 
 /*
- * 와이파이 여럿이 for the games of dice and for tactical battle: pages of one browser, each its own device, joined by
- * pasted pairing codes (the QR way) or by the app's four-digit code on a simulated Wi-Fi (fake-app.ts). The player to move
+ * 온라인 멀티 for the games of dice and for tactical battle: pages of one browser, each its own device, joined by
+ * a four-digit code and host approval. The player to move
  * throws on their own device; the throw is decided on the host when it takes it, and every device shows the same
  * dice and the same board (the canvases carry them as data attributes).
  */
@@ -40,32 +40,24 @@ function contextOf(browser: Browser, info: TestInfo) {
 }
 /** A device paired by codes. */
 const device = async (browser: Browser, info: TestInfo) => open(await contextOf(browser, info));
-/** A phone of the app on the fake Wi-Fi at `ip`. */
-async function phone(browser: Browser, info: TestInfo, wifi: FakeWifi, ip: string) {
+/** A phone of the app in a separate browser context. */
+async function phone(browser: Browser, info: TestInfo) {
   const context = await contextOf(browser, info);
-  await wifi.attach(context, ip);
   return open(context);
 }
 async function lobby(page: Page, game: string, name: string) {
   await selectGame(page, game);
-  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
+  await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
+  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
-/** The host invites, the guest answers, the host takes the answer: both see the room. */
+/** The host invites, the guest enters a code and the host accepts: both see the room. */
 async function pair(host: Page, guest: Page, game: string, name: string) {
-  await host.locator("#net-invite").click();
-  const offer = host.locator("#net-offer");
-  await expect(offer).toBeVisible({ timeout: 20000 });
   await lobby(guest, game, name);
   await guest.locator("#net-join").click();
-  await guest.locator("#net-offer-in").fill(await offer.inputValue());
-  await guest.locator("#net-accept").click();
-  const answer = guest.locator("#net-answer");
-  await expect(answer).toBeVisible({ timeout: 20000 });
-  await host.locator("#net-answer-in").fill(await answer.inputValue());
-  await host.locator("#net-connect").click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(host.locator(".net-people li", { hasText: name })).toBeVisible();
 }
@@ -187,9 +179,8 @@ test("snakes and ladders for three by codes: each throws on its own device, the 
 });
 
 test("ludo in the app: two phones and the host's computer as yellow, the road's order, the same die and tokens on both", async ({ browser }, info) => {
-  const wifi = new FakeWifi();
-  const a = await phone(browser, info, wifi, "192.168.0.12"),
-    b = await phone(browser, info, wifi, "192.168.0.23"),
+  const a = await phone(browser, info),
+    b = await phone(browser, info),
     pages = [a.page, b.page],
     [host, guest] = pages;
   await lobby(host, "루도", "방장");
@@ -250,9 +241,8 @@ test("the Royal Game of Ur by codes: throws and pieces on two devices, the same 
 });
 
 test("backgammon in the app: white throws on the host's phone and the guest's phone shows the same two dice", async ({ browser }, info) => {
-  const wifi = new FakeWifi();
-  const a = await phone(browser, info, wifi, "192.168.0.12"),
-    b = await phone(browser, info, wifi, "192.168.0.23"),
+  const a = await phone(browser, info),
+    b = await phone(browser, info),
     pages = [a.page, b.page],
     [host, guest] = pages;
   await lobby(host, "백개먼", "방장");

@@ -51,7 +51,7 @@ export interface TourOptions {
   /** People at the table (one to four, taking turns on this screen), and the names they gave. */
   humans?: number;
   names?: string[];
-  /** Played over one Wi-Fi (와이파이 여럿이): each device moves its own traveller, seats and names from the room. */
+  /** Played online (온라인 멀티): each device moves its own traveller, seats and names from the room. */
   wifi?: boolean;
 }
 interface Navigation {
@@ -105,7 +105,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     revealing = false,
     asked: State | null = null,
     lockedUntil = 0,
-    // Over Wi-Fi: the room's game as this table shows it (`state` is its board).
+    // Online: the room's game as this table shows it (`state` is its board).
     wifi = false,
     played: Seated<State> | null = null;
   const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -127,11 +127,11 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
   }
   /** How many people sit down, by the form. */
   const people = () => Math.max(1, Math.min(SEATS, preferences.humans ?? 1));
-  /** Whether a seat is a person's at this screen; over Wi-Fi, whether it is this device's. */
+  /** Whether a seat is a person's at this screen; online, whether it is this device's. */
   const human = (seat: number) => (wifi ? !!played && net.seat !== null && played.seats[seat] === net.seat : seat < humans);
-  /** The traveller this device moves over Wi-Fi, or -1. */
+  /** The traveller this device moves online, or -1. */
   const myPlayer = () => (played && net.seat !== null ? played.seats.indexOf(net.seat) : -1);
-  /** Over Wi-Fi: whether this device moves now (its traveller's turn, nothing on the way). */
+  /** Online: whether this device moves now (its traveller's turn, nothing on the way). */
   const mineNow = () => !!played && net.mine(played);
   const net: NetTable<Seated<State>> = new NetTable<Seated<State>>({
     net: tourNet,
@@ -179,19 +179,19 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     back: () => nav.back(),
   });
   function setup(host = nav.setupHost) {
-    // Over Wi-Fi the 새 게임 window asks the room instead.
+    // Online the 새 게임 window asks the room instead.
     if (wifi && net.playing && host !== nav.setupHost) return net.newGame(host);
     if (host === nav.setupHost) stop();
     setupForm(host);
   }
   function setupForm(host: HTMLElement) {
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 19 — AROUND THE WORLD</span><h2>세계 일주 <span>World Tour</span></h2><p>주사위를 굴려 세계의 도시를 돌며 땅을 사고 건물을 올립니다.<br>내 도시에 묵는 여행자에게서 숙박료를 받으세요.</p><div class="game-meta">2–4명 (사람 1–4명, 나머지는 컴퓨터) · ${SPACES.length}칸 · 시작 자금 ${won(START_MONEY)}</div><div class="mode-select"><label><input type="radio" name="tour-mode" value="local" ${preferences.wifi ? "" : "checked"}> 한 화면에서</label><label><input type="radio" name="tour-mode" value="net" ${preferences.wifi ? "checked" : ""}> 와이파이 · 온라인</label></div><small id="tour-net" class="session-note" ${preferences.wifi ? "" : "hidden"}>와이파이 또는 온라인으로 기기 2–4대가 각자 자기 여행자를 움직입니다. 자리와 이름, 컴퓨터는 방에서 정합니다.</small><div class="ai-options" id="tour-here" ${preferences.wifi ? "hidden" : ""}><label>사람 수<select id="tour-humans">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${people() === n ? "selected" : ""}>${n}명</option>`).join("")}</select></label><label>컴퓨터 수<select id="tour-opponents">${Array.from({ length: SEATS - people() - (people() === 1 ? 1 : 0) + 1 }, (_, k) => k + (people() === 1 ? 1 : 0)).map((n) => `<option value="${n}" ${Math.max(people() === 1 ? 1 : 0, Math.min(SEATS - people(), preferences.opponents)) === n ? "selected" : ""}>${n ? `컴퓨터 ${n}명` : "없음"}</option>`).join("")}</select></label></div><div class="tour-names" role="group" aria-label="여행자 이름" ${preferences.wifi ? "hidden" : ""}>${Array.from({ length: people() }, (_, i) => `<label>${people() === 1 ? "내 이름" : `플레이어 ${i + 1} 이름`}<input class="tour-name" data-seat="${i}" maxlength="8" autocomplete="off" placeholder="${people() === 1 ? "나" : `플레이어 ${i + 1}`}" value="${escape(preferences.names?.[i] ?? "")}"></label>`).join("")}</div><button id="tour-start" class="primary">여행 떠나기 <span>↗</span></button></div><div class="feature-art tour-art" role="img" aria-label="세계 일주 판 미리보기"><div class="pg-mini tour"><i></i><i></i><i></i></div><span>BUY, BUILD, COLLECT</span></div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 19 — AROUND THE WORLD</span><h2>세계 일주 <span>World Tour</span></h2><p>주사위를 굴려 세계의 도시를 돌며 땅을 사고 건물을 올립니다.<br>내 도시에 묵는 여행자에게서 숙박료를 받으세요.</p><div class="game-meta">2–4명 (사람 1–4명, 나머지는 컴퓨터) · ${SPACES.length}칸 · 시작 자금 ${won(START_MONEY)}</div><div class="mode-select"><label><input type="radio" name="tour-mode" value="local" ${preferences.wifi ? "" : "checked"}> 한 화면에서</label><label><input type="radio" name="tour-mode" value="net" ${preferences.wifi ? "checked" : ""}> 온라인 멀티</label></div><small id="tour-net" class="session-note" ${preferences.wifi ? "" : "hidden"}>기기 2–4대가 각자 자기 여행자를 움직입니다. 자리와 이름, 컴퓨터는 방에서 정합니다.</small><div class="ai-options" id="tour-here" ${preferences.wifi ? "hidden" : ""}><label>사람 수<select id="tour-humans">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${people() === n ? "selected" : ""}>${n}명</option>`).join("")}</select></label><label>컴퓨터 수<select id="tour-opponents">${Array.from({ length: SEATS - people() - (people() === 1 ? 1 : 0) + 1 }, (_, k) => k + (people() === 1 ? 1 : 0)).map((n) => `<option value="${n}" ${Math.max(people() === 1 ? 1 : 0, Math.min(SEATS - people(), preferences.opponents)) === n ? "selected" : ""}>${n ? `컴퓨터 ${n}명` : "없음"}</option>`).join("")}</select></label></div><div class="tour-names" role="group" aria-label="여행자 이름" ${preferences.wifi ? "hidden" : ""}>${Array.from({ length: people() }, (_, i) => `<label>${people() === 1 ? "내 이름" : `플레이어 ${i + 1} 이름`}<input class="tour-name" data-seat="${i}" maxlength="8" autocomplete="off" placeholder="${people() === 1 ? "나" : `플레이어 ${i + 1}`}" value="${escape(preferences.names?.[i] ?? "")}"></label>`).join("")}</div><button id="tour-start" class="primary">여행 떠나기 <span>↗</span></button></div><div class="feature-art tour-art" role="img" aria-label="세계 일주 판 미리보기"><div class="pg-mini tour"><i></i><i></i><i></i></div><span>BUY, BUILD, COLLECT</span></div></section>`;
     const read = () => {
       const names = [...host.querySelectorAll<HTMLInputElement>(".tour-name")].map((input) => input.value);
       const net = host.querySelector<HTMLInputElement>("input[name=tour-mode][value=net]")?.checked ?? false;
       preferences = { opponents: Number($<HTMLSelectElement>("tour-opponents").value), humans: Number($<HTMLSelectElement>("tour-humans").value), names: [...names, ...(preferences.names ?? []).slice(names.length)], wifi: net };
       nav.remember({ ...preferences });
-      // Over Wi-Fi the seats are taken in the room: the people, computers and names are not asked here.
+      // Online the seats are taken in the room: the people, computers and names are not asked here.
       $("tour-net").hidden = !net;
       $("tour-here").hidden = net;
       host.querySelector<HTMLElement>(".tour-names")!.hidden = net;
@@ -210,7 +210,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     $("tour-start").onclick = start;
   }
   function start() {
-    // Over Wi-Fi the room's window comes first; the game begins when the host starts it.
+    // Online the room's window comes first; the game begins when the host starts it.
     if (preferences.wifi) return net.open();
     net.leave();
     wifi = false;
@@ -302,7 +302,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     else present();
     update();
   }
-  /** A step of mine; input stays locked until the board has come to rest. Over Wi-Fi it goes to the room as `sent`. */
+  /** A step of mine; input stays locked until the board has come to rest. Online it goes to the room as `sent`. */
   function act(change: (s: State) => State | null, sent: NetMove) {
     if (wifi) {
       if (busy() || state.phase === "over") return;
@@ -339,7 +339,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     else open();
   }
   /**
-   * Over Wi-Fi a golden key the room told is turned over on the board of every device; its drawer reads it in a
+   * Online a golden key the room told is turned over on the board of every device; its drawer reads it in a
    * window and carries it out, the others read it in the status line (the host's computer after a moment).
    */
   function reveal(drawn: State) {
@@ -545,7 +545,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
       if (next) apply(next);
     }, state.phase === "end" ? 350 : 700);
   }
-  /** Over Wi-Fi the host's computer takes the steps of its seats (and of a person whose device dropped) through the room. */
+  /** Online the host's computer takes the steps of its seats (and of a person whose device dropped) through the room. */
   function netComputer() {
     if (thinking || !played || !net.computer(played) || state !== shown || revealing) return;
     thinking = true;
@@ -699,7 +699,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
           : `${s.winners.map((i) => names[i]).join(", ")} 승리 —`
       } ${s.players.map((_, i) => `${names[i]} ${won(worth(s, i))}`).join(" · ")}`;
   }
-  /** Over Wi-Fi, the status line while another traveller moves: the room's words, else what that traveller is about. */
+  /** Online, the status line while another traveller moves: the room's words, else what that traveller is about. */
   function others(s: State) {
     const line = played ? net.line(played) : null,
       to = played ? tourNet.toMove(played) : -1,

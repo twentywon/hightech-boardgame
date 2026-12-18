@@ -29,7 +29,7 @@ export const rRouletteConfig: PointConfig<State> = {
   noUndo: true,
   noPanel: true,
   showMovable: false,
-  // Over Wi-Fi two to four devices pass the toy round the table (`net.ts`).
+  // Online two to four devices pass the toy round the table (`net.ts`).
   net: rRouletteNet,
   // The computer holds the toy a moment before it chooses, so that the turn can be felt.
   ponder: () => 650,
@@ -61,7 +61,7 @@ export const rRouletteConfig: PointConfig<State> = {
     },
     { id: "spins", kind: "number", label: "한 사람이 원통을 돌릴 수 있는 횟수", value: SPINS, min: 0, max: 5 },
   ],
-  firstNote: "내가 먼저 리볼버를 듭니다. 와이파이 여럿이에서는 1번(방장)부터 돌아갑니다.",
+  firstNote: "내가 먼저 리볼버를 듭니다. 온라인 멀티에서는 1번(방장)부터 돌아갑니다.",
   tools: [
     { label: "원통 돌리기", point: SPIN, show: (s) => mine(s) && s.spins[0] > 0, text: (s) => `원통 돌리기 (${s.spins[0]})` },
     { label: "그냥 당기기", point: PULL, show: (s) => mine(s) },

@@ -1,19 +1,18 @@
+import { server, joinWithPin, roomPin, approve } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
 import { selectGame, leaveTable } from "./library";
-import { OnlineDirectory } from "./online-directory";
-import { FakeWifi, joinWithPin, roomPin } from "./fake-app";
 
-/** From the collection, route to the host's game by Android code or browser offer. */
+/** From the collection, route to the host's game after host approval. */
 test.setTimeout(300000);
 
 const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#move-count").innerText())?.[1] ?? 0);
 const canvas = (page: Page) => page.locator("main.game-layout canvas");
 
-/** A device of its own with the project's screen (a phone on the fake Wi-Fi at `ip`, or a plain browser). */
-async function device(browser: Browser, info: TestInfo, wifi: FakeWifi | null, ip = "") {
+/** A device of its own with the project's screen (one browser context per player). */
+async function device(browser: Browser, info: TestInfo) {
   const use = info.project.use;
   const context = await browser.newContext({
     baseURL: use.baseURL,
@@ -23,17 +22,17 @@ async function device(browser: Browser, info: TestInfo, wifi: FakeWifi | null, i
     hasTouch: use.hasTouch,
     userAgent: use.userAgent,
   });
-  if (wifi) await wifi.attach(context, ip);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await server.attach(page);
   return { page, errors };
 }
 /** The host opens a room of `game` from its setup, as before. */
 async function hostRoom(page: Page, game: string) {
   await selectGame(page, game);
-  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
+  await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await page.locator("#net-name").fill("방장");
@@ -79,9 +78,8 @@ async function keyed(page: Page, keys: string[], count: number) {
 }
 
 test("four-digit main screen invitation routes straight to the host's game", async ({ browser }, info) => {
-  const wifi = new FakeWifi();
-  const a = await device(browser, info, wifi, "192.168.0.12"),
-    b = await device(browser, info, wifi, "192.168.0.23"),
+  const a = await device(browser, info),
+    b = await device(browser, info),
     host = a.page,
     guest = b.page;
   await hostRoom(host, "틱택토");
@@ -92,6 +90,7 @@ test("four-digit main screen invitation routes straight to the host's game", asy
   await guest.locator("#net-pin").fill(await roomPin(host));
   await guest.screenshot({ path: info.outputPath("entry.png"), animations: "disabled" });
   await guest.locator("#net-pin-join").click();
+  await approve(host);
   await expect(guest.locator("dialog.net-lobby:not(.net-join) .net-seats")).toBeVisible({ timeout: 20000 });
   await expect(guest.locator("dialog.net-lobby h2")).toHaveText("틱택토");
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
@@ -127,52 +126,9 @@ test("four-digit main screen invitation routes straight to the host's game", asy
   expect(b.errors).toEqual([]);
 });
 
-test("in a browser: the guest pastes the host's invite on the main screen and lands in that game's room; an old invite asks to open the game first", async ({ browser }, info) => {
-  const a = await device(browser, info, null),
-    b = await device(browser, info, null),
-    host = a.page,
-    guest = b.page;
-  await hostRoom(host, "틱택토");
-  await host.locator("#net-invite").click();
-  const offer = host.locator("#net-offer");
-  await expect(offer).toBeVisible({ timeout: 20000 });
-  const invite = await offer.inputValue();
-  expect(invite).toMatch(/^WTGG:TIC-TAC-TOE\/WTG1/);
-
-  await joinWindow(guest, "민수");
-  // The same code without its game (as an older device makes it) cannot say where to go.
-  await guest.locator("dialog.net-join #net-offer-in").fill(invite.replace(/^WTGG:[^/]*\//, ""));
-  await guest.locator("dialog.net-join #net-accept").click();
-  await expect(guest.locator("dialog.net-join .net-pair-note")).toContainText("게임이 적혀 있지 않습니다");
-  await guest.locator("dialog.net-join #net-offer-in").fill(invite);
-  await guest.locator("dialog.net-join #net-accept").click();
-  const answer = guest.locator("#net-answer");
-  await expect(answer).toBeVisible({ timeout: 20000 });
-  await expect(guest.locator("dialog.net-lobby h2")).toHaveText("틱택토");
-  await host.locator("#net-answer-in").fill(await answer.inputValue());
-  await host.locator("#net-connect").click();
-  await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
-  await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
-  await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
-  await tap(host, 4);
-  await agree([host, guest], 1);
-  await tap(guest, 0);
-  await agree([host, guest], 2);
-  await leaveTable(guest);
-  await expect(guest.locator("#join-room")).toBeVisible();
-  await expect(host.locator("#turn")).toContainText("민수 님이 나갔습니다", { timeout: 15000 });
-  // The seat of the guest who left is played by the host's computer (the user asked).
-  await tap(host, 8);
-  await agree([host], 4);
-  expect(a.errors).toEqual([]);
-  expect(b.errors).toEqual([]);
-});
-
 test("in the app: the host leaving ends the room for everyone, and the guest is taken back to the collection", async ({ browser }, info) => {
-  const wifi = new FakeWifi();
-  const a = await device(browser, info, wifi, "192.168.0.12"),
-    b = await device(browser, info, wifi, "192.168.0.23"),
+  const a = await device(browser, info),
+    b = await device(browser, info),
     host = a.page,
     guest = b.page;
   await hostRoom(host, "틱택토");
@@ -189,23 +145,21 @@ test("in the app: the host leaving ends the room for everyone, and the guest is 
   await expect(gone).toContainText("방장이 방을 나가서 이 방은 끝났습니다");
   await gone.getByRole("button", { name: "확인" }).click();
   await expect(guest.locator("#join-room")).toBeVisible();
-  await expect.poll(() => wifi.services.size).toBe(0);
+  await expect.poll(() => server.status(host).then((s) => s.active)).toBe(0);
   expect(a.errors).toEqual([]);
   expect(b.errors).toEqual([]);
 });
 
 test("online four-digit invitation, approval, direct play and automatic return", async ({ browser }, info) => {
-  // Separate fake Wi-Fi networks, without any room relay between them.
-  const hostLan = new FakeWifi(), guestLan = new FakeWifi();
-  const a = await device(browser, info, hostLan, "192.168.1.42");
-  const b = await device(browser, info, guestLan, "192.168.2.31");
-  const host = a.page, guest = b.page, server = new OnlineDirectory();
-  await server.attach(host);
-  await server.attach(guest);
+  const a = await device(browser, info);
+  const b = await device(browser, info);
+  const host = a.page, guest = b.page;
   await selectGame(host, "틱택토");
-  await host.getByLabel("와이파이 · 온라인", { exact: true }).check();
+  await host.getByLabel("온라인 멀티", { exact: true }).check();
   await host.locator(".game-stage button.primary").click();
-  await host.getByRole("button", { name: "온라인 멀티", exact: true }).click();
+  await expect(host.locator("[data-net], .net-transport, .net-qr, #net-invite")).toHaveCount(0);
+  await expect(host.locator("dialog.net-lobby")).not.toContainText("와이파이");
+  await expect(host.locator("dialog.net-lobby")).toContainText("온라인 멀티");
   await host.locator("#net-name").fill("방장");
   expect((await server.status(host)).sockets).toBe(0);
   for (const role of await host.locator(".net-role").all()) {
@@ -215,9 +169,11 @@ test("online four-digit invitation, approval, direct play and automatic return",
   await host.screenshot({ path: info.outputPath("online-mode.png"), animations: "disabled" });
   await host.locator("#net-host").click();
   const pin = await roomPin(host);
-  expect(hostLan.services.size).toBe(0);
+  expect((await server.status(host)).active).toBe(1);
   await joinWindow(guest, "민수");
-  await guest.locator("[data-net=online]").click();
+  await expect(guest.locator(".net-join")).not.toContainText(/와이파이|QR/);
+  await expect(guest.locator("[data-net], #net-offer-in")).toHaveCount(0);
+  expect((await server.status(guest)).sockets).toBe(0);
   await expect(guest.locator("#net-name")).toHaveValue("민수");
   await guest.locator("#net-pin").fill(pin);
   await expect(guest.locator("#net-pin-join")).toBeInViewport({ ratio: 0.99 });
@@ -270,8 +226,7 @@ test("online four-digit invitation, approval, direct play and automatic return",
 
 test("local pair still plays on one screen without a signalling socket", async ({ page }) => {
   await page.goto("/");
-  const directory = new OnlineDirectory();
-  await directory.attach(page);
+  await server.attach(page);
   await selectGame(page, "틱택토");
   await page.locator('.mode-select input[value="local"]').check();
   await page.locator(".game-stage button.primary").click();
@@ -280,5 +235,5 @@ test("local pair still plays on one screen without a signalling socket", async (
   await agree([page], 1);
   await tap(page, 0);
   await agree([page], 2);
-  expect((await directory.status(page)).sockets).toBe(0);
+  expect((await server.status(page)).sockets).toBe(0);
 });

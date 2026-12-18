@@ -1,16 +1,9 @@
-/** A short-lived room locator on a trusted LAN. Four digits are not a security boundary. */
+/** Four digits locate a room. The host must still approve the request. */
 export function newPin(): string {
   const sample = new Uint16Array(1);
   do crypto.getRandomValues(sample);
   while (sample[0] >= 60000);
   return String(sample[0] % 10000).padStart(4, "0");
-}
-
-/** DNS-SD carries a matching tag, never the digits or anyone's reconnect ticket. */
-export async function pinTag(pin: string): Promise<string> {
-  const data = new TextEncoder().encode("wtg-room-" + pin);
-  const hash = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(hash, 0, 16), (n) => n.toString(16).padStart(2, "0")).join("");
 }
 
 export const PIN_WAIT = "코드를 여러 번 잘못 입력했습니다. 30초 뒤에 다시 시도해 주세요.";

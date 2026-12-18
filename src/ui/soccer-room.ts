@@ -44,7 +44,7 @@ export function soccerSetup(host: HTMLElement, preferences: PointOptions, rememb
     picked: Place | null = null;
   // 2P has no place on a phone.
   if (people.length === 1) roster = { teams: [roster.teams[0].filter((w) => w !== "p2"), roster.teams[1].filter((w) => w !== "p2")] };
-  host.innerHTML = `<section class="so-entry featured"><div class="feature-copy"><p class="so-intro">하스볼 같은 실시간 축구. 원판 선수를 움직여 공을 차 넣으세요. <b>평면 축구</b>는 위에서 본 경기장에서 최대 3 대 3, <b>중력 축구</b>는 옆에서 본 경기장에서 점프하며 최대 2 대 2로 뜁니다.</p><div class="so-room"><div class="so-room-top"><div class="so-room-title"><b>축구 대기실</b><small id="so-room-sub"></small></div><div class="so-room-tools"><button type="button" id="so-wifi" class="so-tool">와이파이 방</button></div></div><div class="so-camps" id="so-camps"></div><p class="so-room-note" id="so-room-note" role="status"></p></div><div class="ai-options so-settings"><label>경기장<select id="so-mode">${MODES.map((m) => option(m, MODE_NAMES[m], mode)).join("")}</select></label><label>시간 제한<select id="so-minutes">${MINUTE_CHOICES.map((n) => option(n, n ? `${n}분` : "무제한", minutes)).join("")}</select></label><label>점수 제한<select id="so-goals">${GOAL_CHOICES.map((n) => option(n, n ? `${n}골` : "무제한", goals)).join("")}</select></label><label id="so-level-field">컴퓨터 난이도<select id="so-difficulty">${difficulties.map((d) => option(d, difficultyLabels[d], level)).join("")}</select></label></div><p class="session-note so-keys" id="so-keys"></p><button id="so-start" class="primary">킥오프 <span>↗</span></button></div></section>`;
+  host.innerHTML = `<section class="so-entry featured"><div class="feature-copy"><p class="so-intro">하스볼 같은 실시간 축구. 원판 선수를 움직여 공을 차 넣으세요. <b>평면 축구</b>는 위에서 본 경기장에서 최대 3 대 3, <b>중력 축구</b>는 옆에서 본 경기장에서 점프하며 최대 2 대 2로 뜁니다.</p><div class="so-room"><div class="so-room-top"><div class="so-room-title"><b>축구 대기실</b><small id="so-room-sub"></small></div><div class="so-room-tools"><button type="button" id="so-wifi" class="so-tool">온라인 멀티</button></div></div><div class="so-camps" id="so-camps"></div><p class="so-room-note" id="so-room-note" role="status"></p></div><div class="ai-options so-settings"><label>경기장<select id="so-mode">${MODES.map((m) => option(m, MODE_NAMES[m], mode)).join("")}</select></label><label>시간 제한<select id="so-minutes">${MINUTE_CHOICES.map((n) => option(n, n ? `${n}분` : "무제한", minutes)).join("")}</select></label><label>점수 제한<select id="so-goals">${GOAL_CHOICES.map((n) => option(n, n ? `${n}골` : "무제한", goals)).join("")}</select></label><label id="so-level-field">컴퓨터 난이도<select id="so-difficulty">${difficulties.map((d) => option(d, difficultyLabels[d], level)).join("")}</select></label></div><p class="session-note so-keys" id="so-keys"></p><button id="so-start" class="primary">킥오프 <span>↗</span></button></div></section>`;
   const $ = <E extends HTMLElement>(id: string) => host.querySelector<E>(`#${id}`)!;
   const keep = () => {
     preferences = {
@@ -150,7 +150,7 @@ export function soccerSetup(host: HTMLElement, preferences: PointOptions, rememb
     keep();
   };
   $("so-wifi").onclick = () => {
-    // Over Wi-Fi the room's window comes in place of this one; the mode and limits chosen here are the room's.
+    // Online the room's window comes in place of this one; the mode and limits chosen here are the room's.
     preferences = { ...preferences, mode: "net" };
     keep();
     const dialog = host.closest("dialog");

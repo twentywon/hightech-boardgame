@@ -6,7 +6,7 @@ import type { GameOptions, Move } from "../games/points/types";
 import { openLobby, roomGone, type AnyRoom, type Lobby } from "./net-lobby";
 
 /**
- * 와이파이 여럿이 for a screen of its own (chess, gomoku, Reversi, janggi), as the point-game screen plays it: the
+ * 온라인 멀티 for a screen of its own (chess, gomoku, Reversi, janggi), as the point-game screen plays it: the
  * room's window, the room's events, the status line while this device does not move, the request this device must
  * answer, and the 새 게임 window as a request. The screen keeps its table and its rules; it hands its moves here
  * instead of playing them, and shows what the room tells it (`begin`, `show`), each move once its table rests.
@@ -48,7 +48,7 @@ export class NetTable<S> {
   private timer: ReturnType<typeof setTimeout> | null = null;
   constructor(private readonly hooks: NetTableHooks<S>) {}
 
-  /** A room is open (a game over Wi-Fi is being played, or about to be). */
+  /** A room is open (a game online is being played, or about to be). */
   get active() {
     return !!this.room;
   }
@@ -229,7 +229,7 @@ export class NetTable<S> {
     this.warned = { state, text };
     if (this.hooks.table()) this.hooks.update();
   }
-  /** Undo over Wi-Fi is a request the other accepts. */
+  /** Undo online is a request the other accepts. */
   undo() {
     const text = this.room?.request("undo");
     if (text) this.notice(text);
@@ -285,7 +285,7 @@ export class NetTable<S> {
     return `${this.who(to)} 차례입니다.`;
   }
 
-  /** The table's own controls over Wi-Fi: the room's button over the table, and the place where a request is answered. */
+  /** The table's own controls online: the room's button over the table, and the place where a request is answered. */
   dress(root: ParentNode = document) {
     const button = document.createElement("button");
     button.id = "net-room";
@@ -329,7 +329,7 @@ export class NetTable<S> {
     box.replaceChildren(line, yes, no);
     box.hidden = false;
   }
-  /** 새 게임 over Wi-Fi (the window over the table): a request to begin again with the same seats, or leaving the room. */
+  /** 새 게임 online (the window over the table): a request to begin again with the same seats, or leaving the room. */
   newGame(host: HTMLElement) {
     const dialog = host.closest("dialog");
     host.innerHTML = `<div class="net-new"><p>다른 사람이 모두 수락하면 같은 자리로 새 게임을 시작합니다.</p><button id="net-new" class="primary">새 게임 요청</button><button id="net-leave" class="net-leave">방에서 나가기</button></div>`;
@@ -348,7 +348,7 @@ export class NetTable<S> {
     queueMicrotask(() => {
       ask.textContent = "새 게임 요청";
       const note = dialog?.querySelector(".setup-note");
-      if (note) note.textContent = "와이파이로 함께 하는 중입니다. 새 게임은 모두가 수락해야 시작합니다.";
+      if (note) note.textContent = "온라인으로 함께 플레이 중입니다. 새 게임은 모두가 수락해야 시작합니다.";
     });
   }
   dispose() {

@@ -82,7 +82,7 @@ export function mountChess(
     computing = false,
     promoting = false,
     lastSearchMs: number | null = null,
-    // A game over Wi-Fi (와이파이 여럿이): the room's game is on the table, played as at one screen but one side each.
+    // A game online (온라인 멀티): the room's game is on the table, played as at one screen but one side each.
     wifi = false,
     // The mode chosen in the setup is Wi-Fi: its start opens the room's window.
     wantWifi = false;
@@ -128,7 +128,7 @@ export function mountChess(
   }
   const engine = () => snapshot().game,
     aiTurn = () => (wifi ? net.computer(state) : mode === "ai" && engine().turn() !== human);
-  /** My side over Wi-Fi (white while only watching). */
+  /** My side online (white while only watching). */
   const mySide = (): Color => (net.seat === 1 ? "b" : "w");
   const sideName = (c: Color) => (c === "w" ? "백" : "흑");
   const net: NetTable<State> = new NetTable<State>({
@@ -221,10 +221,10 @@ export function mountChess(
     nav.remember({ ...preferences });
   }
   function setup(host = nav.setupHost) {
-    // Over Wi-Fi the 새 게임 window asks the room instead.
+    // Online the 새 게임 window asks the room instead.
     if (wifi && net.playing && host !== nav.setupHost) return net.newGame(host);
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 03 — THINK AHEAD</span><h2>체스 <span>Chess</span></h2><p>한 수 앞에서, 더 먼 가능성으로.<br>여섯 가지 기물로 나만의 전략을 펼쳐보세요.</p><div class="game-meta">2인 · 8×8 보드 · 백 선공</div><div class="mode-select"><label><input type="radio" name="chess-mode" value="local" checked> 로컬 2인</label><label><input type="radio" name="chess-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="chess-mode" value="net"> 와이파이 · 온라인</label></div><div id="chess-options" hidden>${optionsForm("chess")}</div><button id="chess-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art chess-art" role="img" aria-label="체스판 미리보기"><div class="chess-mini">${Array.from({ length: 64 }, (_, i) => `<i>${i === 27 ? "♞︎" : i === 35 ? "♔︎" : i === 44 ? "♟︎" : ""}</i>`).join("")}</div><span>EVERY MOVE OPENS A WORLD</span></div></section>`;
-    // Over Wi-Fi only the computer's level is asked (for a seat the host gives the computer); sides are taken in the room.
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 03 — THINK AHEAD</span><h2>체스 <span>Chess</span></h2><p>한 수 앞에서, 더 먼 가능성으로.<br>여섯 가지 기물로 나만의 전략을 펼쳐보세요.</p><div class="game-meta">2인 · 8×8 보드 · 백 선공</div><div class="mode-select"><label><input type="radio" name="chess-mode" value="local" checked> 로컬 2인</label><label><input type="radio" name="chess-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="chess-mode" value="net"> 온라인 멀티</label></div><div id="chess-options" hidden>${optionsForm("chess")}</div><button id="chess-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art chess-art" role="img" aria-label="체스판 미리보기"><div class="chess-mini">${Array.from({ length: 64 }, (_, i) => `<i>${i === 27 ? "♞︎" : i === 35 ? "♔︎" : i === 44 ? "♟︎" : ""}</i>`).join("")}</div><span>EVERY MOVE OPENS A WORLD</span></div></section>`;
+    // Online only the computer's level is asked (for a seat the host gives the computer); sides are taken in the room.
     const arrange = (chosen: string) => {
       $("chess-options").hidden = chosen === "local";
       $("chess-color").closest("label")!.hidden = chosen === "net";
@@ -253,7 +253,7 @@ export function mountChess(
         "input[name=chess-mode]:checked",
       )!.value;
       wantWifi = chosen === "net";
-      // Over Wi-Fi the room's window comes first; the game begins when the host starts it.
+      // Online the room's window comes first; the game begins when the host starts it.
       if (wantWifi) return net.open();
       nextMode = chosen as Mode;
       start();
@@ -381,7 +381,7 @@ export function mountChess(
       : [];
   }
   function select(square: Square | null, commit: boolean) {
-    // Over Wi-Fi a tap out of my turn is told why.
+    // Online a tap out of my turn is told why.
     if (wifi && square && commit && view && !view.animating && !state.outcome && !net.mine(state)) return net.warn(state);
     if (!canPlay()) return;
     if (!square) {
@@ -454,7 +454,7 @@ export function mountChess(
   }
   function submit(m: Action) {
     if (!canPlay()) return;
-    // Over Wi-Fi the move goes to the room; it is shown when the room tells it (at once on the host's device).
+    // Online the move goes to the room; it is shown when the room tells it (at once on the host's device).
     if (wifi) {
       selected = target = cursor = null;
       if (play(state, m) && !net.commit(chessMove(m))) sound.unlock();
@@ -486,7 +486,7 @@ export function mountChess(
       document.querySelector("dialog[open]")
     )
       return;
-    // Over Wi-Fi an undo is a request the other accepts; the room then rebuilds the game on both devices.
+    // Online an undo is a request the other accepts; the room then rebuilds the game on both devices.
     if (wifi) return net.undo();
     const previous = undo(state, count);
     if (!previous) return;
@@ -502,7 +502,7 @@ export function mountChess(
   }
   /** Two players at one screen: the table turns to whoever is to move. */
   function faceMover(delay = 0) {
-    // Over Wi-Fi each device keeps its own side toward it.
+    // Online each device keeps its own side toward it.
     if (mode !== "local" || wifi || state.outcome || !view) return;
     const mover = engine().turn();
     if (mover === facing) return;
@@ -606,7 +606,7 @@ export function mountChess(
         : "기물을 선택하세요";
     // Enabled again by onSettled once the pieces stop moving.
     $<HTMLButtonElement>("undo").disabled = !undoCount() || !!view?.animating;
-    // Over Wi-Fi a claim is for my own side, in my own turn.
+    // Online a claim is for my own side, in my own turn.
     const currentClaim = claims(),
       planned = currentClaim.length
         ? []
@@ -681,7 +681,7 @@ export function mountChess(
             : r.move
               ? play(state, r.move)
               : null;
-          // Over Wi-Fi the host's computer moves through the room, which tells both devices.
+          // Online the host's computer moves through the room, which tells both devices.
           if (wifi && next) {
             const refused = net.commit(chessMove(r.move ?? null, !!r.claim), chessNet.toMove(state));
             if (refused) {

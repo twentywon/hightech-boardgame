@@ -5,7 +5,7 @@ import { DUEL_COLOURS, DuelView } from "./view";
 
 export const bowDuelConfig: PointConfig<State> = {
   game: bowDuel,
-  // 와이파이 여럿이: each device shoots its own archer (seen on its left); the host's state after each shot goes with it.
+  // 온라인 멀티: each device shoots its own archer (seen on its left); the host's state after each shot goes with it.
   net: { settled: true },
   noPanel: true,
   // An arrow loosed cannot be taken back.

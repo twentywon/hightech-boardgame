@@ -1,8 +1,9 @@
+import { server, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { selectGame } from "./library";
 
 /*
- * 와이파이 여럿이 on yut nori: two pages of one browser, each its own device, joined by WebRTC with the pairing codes pasted. The host
+ * 온라인 멀티 on yut nori: two pages of one browser, each its own device, joined by WebRTC with the pairing codes pasted. The host
  * sits at the first seat, the guest at the second; each moves only in its own turn, and both tables agree after every
  * move, dice included. Buttons are pressed through the page (several are a pixel on the table, `sr-only`).
  */
@@ -26,9 +27,10 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, game: string, name: string) {
   await selectGame(page, game);
-  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
+  await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
+  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
 /** Two devices in one room of `game`; `prepare` may change the seats on the host before the start. */
@@ -39,17 +41,9 @@ async function table(browser: Browser, info: TestInfo, game: string, prepare?: (
     guest = b.page;
   await lobby(host, game, "방장");
   await host.locator("#net-host").click();
-  await host.locator("#net-invite").click();
-  const offer = host.locator("#net-offer");
-  await expect(offer).toBeVisible({ timeout: 20000 });
   await lobby(guest, game, "민수");
   await guest.locator("#net-join").click();
-  await guest.locator("#net-offer-in").fill(await offer.inputValue());
-  await guest.locator("#net-accept").click();
-  const answer = guest.locator("#net-answer");
-  await expect(answer).toBeVisible({ timeout: 20000 });
-  await host.locator("#net-answer-in").fill(await answer.inputValue());
-  await host.locator("#net-connect").click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
   await prepare?.(host);
@@ -124,19 +118,11 @@ test("yut nori over Wi-Fi: two devices take turns throwing and moving, only the 
   await done();
 });
 
-/** The host invites, the guest answers, the host takes the answer: both see the room. */
+/** The host invites, the guest enters a code and the host accepts: both see the room. */
 async function pair(host: Page, guest: Page, game: string, name: string) {
-  await host.locator("#net-invite").click();
-  const offer = host.locator("#net-offer");
-  await expect(offer).toBeVisible({ timeout: 20000 });
   await lobby(guest, game, name);
   await guest.locator("#net-join").click();
-  await guest.locator("#net-offer-in").fill(await offer.inputValue());
-  await guest.locator("#net-accept").click();
-  const answer = guest.locator("#net-answer");
-  await expect(answer).toBeVisible({ timeout: 20000 });
-  await host.locator("#net-answer-in").fill(await answer.inputValue());
-  await host.locator("#net-connect").click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(host.locator(".net-people li", { hasText: name })).toBeVisible({ timeout: 30000 });
 }
@@ -191,9 +177,8 @@ test("yut nori for three: a device that leaves mid-game has its seat played by t
   for (const page of pages) await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
   for (const page of pages) await expect(page.locator(".yut-sides li")).toHaveCount(3);
   for (const page of pages) await resting(page);
-  // 지아's page goes away (the app closed): the others are told, and the host's computer throws for 지아's seat.
-  await jia.evaluate(() => dispatchEvent(new Event("wtg-exit")));
-  await devices[2].context.close();
+  // Lose connectivity, retaining the original device and ticket.
+  await server.offline(jia, true);
   const played = async (turns: number) => {
     for (let k = 0; k < turns; k++) {
       await resting(host);
@@ -221,24 +206,14 @@ test("yut nori for three: a device that leaves mid-game has its seat played by t
   };
   await played(8);
   const seen = Number(/(\d+)/.exec(await host.locator("#move-count").innerText())![1]);
-  // 지아 comes back on a new page by a new invite, under the same name: the same seat, the game as it stands.
-  const back = await device(browser, info);
   await host.locator("#net-room").click();
   await expect(host.locator("dialog.net-lobby[open]")).toBeVisible();
-  await host.locator("#net-invite").click();
-  const offer = host.locator("#net-offer");
-  await expect(offer).toBeVisible({ timeout: 20000 });
-  await lobby(back.page, "윷놀이", "지아");
-  await back.page.locator("#net-join").click();
-  await back.page.locator("#net-offer-in").fill(await offer.inputValue());
-  await back.page.locator("#net-accept").click();
-  const answer = back.page.locator("#net-answer");
-  await expect(answer).toBeVisible({ timeout: 20000 });
-  await host.locator("#net-answer-in").fill(await answer.inputValue());
-  await host.locator("#net-connect").click();
+  await expect(host.locator("#net-room-code")).toHaveCount(0);
+  await server.offline(jia, false);
+  const back = devices[2];
   // The host's room says 지아 is back on the third seat; its window is closed again.
   await expect(host.locator(".net-seat").nth(2)).toContainText("지아", { timeout: 30000 });
-  await expect(host.locator(".net-seat").nth(2)).not.toContainText("연결 끊김");
+  await expect(host.locator(".net-seat").nth(2)).not.toContainText("연결 끊김", { timeout: 45000 });
   await host.locator("#net-cancel").click();
   await expect(back.page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
   await expect(back.page.locator(".yut-sides li")).toHaveCount(3);

@@ -4,7 +4,7 @@ import { personId } from "./room";
 /**
  * PeerServer's public, account-free signalling protocol. Only SDP and ICE go
  * through the socket. No TURN, credentials, metered relay or backend fallback.
- * The installed game and the offline/LAN paths never open this socket.
+ * Local play never opens this socket.
  */
 const SERVER = "wss://0.peerjs.com/peerjs";
 export const directOnly: RTCConfiguration = {
@@ -13,8 +13,8 @@ export const directOnly: RTCConfiguration = {
 export const roomAddress = (pin: string) => `wtg-online-v1-${pin}`;
 const guestAddress = () => "wtg-guest-" + personId();
 export const SERVICE_ERROR = "무료 연결 서비스에 접속할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.";
-export const DIRECT_ERROR = "두 기기를 직접 연결할 수 없습니다. 다른 와이파이나 모바일 데이터로 시도해 주세요.";
-export const NO_ROOM = "온라인 방을 찾지 못했습니다. 방장의 코드와 연결 방식을 확인해 주세요.";
+export const DIRECT_ERROR = "두 기기를 직접 연결할 수 없습니다. 다른 네트워크에서 시도해 주세요.";
+export const NO_ROOM = "온라인 방을 찾지 못했습니다. 방장이 알려 준 4자리 코드를 확인해 주세요.";
 
 interface Payload {
   type: "data";

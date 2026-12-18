@@ -80,6 +80,19 @@ describe("four-digit online multiplayer", () => {
     expect(host.people).toHaveLength(1);
     host.leave();
   });
+  test("a correct code without an approved channel cannot admit a guest", async () => {
+    const { service, host } = setup();
+    const guest = new GuestRoom({ ...game, name: "민수" }, rules);
+    const [a, b] = memoryLinks();
+    host.connect(a);
+    guest.usePin(host.me, service.code);
+    guest.connect(b);
+    await settle();
+    expect(guest.reason).toContain("수락");
+    expect(host.guests).toBe(0);
+    guest.leave();
+    host.leave();
+  });
   test("approval is bound to the requested name and identity", async () => {
     const { service, host } = setup();
     const id = personId(), pin = service.code!;

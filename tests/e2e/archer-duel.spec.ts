@@ -1,3 +1,4 @@
+import { server, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { fastClock, selectGame } from "./library";
 import { pullFor } from "../../src/games/bowduel/layout";
@@ -134,7 +135,7 @@ test("archer duel at one screen: each archer draws by its own pull (the right on
   expect(errors).toEqual([]);
 });
 
-/* ── 와이파이 여럿이: two pages of one browser, each its own device, paired by pasted codes. ── */
+/* ── 온라인 멀티: two pages of one browser, each its own device, paired by pasted codes. ── */
 async function device(browser: Browser, info: TestInfo) {
   const use = info.project.use,
     context = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport, deviceScaleFactor: use.deviceScaleFactor, isMobile: use.isMobile, hasTouch: use.hasTouch, userAgent: use.userAgent }),
@@ -147,25 +148,18 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, name: string) {
   await selectGame(page, "주몽게임");
-  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
+  await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
+  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
 async function begin(host: Page, guest: Page) {
   await lobby(host, "방장");
   await host.locator("#net-host").click();
-  await host.locator("#net-invite").click();
-  const offer = host.locator("#net-offer");
-  await expect(offer).toBeVisible({ timeout: 20000 });
   await lobby(guest, "민수");
   await guest.locator("#net-join").click();
-  await guest.locator("#net-offer-in").fill(await offer.inputValue());
-  await guest.locator("#net-accept").click();
-  const answer = guest.locator("#net-answer");
-  await expect(answer).toBeVisible({ timeout: 20000 });
-  await host.locator("#net-answer-in").fill(await answer.inputValue());
-  await host.locator("#net-connect").click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(host.locator(".net-people li", { hasText: "민수" })).toBeVisible();
   await host.locator("#net-start").click();

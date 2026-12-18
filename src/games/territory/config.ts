@@ -16,7 +16,7 @@ export const territoryConfig: PointConfig<State> = {
   // The clock, the shares and the map stand over the field (the view's own); the panel stays in the page for readers.
   noPanel: true,
   view: (host, quality, _variant, _mode, level, _net, live) => new TerritoryView(host, quality, level, live),
-  // Over Wi-Fi (와이파이 여럿이) two to four devices steer a mover each; a seat nobody takes is the host's computer's or
+  // Online (온라인 멀티) two to four devices steer a mover each; a seat nobody takes is the host's computer's or
   // closed. The round is run by the host's view (`src/net/live.ts`, `net.ts`): each guest sends the heading it wants,
   // the host tells every mover and the field; who is put out and the end are the host's moves alone. A dropped
   // person's mover is steered by the host's computer until they come back. The round (3분판, 5분판, 데스매치) is the host's.
@@ -69,7 +69,7 @@ export const territoryConfig: PointConfig<State> = {
   english: "Territory",
   number: "NO. 115 — PAINT YOUR LAND",
   intro: `<p>풀밭에 펼친 커다란 천 위에서 꼬마 페인터들이 땅을 넓힙니다.<br>내 땅 밖으로 나가면 꼬리가 남고, 꼬리를 끌고 내 땅으로 돌아오면 꼬리가 둘러싼 곳이 모두 내 땅이 됩니다. 꼬리를 밟히면 탈락! 3분판·5분판은 시간이 끝났을 때 땅이 가장 넓으면, 데스매치는 마지막까지 살아남으면 이깁니다.</p>`,
-  meta: "컴퓨터 대전 · 와이파이 여럿이 · 최대 4인 · 실시간",
+  meta: "컴퓨터 대전 · 온라인 멀티 · 최대 4인 · 실시간",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>PAINT YOUR LAND</span>`,
   artClass: "foosball-art",
   artLabel: "땅따먹기 들판 미리보기",
@@ -98,7 +98,7 @@ export const territoryConfig: PointConfig<State> = {
         ["5분판", "5분 동안 겨룹니다. 나머지는 3분판과 같습니다."],
         [
           "데스매치",
-          "시간 제한이 없고, 탈락하면 다시 시작하지 못합니다(그 사람의 땅은 빈 땅이 됨). 마지막 한 명이 남으면 끝나고, 살아남은 사람이 이깁니다. 순위는 살아남은 사람이 먼저, 그다음은 늦게 탈락한 순서입니다. 컴퓨터 대전에서는 내가 탈락하면 그 자리에서 판이 끝납니다(패배). 와이파이 여럿이에서는 사람이 모두 탈락하면 끝나고, 탈락한 사람은 끝날 때까지 지켜봅니다.",
+          "시간 제한이 없고, 탈락하면 다시 시작하지 못합니다(그 사람의 땅은 빈 땅이 됨). 마지막 한 명이 남으면 끝나고, 살아남은 사람이 이깁니다. 순위는 살아남은 사람이 먼저, 그다음은 늦게 탈락한 순서입니다. 컴퓨터 대전에서는 내가 탈락하면 그 자리에서 판이 끝납니다(패배). 온라인 멀티에서는 사람이 모두 탈락하면 끝나고, 탈락한 사람은 끝날 때까지 지켜봅니다.",
         ],
       ),
     ) +
@@ -125,8 +125,8 @@ export const territoryConfig: PointConfig<State> = {
       table(
         ["컴퓨터 대전", "나는 빨강, 컴퓨터 1~3명과 겨룹니다. 1등을 해야 이깁니다."],
         [
-          "와이파이 여럿이",
-          "같은 와이파이의 기기 2~4대가 저마다 꼬마 페인터 하나를 몹니다. 빈자리는 방장이 컴퓨터로 채우거나(3·4번은) 닫습니다. 판(3분판·5분판·데스매치)은 방장이 고른 대로입니다. 한 사람이 일시정지하면 모두 멈추고, 연결이 끊긴 사람의 페인터는 다시 들어올 때까지 방장 기기의 컴퓨터가 몹니다.",
+          "온라인 멀티",
+          "기기 2~4대가 저마다 꼬마 페인터 하나를 몹니다. 빈자리는 방장이 컴퓨터로 채우거나(3·4번은) 닫습니다. 판(3분판·5분판·데스매치)은 방장이 고른 대로입니다. 한 사람이 일시정지하면 모두 멈추고, 연결이 끊긴 사람의 페인터는 다시 들어올 때까지 방장 기기의 컴퓨터가 몹니다.",
         ],
         ["쉬움", "작게 돌고, 위험을 늦게 알아챕니다. 남의 꼬리를 노리지 않습니다."],
         ["보통", "알맞게 돌고, 가까이 있는 꼬리는 자르러 옵니다."],

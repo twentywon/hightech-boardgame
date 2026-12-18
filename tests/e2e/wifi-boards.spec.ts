@@ -1,3 +1,4 @@
+import { server, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import type { Square } from "chess.js";
@@ -7,7 +8,7 @@ import { toWorld as janggiWorld } from "../../src/games/janggi/view";
 import { selectGame } from "./library";
 
 /*
- * 와이파이 여럿이 on the four games with their own screens (chess, gomoku, Reversi, janggi): two pages of one
+ * 온라인 멀티 on the four games with their own screens (chess, gomoku, Reversi, janggi): two pages of one
  * browser, each its own device, joined by WebRTC with the pairing codes pasted. The host sits at the side that moves
  * first, the guest at the other; each moves only its own side, and both boards agree after every move.
  */
@@ -36,9 +37,10 @@ async function device(browser: Browser, info: TestInfo) {
 /** Enters a game in the Wi-Fi mode: the room's window opens with my name typed. */
 async function lobby(page: Page, game: string, name: string) {
   await selectGame(page, game);
-  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
+  await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
+  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
 /** Two devices in one room of `game`, the host at the first side and the guest at the second, the game begun. */
@@ -49,17 +51,9 @@ async function table(browser: Browser, info: TestInfo, game: string) {
     guest = b.page;
   await lobby(host, game, "방장");
   await host.locator("#net-host").click();
-  await host.locator("#net-invite").click();
-  const offer = host.locator("#net-offer");
-  await expect(offer).toBeVisible({ timeout: 20000 });
   await lobby(guest, game, "민수");
   await guest.locator("#net-join").click();
-  await guest.locator("#net-offer-in").fill(await offer.inputValue());
-  await guest.locator("#net-accept").click();
-  const answer = guest.locator("#net-answer");
-  await expect(answer).toBeVisible({ timeout: 20000 });
-  await host.locator("#net-answer-in").fill(await answer.inputValue());
-  await host.locator("#net-connect").click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(host.locator(".net-seat").nth(0)).toContainText("나");
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");

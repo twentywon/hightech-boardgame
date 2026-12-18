@@ -87,7 +87,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
     computing = false,
     hinting = false,
     announced = false,
-    // A game over Wi-Fi (와이파이 여럿이): the room's game, `state` being its board; `wantWifi`, the setup chose it.
+    // A game online (온라인 멀티): the room's game, `state` being its board; `wantWifi`, the setup chose it.
     wifi = false,
     wantWifi = false,
     held: JanggiRoom = { picks: [], game: state };
@@ -173,12 +173,12 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
     aiError = "";
   }
   function setup(host = nav.setupHost) {
-    // Over Wi-Fi the 새 게임 window asks the room instead.
+    // Online the 새 게임 window asks the room instead.
     if (wifi && net.playing && host !== nav.setupHost) return net.newGame(host);
     if (host === nav.setupHost) stop();
     const option = (value: string, label: string, current: string) =>
       `<option value="${value}" ${value === current ? "selected" : ""}>${label}</option>`;
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><h2>장기 <span>Janggi</span></h2><p>초와 한, 아홉 줄 열 칸의 전장.<br>궁을 지키고 상대의 궁을 외통으로 몰아넣으세요.</p><div class="game-meta">2인 · 9×10 · 기물 32개</div><div class="mode-select"><label><input type="radio" name="jg-mode" value="local"> 로컬 2인</label><label><input type="radio" name="jg-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="jg-mode" value="net"> 와이파이 · 온라인</label></div><div class="ai-options"><label><span id="jg-formation-label">상차림</span><select id="jg-formation" aria-labelledby="jg-formation-label">${FORMATIONS.map((f) => option(f, FORMATION_NAME[f], preferences.formation)).join("")}</select></label><label id="jg-rival">한(2P) 상차림<select id="jg-formation-2">${FORMATIONS.map((f) => option(f, FORMATION_NAME[f], preferences.rivalFormation)).join("")}</select></label><label id="jg-level">AI 난이도<select id="jg-difficulty">${difficulties.map((d) => option(d, profiles[d].label, preferences.difficulty)).join("")}</select></label><label id="jg-side">내 진영<select id="jg-color">${option("black", "초 (선공)", preferences.color)}${option("white", "한 (후공)", preferences.color)}${option("random", "무작위", preferences.color)}</select></label><small>상차림은 궁 양옆의 마와 상 순서이며 각자 자기 쪽에서 본 왼쪽부터입니다. 선택한 설정은 새 대국부터 적용됩니다.</small></div><button id="jg-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art janggi-art" role="img" aria-label="장기판 미리보기"><div class="jg-mini">${["車", "馬", "象", "士", "", "士", "象", "馬", "車"].map((g) => `<i>${g ? `<b class="han">${g}</b>` : ""}</i>`).join("")}${Array.from({ length: 9 }, (_, i) => `<i>${i === 4 ? '<b class="han big">漢</b>' : ""}</i>`).join("")}${Array.from({ length: 9 }, (_, i) => `<i>${i === 4 ? '<b class="cho big">楚</b>' : ""}</i>`).join("")}${["車", "象", "馬", "士", "", "士", "象", "馬", "車"].map((g) => `<i>${g ? `<b class="cho">${g}</b>` : ""}</i>`).join("")}</div><span>CHO AND HAN, ACROSS THE BOARD</span></div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><h2>장기 <span>Janggi</span></h2><p>초와 한, 아홉 줄 열 칸의 전장.<br>궁을 지키고 상대의 궁을 외통으로 몰아넣으세요.</p><div class="game-meta">2인 · 9×10 · 기물 32개</div><div class="mode-select"><label><input type="radio" name="jg-mode" value="local"> 로컬 2인</label><label><input type="radio" name="jg-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="jg-mode" value="net"> 온라인 멀티</label></div><div class="ai-options"><label><span id="jg-formation-label">상차림</span><select id="jg-formation" aria-labelledby="jg-formation-label">${FORMATIONS.map((f) => option(f, FORMATION_NAME[f], preferences.formation)).join("")}</select></label><label id="jg-rival">한(2P) 상차림<select id="jg-formation-2">${FORMATIONS.map((f) => option(f, FORMATION_NAME[f], preferences.rivalFormation)).join("")}</select></label><label id="jg-level">AI 난이도<select id="jg-difficulty">${difficulties.map((d) => option(d, profiles[d].label, preferences.difficulty)).join("")}</select></label><label id="jg-side">내 진영<select id="jg-color">${option("black", "초 (선공)", preferences.color)}${option("white", "한 (후공)", preferences.color)}${option("random", "무작위", preferences.color)}</select></label><small>상차림은 궁 양옆의 마와 상 순서이며 각자 자기 쪽에서 본 왼쪽부터입니다. 선택한 설정은 새 대국부터 적용됩니다.</small></div><button id="jg-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art janggi-art" role="img" aria-label="장기판 미리보기"><div class="jg-mini">${["車", "馬", "象", "士", "", "士", "象", "馬", "車"].map((g) => `<i>${g ? `<b class="han">${g}</b>` : ""}</i>`).join("")}${Array.from({ length: 9 }, (_, i) => `<i>${i === 4 ? '<b class="han big">漢</b>' : ""}</i>`).join("")}${Array.from({ length: 9 }, (_, i) => `<i>${i === 4 ? '<b class="cho big">楚</b>' : ""}</i>`).join("")}${["車", "象", "馬", "士", "", "士", "象", "馬", "車"].map((g) => `<i>${g ? `<b class="cho">${g}</b>` : ""}</i>`).join("")}</div><span>CHO AND HAN, ACROSS THE BOARD</span></div></section>`;
     const radios = document.querySelectorAll<HTMLInputElement>("input[name=jg-mode]");
     const remember = () => {
       const chosen = [...radios].find((r) => r.checked)!.value;
@@ -194,7 +194,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
       nav.remember({ ...preferences });
     };
     // Two local players each pick a formation; against the computer only mine is asked.
-    // Over Wi-Fi each device chooses its own side's formation, and the host the computer's level for a seat it gives
+    // Online each device chooses its own side's formation, and the host the computer's level for a seat it gives
     // the computer; the sides are taken in the room.
     const arrange = () => {
       const local = !wantWifi && preferences.mode !== "ai";
@@ -210,7 +210,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
     arrange();
     for (const id of ["jg-difficulty", "jg-color", "jg-formation", "jg-formation-2"])
       $(id).onchange = remember;
-    // Over Wi-Fi the room's window comes first; the game begins when the host starts it.
+    // Online the room's window comes first; the game begins when the host starts it.
     $("jg-start").onclick = () => (wantWifi ? net.open() : start());
   }
   function start() {
@@ -317,7 +317,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
     update();
   }
   function select(index: number | null, commit: boolean) {
-    // Over Wi-Fi a tap out of my turn is told why.
+    // Online a tap out of my turn is told why.
     if (wifi && index !== null && commit && view && !view.animating && !state.outcome && !net.mine(held)) return net.warn(held);
     if (!canPlay()) return;
     if (index === null) {
@@ -350,7 +350,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
     const next = play(state, move);
     if (!next) return;
     sound.unlock();
-    // Over Wi-Fi the move goes to the room; it is shown when the room tells it (at once on the host's device).
+    // Online the move goes to the room; it is shown when the room tells it (at once on the host's device).
     if (wifi) {
       selected = target = cursor = null;
       net.commit(janggiMove(move));
@@ -373,7 +373,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
   }
   /** Two players at one screen: the board turns to whoever is to move. */
   function faceMover(delay = 0) {
-    // Over Wi-Fi each device keeps its own side toward it.
+    // Online each device keeps its own side toward it.
     if (mode !== "local" || wifi || state.outcome || !view || state.turn === facing) return;
     facing = state.turn;
     view.setCamera(facing, delay);
@@ -389,7 +389,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
   function takeBack() {
     const count = undoCount();
     if (!count || !view || view.animating || document.querySelector("dialog[open]")) return;
-    // Over Wi-Fi an undo is a request the other accepts; the room then rebuilds the game on both devices.
+    // Online an undo is a request the other accepts; the room then rebuilds the game on both devices.
     if (wifi) return net.undo();
     const previous = undo(state, count);
     if (!previous) return;
@@ -427,7 +427,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
       update();
     }
   }
-  /** Over Wi-Fi, the formation of the side to choose: mine from my setup, or the host's computer's at random. */
+  /** Online, the formation of the side to choose: mine from my setup, or the host's computer's at random. */
   function chooseFormation() {
     if (!view || !choosing(held)) return;
     const position = held;
@@ -461,7 +461,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
             return;
           }
           const next = play(state, r.pass ? null : r.move);
-          // Over Wi-Fi the host's computer moves through the room, which tells both devices.
+          // Online the host's computer moves through the room, which tells both devices.
           if (next && wifi) {
             const refused = net.commit(janggiMove(r.pass ? null : r.move), seatOf(state.turn));
             if (refused) {

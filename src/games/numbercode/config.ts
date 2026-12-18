@@ -61,7 +61,7 @@ export const numberCodeConfig: PointConfig<State> = {
   rehome: (before, next) => before.phase !== next.phase || before.seat !== next.seat,
   // The others' tiles are hidden, and nothing said can be taken back.
   computerOnly: true,
-  // Over Wi-Fi each device holds its own row, 2–4 of them (`net.ts`).
+  // Online each device holds its own row, 2–4 of them (`net.ts`).
   net: numberCodeNet,
   noUndo: true,
   showMovable: false,
@@ -74,7 +74,7 @@ export const numberCodeConfig: PointConfig<State> = {
       id: "rivals",
       kind: "choice",
       label: "상대",
-      // Over Wi-Fi the room's seats say who plays.
+      // Online the room's seats say who plays.
       net: false,
       value: "1",
       options: [
@@ -99,13 +99,13 @@ export const numberCodeConfig: PointConfig<State> = {
   english: "Number Code",
   number: "NO. 85 — CRACK THE CODE",
   intro: `<p>검은 타일과 흰 타일에 숨은 숫자를 추리해 맞히는 게임.<br>작은 수부터 늘어선 상대의 타일을 하나씩 짚어 숫자를 말하고, 모두의 코드를 먼저 풀어내세요.</p>`,
-  meta: "나 대 컴퓨터 1~3명 · 와이파이 2~4인 · 타일 24장과 조커 2장",
+  meta: "나 대 컴퓨터 1~3명 · 온라인 2~4인 · 타일 24장과 조커 2장",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>CRACK THE CODE</span>`,
   artClass: "cards-art",
   artLabel: "다빈치 코드 미리보기",
   tableLabel: "THE CODE TABLE",
   tableNote: (_variant, options) => {
-    // Over Wi-Fi the room's seats say how many play (`rivals` is not given).
+    // Online the room's seats say how many play (`rivals` is not given).
     if (options.rivals === undefined) return `2~4명${options.jokers === false ? "" : " · 조커 2장"}`;
     const seats = Math.min(3, Math.max(1, Number(options.rivals))) + 1;
     return `${seats}명 · ${handOf(seats)}장씩${options.jokers === false ? "" : " · 조커 2장"}`;
@@ -134,9 +134,9 @@ export const numberCodeConfig: PointConfig<State> = {
       ),
     ) +
     part(
-      "와이파이 여럿이",
+      "온라인 멀티",
       table(
-        ["자리", "같은 와이파이의 기기 2~4대가 한 줄씩 맡습니다. 빈자리는 방장의 컴퓨터가 맡거나(1번·2번) 닫을 수 있습니다(3번·4번)."],
+        ["자리", "기기 2~4대가 한 줄씩 맡습니다. 빈자리는 방장의 컴퓨터가 맡거나(1번·2번) 닫을 수 있습니다(3번·4번)."],
         ["패 정리", "첫 차례 전에 <b>모두 각자 자기 기기에서 동시에</b> 패를 정리합니다. 조커를 받은 사람은 놓을 자리를 고르고, 모두 <b>배열 완료</b>를 누릅니다(조커가 없어도 누릅니다). 정리하는 동안에는 다른 사람의 줄이 보이지 않고, 모두 끝나면 한꺼번에 놓입니다. 그래서 누가 조커를 받았는지, 어느 타일이 조커인지 다른 사람은 알 수 없습니다."],
         ["보이는 것", "내 줄은 언제나 내 앞에 앞면으로 보이고, 다른 사람의 숨은 타일은 뒷면만 보입니다. 1번부터 자리 순서대로 합니다."],
         ["탈락", "탈락한 사람은 남은 사람의 게임을 지켜봅니다. 마지막까지 숨은 타일을 지킨 사람이 이깁니다."],

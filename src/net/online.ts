@@ -38,7 +38,7 @@ export class OnlineHost<S> {
   readonly waiting = new Map<string, Request>();
   issue = "";
   constructor(private room: HostRoom<S>, private changed: () => void) {
-    room.lanPin = ""; // Never fall back to unauthenticated QR admission.
+    room.invitePin = ""; // Require host approval even while reserving a code.
     room.onstate = () => {
       if (room.left) {
         clearTimeout(this.retry);
@@ -52,7 +52,7 @@ export class OnlineHost<S> {
     };
   }
   get code() {
-    return !this.room.left && !this.room.match && !this.issue ? this.room.lanPin ?? "" : "";
+    return !this.room.left && !this.room.match && !this.issue ? this.room.invitePin ?? "" : "";
   }
   start(tries = 0) {
     if (this.room.left) return;
@@ -74,7 +74,7 @@ export class OnlineHost<S> {
     try {
       this.disconnect = listen(this.pin, this.token, () => {
         this.reserved = true;
-        this.room.lanPin = this.pin;
+        this.room.invitePin = this.pin;
         this.issue = "";
         tries = 0;
         this.changed();

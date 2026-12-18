@@ -24,7 +24,7 @@ import { NetTable } from "./net-table";
 import { yutMove, yutNet, yutThrow, type Seated } from "../net/screens";
 import type { Move as NetMove } from "../games/points/types";
 
-/** "net": several devices on one Wi-Fi (와이파이 여럿이), two to four, each throwing for its own colour. */
+/** "net": several devices on one Wi-Fi (온라인 멀티), two to four, each throwing for its own colour. */
 export type YutMode = "local" | "ai" | "net";
 export interface YutOptions {
   mode: YutMode;
@@ -80,7 +80,7 @@ export function mountYut(
     // Station whose pieces the person picked up on the board.
     selected: number | null = null,
     thinking = false,
-    // Over Wi-Fi: the room's game as this table shows it (`state` is its yard).
+    // Online: the room's game as this table shows it (`state` is its yard).
     played: Seated<State> | null = null;
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const $ = <E extends HTMLElement = HTMLElement>(id: string) =>
@@ -93,11 +93,11 @@ export function mountYut(
     timers.add(timer);
   };
   const wifi = () => mode === "net" && !!played;
-  /** Over Wi-Fi: whether this device throws now (its seat's turn, nothing on the way). */
+  /** Online: whether this device throws now (its seat's turn, nothing on the way). */
   const mineNow = () => !!played && net.mine(played);
   const computerTurn = (s: State = state) => (wifi() ? s.winner === null && !mineNow() : mode === "ai" && s.turn === 1 && s.winner === null);
-  /** The player this device throws for over Wi-Fi, or -1. */
-  /** A player's colour (0 청 … 3 황): over Wi-Fi its room seat's, so a closed seat does not shift the later ones' colours. */
+  /** The player this device throws for online, or -1. */
+  /** A player's colour (0 청 … 3 황): online its room seat's, so a closed seat does not shift the later ones' colours. */
   const sideOf = (player: number) => (mode === "net" && played ? (played.seats[player] ?? player) : player);
   const myPlayer = () => (played && net.seat !== null ? played.seats.indexOf(net.seat) : -1);
   const net: NetTable<Seated<State>> = new NetTable<Seated<State>>({
@@ -151,13 +151,13 @@ export function mountYut(
     view = null;
   }
   function setup(host = nav.setupHost) {
-    // Over Wi-Fi the 새 게임 window asks the room instead.
+    // Online the 새 게임 window asks the room instead.
     if (wifi() && net.playing && host !== nav.setupHost) return net.newGame(host);
     if (host === nav.setupHost) stop();
     setupForm(host);
   }
   function setupForm(host: HTMLElement) {
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 09 — FOUR STICKS</span><h2>윷놀이 <span>Yut Nori</span></h2><p>마당에 멍석을 깔고 윷가락 네 개를 던집니다.<br>말 네 개를 먼저 모두 내면 이깁니다.</p><div class="game-meta">2–4인 · 말 4개 · 윷가락 4개</div><div class="mode-select"><label><input type="radio" name="yut-mode" value="local"> 로컬 2–4인</label><label><input type="radio" name="yut-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="yut-mode" value="net"> 와이파이 · 온라인</label></div><small id="yut-options" class="session-note" hidden>컴퓨터 대전에서는 내가 청으로 먼저 던집니다.</small><small id="yut-net" class="session-note" hidden>와이파이 또는 온라인으로 기기 2–4대가 한 마당에서 각자 자기 말을 둡니다. 자리와 이름은 방에서 정합니다.</small><div id="yut-people" hidden><div class="ai-options"><label>인원<select id="yut-players">${[2, 3, 4].map((n) => `<option value="${n}" ${seats() === n ? "selected" : ""}>${n}명</option>`).join("")}</select></label></div><div class="tour-names" role="group" aria-label="플레이어 이름">${Array.from({ length: seats() }, (_, i) => `<label>${SIDES[i]} 이름<input class="yut-name" maxlength="8" autocomplete="off" placeholder="플레이어 ${i + 1}" value="${escape(preferences.names?.[i] ?? "")}"></label>`).join("")}</div></div><button id="yut-start" class="primary">마당에 앉기 <span>↗</span></button></div><div class="feature-art yut-art" role="img" aria-label="윷놀이 마당 미리보기"><div class="yut-mini">${[0, 1, 2, 3].map((i) => `<i class="yut-mini-stick s${i}"></i>`).join("")}</div><span>FOUR STICKS, ONE YARD</span></div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 09 — FOUR STICKS</span><h2>윷놀이 <span>Yut Nori</span></h2><p>마당에 멍석을 깔고 윷가락 네 개를 던집니다.<br>말 네 개를 먼저 모두 내면 이깁니다.</p><div class="game-meta">2–4인 · 말 4개 · 윷가락 4개</div><div class="mode-select"><label><input type="radio" name="yut-mode" value="local"> 로컬 2–4인</label><label><input type="radio" name="yut-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="yut-mode" value="net"> 온라인 멀티</label></div><small id="yut-options" class="session-note" hidden>컴퓨터 대전에서는 내가 청으로 먼저 던집니다.</small><small id="yut-net" class="session-note" hidden>기기 2–4대가 한 마당에서 각자 자기 말을 둡니다. 자리와 이름은 방에서 정합니다.</small><div id="yut-people" hidden><div class="ai-options"><label>인원<select id="yut-players">${[2, 3, 4].map((n) => `<option value="${n}" ${seats() === n ? "selected" : ""}>${n}명</option>`).join("")}</select></label></div><div class="tour-names" role="group" aria-label="플레이어 이름">${Array.from({ length: seats() }, (_, i) => `<label>${SIDES[i]} 이름<input class="yut-name" maxlength="8" autocomplete="off" placeholder="플레이어 ${i + 1}" value="${escape(preferences.names?.[i] ?? "")}"></label>`).join("")}</div></div><button id="yut-start" class="primary">마당에 앉기 <span>↗</span></button></div><div class="feature-art yut-art" role="img" aria-label="윷놀이 마당 미리보기"><div class="yut-mini">${[0, 1, 2, 3].map((i) => `<i class="yut-mini-stick s${i}"></i>`).join("")}</div><span>FOUR STICKS, ONE YARD</span></div></section>`;
     const radios = document.querySelectorAll<HTMLInputElement>("input[name=yut-mode]");
     const remember = () => {
       const typed = [...host.querySelectorAll<HTMLInputElement>(".yut-name")].map((input) => input.value);
@@ -190,7 +190,7 @@ export function mountYut(
     $("yut-start").onclick = start;
   }
   function start() {
-    // Over Wi-Fi the room's window comes first; the game begins when the host starts it.
+    // Online the room's window comes first; the game begins when the host starts it.
     if (preferences.mode === "net") return net.open();
     net.leave();
     played = null;
@@ -254,7 +254,7 @@ export function mountYut(
     !!document.querySelector("dialog[open]");
   function apply(next: State) {
     if (next.throwId !== state.throwId) sound.sticks();
-    // A piece sent home is worth a cheer; over Wi-Fi 잡혔다! where it was one of mine.
+    // A piece sent home is worth a cheer; online 잡혔다! where it was one of mine.
     const me = myPlayer(),
       lost = wifi() && me >= 0 && next.last?.player !== me && state.pieces[me].some((p, i) => p !== WAITING && p !== FINISHED && next.pieces[me][i] === WAITING);
     if (next.last && next.last !== state.last && next.last.captured)
@@ -271,7 +271,7 @@ export function mountYut(
    */
   function act(change: (s: State) => State | null, sent: NetMove) {
     if (wifi()) {
-      // Over Wi-Fi the move goes to the room; the table shows it when the room tells it back.
+      // Online the move goes to the room; the table shows it when the room tells it back.
       if (busy()) return;
       if (!mineNow()) return net.warn(played!);
       sound.unlock();
@@ -311,7 +311,7 @@ export function mountYut(
     selected = from(station).length && station !== selected ? station : null;
     update();
   }
-  /** Whether the computer plays the player to move: this screen's, or over Wi-Fi the host's for a seat. */
+  /** Whether the computer plays the player to move: this screen's, or online the host's for a seat. */
   const computerToMove = () => (wifi() ? net.computer(played!) : computerTurn());
   /** The computer plays one visible step at a time. */
   function computer() {

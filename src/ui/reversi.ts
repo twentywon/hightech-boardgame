@@ -60,7 +60,7 @@ export function mountReversi(
     aiError = "",
     hintKey = "",
     resultPending = false,
-    // A game over Wi-Fi (와이파이 여럿이) is on the table; `wantWifi`, the setup chose it.
+    // A game online (온라인 멀티) is on the table; `wantWifi`, the setup chose it.
     wifi = false,
     wantWifi = false;
   const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -120,11 +120,11 @@ export function mountReversi(
     resultPending = false;
   }
   function setup(host = nav.setupHost) {
-    // Over Wi-Fi the 새 게임 window asks the room instead.
+    // Online the 새 게임 window asks the room instead.
     if (wifi && net.playing && host !== nav.setupHost) return net.newGame(host);
     if (host === nav.setupHost) stop();
     host.innerHTML =
-      `<section class="featured"><div class="feature-copy"><h2>리버시 <span>Reversi</span></h2><p>코너를 지키고, 다음 수를 열어두세요.<br>마지막 순간까지 승부는 바뀔 수 있습니다.</p><div class="game-meta">2인 · 8×8 보드 · 전략</div><div class="mode-select"><label><input type="radio" name="rv-mode" value="local" checked> 로컬 2인</label><label><input type="radio" name="rv-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="rv-mode" value="net"> 와이파이 · 온라인</label></div><div id="rv-options" class="ai-options" hidden><label>AI 난이도<select id="rv-difficulty">${difficulties.map((d) => `<option value="${d}" ${preferences.difficulty === d ? "selected" : ""}>${difficultyLabels[d]}</option>`).join("")}</select></label><label>플레이어 색상<select id="rv-color">${[
+      `<section class="featured"><div class="feature-copy"><h2>리버시 <span>Reversi</span></h2><p>코너를 지키고, 다음 수를 열어두세요.<br>마지막 순간까지 승부는 바뀔 수 있습니다.</p><div class="game-meta">2인 · 8×8 보드 · 전략</div><div class="mode-select"><label><input type="radio" name="rv-mode" value="local" checked> 로컬 2인</label><label><input type="radio" name="rv-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="rv-mode" value="net"> 온라인 멀티</label></div><div id="rv-options" class="ai-options" hidden><label>AI 난이도<select id="rv-difficulty">${difficulties.map((d) => `<option value="${d}" ${preferences.difficulty === d ? "selected" : ""}>${difficultyLabels[d]}</option>`).join("")}</select></label><label>플레이어 색상<select id="rv-color">${[
         ["black", "흑돌"],
         ["white", "백돌"],
         ["random", "무작위"],
@@ -136,7 +136,7 @@ export function mountReversi(
         .join(
           "",
         )}</select></label><small>선택한 설정은 다음 새 대국부터 적용됩니다.</small></div><button id="rv-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art reversi-art" role="img" aria-label="리버시판 미리보기"><div class="reversi-mini">${Array.from({ length: 64 }, (_, i) => `<i>${i === 27 || i === 36 ? '<b class="white"></b>' : i === 28 || i === 35 ? '<b class="black"></b>' : ""}</i>`).join("")}</div><span>THE ART OF REVERSAL</span></div></section>`;
-    // Over Wi-Fi only the computer's level is asked (for a seat the host gives the computer); sides are taken in the room.
+    // Online only the computer's level is asked (for a seat the host gives the computer); sides are taken in the room.
     const arrange = (chosen: string) => {
       $("rv-options").hidden = chosen === "local";
       $("rv-color").closest("label")!.hidden = chosen === "net";
@@ -156,7 +156,7 @@ export function mountReversi(
     $("rv-color").onchange = remember;
     $("rv-start").onclick = () => {
       wantWifi = chosen() === "net";
-      // Over Wi-Fi the room's window comes first; the game begins when the host starts it.
+      // Online the room's window comes first; the game begins when the host starts it.
       if (wantWifi) return net.open();
       mode = chosen() as Mode;
       start();
@@ -204,7 +204,7 @@ export function mountReversi(
       view.onSettled = update;
       view.renderReversi(state, false);
       view.onSelect = (p, confirm) => {
-        // Over Wi-Fi a tap out of my turn is told why.
+        // Online a tap out of my turn is told why.
         if (wifi && p && confirm && view && !view.animating && !state.winner && !net.mine(state)) return net.warn(state);
         if (
           !p ||
@@ -279,7 +279,7 @@ export function mountReversi(
     const next = play(state, p);
     if (!next) return;
     sound.unlock();
-    // Over Wi-Fi the disc goes to the room; it is shown when the room tells it (at once on the host's device).
+    // Online the disc goes to the room; it is shown when the room tells it (at once on the host's device).
     if (wifi) {
       candidate = null;
       view?.preview(null, state.turn);
@@ -308,7 +308,7 @@ export function mountReversi(
   function takeBack() {
     if (!view || view.animating || document.querySelector("dialog[open]"))
       return;
-    // Over Wi-Fi an undo is a request the other accepts; the room then rebuilds the game on both devices.
+    // Online an undo is a request the other accepts; the room then rebuilds the game on both devices.
     if (wifi) return net.undo();
     const previous = undoTarget();
     if (!previous) return;
@@ -373,7 +373,7 @@ export function mountReversi(
     if (view) view.renderer.domElement.dataset.candidate = candidate && isLegal(candidate) ? `${String.fromCharCode(65 + candidate.col)}${candidate.row + 1}` : "";
     // Enabled again by onSettled once the discs stop flipping.
     $<HTMLButtonElement>("undo").disabled = (wifi ? !net.canUndo() : !undoTarget()) || !!view?.animating;
-    // Over Wi-Fi the places shown are mine only, in my turn.
+    // Online the places shown are mine only, in my turn.
     const legal =
       showHints && !state.winner && (!wifi || net.mine(state))
         ? legalMoves(state.board, state.turn).map((m) => point(m.index))
@@ -418,7 +418,7 @@ export function mountReversi(
             return;
           }
           const next = r.move && play(state, r.move);
-          // Over Wi-Fi the host's computer moves through the room, which tells both devices.
+          // Online the host's computer moves through the room, which tells both devices.
           if (next && wifi) {
             const refused = net.commit(reversiMove(r.move!), state.turn - 1);
             if (refused) {

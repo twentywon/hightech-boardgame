@@ -1,10 +1,10 @@
+import { server, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { selectGame } from "./library";
-import { FakeWifi, joinWithPin } from "./fake-app";
 
 /*
- * 와이파이 여럿이 for the games with hidden things (`src/net/hidden.ts`): two pages of one browser, each its own device,
- * joined by pasted pairing codes (the QR way) or by the app's four-digit code on a simulated Wi-Fi (fake-app.ts). Each device
+ * 온라인 멀티 for the games with hidden things (`src/net/hidden.ts`): two pages of one browser, each its own device,
+ * joined by a four-digit code and host approval. Each device
  * shows only its own seat: its own fleet, number or hand. Secrets are chosen on each device at the same time; the
  * game begins once both have chosen. The canvases carry what they show as data attributes (`data-shown`, the ships
  * in sight of each side; `data-mine`, `data-theirs`, `data-entry`, the numbers on the scoreboard).
@@ -34,33 +34,25 @@ function contextOf(browser: Browser, info: TestInfo) {
   });
 }
 const device = async (browser: Browser, info: TestInfo) => open(await contextOf(browser, info));
-async function phone(browser: Browser, info: TestInfo, wifi: FakeWifi, ip: string) {
+async function phone(browser: Browser, info: TestInfo) {
   const context = await contextOf(browser, info);
-  await wifi.attach(context, ip);
   return open(context);
 }
 async function lobby(page: Page, game: string, name: string) {
   await selectGame(page, game);
   // A game against the computer only offers no table for two, but each person has a device over Wi-Fi.
   await expect(page.getByLabel("로컬 2인", { exact: true })).toBeHidden();
-  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
+  await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
+  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
-/** The host invites, the guest answers, the host takes the answer: both see the room. */
+/** The host invites, the guest enters a code and the host accepts: both see the room. */
 async function pair(host: Page, guest: Page, game: string, name: string) {
-  await host.locator("#net-invite").click();
-  const offer = host.locator("#net-offer");
-  await expect(offer).toBeVisible({ timeout: 20000 });
   await lobby(guest, game, name);
   await guest.locator("#net-join").click();
-  await guest.locator("#net-offer-in").fill(await offer.inputValue());
-  await guest.locator("#net-accept").click();
-  const answer = guest.locator("#net-answer");
-  await expect(answer).toBeVisible({ timeout: 20000 });
-  await host.locator("#net-answer-in").fill(await answer.inputValue());
-  await host.locator("#net-connect").click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(host.locator(".net-people li", { hasText: name })).toBeVisible();
 }
@@ -224,9 +216,8 @@ test("number baseball by codes: both key their numbers at once, neither sees the
 });
 
 test("dominoes in the app: each phone holds its own hand, the two lay in turn and count the same", async ({ browser }, info) => {
-  const wifi = new FakeWifi();
-  const a = await phone(browser, info, wifi, "192.168.0.12"),
-    b = await phone(browser, info, wifi, "192.168.0.23"),
+  const a = await phone(browser, info),
+    b = await phone(browser, info),
     pages = [a.page, b.page],
     [host, guest] = pages;
   await lobby(host, "도미노", "방장");

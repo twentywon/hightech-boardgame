@@ -1,4 +1,4 @@
-import type { Page, WebSocketRoute } from "@playwright/test";
+import { expect, type Page, type WebSocketRoute } from "@playwright/test";
 
 /** Only the signalling endpoint is local. SDP, ICE, encryption and the game channel use Chromium itself.
  * Set PW_PEER_PORT to run against an actual local instance of the peer package instead of the wire fixture. */
@@ -23,10 +23,11 @@ export class OnlineDirectory {
     });
 
     await page.evaluate((port) => {
-      const state = { servers: [] as RTCIceServer[], sockets: [] as WebSocket[], data: [] as RTCDataChannel[] };
+      const state = { offline: false, servers: [] as RTCIceServer[], sockets: [] as WebSocket[], data: [] as RTCDataChannel[] };
       Object.assign(window, { peerCheck: state });
       window.WebSocket = class extends WebSocket {
         constructor(url: string | URL, protocols?: string | string[]) {
+          if (state.offline) throw Error("Simulated interruption");
           const address = new URL(url);
           if (address.hostname !== "0.peerjs.com" || address.protocol !== "wss:" || address.pathname !== "/peerjs") throw Error("Unexpected signalling endpoint");
           super(port ? `ws://127.0.0.1:${port}${address.pathname}${address.search}` : url, protocols);
@@ -60,10 +61,37 @@ export class OnlineDirectory {
       };
     });
   }
+  async offline(page: Page, offline: boolean) {
+    await page.evaluate((value) => {
+      (window as unknown as { peerCheck: { offline: boolean } }).peerCheck.offline = value;
+    }, offline);
+    if (offline) await this.drop(page);
+  }
+
   async drop(page: Page) {
     await page.evaluate(() => {
       const { data } = (window as unknown as { peerCheck: { data: RTCDataChannel[] } }).peerCheck;
       data[data.length - 1].close();
     });
   }
+}
+
+export const server = new OnlineDirectory();
+
+export async function roomPin(host: Page) {
+  const digits = host.locator("#net-room-code");
+  await expect(digits).toHaveText(/^\d{4}$/, { timeout: 15000 });
+  return digits.innerText();
+}
+
+export async function approve(host: Page) {
+  const button = host.locator("[data-accept]");
+  await expect(button).toBeVisible({ timeout: 30000 });
+  await button.click();
+}
+
+export async function joinWithPin(host: Page, guest: Page) {
+  await guest.locator("#net-pin").fill(await roomPin(host));
+  await guest.locator("#net-pin-join").click();
+  await approve(host);
 }

@@ -1,8 +1,9 @@
+import { server, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { selectGame } from "./library";
 
 /*
- * 와이파이 여럿이 on the dice games with screens of their own (yut nori, yacht dice, the world tour, continent
+ * 온라인 멀티 on the dice games with screens of their own (yut nori, yacht dice, the world tour, continent
  * conquest): two pages of one browser, each its own device, joined by WebRTC with the pairing codes pasted. The host
  * sits at the first seat, the guest at the second; each moves only in its own turn, and both tables agree after every
  * move, dice included. Buttons are pressed through the page (several are a pixel on the table, `sr-only`).
@@ -27,9 +28,10 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, game: string, name: string) {
   await selectGame(page, game);
-  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
+  await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
+  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
 /** Two devices in one room of `game`; `prepare` may change the seats on the host before the start. */
@@ -40,17 +42,9 @@ async function table(browser: Browser, info: TestInfo, game: string, prepare?: (
     guest = b.page;
   await lobby(host, game, "방장");
   await host.locator("#net-host").click();
-  await host.locator("#net-invite").click();
-  const offer = host.locator("#net-offer");
-  await expect(offer).toBeVisible({ timeout: 20000 });
   await lobby(guest, game, "민수");
   await guest.locator("#net-join").click();
-  await guest.locator("#net-offer-in").fill(await offer.inputValue());
-  await guest.locator("#net-accept").click();
-  const answer = guest.locator("#net-answer");
-  await expect(answer).toBeVisible({ timeout: 20000 });
-  await host.locator("#net-answer-in").fill(await answer.inputValue());
-  await host.locator("#net-connect").click();
+  await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
   await prepare?.(host);

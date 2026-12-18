@@ -49,7 +49,7 @@ export interface ConquestOptions {
   mode: Mode;
   rounds: number;
   level: Level;
-  /** Played over one Wi-Fi (와이파이 여럿이): each device plays its own colour, seats and names from the room. */
+  /** Played online (온라인 멀티): each device plays its own colour, seats and names from the room. */
   wifi?: boolean;
 }
 export const CONQUEST_DEFAULTS: ConquestOptions = { humans: 1, opponents: 2, names: [], move: "adjacent", mode: "conquest", rounds: ROUND_CHOICES[1], level: "normal" };
@@ -117,7 +117,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     showing: Selection | null = null,
     handFor = "",
     told = 0,
-    // Over Wi-Fi: the room's game as this table shows it (`state` is its world).
+    // Online: the room's game as this table shows it (`state` is its world).
     wifi = false,
     played: Seated<State> | null = null;
   const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -137,9 +137,9 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     view?.dispose();
     view = null;
   }
-  /** Whether a seat is a person's at this screen; over Wi-Fi, whether it is this device's. */
+  /** Whether a seat is a person's at this screen; online, whether it is this device's. */
   const human = (seat: number) => (wifi ? !!played && net.seat !== null && played.seats[seat] === net.seat : seat < humans);
-  /** The player this device plays over Wi-Fi, or -1. */
+  /** The player this device plays online, or -1. */
   const myPlayer = () => (played && net.seat !== null ? played.seats.indexOf(net.seat) : -1);
   const net: NetTable<Seated<State>> = new NetTable<Seated<State>>({
     net: conquestNet,
@@ -191,7 +191,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
   const people = () => Math.max(1, Math.min(SEATS, preferences.humans));
   const computersFor = (h: number, wanted: number) => Math.max(h === 1 ? 1 : 0, Math.min(SEATS - h, wanted));
   function setup(host = nav.setupHost) {
-    // Over Wi-Fi the 새 게임 window asks the room instead.
+    // Online the 새 게임 window asks the room instead.
     if (wifi && net.playing && host !== nav.setupHost) return net.newGame(host);
     if (host === nav.setupHost) stop();
     setupForm(host);
@@ -204,7 +204,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
       number = "86",
       option = (value: string | number, label: string, chosen: boolean) => `<option value="${value}" ${chosen ? "selected" : ""}>${label}</option>`,
       armies = `처음 병력 ${players}명이면 각자 ${CLASSIC_ARMIES[Math.max(2, players)]}`;
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. ${number} — WORLD CONQUEST</span><h2>주사위 대륙 쟁탈전 <span>Continent Conquest</span></h2><p>실제 세계를 우리 방식으로 나눈 지도에서 영토를 고르고, 병력을 늘리고, 주사위로 싸워 대륙을 차지하세요.<br>보드게임 ‘리스크’의 고전 규칙을 따르는 세계 정복 게임입니다.${players === 2 ? "<br>두 명이 하면 회색 중립군이 영토를 나눠 갖고 지키기만 합니다." : ""}</p><div class="game-meta">2–6명 (사람 1–6명, 나머지는 컴퓨터) · ${armies}${players === 2 ? " · 중립군과 함께" : ""}</div><div class="mode-select"><label><input type="radio" name="cq-way" value="local" ${room ? "" : "checked"}> 한 화면에서</label><label><input type="radio" name="cq-way" value="net" ${room ? "checked" : ""}> 와이파이 · 온라인</label></div>${room ? `<small id="cq-net" class="session-note">와이파이 또는 온라인으로 기기 2–6대가 각자 자기 색으로 싸웁니다. 자리와 이름, 컴퓨터는 방에서 정합니다. 비밀 임무는 한 화면에서만 할 수 있습니다.</small>` : ""}<div class="ai-options">${room ? "" : `<label>사람 수<select id="cq-humans">${[1, 2, 3, 4, 5, 6].map((n) => option(n, `${n}명`, n === h)).join("")}</select></label><label>컴퓨터 수<select id="cq-opponents">${Array.from({ length: SEATS - h - (h === 1 ? 1 : 0) + 1 }, (_, k) => k + (h === 1 ? 1 : 0)).map((n) => option(n, n ? `컴퓨터 ${n}명` : "없음", n === computers)).join("")}</select></label>`}<label>이동 규칙<select id="cq-move">${(Object.keys(MOVE_RULES) as MoveRule[]).map((m) => option(m, MOVE_RULES[m], m === preferences.move)).join("")}</select></label><label>승리 조건<select id="cq-mode">${(Object.keys(MODES) as Mode[]).filter((m) => !room || m !== "missions").map((m) => option(m, MODES[m], m === preferences.mode)).join("")}</select></label>${preferences.mode === "turns" ? `<label>라운드 수<select id="cq-rounds">${ROUND_CHOICES.map((r) => option(r, `${r}라운드`, r === preferences.rounds)).join("")}</select></label>` : ""}${computers || room ? `<label>컴퓨터 난이도<select id="cq-difficulty">${(Object.keys(LEVELS) as Level[]).map((l) => option(l, LEVELS[l].label, l === preferences.level)).join("")}</select></label>` : ""}</div><div class="tour-names" role="group" aria-label="플레이어 이름" ${room ? "hidden" : ""}>${Array.from({ length: h }, (_, i) => `<label>${h === 1 ? "내 이름" : `플레이어 ${i + 1} 이름`}<input class="cq-name" data-seat="${i}" maxlength="8" autocomplete="off" placeholder="${h === 1 ? "나" : `플레이어 ${i + 1}`}" value="${escape(preferences.names[i] ?? "")}"></label>`).join("")}</div><button id="cq-start" class="primary">작전 시작 <span>↗</span></button></div><div class="feature-art cq-art" role="img" aria-label="대륙 쟁탈전 지도 미리보기"><div class="cq-mini"><i></i><i></i><i></i><i></i></div><span>CLAIM, REINFORCE, ATTACK, MOVE</span></div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. ${number} — WORLD CONQUEST</span><h2>주사위 대륙 쟁탈전 <span>Continent Conquest</span></h2><p>실제 세계를 우리 방식으로 나눈 지도에서 영토를 고르고, 병력을 늘리고, 주사위로 싸워 대륙을 차지하세요.<br>보드게임 ‘리스크’의 고전 규칙을 따르는 세계 정복 게임입니다.${players === 2 ? "<br>두 명이 하면 회색 중립군이 영토를 나눠 갖고 지키기만 합니다." : ""}</p><div class="game-meta">2–6명 (사람 1–6명, 나머지는 컴퓨터) · ${armies}${players === 2 ? " · 중립군과 함께" : ""}</div><div class="mode-select"><label><input type="radio" name="cq-way" value="local" ${room ? "" : "checked"}> 한 화면에서</label><label><input type="radio" name="cq-way" value="net" ${room ? "checked" : ""}> 온라인 멀티</label></div>${room ? `<small id="cq-net" class="session-note">기기 2–6대가 각자 자기 색으로 싸웁니다. 자리와 이름, 컴퓨터는 방에서 정합니다. 비밀 임무는 한 화면에서만 할 수 있습니다.</small>` : ""}<div class="ai-options">${room ? "" : `<label>사람 수<select id="cq-humans">${[1, 2, 3, 4, 5, 6].map((n) => option(n, `${n}명`, n === h)).join("")}</select></label><label>컴퓨터 수<select id="cq-opponents">${Array.from({ length: SEATS - h - (h === 1 ? 1 : 0) + 1 }, (_, k) => k + (h === 1 ? 1 : 0)).map((n) => option(n, n ? `컴퓨터 ${n}명` : "없음", n === computers)).join("")}</select></label>`}<label>이동 규칙<select id="cq-move">${(Object.keys(MOVE_RULES) as MoveRule[]).map((m) => option(m, MOVE_RULES[m], m === preferences.move)).join("")}</select></label><label>승리 조건<select id="cq-mode">${(Object.keys(MODES) as Mode[]).filter((m) => !room || m !== "missions").map((m) => option(m, MODES[m], m === preferences.mode)).join("")}</select></label>${preferences.mode === "turns" ? `<label>라운드 수<select id="cq-rounds">${ROUND_CHOICES.map((r) => option(r, `${r}라운드`, r === preferences.rounds)).join("")}</select></label>` : ""}${computers || room ? `<label>컴퓨터 난이도<select id="cq-difficulty">${(Object.keys(LEVELS) as Level[]).map((l) => option(l, LEVELS[l].label, l === preferences.level)).join("")}</select></label>` : ""}</div><div class="tour-names" role="group" aria-label="플레이어 이름" ${room ? "hidden" : ""}>${Array.from({ length: h }, (_, i) => `<label>${h === 1 ? "내 이름" : `플레이어 ${i + 1} 이름`}<input class="cq-name" data-seat="${i}" maxlength="8" autocomplete="off" placeholder="${h === 1 ? "나" : `플레이어 ${i + 1}`}" value="${escape(preferences.names[i] ?? "")}"></label>`).join("")}</div><button id="cq-start" class="primary">작전 시작 <span>↗</span></button></div><div class="feature-art cq-art" role="img" aria-label="대륙 쟁탈전 지도 미리보기"><div class="cq-mini"><i></i><i></i><i></i><i></i></div><span>CLAIM, REINFORCE, ATTACK, MOVE</span></div></section>`;
     const field = <E extends HTMLElement>(id: string) => host.querySelector<E>(`#${id}`);
     const read = () => {
       const typed = [...host.querySelectorAll<HTMLInputElement>(".cq-name")].map((input) => input.value);
@@ -218,7 +218,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
         level: (field<HTMLSelectElement>("cq-difficulty")?.value ?? preferences.level) as Level,
         wifi: host.querySelector<HTMLInputElement>("input[name=cq-way][value=net]")?.checked ?? !!preferences.wifi,
       };
-      // Secret missions are not played over Wi-Fi yet.
+      // Secret missions are not played online yet.
       if (preferences.wifi && preferences.mode === "missions") preferences.mode = "conquest";
       nav.remember({ ...preferences, names: [...preferences.names] });
     };
@@ -246,7 +246,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     };
   }
   function start() {
-    // Over Wi-Fi the room's window comes first; the game begins when the host starts it.
+    // Online the room's window comes first; the game begins when the host starts it.
     if (preferences.wifi) return net.open();
     net.leave();
     wifi = false;
@@ -305,7 +305,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     $("cq-auto").onclick = () => {
       if (!state || !settingUp(state) || !mine()) return;
       autoSetup = true;
-      // Over Wi-Fi each placement is still a move of the room's, made one after another.
+      // Online each placement is still a move of the room's, made one after another.
       if (wifi) return computer();
       fastSetup();
     };
@@ -363,7 +363,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     else if (e.key === "0") view.fit();
   }
   const busy = () => !!view?.animating || state !== shown || thinking || performance.now() < lockedUntil || !!document.querySelector("dialog[open]");
-  /** Whether a person at this screen is to move (and has not left the setting up to the computer); over Wi-Fi, this device. */
+  /** Whether a person at this screen is to move (and has not left the setting up to the computer); online, this device. */
   const mine = () => !!state && state.phase !== "over" && (wifi ? !!played && net.mine(played) : human(state.turn));
   const playing = () => mine() && !(autoSetup && settingUp(state!));
   /** A change of mine, through the rules; input waits until the table has come to rest. */
@@ -556,7 +556,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     );
   }
   /**
-   * Over Wi-Fi the host's computer plays its seats (and a person's whose device dropped) through the room, as it would
+   * Online the host's computer plays its seats (and a person's whose device dropped) through the room, as it would
    * at one screen; a device whose person chose 자동 배치 places its own armies the same way, one move at a time.
    */
   function netComputer() {
@@ -615,11 +615,11 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
       later(() => hand(false), 250);
     }
   }
-  /** The person the result is told to as "승리" or "패배": me alone against computers, or this device over Wi-Fi. */
+  /** The person the result is told to as "승리" or "패배": me alone against computers, or this device online. */
   const alone = () => (wifi ? myPlayer() >= 0 : humans === 1);
   const myself = () => (wifi ? myPlayer() : 0);
   /**
-   * Who sees the cards and the mission in the corner: the person to move, or me while a computer plays. Over Wi-Fi a
+   * Who sees the cards and the mission in the corner: the person to move, or me while a computer plays. Online a
    * device shows only its own player's cards (the state holding everyone's is on every device all the same, until the
    * stage that hides information).
    */
@@ -889,7 +889,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     if (over) $("cq-final").textContent = verdict(s);
     result.hidden = !over;
   }
-  /** Over Wi-Fi, the room's own words while another plays (a drop, a request, a move being sent), or null. */
+  /** Online, the room's own words while another plays (a drop, a request, a move being sent), or null. */
   function roomWords() {
     const line = played ? net.line(played) : null;
     return line && line !== `${net.who(conquestNet.toMove(played!))} 차례입니다.` ? line : null;

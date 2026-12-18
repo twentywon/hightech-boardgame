@@ -28,7 +28,7 @@ export const hulaConfig: PointConfig<State> = {
   game: hula,
   contact: (sound) => sound.card(),
   // The panel's words (the round and everyone's points) stand over the table's lower left (`HUD` in chrome.ts).
-  // Over Wi-Fi the cards out of my sight are blind ones (`net.ts`).
+  // Online the cards out of my sight are blind ones (`net.ts`).
   view: (host, quality, _variant, _mode, _level, net) => new HulaView(host, quality, net),
   colors: HULA_COLORS,
   keyPoints,
@@ -37,7 +37,7 @@ export const hulaConfig: PointConfig<State> = {
   // The others' hands are hidden, and a card drawn cannot be put back.
   computerOnly: true,
   noUndo: true,
-  // Over Wi-Fi each device holds its own hand, two to four round the table (`net.ts`).
+  // Online each device holds its own hand, two to four round the table (`net.ts`).
   net: hulaNet,
   showMovable: false,
   // The computer takes a moment over each card, so that its play can be followed; a claim is quick.
@@ -58,7 +58,7 @@ export const hulaConfig: PointConfig<State> = {
       id: "rivals",
       kind: "choice",
       label: "상대",
-      // Over Wi-Fi the room's seats say who plays.
+      // Online the room's seats say who plays.
       net: false,
       value: "3",
       options: [
@@ -90,13 +90,13 @@ export const hulaConfig: PointConfig<State> = {
   english: "Hula",
   number: "NO. 108 — MELD AND GO OUT",
   intro: `<p>같은 숫자나 같은 무늬로 이어지는 카드를 모아 바닥에 등록하고, 남의 묶음에 붙여 가며 손을 비우는 한국식 러미.<br>캠핑장 테이블에서 컴퓨터 1~3명과 겨룹니다. 한 번에 모두 털면 <b>훌라!</b></p>`,
-  meta: `나 대 컴퓨터 1~3명 · 와이파이 여럿이 2~4명 · 카드 52장 · ${HAND}장씩 · 1·3·5판`,
+  meta: `나 대 컴퓨터 1~3명 · 온라인 멀티 2~4명 · 카드 52장 · ${HAND}장씩 · 1·3·5판`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>MELD AND GO OUT</span>`,
   artClass: "cards-art",
   artLabel: "훌라 미리보기",
   tableLabel: "THE CAMP TABLE",
-  // (Over Wi-Fi no number of rivals is given: the room's seats say how many play.)
-  tableNote: (variant, options) => `${options.rivals === undefined ? "와이파이 여럿이" : `${Math.min(3, Math.max(1, Number(options.rivals))) + 1}명`} · ${HAND}장씩 · ${Number(variant) || 3}판`,
+  // (Online no number of rivals is given: the room's seats say how many play.)
+  tableNote: (variant, options) => `${options.rivals === undefined ? "온라인 멀티" : `${Math.min(3, Math.max(1, Number(options.rivals))) + 1}명`} · ${HAND}장씩 · ${Number(variant) || 3}판`,
   rulesTitle: "모아서 등록하고, 먼저 손을 비우세요",
   rules:
     part(
@@ -147,7 +147,7 @@ export const hulaConfig: PointConfig<State> = {
       ),
     ) +
     part(
-      "와이파이 여럿이",
+      "온라인 멀티",
       table(
         ["자리", "기기 2~4대가 1번부터 차례로 앉습니다. 3·4번 자리는 방장이 컴퓨터로 채우거나 닫을 수 있습니다. 내 다음 차례인 사람이 내 왼쪽에 앉습니다."],
         ["보이는 것", "내 패만 앞면이고, 다른 사람의 패와 더미는 뒷면으로만 보입니다. 바닥의 묶음과 버린 카드는 모두에게 보이고, 판이 끝나면 남은 패가 모두 펼쳐집니다."],

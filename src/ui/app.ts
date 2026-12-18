@@ -141,7 +141,7 @@ import { Sound } from "../engine/sound";
 import { NetTable } from "./net-table";
 import { canJoin, openJoin, joinLabel } from "./net-join";
 import { joinPending, planJoin, type JoinPlan } from "./net-lobby";
-import { idOf, OWN_WIFI, type Playable } from "../net/route";
+import { onlineGames } from "../net/route";
 import { gomokuMove, gomokuNet } from "../net/boards";
 const app = document.querySelector<HTMLDivElement>("#app")!;
 let state = createGame(),
@@ -297,7 +297,7 @@ let aiOptions = getAIOptions(),
   human: Player = 1;
 let sessionGeneration = 0;
 let aiError = "";
-/** Gomoku over Wi-Fi (와이파이 여럿이): the room's game is on the table; `wantWifi`, the setup chose it. */
+/** Gomoku online (온라인 멀티): the room's game is on the table; `wantWifi`, the setup chose it. */
 let wifi = false,
   wantWifi = false;
 const isAITurn = () => (wifi ? gomokuRoom.computer(state) : mode === "ai" && state.turn !== human);
@@ -516,7 +516,7 @@ type GameSelection =
   | "territory"
   | null;
 function gomokuSetup() {
-  return `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 01 — STRATEGY</span><h2>오목 <span>Gomoku</span></h2><p>다섯 개의 돌, 무한한 가능성.<br>단순한 규칙 속 깊은 한 수를 만나보세요.</p><div class="game-meta">2인 · 약 10분 · 전략 보드게임</div><div class="mode-select"><label><input type="radio" name="mode" value="local" ${mode === "local" && !wantWifi ? "checked" : ""}> 로컬 2인</label><label><input type="radio" name="mode" value="ai" ${mode === "ai" && !wantWifi ? "checked" : ""}> 컴퓨터 대전</label><label><input type="radio" name="mode" value="net" ${wantWifi ? "checked" : ""}> 와이파이 · 온라인</label></div>${aiForm()}<label class="rule-option"><input type="checkbox" id="allow-33" ${allowDoubleThree ? "checked" : ""}> 삼삼(3-3) 허용<small>끄면 열린 삼을 한 번에 두 개 만드는 수를 둘 수 없습니다.</small></label><button class="primary" id="start">테이블에 앉기 <span>↗</span></button></div><div class="feature-art" role="img" aria-label="나무 오목판 미리보기"><div class="mini-board"><div class="mini-grid">${[35, 36, 37, 48, 49, 61, 62, 73].map((n, i) => `<i style="--r:${Math.floor(n / 11)};--c:${n % 11}" class="${i % 2 ? "white" : "black"}"></i>`).join("")}</div></div><span>한 수에 담긴 작은 여행</span></div></section>`;
+  return `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 01 — STRATEGY</span><h2>오목 <span>Gomoku</span></h2><p>다섯 개의 돌, 무한한 가능성.<br>단순한 규칙 속 깊은 한 수를 만나보세요.</p><div class="game-meta">2인 · 약 10분 · 전략 보드게임</div><div class="mode-select"><label><input type="radio" name="mode" value="local" ${mode === "local" && !wantWifi ? "checked" : ""}> 로컬 2인</label><label><input type="radio" name="mode" value="ai" ${mode === "ai" && !wantWifi ? "checked" : ""}> 컴퓨터 대전</label><label><input type="radio" name="mode" value="net" ${wantWifi ? "checked" : ""}> 온라인 멀티</label></div>${aiForm()}<label class="rule-option"><input type="checkbox" id="allow-33" ${allowDoubleThree ? "checked" : ""}> 삼삼(3-3) 허용<small>끄면 열린 삼을 한 번에 두 개 만드는 수를 둘 수 없습니다.</small></label><button class="primary" id="start">테이블에 앉기 <span>↗</span></button></div><div class="feature-art" role="img" aria-label="나무 오목판 미리보기"><div class="mini-board"><div class="mini-grid">${[35, 36, 37, 48, 49, 61, 62, 73].map((n, i) => `<i style="--r:${Math.floor(n / 11)};--c:${n % 11}" class="${i % 2 ? "white" : "black"}"></i>`).join("")}</div></div><span>한 수에 담긴 작은 여행</span></div></section>`;
 }
 /** Wires the gomoku setup panel, in the collection or in the new-game dialog. */
 function bindGomokuSetup() {
@@ -537,7 +537,7 @@ function bindGomokuSetup() {
     showStats();
   };
   $("ai-color").onchange = rememberAI;
-  // Over Wi-Fi only the computer's level is asked (for a seat the host gives the computer); sides are taken in the room.
+  // Online only the computer's level is asked (for a seat the host gives the computer); sides are taken in the room.
   const arrange = (chosen: string) => {
     $("ai-options").hidden = chosen === "local";
     $("ai-color").closest("label")!.hidden = chosen === "net";
@@ -550,7 +550,7 @@ function bindGomokuSetup() {
     const chosen = document.querySelector<HTMLInputElement>("input[name=mode]:checked")!.value;
     allowDoubleThree = $<HTMLInputElement>("allow-33").checked;
     wantWifi = chosen === "net";
-    // Over Wi-Fi the room's window comes first; the game begins when the host starts it.
+    // Online the room's window comes first; the game begins when the host starts it.
     if (wantWifi) return gomokuRoom.open();
     gomokuRoom.leave();
     wifi = false;
@@ -563,7 +563,7 @@ function bindGomokuSetup() {
 function askNewGame() {
   setupDialog(fillGomokuSetup);
 }
-/** The setup in a window over the table: over Wi-Fi a request to the room instead. */
+/** The setup in a window over the table: online a request to the room instead. */
 function fillGomokuSetup(host: HTMLElement) {
   if (wifi && gomokuRoom.playing) return gomokuRoom.newGame(host);
   host.innerHTML = gomokuSetup();
@@ -593,32 +593,21 @@ function enter(id: Exclude<GameSelection, null>, category: string, people: strin
   app.innerHTML = `<main class="entry-backdrop" aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
   entryDialog(game.name, `${game.name} 대국 설정`, [panel], leave, rules);
 }
-/** The games of this edition, each with whether it has 와이파이 여럿이 (the collection's 참가하기 routes to them). */
-function wifiGames(): Playable[] {
-  return games.filter((g) => g.available).map((g) => {
-    const id = idOf(g.en);
-    return { id, name: g.name, wifi: OWN_WIFI.includes(id) || !!pointGames[id]?.config.net };
-  });
-}
-/**
- * A room chosen in the collection's 참가하기: its game is mounted as a tile press would (its setup laid unseen),
- * the setup's 와이파이 여럿이 is chosen and its start pressed, and the room window that opens joins as a guest by the
- * plan, over the game's picture. No setup window comes between; the host's room decides the rest.
- */
+/** Open the approved online room directly from the collection. */
 function joinRoom(plan: JoinPlan) {
   planJoin(plan);
   menu(plan.game as Exclude<GameSelection, null>);
   const panel = document.getElementById("game-detail"),
-    wifiPill = panel?.querySelector<HTMLInputElement>('.mode-select input[value="net"]');
-  if (panel && wifiPill) {
-    wifiPill.checked = true;
-    wifiPill.dispatchEvent(new Event("change", { bubbles: true }));
+    onlineMode = panel?.querySelector<HTMLInputElement>('.mode-select input[value="net"]');
+  if (panel && onlineMode) {
+    onlineMode.checked = true;
+    onlineMode.dispatchEvent(new Event("change", { bubbles: true }));
     // A setup that draws itself again on a change has a new start button by now.
     panel.querySelector<HTMLButtonElement>(".feature-copy button.primary")?.click();
   }
   if (joinPending()) {
-    // Nothing took the plan (a game without Wi-Fi play here): back to the collection.
-    plan.online?.link.close();
+    // Nothing took the plan (a game without online play here): back to the collection.
+    plan.link.close();
     planJoin(null);
     return leave();
   }
@@ -638,7 +627,7 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
     // The table sat down at knows which game it is (its information is laid over the table for some).
     document.documentElement.dataset.game = selected;
   }
-  // A gomoku room over Wi-Fi is left with its table.
+  // A gomoku room online is left with its table.
   gomokuRoom.leave();
   wifi = false;
   clear();
@@ -655,7 +644,7 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   bindHeader();
   // 참가하기 (the user asked): whatever game the host chose, its invitation opens that game's room here.
   const join = document.getElementById("join-room");
-  if (join) join.onclick = () => openJoin({ games: wifiGames(), go: joinRoom });
+  if (join) join.onclick = () => openJoin(onlineGames((id) => !!pointGames[id]?.config.net), joinRoom);
   $("update-log").onclick = () => messageDialog("업데이트 로그", updateLog(), [{ text: "닫기", action: () => {} }]);
   const rail = $("game-rail"),
     tiles = () => [...rail.querySelectorAll<HTMLButtonElement>(".game-entry:not([hidden]) .game-card")];
@@ -801,7 +790,7 @@ function game() {
     view.onContact = () => sound.stone();
     view.onSelect = (p, confirm) => {
       refusal = "";
-      // Over Wi-Fi a tap out of my turn is told why.
+      // Online a tap out of my turn is told why.
       if (wifi && p && confirm && view && !view.moving && state.winner === null && !gomokuRoom.mine(state)) return gomokuRoom.warn(state);
       if (!p || !canPlay() || state.board[p.row][p.col] || barred(p)) {
         if (p && canPlay() && barred(p)) refusal = "삼삼 금지 자리입니다. 다른 곳에 두세요.";
@@ -872,7 +861,7 @@ function place(p: Point) {
   if (!canPlay()) return;
   sound.unlock();
   const next = play(state, p);
-  // Over Wi-Fi the stone goes to the room; it is shown when the room tells it (at once on the host's device).
+  // Online the stone goes to the room; it is shown when the room tells it (at once on the host's device).
   if (next && wifi) {
     candidate = null;
     view?.preview(null, state.turn);
@@ -917,7 +906,7 @@ function takeBack() {
   const count = undoCount();
   // A take-back may come while the table is still turning to the next player.
   if (!count || !view || document.querySelector("dialog[open]")) return;
-  // Over Wi-Fi an undo is a request the other accepts; the room then rebuilds the game on both devices.
+  // Online an undo is a request the other accepts; the room then rebuilds the game on both devices.
   if (wifi) return gomokuRoom.undo();
   const previous = undo(state, count);
   if (!previous) return;
@@ -965,7 +954,7 @@ function scheduleAI() {
           return;
         }
         const next = result.move && play(state, result.move);
-        // Over Wi-Fi the host's computer moves through the room, which tells both devices.
+        // Online the host's computer moves through the room, which tells both devices.
         if (next && wifi) {
           const refused = gomokuRoom.commit(gomokuMove(result.move!), state.turn - 1);
           if (refused) showAIError(refused);

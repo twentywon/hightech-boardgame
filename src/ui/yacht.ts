@@ -29,7 +29,7 @@ import { NetTable } from "./net-table";
 import { yachtHold, yachtNet, yachtRoll, yachtScore } from "../net/screens";
 import type { Move as NetMove } from "../games/points/types";
 
-/** "net": two devices on one Wi-Fi (와이파이 여럿이), each rolling for its own sheet. */
+/** "net": two devices on one Wi-Fi (온라인 멀티), each rolling for its own sheet. */
 export type YachtMode = "solo" | "local" | "ai" | "net";
 export interface YachtOptions {
   mode: YachtMode;
@@ -95,7 +95,7 @@ export function mountYacht(
     }, ms);
     timers.add(timer);
   };
-  /** Over Wi-Fi the room's game is `state` itself; `wifi` says a room's game is on the table. */
+  /** Online the room's game is `state` itself; `wifi` says a room's game is on the table. */
   let wifi = false;
   const mineNow = () => net.mine(state);
   const computerTurn = (s: State = state) => (wifi ? !s.over && !mineNow() : mode === "ai" && s.turn === 1 && !s.over);
@@ -148,10 +148,10 @@ export function mountYacht(
     view = null;
   }
   function setup(host = nav.setupHost) {
-    // Over Wi-Fi the 새 게임 window asks the room instead.
+    // Online the 새 게임 window asks the room instead.
     if (wifi && net.playing && host !== nav.setupHost) return net.newGame(host);
     if (host === nav.setupHost) stop();
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 05 — FIVE DICE</span><h2>요트 다이스 <span>Yacht Dice</span></h2><p>주사위 다섯 개, 세 번의 기회.<br>남길 눈을 골라 열두 칸의 족보를 채우세요.</p><div class="game-meta">1–2인 · 12라운드 · 주사위 5개</div><div class="mode-select"><label><input type="radio" name="yd-mode" value="solo"> 혼자 하기</label><label><input type="radio" name="yd-mode" value="local"> 로컬 2인</label><label><input type="radio" name="yd-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="yd-mode" value="net"> 와이파이 · 온라인</label></div><small id="yd-options" class="session-note" hidden>컴퓨터 대전에서는 내가 먼저 굴립니다.</small><small id="yd-net" class="session-note" hidden>와이파이 또는 온라인으로 두 기기가 각자 자기 점수표를 채웁니다. 상대가 굴리는 주사위도 내 화면에서 봅니다.</small><button id="yd-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art yacht-art" role="img" aria-label="요트 다이스 테이블 미리보기"><div class="yd-mini">${[5, 5, 5, 2, 2].map((n, i) => `<i class="yd-mini-die d${i}">${PIPS[n]}</i>`).join("")}</div><span>FIVE DICE, THREE ROLLS</span></div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 05 — FIVE DICE</span><h2>요트 다이스 <span>Yacht Dice</span></h2><p>주사위 다섯 개, 세 번의 기회.<br>남길 눈을 골라 열두 칸의 족보를 채우세요.</p><div class="game-meta">1–2인 · 12라운드 · 주사위 5개</div><div class="mode-select"><label><input type="radio" name="yd-mode" value="solo"> 혼자 하기</label><label><input type="radio" name="yd-mode" value="local"> 로컬 2인</label><label><input type="radio" name="yd-mode" value="ai"> 컴퓨터 대전</label><label><input type="radio" name="yd-mode" value="net"> 온라인 멀티</label></div><small id="yd-options" class="session-note" hidden>컴퓨터 대전에서는 내가 먼저 굴립니다.</small><small id="yd-net" class="session-note" hidden>두 기기가 각자 자기 점수표를 채웁니다. 상대가 굴리는 주사위도 내 화면에서 봅니다.</small><button id="yd-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art yacht-art" role="img" aria-label="요트 다이스 테이블 미리보기"><div class="yd-mini">${[5, 5, 5, 2, 2].map((n, i) => `<i class="yd-mini-die d${i}">${PIPS[n]}</i>`).join("")}</div><span>FIVE DICE, THREE ROLLS</span></div></section>`;
     const radios = document.querySelectorAll<HTMLInputElement>("input[name=yd-mode]");
     const remember = () => {
       preferences = { mode: [...radios].find((r) => r.checked)!.value as YachtMode };
@@ -168,7 +168,7 @@ export function mountYacht(
     $("yd-start").onclick = start;
   }
   function start() {
-    // Over Wi-Fi the room's window comes first; the game begins when the host starts it.
+    // Online the room's window comes first; the game begins when the host starts it.
     if (preferences.mode === "net") return net.open();
     net.leave();
     wifi = false;
@@ -233,7 +233,7 @@ export function mountYacht(
   }
   /** Setting a die aside is instant and may be repeated; the rules validate it. */
   function hold(index: number) {
-    // Over Wi-Fi a die set aside is a move too, so that the other device sees it.
+    // Online a die set aside is a move too, so that the other device sees it.
     if (wifi) return act((s) => toggleHold(s, index), yachtHold(index));
     if (busy() || computerTurn()) return;
     const next = toggleHold(state, index);
@@ -260,7 +260,7 @@ export function mountYacht(
     later(update, 240);
     apply(next);
   }
-  /** Whether the computer plays the player to move: this screen's, or over Wi-Fi the host's for a seat. */
+  /** Whether the computer plays the player to move: this screen's, or online the host's for a seat. */
   const computerToMove = () => (wifi ? net.computer(state) : computerTurn());
   /** The computer plays its turn one visible step at a time. */
   function computer() {

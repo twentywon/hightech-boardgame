@@ -37,7 +37,7 @@ export const tableTennisConfig: PointConfig<State> = {
         `${p === 0 ? `<span class="tt-game">GAME ${gameNumber(state)}</span>${gameTable(state, seat === undefined ? undefined : ["빨강", "파랑"])}` : ""}<span class="tt-points">${state.score[p]}</span><i class="tt-serve${state.winner === null && serverOf(state) === p ? " on" : ""}" aria-hidden="true"></i>`,
     ) as [string, string],
   view: (host, quality, _variant, _mode, level, _net, live) => new TableTennisView(host, quality, level, live),
-  // Over Wi-Fi (와이파이 여럿이) two devices hold a paddle each, the hall run by the host's (`src/net/live.ts`); a point
+  // Online (온라인 멀티) two devices hold a paddle each, the hall run by the host's (`src/net/live.ts`); a point
   // is the host's move alone. A dropped player's paddle is the host's computer's until they come back.
   net: {
     seats: () => (["빨강", "파랑"] as const).map((label, p) => ({ label, color: TABLE_TENNIS_COLORS[p], kinds: ["computer"] })),
@@ -66,7 +66,7 @@ export const tableTennisConfig: PointConfig<State> = {
   english: "Table Tennis",
   number: "NO. 75 — FIRST TO ELEVEN",
   intro: `<p>탁구 클럽의 경기장, 내 쪽 끝에서 탁구대를 내려다봅니다.<br>라켓을 휘둘러 컴퓨터와 랠리를 주고받으세요. ${POINTS}점 단판 승부 또는 ${SHORT}점 3게임 경기입니다.</p>`,
-  meta: `컴퓨터 대전 · 와이파이 여럿이 · ${POINTS}점 단판 또는 ${SHORT}점 3게임 · 실시간`,
+  meta: `컴퓨터 대전 · 온라인 멀티 · ${POINTS}점 단판 또는 ${SHORT}점 3게임 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>FIRST TO ${POINTS}</span>`,
   artClass: "foosball-art",
   artLabel: "탁구대 미리보기",
@@ -110,7 +110,7 @@ export const tableTennisConfig: PointConfig<State> = {
         ["낮은 공", "네트보다 낮은 공을 세게 치면 네트에 걸리기 쉽습니다. 공이 튀어 오른 꼭대기에서 치는 것이 좋습니다."],
       ),
     ) +
-    part("와이파이 여럿이", table(["함께 하기", "같은 와이파이의 두 기기가 라켓을 하나씩 잡습니다. 방장이 빨강, 들어온 사람이 파랑이고, 저마다 자기 쪽 끝 뒤에서 탁구대를 봅니다. 첫 게임은 파랑이 먼저 서브합니다."], ["일시정지", "한 사람이 멈추면 두 기기 모두 멈추고, 누구든 다시 누르면 이어집니다."], ["연결이 끊기면", "끊긴 사람의 라켓은 다시 들어올 때까지 방장 기기의 컴퓨터가 잡습니다."], ["시점", "방장이 빨강을 잡으면 혼자 할 때처럼 시점이 옆으로 따라가고 높은 공에 올라갑니다. 다른 자리에서는 시점이 제자리에 있고, 타점 표시는 나오지 않습니다."])) +
+    part("온라인 멀티", table(["함께 하기", "두 사람이 각자 기기에서 라켓을 하나씩 잡습니다. 방장이 빨강, 들어온 사람이 파랑이고, 저마다 자기 쪽 끝 뒤에서 탁구대를 봅니다. 첫 게임은 파랑이 먼저 서브합니다."], ["일시정지", "한 사람이 멈추면 두 기기 모두 멈추고, 누구든 다시 누르면 이어집니다."], ["연결이 끊기면", "끊긴 사람의 라켓은 다시 들어올 때까지 방장 기기의 컴퓨터가 잡습니다."], ["시점", "방장이 빨강을 잡으면 혼자 할 때처럼 시점이 옆으로 따라가고 높은 공에 올라갑니다. 다른 자리에서는 시점이 제자리에 있고, 타점 표시는 나오지 않습니다."])) +
     part("레벨", table(["쉬움", "컴퓨터가 느리게 움직이고 자주 놓치며, 공을 천천히 가운데로 넘깁니다. 타점 표시가 보입니다."], ["보통", "옆으로 치거나 휘게 한 공도 재빨리 따라가 받아 넘기고, 좌우로 나눠 칩니다."], ["어려움", "아주 빠르게 읽고 따라가 옆으로 크게 휜 공도 거의 다 받아 내며, 내 라켓에서 먼 쪽으로 세게 칩니다. 공이 조금만 떠도 <b>스매싱</b>을 날립니다."])) +
     part("처음이라면", notes("공이 내 코트에 튄 뒤 올라올 때, 공의 바로 뒤에 라켓을 갖다 대기만 해도 넘어갑니다.", "익숙해지면 공이 맞는 순간 라켓을 앞으로 살짝 밀어 쳐 보세요.", "치고 나면 라켓을 탁구대 가운데 뒤쪽으로 되돌려 다음 공을 기다립니다.")),
   help: "마우스: 탁구대 위로 움직이면 라켓이 그대로 따라옵니다<br>터치: 끌어서 움직입니다<br>키보드: 방향키, 스페이스로 서브 띄우기·치기",

@@ -3,9 +3,7 @@ package kr.worldtable.games;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -20,14 +18,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/** Full-screen offline WebView. LanBridge hosts and discovers Wi-Fi rooms for four-digit invitations. */
+/** The packaged game uses WebRTC for online rooms directly in the WebView. */
 public class MainActivity extends Activity {
     private WebView web;
-    /** Lets the Wi-Fi hand multicast to the app while it is on screen: mDNS names of the other devices need it. */
-    private WifiManager.MulticastLock multicast;
-    /** The Wi-Fi rooms of 와이파이 여럿이 (hosting, finding, connections). */
-    private LanBridge lan;
-
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -37,7 +30,7 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * The WebView and its bridge, opened at the page (or at the state Android kept). Built again, opened afresh at the
+     * The WebView opened at the page (or at the state Android kept). Built again, opened afresh at the
      * collection, when the page's process ends ({@link #rebuild}).
      */
     @SuppressLint("SetJavaScriptEnabled")
@@ -58,18 +51,10 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         web.setWebChromeClient(new WebChromeClient());
-        lan = new LanBridge(this, web);
-        web.addJavascriptInterface(lan, "wtgNet");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !"file".equals(request.getUrl().getScheme());
-            }
-
-            /** A page opened anew owns none of the old page's rooms or connections. */
-            @Override
-            public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                lan.reset();
             }
 
             /**
@@ -88,25 +73,18 @@ public class MainActivity extends Activity {
         else web.loadUrl("file:///android_asset/index.html");
     }
 
-    /** A new WebView and bridge in place of the ones whose page process ended; the old ones are let go. */
+    /** Replace the WebView if its renderer stops. */
     private void rebuild() {
         WebView dead = web;
-        LanBridge old = lan;
-        try {
-            old.destroy();
-        } catch (RuntimeException e) {
-            // Its connections are gone with the page in any case.
-        }
         build(null);
         try {
             dead.destroy();
         } catch (RuntimeException e) {
             // Already torn down with its process.
         }
-        lan.onStart();
         web.onResume();
         hideBars();
-        Toast.makeText(this, "화면을 다시 불러왔습니다. 와이파이 방은 다시 열어 주세요.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "화면을 다시 불러왔습니다. 온라인 방은 다시 열어 주세요.", Toast.LENGTH_LONG).show();
     }
 
     /** Full screen: the system bars come back with a swipe from the edge and go again by themselves. */
@@ -167,7 +145,6 @@ public class MainActivity extends Activity {
     /** Music and the tables' clocks rest while the app is not on screen. */
     @Override
     protected void onPause() {
-        if (multicast != null && multicast.isHeld()) multicast.release();
         web.onPause();
         web.pauseTimers();
         super.onPause();
@@ -176,38 +153,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        try {
-            if (multicast == null) {
-                WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
-                if (wifi != null) {
-                    multicast = wifi.createMulticastLock("wtg-mdns");
-                    multicast.setReferenceCounted(false);
-                }
-            }
-            if (multicast != null) multicast.acquire();
-        } catch (RuntimeException e) {
-            // Without it only devices that give their address plainly can be reached; the rest of the app is unchanged.
-        }
         web.resumeTimers();
         web.onResume();
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
-        lan.onStart();
-    }
-
-    /** Off screen: the Wi-Fi room stays open for a while, then closes until the app comes back (`LanBridge`). */
-    @Override
-    protected void onStop() {
-        lan.onStop();
-        super.onStop();
-    }
-
-    @Override
     protected void onDestroy() {
-        lan.destroy();
         web.destroy();
         super.onDestroy();
     }
