@@ -32,6 +32,7 @@ import { ChessView } from "../games/chess/view";
 import { Sound } from "../engine/sound";
 import { guideDialog, modal, setupDialog } from "./dialog";
 import { NetTable } from "./net-table";
+import type { TableController } from "./net-lobby";
 import { chessAction, chessMove, chessNet } from "../net/boards";
 interface Navigation {
   header: () => string;
@@ -40,11 +41,6 @@ interface Navigation {
   setupHost: HTMLElement;
   preferences: AIOptions;
   remember: (options: AIOptions) => void;
-}
-export interface ChessController {
-  /** Shows the game's 게임 방법. */
-  rules(): void;
-  dispose(): void;
 }
 const names: Record<PieceSymbol, string> = {
   p: "폰",
@@ -61,7 +57,7 @@ const glyphs: Record<Color, Record<PieceSymbol, string>> = {
 export function mountChess(
   root: HTMLElement,
   nav: Navigation,
-): ChessController {
+): TableController {
   const ai = new ChessAIClient(),
     sound = new Sound();
   let preferences = { ...nav.preferences },
@@ -764,6 +760,7 @@ export function mountChess(
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
     rules,
+    join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
       net.dispose();

@@ -14,7 +14,7 @@ export const pinForm = `<form class="net-pin-form" novalidate>
   <p id="net-pin-note" class="net-pair-note" role="status"></p>
 </form>`;
 
-export function bindOnline(body: HTMLElement, name: () => string, join: (target: OnlineJoin) => string | void, game?: string, id?: string) {
+export function bindOnline(body: HTMLElement, name: () => string, join: (target: OnlineJoin) => string | void) {
   const form = body.querySelector<HTMLFormElement>(".net-pin-form");
   if (!form) return;
   const input = form.querySelector<HTMLInputElement>("#net-pin")!;
@@ -51,7 +51,7 @@ export function bindOnline(body: HTMLElement, name: () => string, join: (target:
     try {
       const target = await joinOnline(pin, name(), request.signal, () => {
         note.textContent = "방장에게 참가를 요청했습니다. 수락을 기다리는 중…";
-      }, game, id);
+      });
       if (request.signal.aborted || !form.isConnected) return target.link.close();
       const error = join(target);
       if (error) target.link.close();

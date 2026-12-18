@@ -33,6 +33,7 @@ import { Sound } from "../engine/sound";
 import { guideDialog, setupDialog } from "./dialog";
 import type { Mode } from "../core/storage";
 import { NetTable } from "./net-table";
+import type { TableController } from "./net-lobby";
 import { choosing, formationMove, janggiMove, janggiNet, type JanggiRoom } from "../net/boards";
 
 export interface JanggiOptions {
@@ -53,11 +54,6 @@ interface Navigation {
   preferences: JanggiOptions;
   remember: (options: JanggiOptions) => void;
 }
-export interface JanggiController {
-  /** Shows the game's 게임 방법. */
-  rules(): void;
-  dispose(): void;
-}
 const SIDE: Record<Side, string> = { cho: "초", han: "한" };
 const FORMATION_NAME: Record<Formation, string> = {
   NENE: "마상마상",
@@ -66,7 +62,7 @@ const FORMATION_NAME: Record<Formation, string> = {
   ENNE: "상마마상",
 };
 
-export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiController {
+export function mountJanggi(root: HTMLElement, nav: Navigation): TableController {
   const ai = new JanggiAIClient(),
     // Hints use their own Worker so they never cancel the opponent's search.
     hintAI = new JanggiAIClient(),
@@ -602,6 +598,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): JanggiControlle
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
     rules,
+    join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
       net.dispose();

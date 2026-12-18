@@ -1,4 +1,4 @@
-import { server, joinWithPin } from "./online-directory";
+import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { selectGame } from "./library";
 
@@ -20,6 +20,7 @@ async function open(context: BrowserContext) {
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await server.attach(page);
   return { page, errors };
 }
 function contextOf(browser: Browser, info: TestInfo) {
@@ -45,13 +46,11 @@ async function lobby(page: Page, game: string, name: string) {
   await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
 /** The host invites, the guest enters a code and the host accepts: both see the room. */
 async function pair(host: Page, guest: Page, game: string, name: string) {
-  await lobby(guest, game, name);
-  await guest.locator("#net-join").click();
+  await joinWindow(guest, name);
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(host.locator(".net-people li", { hasText: name })).toBeVisible();
@@ -222,8 +221,7 @@ test("dominoes in the app: each phone holds its own hand, the two lay in turn an
     [host, guest] = pages;
   await lobby(host, "도미노", "방장");
   await host.locator("#net-host").click();
-  await lobby(guest, "도미노", "민수");
-  await guest.locator("#net-join").click();
+  await joinWindow(guest, "민수");
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await start(host, pages);

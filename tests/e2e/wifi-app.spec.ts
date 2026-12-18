@@ -1,4 +1,4 @@
-import { server, joinWithPin, roomPin, approve } from "./online-directory";
+import { server, joinWindow, joinWithPin, roomPin, approve } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
@@ -25,6 +25,7 @@ async function phone(browser: Browser, info: TestInfo) {
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await server.attach(page);
   return { page, errors };
 }
 async function lobby(page: Page, game: string, name: string) {
@@ -32,7 +33,6 @@ async function lobby(page: Page, game: string, name: string) {
   await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
 async function cellAt(page: Page, cell: number) {
@@ -71,8 +71,7 @@ test("four-digit app invitation, incorrect codes, play and automatic reconnect",
   await expect(host.locator("#net-qr, #net-address, #net-invite, .net-qr")).toHaveCount(0);
   await expect(host.locator("#net-start")).toBeInViewport({ ratio: 1 });
   await host.screenshot({ path: info.outputPath("host.png"), animations: "disabled" });
-  await lobby(guest, "틱택토", "민수");
-  await guest.locator("#net-join").click();
+  await joinWindow(guest, "민수");
   const input = guest.locator("#net-pin");
   await expect(input).toHaveAttribute("inputmode", "numeric");
   await expect(guest.locator(".net-room, #net-scan-room, #net-address-in")).toHaveCount(0);
@@ -123,8 +122,7 @@ test("table tennis in the app: the guest's finger moves its blue paddle on the h
     guest = b.page;
   await lobby(host, "탁구", "방장");
   await host.locator("#net-host").click();
-  await lobby(guest, "탁구", "민수");
-  await guest.locator("#net-join").click();
+  await joinWindow(guest, "민수");
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await host.locator("#net-start").click();
@@ -158,8 +156,7 @@ test("yut nori for four in the app: the host starts the game with three guests a
   await host.locator("#net-host").click();
   for (const [k, name] of ["민수", "지아", "하늘"].entries()) {
     const guest = pages[k + 1];
-    await lobby(guest, "윷놀이", name);
-    await guest.locator("#net-join").click();
+    await joinWindow(guest, name);
     await joinWithPin(host, guest);
     await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
     await expect(host.locator(".net-people li", { hasText: name })).toBeVisible({ timeout: 15000 });
@@ -194,8 +191,7 @@ test("yut nori in the app: a phone whose Wi-Fi drops comes back to its seat by i
     guest = b.page;
   await lobby(host, "윷놀이", "방장");
   await host.locator("#net-host").click();
-  await lobby(guest, "윷놀이", "민수");
-  await guest.locator("#net-join").click();
+  await joinWindow(guest, "민수");
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });

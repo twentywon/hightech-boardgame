@@ -3,13 +3,20 @@ import type { NetRules } from "../net/match";
 import type { Camps } from "../net/points";
 import type { SeatInfo, SeatKind } from "../net/protocol";
 import { OnlineHost, onlineAvailable, type OnlineJoin } from "../net/online";
-import { bindOnline, nameField, pinForm, onlineNotice, unavailable } from "./net-pin";
+import { nameField, onlineNotice, unavailable } from "./net-pin";
 import type { GameOptions } from "../games/points/types";
 import { getPlayerName, setPlayerName } from "../core/storage";
 import { modal } from "./dialog";
 
 export type AnyRoom<S> = HostRoom<S> | GuestRoom<S>;
+/** The collection hands an approved guest straight to the selected game's room. */
+export interface TableController {
+  join(plan: OnlineJoin): void;
+  rules(): void;
+  dispose(): void;
+}
 export interface LobbyOptions<S> {
+  join?: OnlineJoin;
   game: string;
   title: string;
   variant: string;
@@ -43,18 +50,13 @@ export function keepName(body: HTMLElement) {
     if (field.id === "net-name") setPlayerName(cleanName(field.value, "").trim());
   });
 }
-/**
- * The host left, and the room with it (the user asked: "방장이 방을 나가면 방이 폭파"): the guest's room has been left
- * by the caller; the guest is told, and 확인 takes it back to the collection.
- */
-export function roomGone() {
-  document.querySelectorAll<HTMLDialogElement>("dialog.net-lobby").forEach((d) => {
-    d.close();
-    d.remove();
-  });
-  modal("방이 없어졌습니다", "<p>방장이 방을 나가서 이 방은 끝났습니다. 컬렉션으로 돌아갑니다.</p>", [
-    { text: "확인", action: () => document.querySelector<HTMLButtonElement>("#back")?.click() },
+/** A waiting guest has no table or back button. During a match keep the existing end-of-room notice. */
+export function roomGone(started: boolean, back: () => void) {
+  if (!started) return back();
+  const dialog = modal("방이 없어졌습니다", "<p>방장이 방을 나가서 이 방은 끝났습니다. 컬렉션으로 돌아갑니다.</p>", [
+    { text: "확인", action: back },
   ]);
+  dialog.addEventListener("cancel", back, { once: true });
 }
 /**
  * The window opens with nothing focused: a name field focused at once would bring the phone's keyboard up over the
@@ -66,20 +68,12 @@ export function openQuietly(d: HTMLDialogElement) {
   if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
   d.focus({ preventScroll: true });
 }
-/** The collection passes its already approved channel to the selected game. */
-export type JoinPlan = OnlineJoin;
-let planned: JoinPlan | null = null;
-export function planJoin(plan: JoinPlan | null) {
-  planned = plan;
-}
-export const joinPending = () => !!planned;
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const KIND_WORD: Partial<Record<SeatKind, string>> = { open: "비어 있음", computer: "컴퓨터", closed: "닫힘" };
 
 export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   let room: AnyRoom<S> | null = o.room ?? null;
   let service: OnlineHost<S> | undefined;
-  let stopPin: (() => void) | undefined;
   let closed = false, busy = false, pairNote = "";
   const d = document.createElement("dialog");
   d.className = "setup-dialog net-lobby";
@@ -97,7 +91,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   const guest = () => (room && !room.host ? (room as GuestRoom<S>) : null);
   const close = () => {
     closed = true;
-    stopPin?.();
     if (d.open) d.close();
     d.remove();
   };
@@ -246,22 +239,17 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
 
   function render() {
     if (closed) return;
-    stopPin?.();
-    stopPin = undefined;
     hint.hidden = !!room && (!room.host || started());
     hint.textContent = room ? "아는 사람의 참가 요청만 수락하세요. 게임이 시작되면 초대가 끝납니다." : onlineNotice;
     const actions = cancel.parentElement!;
-    actions.querySelector("#net-start")?.remove();
+    actions.querySelector("#net-start, #net-host")?.remove();
     cancel.textContent = started() ? "닫기" : "← 뒤로";
     if (!room) {
-      body.innerHTML = onlineAvailable()
-        ? `${nameField}<div class="net-roles">
-            <button id="net-host" class="net-role"><b>방 만들기</b><small>4자리 코드를 공유하고 참가 요청을 수락하세요.</small></button>
-            <button id="net-join" class="net-role"><b>참가하기</b><small>방장이 알려 준 코드 4자리를 입력하세요.</small></button>
-          </div>`
-        : `<p class="net-problem">${unavailable}</p>`;
-      const name = body.querySelector<HTMLInputElement>("#net-name");
-      if (name) name.value = typedName();
+      if (onlineAvailable()) {
+        body.innerHTML = `${nameField}<p class="net-status">방을 만들면 공유할 4자리 코드가 표시됩니다.</p>`;
+        body.querySelector<HTMLInputElement>("#net-name")!.value = typedName();
+        actions.insertAdjacentHTML("beforeend", `<button id="net-host" class="primary">방 만들기</button>`);
+      } else body.innerHTML = `<p class="net-problem">${unavailable}</p>`;
     } else if (room.host) {
       const h = room as HostRoom<S>;
       const problem = h.startProblem(o.least) ?? o.camps?.problem?.(h.seats) ?? null;
@@ -275,22 +263,14 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       const g = room as GuestRoom<S>;
       const status = g.online
         ? started() ? "게임 중입니다." : `${g.hostName} 님의 방입니다. 자리를 확인하고 시작을 기다리세요.`
-        : g.connecting || busy ? "연결하는 중…" : pairNote || g.reason || "방장이 알려 준 숫자 4자리를 입력하세요.";
-      const content = g.online ? members() : g.connecting || g.redialing || busy ? "" : g.match
-        ? `<button id="net-retry" class="primary">다시 연결</button>` : pinForm;
+        : g.connecting || busy ? "연결하는 중…" : pairNote || g.reason || "연결하는 중…";
+      const content = g.online ? members() : g.match && !g.connecting && !g.redialing && !busy
+        ? `<button id="net-retry" class="primary">다시 연결</button>` : "";
       body.innerHTML = `<p class="net-status" role="status">${escape(status)}</p>${content}`;
     }
     bind();
   }
 
-  function enterOnline(target: OnlineJoin) {
-    const g = guest();
-    if (!g || closed) return target.link.close();
-    g.usePin(target.room, target.pin);
-    g.redial = target.redial;
-    g.connect(target.link);
-    render();
-  }
   function connectGuest() {
     const g = guest();
     if (!g?.redial || busy || g.online) return;
@@ -326,12 +306,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       service.start();
       render();
     });
-    onPress("#net-join", () => {
-      lastName = cleanName(body.querySelector<HTMLInputElement>("#net-name")!.value);
-      room = new GuestRoom({ game: o.game, title: o.title, name: lastName }, o.rules);
-      o.opened(room);
-      render();
-    });
     onPress("#net-start", () => host()?.begin());
     onPress("#net-retry", connectGuest);
     onPress("#net-reopen", () => { service?.start(); render(); });
@@ -339,8 +313,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       onPress(`[data-accept="${id}"]`, () => request.decide(true));
       onPress(`[data-refuse="${id}"]`, () => request.decide(false));
     }
-    const g = guest();
-    if (g) stopPin = bindOnline(body, () => g.name, enterOnline, o.game, g.me);
     body.querySelectorAll<HTMLButtonElement>(".net-sit").forEach((b) => (b.onclick = () => sit(Number(b.dataset.seat))));
     body.querySelectorAll<HTMLButtonElement>(".net-stand").forEach((b) => (b.onclick = () => sit(null)));
     body.querySelectorAll<HTMLButtonElement>(".net-kind").forEach((b) => (b.onclick = () => host()?.setKind(Number(b.dataset.seat), b.dataset.kind as SeatKind)));
@@ -362,14 +334,22 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     else (room as GuestRoom<S>)?.sit(seat);
   }
 
-  const plan = !room && planned?.game === o.game ? planned : null;
+  const plan = o.join;
   if (plan) {
-    planned = null;
     lastName = plan.name;
-    room = new GuestRoom({ game: o.game, title: o.title, name: lastName }, o.rules, plan.id);
-    o.opened(room);
-    enterOnline(plan);
-  } else render();
+    const g = new GuestRoom({ game: o.game, title: o.title, name: plan.name }, o.rules, plan.id);
+    room = g;
+    o.opened(g);
+    g.usePin(plan.room, plan.pin);
+    g.redial = plan.redial;
+    // A buffered close can be delivered by connect itself. Let the screen own this lobby before that happens.
+    queueMicrotask(() => {
+      if (closed) return plan.link.close();
+      g.connect(plan.link);
+      render();
+    });
+  }
+  render();
   openQuietly(d);
   return { dialog: d, refresh: render, close };
 }

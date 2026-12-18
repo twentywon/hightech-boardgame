@@ -35,6 +35,7 @@ import {
 import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
 import { NetTable } from "./net-table";
+import type { TableController } from "./net-lobby";
 import { tourMove, tourNet, type Seated } from "../net/screens";
 import type { Move as NetMove } from "../games/points/types";
 /** The particle after a word: the first after a final consonant, the second after a vowel (a digit as it is read). */
@@ -62,11 +63,6 @@ interface Navigation {
   preferences: TourOptions;
   remember: (options: TourOptions) => void;
 }
-export interface TourController {
-  /** Shows the game's 게임 방법. */
-  rules(): void;
-  dispose(): void;
-}
 const flagImages = new Map<string, string>();
 /** A country's flag as an image for the page, drawn once. */
 function flagImage(country: string) {
@@ -85,7 +81,7 @@ function flagImage(country: string) {
 const SEATS = 4;
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Mounts the world tour. `random` rolls the dice and draws the cards. */
-export function mountTour(root: HTMLElement, nav: Navigation, random: Random = cryptoRandom): TourController {
+export function mountTour(root: HTMLElement, nav: Navigation, random: Random = cryptoRandom): TableController {
   const sound = new Sound();
   let preferences = { ...nav.preferences },
     humans = 1,
@@ -755,6 +751,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
     rules,
+    join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
       net.dispose();

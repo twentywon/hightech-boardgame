@@ -26,6 +26,7 @@ import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
 import { guideDialog, setupDialog } from "./dialog";
 import { NetTable } from "./net-table";
+import type { TableController } from "./net-lobby";
 import { yachtHold, yachtNet, yachtRoll, yachtScore } from "../net/screens";
 import type { Move as NetMove } from "../games/points/types";
 
@@ -41,11 +42,6 @@ interface Navigation {
   setupHost: HTMLElement;
   preferences: YachtOptions;
   remember: (options: YachtOptions) => void;
-}
-export interface YachtController {
-  /** Shows the game's 게임 방법. */
-  rules(): void;
-  dispose(): void;
 }
 const NAMES: Record<Category, [string, string]> = {
   ones: ["에이스", "1의 눈 합계"],
@@ -71,7 +67,7 @@ export function mountYacht(
   root: HTMLElement,
   nav: Navigation,
   random: Random = cryptoRandom,
-): YachtController {
+): TableController {
   const sound = new Sound();
   let preferences = { ...nav.preferences },
     mode: YachtMode = preferences.mode,
@@ -461,6 +457,7 @@ export function mountYacht(
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
     rules,
+    join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
       net.dispose();

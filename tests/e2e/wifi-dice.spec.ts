@@ -1,4 +1,4 @@
-import { server, joinWithPin } from "./online-directory";
+import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
@@ -25,6 +25,7 @@ async function open(context: BrowserContext) {
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await server.attach(page);
   return { page, errors };
 }
 function contextOf(browser: Browser, info: TestInfo) {
@@ -50,21 +51,18 @@ async function lobby(page: Page, game: string, name: string) {
   await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
 /** The host invites, the guest enters a code and the host accepts: both see the room. */
 async function pair(host: Page, guest: Page, game: string, name: string) {
-  await lobby(guest, game, name);
-  await guest.locator("#net-join").click();
+  await joinWindow(guest, name);
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(host.locator(".net-people li", { hasText: name })).toBeVisible();
 }
 /** The guest joins the host's room using the app's four-digit code. */
 async function joinCode(host: Page, guest: Page, game: string, name: string) {
-  await lobby(guest, game, name);
-  await guest.locator("#net-join").click();
+  await joinWindow(guest, name);
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
 }

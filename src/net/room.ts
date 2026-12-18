@@ -12,6 +12,8 @@ import { keepAwake, letGo } from "./awake";
  * and is told.
  */
 export interface Link {
+  /** A previously approved data channel may have closed while its guest screen was being opened. */
+  readonly open?: boolean;
   /** Set locally on an approved Internet channel, never by an incoming game message. */
   readonly admission?: { id: string; name: string; resume: boolean };
   send(text: string): void;
@@ -583,8 +585,10 @@ export class GuestRoom<S> extends Room<S> {
     this.stopRedial();
     this.link = link;
     this.heard = Date.now();
-    link.onmessage = (text) => this.receive(text);
     link.onclose = () => this.lose("방장과의 연결이 끊겼습니다.");
+    link.onmessage = (text) => this.receive(text);
+    if (this.link !== link) return; // A buffered bye was delivered while installing the listener.
+    if (link.open === false) return this.lose("방장과의 연결이 끊겼습니다.");
     this.greet();
     // A hello the host did not answer (a busy page, a channel that opened on one side first) is said again.
     let tries = 0;

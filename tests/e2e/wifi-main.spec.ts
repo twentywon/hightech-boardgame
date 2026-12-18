@@ -1,4 +1,4 @@
-import { server, joinWithPin, roomPin, approve } from "./online-directory";
+import { server, joinWindow, joinWithPin, roomPin, approve } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
@@ -30,19 +30,20 @@ async function device(browser: Browser, info: TestInfo) {
   return { page, errors };
 }
 /** The host opens a room of `game` from its setup, as before. */
-async function hostRoom(page: Page, game: string) {
+async function hostRoom(page: Page, game: string, capture?: TestInfo) {
   await selectGame(page, game);
-  await page.getByLabel("온라인 멀티", { exact: true }).check();
-  await page.locator(".game-stage button.primary").click();
+  if (game === "축구") await page.locator("#so-wifi").click();
+  else {
+    await page.getByLabel("온라인 멀티", { exact: true }).check();
+    await page.locator(".game-stage button.primary").click();
+  }
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await page.locator("#net-name").fill("방장");
+  await expect(page.getByRole("button", { name: "참가하기" })).toHaveCount(0);
+  await expect(page.locator("#net-join, #net-pin, #net-pin-join")).toHaveCount(0);
+  await expect(page.locator("#net-host")).toBeInViewport({ ratio: 0.99 });
+  if (capture) await page.screenshot({ path: capture.outputPath("create.png"), animations: "disabled" });
   await page.locator("#net-host").click();
-}
-/** The collection's 참가하기 window, my name typed. */
-async function joinWindow(page: Page, name: string) {
-  await page.locator("#join-room").click();
-  await expect(page.locator("dialog.net-join[open]")).toBeVisible();
-  await page.locator("dialog.net-join #net-name").fill(name);
 }
 async function cellAt(page: Page, cell: number) {
   const box = (await canvas(page).boundingBox())!,
@@ -75,6 +76,43 @@ async function keyed(page: Page, keys: string[], count: number) {
     for (const key of keys) await page.keyboard.press(key);
     await expect.poll(() => moves(page), { timeout: 2000 }).toBe(count);
   }).toPass({ timeout: 30000 });
+}
+
+for (const [id, game] of [["ttt", "틱택토"], ["gomoku", "오목"], ["soccer", "축구"]]) {
+  test(`waiting lobby returns to main after host exit and accepts a new invitation - ${id}`, async ({ browser }, info) => {
+    const a = await device(browser, info), b = await device(browser, info);
+    const host = a.page, guest = b.page;
+    const capture = (name: string) => guest.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
+    try {
+      for (const round of [1, 2]) {
+        await hostRoom(host, game, round === 1 ? info : undefined);
+        const pin = await roomPin(host);
+        await joinWindow(guest, "민수");
+        await guest.locator("#net-pin").fill(pin);
+        if (round === 1) await capture("invite");
+        await guest.locator("#net-pin-join").click();
+        await approve(host);
+        await expect(guest.locator(".net-lobby h2")).toHaveText(game, { timeout: 15000 });
+        await expect(guest.locator(game === "축구" ? ".net-camps .so-row.me" : ".net-seat").filter({ hasText: "나" })).toBeVisible();
+        await expect(host.locator(game === "축구" ? ".net-camps .so-row" : ".net-people li").filter({ hasText: "민수" })).toBeVisible();
+        await expect(guest.locator("#net-pin, #net-join, #net-host, #net-start")).toHaveCount(0);
+        await capture(round === 1 ? "waiting" : "rejoined");
+
+        // Both an orderly close and a tab disappearing before the guest can receive a bye.
+        if (round === 1) await host.locator("#net-cancel").click();
+        else await host.close();
+        await expect(guest.locator("#join-room")).toBeInViewport({ ratio: 0.98, timeout: 15000 });
+        await expect(guest.locator("dialog[open], main.entry-backdrop, main.game-layout")).toHaveCount(0);
+        await expect.poll(async () => (await server.status(guest)).channels).toBe(0);
+        if (round === 1) await capture("home");
+      }
+      expect(a.errors).toEqual([]);
+      expect(b.errors).toEqual([]);
+    } finally {
+      await host.context().close();
+      await guest.context().close();
+    }
+  });
 }
 
 test("four-digit main screen invitation routes straight to the host's game", async ({ browser }, info) => {
@@ -162,10 +200,8 @@ test("online four-digit invitation, approval, direct play and automatic return",
   await expect(host.locator("dialog.net-lobby")).toContainText("온라인 멀티");
   await host.locator("#net-name").fill("방장");
   expect((await server.status(host)).sockets).toBe(0);
-  for (const role of await host.locator(".net-role").all()) {
-    await expect(role).toBeInViewport({ ratio: 0.99 });
-    expect(await role.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-  }
+  await expect(host.locator("#net-host")).toBeInViewport({ ratio: 0.99 });
+  await expect(host.locator("#net-join, #net-pin, #net-pin-join")).toHaveCount(0);
   await host.screenshot({ path: info.outputPath("online-mode.png"), animations: "disabled" });
   await host.locator("#net-host").click();
   const pin = await roomPin(host);

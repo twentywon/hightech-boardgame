@@ -90,6 +90,14 @@ export async function approve(host: Page) {
   await button.click();
 }
 
+/** Only the collection accepts a new invitation. The host determines the game and its settings. */
+export async function joinWindow(page: Page, name: string) {
+  await page.locator("#join-room").click();
+  const dialog = page.locator("dialog.net-join[open]");
+  await expect(dialog).toBeVisible();
+  await dialog.locator("#net-name").fill(name);
+}
+
 export async function joinWithPin(host: Page, guest: Page) {
   await guest.locator("#net-pin").fill(await roomPin(host));
   await guest.locator("#net-pin-join").click();

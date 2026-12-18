@@ -21,6 +21,7 @@ import { cryptoRandom, type Random } from "../core/random";
 import { Sound } from "../engine/sound";
 import { guideDialog, setupDialog } from "./dialog";
 import { NetTable } from "./net-table";
+import type { TableController } from "./net-lobby";
 import { yutMove, yutNet, yutThrow, type Seated } from "../net/screens";
 import type { Move as NetMove } from "../games/points/types";
 
@@ -39,11 +40,6 @@ interface Navigation {
   setupHost: HTMLElement;
   preferences: YutOptions;
   remember: (options: YutOptions) => void;
-}
-export interface YutController {
-  /** Shows the game's 게임 방법. */
-  rules(): void;
-  dispose(): void;
 }
 const SIDES = ["청", "홍", "녹", "황"];
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -65,7 +61,7 @@ export function mountYut(
   root: HTMLElement,
   nav: Navigation,
   random: Random = cryptoRandom,
-): YutController {
+): TableController {
   const sound = new Sound();
   let preferences = { ...nav.preferences },
     mode: YutMode = preferences.mode,
@@ -494,6 +490,7 @@ export function mountYut(
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
     rules,
+    join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
       net.dispose();

@@ -3,6 +3,7 @@ import type { BoardNet } from "../net/boards";
 import type { NetMove, SeatInfo } from "../net/protocol";
 import type { GuestRoom, HostRoom } from "../net/room";
 import type { GameOptions, Move } from "../games/points/types";
+import type { OnlineJoin } from "../net/online";
 import { openLobby, roomGone, type AnyRoom, type Lobby } from "./net-lobby";
 
 /**
@@ -68,10 +69,11 @@ export class NetTable<S> {
     return !!room && (room.host || (room as GuestRoom<S>).online);
   }
   /** The room's window: the lobby before a game, the room as it stands during one. */
-  open() {
+  open(join?: OnlineJoin) {
     if (this.lobby) return;
     const net = this.hooks.net;
     this.lobby = openLobby({
+      join,
       game: document.documentElement.dataset.game ?? net.game,
       title: this.hooks.title,
       variant: "",
@@ -131,9 +133,9 @@ export class NetTable<S> {
         this.notice(text);
       },
       lost: (reason) => {
-        if ((room as GuestRoom<S>).hostLeft) {
+        if (!room.match || (room as GuestRoom<S>).hostLeft) {
           this.leave();
-          return roomGone();
+          return roomGone(!!room.match, this.hooks.back);
         }
         this.lost = reason;
         this.sending = false;

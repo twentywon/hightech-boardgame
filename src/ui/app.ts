@@ -1,10 +1,10 @@
 import { autoQuality } from "../engine/quality";
 import { mirrorStatus } from "./banner";
 import { RESULT_WINDOWS, dress, finale, resultArt } from "./chrome";
-import { mountChess, type ChessController } from "./chess";
-import { mountYacht, type YachtController, type YachtOptions } from "./yacht";
-import { mountYut, type YutController, type YutOptions } from "./yut";
-import { mountPointGame, type PointController, type PointOptions } from "./point-game";
+import { mountChess } from "./chess";
+import { mountYacht, type YachtOptions } from "./yacht";
+import { mountYut, type YutOptions } from "./yut";
+import { mountPointGame, type PointOptions } from "./point-game";
 import { hexaConfig } from "../games/hexa/config";
 import { morrisConfig } from "../games/morris/config";
 import { gonuConfig } from "../games/gonu/config";
@@ -106,10 +106,10 @@ import { mountSpider, type SpiderController, type SpiderOptions } from "./spider
 import { mountPatience, type PatienceController } from "./patience";
 import { klondikeConfig, type KlondikeOptions } from "../games/klondike/config";
 import { freecellConfig, type FreeCellOptions } from "../games/freecell/config";
-import { mountTour, type TourController, type TourOptions } from "./tour";
-import { CONQUEST_DEFAULTS, mountConquest, type ConquestController, type ConquestOptions } from "./conquest";
-import { mountJanggi, type JanggiController, type JanggiOptions } from "./janggi";
-import { mountReversi, type ReversiController } from "./reversi";
+import { mountTour, type TourOptions } from "./tour";
+import { CONQUEST_DEFAULTS, mountConquest, type ConquestOptions } from "./conquest";
+import { mountJanggi, type JanggiOptions } from "./janggi";
+import { mountReversi } from "./reversi";
 import { getOptions as getReversiOptions, setOptions as setReversiOptions } from "../games/reversi/storage";
 import { entryDialog, messageDialog, guideDialog, modal, setupDialog } from "./dialog";
 import { games } from "../core/catalog";
@@ -140,7 +140,8 @@ import { BoardView } from "../engine/board-view";
 import { Sound } from "../engine/sound";
 import { NetTable } from "./net-table";
 import { canJoin, openJoin, joinLabel } from "./net-join";
-import { joinPending, planJoin, type JoinPlan } from "./net-lobby";
+import type { OnlineJoin } from "../net/online";
+import type { TableController } from "./net-lobby";
 import { onlineGames } from "../net/route";
 import { gomokuMove, gomokuNet } from "../net/boards";
 const app = document.querySelector<HTMLDivElement>("#app")!;
@@ -152,10 +153,7 @@ let state = createGame(),
   resultTimer: ReturnType<typeof setTimeout> | null = null,
   lockedUntil = 0;
 let resultPending = false;
-let reversi: ReversiController | null = null;
-let chess: ChessController | null = null;
-let yacht: YachtController | null = null;
-let janggi: JanggiController | null = null;
+let tableController: TableController | null = null;
 let janggiOptions: JanggiOptions = {
   mode: "local",
   difficulty: "normal",
@@ -165,18 +163,14 @@ let janggiOptions: JanggiOptions = {
 };
 // Kept for this page only, like the chess preferences.
 let yachtOptions: YachtOptions = { mode: "solo" };
-let yut: YutController | null = null;
 let yutOptions: YutOptions = { mode: "ai", players: 2, names: [] };
-let points: PointController | null = null;
 let spider: SpiderController | null = null;
 let spiderOptions: SpiderOptions = { suits: "1" };
 /** Klondike and FreeCell share the patience screen; what was last chosen for each is kept for this page only. */
 let patience: PatienceController | null = null;
 let klondikeOptions: KlondikeOptions = { draw: "1" };
 let freecellOptions: FreeCellOptions = { deal: "random", number: "1" };
-let tour: TourController | null = null;
 let tourOptions: TourOptions = { opponents: 1, humans: 1, names: [] };
-let conquest: ConquestController | null = null;
 let conquestOptions: ConquestOptions = { ...CONQUEST_DEFAULTS, names: [] };
 /** The games that share the point-board screen, and what was last chosen for each. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -376,26 +370,12 @@ function bindHeader() {
   $("home").onclick = () => menu();
 }
 function clear() {
-  janggi?.dispose();
-  janggi = null;
-  yacht?.dispose();
-  yacht = null;
-  yut?.dispose();
-  yut = null;
-  points?.dispose();
-  points = null;
+  tableController?.dispose();
+  tableController = null;
   spider?.dispose();
   spider = null;
   patience?.dispose();
   patience = null;
-  tour?.dispose();
-  tour = null;
-  conquest?.dispose();
-  conquest = null;
-  chess?.dispose();
-  chess = null;
-  reversi?.dispose();
-  reversi = null;
   sessionGeneration++;
   ai.cancel();
   if (timer) clearTimeout(timer);
@@ -589,34 +569,31 @@ function enter(id: Exclude<GameSelection, null>, category: string, people: strin
   panel.removeAttribute("role");
   panel.removeAttribute("aria-label");
   // The window offers the game's own 게임 방법 too (the user asked), over it, and back to it when closed.
-  const rules = id === "gomoku" ? showRules : (reversi ?? chess ?? janggi ?? spider ?? patience ?? tour ?? conquest ?? points ?? yut ?? yacht)?.rules;
+  const rules = id === "gomoku" ? showRules : (tableController ?? spider ?? patience)?.rules;
   app.innerHTML = `<main class="entry-backdrop" aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
   entryDialog(game.name, `${game.name} 대국 설정`, [panel], leave, rules);
 }
 /** Open the approved online room directly from the collection. */
-function joinRoom(plan: JoinPlan) {
-  planJoin(plan);
+function joinRoom(plan: OnlineJoin) {
   menu(plan.game as Exclude<GameSelection, null>);
-  const panel = document.getElementById("game-detail"),
-    onlineMode = panel?.querySelector<HTMLInputElement>('.mode-select input[value="net"]');
-  if (panel && onlineMode) {
-    onlineMode.checked = true;
-    onlineMode.dispatchEvent(new Event("change", { bubbles: true }));
-    // A setup that draws itself again on a change has a new start button by now.
-    panel.querySelector<HTMLButtonElement>(".feature-copy button.primary")?.click();
-  }
-  if (joinPending()) {
-    // Nothing took the plan (a game without online play here): back to the collection.
-    plan.link.close();
-    planJoin(null);
-    return leave();
-  }
   const shot = thumb(plan.game);
-  app.innerHTML = `<main class="entry-backdrop" aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
+  app.innerHTML = `<main class="entry-backdrop" data-invitation aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
+  // Admission is already complete. No setup clicks or changes to the guest's local preferences.
+  if (plan.game === "gomoku") return gomokuRoom.open(plan);
+  if (tableController) return tableController.join(plan);
+  plan.link.close();
+  leave();
 }
 function leave() {
   const id = document.documentElement.dataset.game;
+  const fromInvite = !!app.querySelector(".entry-backdrop[data-invitation]");
   menu();
+  if (fromInvite) {
+    const join = document.getElementById("join-room");
+    join?.scrollIntoView({ block: "center", behavior: "instant" });
+    join?.focus({ preventScroll: true });
+    return;
+  }
   const entry = id ? document.querySelector<HTMLElement>(`.game-entry[data-game="${CSS.escape(id)}"]`) : null;
   if (!entry) return;
   entry.scrollIntoView({ block: "center", behavior: "auto" });
@@ -674,7 +651,7 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
     button.onclick = () => enter(button.closest<HTMLElement>(".game-entry")!.dataset.game as Exclude<GameSelection, null>, category, people);
   });
   if (selected === "reversi") {
-    reversi = mountReversi(app, {
+    tableController = mountReversi(app, {
       header, bindHeader, back: leave,
       setupHost: $("game-detail"),
       preferences: reversiOptions,
@@ -682,14 +659,14 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
     });
   }
   if (selected === "chess") {
-    chess = mountChess(app, {
+    tableController = mountChess(app, {
       header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: chessOptions,
       remember: (options) => { chessOptions = options; },
     });
   }
   if (selected === "janggi") {
-    janggi = mountJanggi(app, {
+    tableController = mountJanggi(app, {
       header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: janggiOptions,
       remember: (options) => { janggiOptions = options; },
@@ -715,14 +692,14 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
       remember: (options: FreeCellOptions) => { freecellOptions = options; },
     }, freecellConfig);
   if (selected === "world-tour") {
-    tour = mountTour(app, {
+    tableController = mountTour(app, {
       header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: tourOptions,
       remember: (options) => { tourOptions = options; },
     });
   }
   if (selected === "continent-conquest") {
-    conquest = mountConquest(app, {
+    tableController = mountConquest(app, {
       header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: conquestOptions,
       remember: (options) => { conquestOptions = options; },
@@ -730,21 +707,21 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   }
   if (selected && pointGames[selected]) {
     const entry = pointGames[selected];
-    points = mountPointGame(app, {
+    tableController = mountPointGame(app, {
       header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: entry.options,
       remember: (options: PointOptions) => { entry.options = options; },
     }, entry.config);
   }
   if (selected === "yut-nori") {
-    yut = mountYut(app, {
+    tableController = mountYut(app, {
       header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: yutOptions,
       remember: (options) => { yutOptions = options; },
     });
   }
   if (selected === "yacht-dice") {
-    yacht = mountYacht(app, {
+    tableController = mountYacht(app, {
       header, bindHeader, back: leave,
       setupHost: $("game-detail"), preferences: yachtOptions,
       remember: (options) => { yachtOptions = options; },

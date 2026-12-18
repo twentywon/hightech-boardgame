@@ -38,6 +38,7 @@ import {
 import { LEVELS, decide, type Level } from "../games/conquest/ai";
 import { COLOR_NAMES, ConquestView, seatColor, type Selection } from "../games/conquest/view";
 import { NetTable } from "./net-table";
+import type { TableController } from "./net-lobby";
 import { conquestMove, conquestNet, type Seated } from "../net/screens";
 
 export interface ConquestOptions {
@@ -61,11 +62,6 @@ interface Navigation {
   preferences: ConquestOptions;
   remember: (options: ConquestOptions) => void;
 }
-export interface ConquestController {
-  /** Shows the game's 게임 방법. */
-  rules(): void;
-  dispose(): void;
-}
 const SEATS = 6;
 /** The particle after a word: the first after a final consonant, the second after a vowel; a digit as it is read (일, 이, 삼…). */
 const josa = (word: string, after: string, otherwise: string) => {
@@ -87,7 +83,7 @@ const CARD_ART = [
   `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 5 4.3 9.6 10.4 1-7.8 7 2.3 10.2L20 27.5l-9.2 5.3 2.3-10.2-7.8-7 10.4-1z" fill="currentColor"/></svg>`,
 ];
 /** Mounts 대륙 쟁탈전. `random` rolls dice and shuffles cards. */
-export function mountConquest(root: HTMLElement, nav: Navigation, random: Random = cryptoRandom): ConquestController {
+export function mountConquest(root: HTMLElement, nav: Navigation, random: Random = cryptoRandom): TableController {
   const sound = new Sound();
   let preferences: ConquestOptions = { ...CONQUEST_DEFAULTS, ...nav.preferences },
     humans = 1,
@@ -1028,6 +1024,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
   setup();
   return {
     rules,
+    join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
       net.dispose();

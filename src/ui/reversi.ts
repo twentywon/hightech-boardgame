@@ -27,6 +27,7 @@ import { Sound } from "../engine/sound";
 import { guideDialog, modal, setupDialog } from "./dialog";
 import { type Mode } from "../core/storage";
 import { NetTable } from "./net-table";
+import type { TableController } from "./net-lobby";
 import { reversiMove, reversiNet } from "../net/boards";
 interface Navigation {
   header: () => string;
@@ -36,15 +37,10 @@ interface Navigation {
   preferences: AIOptions;
   remember: (options: AIOptions) => void;
 }
-export interface ReversiController {
-  /** Shows the game's 게임 방법. */
-  rules(): void;
-  dispose(): void;
-}
 export function mountReversi(
   root: HTMLElement,
   nav: Navigation,
-): ReversiController {
+): TableController {
   const ai = new ReversiAIClient(),
     sound = new Sound();
   let preferences = nav.preferences,
@@ -498,6 +494,7 @@ export function mountReversi(
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
     rules,
+    join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
       net.dispose();

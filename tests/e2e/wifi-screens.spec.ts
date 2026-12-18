@@ -1,4 +1,4 @@
-import { server, joinWithPin } from "./online-directory";
+import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { selectGame } from "./library";
 
@@ -24,6 +24,7 @@ async function device(browser: Browser, info: TestInfo) {
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await server.attach(page);
   return { page, errors, context };
 }
 async function lobby(page: Page, game: string, name: string) {
@@ -31,7 +32,6 @@ async function lobby(page: Page, game: string, name: string) {
   await page.getByLabel("온라인 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
-  await server.attach(page);
   await page.locator("#net-name").fill(name);
 }
 /** Two devices in one room of `game`; `prepare` may change the seats on the host before the start. */
@@ -42,8 +42,7 @@ async function table(browser: Browser, info: TestInfo, game: string, prepare?: (
     guest = b.page;
   await lobby(host, game, "방장");
   await host.locator("#net-host").click();
-  await lobby(guest, game, "민수");
-  await guest.locator("#net-join").click();
+  await joinWindow(guest, "민수");
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");

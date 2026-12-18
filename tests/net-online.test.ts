@@ -109,6 +109,40 @@ describe("four-digit online multiplayer", () => {
     guest.leave();
     host.leave();
   });
+  test.each(["leave", "drop", "early close"])("pre-game %s releases the guest without redialling", async (end) => {
+    const { service, host } = setup();
+    const pin = service.code!;
+    const pending = joinOnline(pin, "민수", signal(), vi.fn());
+    await settle();
+    const request = [...service.waiting.values()][0];
+    request.decide(true);
+    const target = await pending;
+    const guest = new GuestRoom({ ...game, name: target.name }, rules, target.id);
+    guest.usePin(target.room, pin);
+    const lost = vi.fn();
+    guest.events = { lost };
+    guest.redial = vi.fn(target.redial);
+    if (end === "early close") {
+      host.leave();
+      await settle();
+    }
+    guest.connect(target.link);
+    await settle();
+    if (end !== "early close") {
+      expect(guest.online).toBe(true);
+      expect(guest.match).toBeNull();
+      if (end === "leave") host.leave();
+      else target.link.onclose?.();
+      await settle();
+    }
+    expect(lost).toHaveBeenCalledTimes(1);
+    expect(guest.hostLeft).toBe(end === "leave");
+    expect(guest.redialing).toBe(false);
+    expect(guest.online).toBe(false);
+    expect(guest.connecting).toBe(false);
+    guest.leave();
+    host.leave();
+  });
   test("host approval, game lock, and return only with the original ticket", async () => {
     const { service, host } = setup();
     const guest = new GuestRoom({ ...game, name: "민수" }, rules);

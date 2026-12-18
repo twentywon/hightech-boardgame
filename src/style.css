@@ -3429,11 +3429,6 @@ dialog.net-lobby .net-status { margin:0 0 4px;color:var(--ink, #16181a);font-wei
 dialog.net-lobby .net-problem { margin:8px 0 0;color:#a33a22;font-size:13px; }
 dialog.net-lobby .net-name-field { display:grid;gap:6px;margin:4px 0 12px;font-size:12px;font-weight:600;color:var(--ink-soft, #5c5a55); }
 dialog.net-lobby input { width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--line, #d9d3c4);border-radius:12px;background:#fff;color:var(--ink, #16181a);font:inherit;font-size:15px; }
-dialog.net-lobby .net-roles { display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px; }
-dialog.net-lobby .net-role { display:grid;gap:4px;padding:14px;border:1.5px solid var(--line, #d9d3c4);border-radius:14px;background:#fffdf7;color:var(--ink, #16181a);font:inherit;text-align:left;cursor:pointer; }
-dialog.net-lobby .net-role b { font-size:16px; }
-dialog.net-lobby .net-role small { font-size:12px;line-height:1.5;color:var(--ink-soft, #5c5a55); }
-dialog.net-lobby .net-role:hover { border-color:#16181a; }
 dialog.net-lobby .net-seats, dialog.net-lobby .net-people { margin:0;padding:0;list-style:none; }
 dialog.net-lobby .net-seat { display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;padding:8px 2px;border-bottom:1px solid var(--line, #d9d3c4); }
 dialog.net-lobby .net-seat b { min-width:56px; }
@@ -3444,8 +3439,7 @@ dialog.net-lobby .net-seat-actions { display:flex;gap:6px; }
 dialog.net-lobby .net-seat-actions button { min-height:34px;padding:0 12px;border:1.5px solid var(--line, #d9d3c4);border-radius:999px;background:#fffdf7;color:var(--ink, #16181a);font:inherit;font-size:13px;font-weight:600;cursor:pointer; }
 dialog.net-lobby .net-seat-actions .net-sit { border-color:#16181a;background:#16181a;color:#fff; }
 dialog.net-lobby button:disabled { opacity:.45;cursor:default; }
-dialog.net-lobby .net-body button:not(.net-role) { white-space:nowrap; }
-dialog.net-lobby .net-body .net-role { white-space:normal;word-break:keep-all;overflow-wrap:anywhere;min-width:0; }
+dialog.net-lobby .net-body button { white-space:nowrap; }
 dialog.net-lobby .net-people { display:flex;flex-wrap:wrap;gap:6px; }
 dialog.net-lobby .net-people li { margin:0;padding:4px 12px;border-radius:999px;background:#efe9dc;color:var(--ink, #16181a);font-size:13px; }
 dialog.net-lobby .net-people li.away { opacity:.55; }
@@ -3463,6 +3457,7 @@ dialog.net-lobby #net-room-code {
   font:750 clamp(38px,10vw,52px)/1.1 var(--mono,monospace);letter-spacing:.24em;padding-left:.24em;
   font-variant-numeric:tabular-nums;user-select:text;
 }
+dialog.net-lobby .dialog-actions #net-host,
 dialog.net-lobby .dialog-actions #net-start { width:auto;min-width:120px;margin:0 0 0 auto;background:#184c41;border-color:#184c41;color:white; }
 dialog.net-lobby .net-pin-card small b { color:#ffdf9e; }
 dialog.net-lobby .net-pin-card small { color:#e6f1eb;font-size:13px; }
@@ -3513,7 +3508,6 @@ dialog.setup-dialog .net-new .net-leave { min-height:44px;border:1.5px solid var
   dialog.net-lobby:has(.net-name-field) .dialog-actions { margin-top:6px;padding-top:0; }
   dialog.net-lobby .net-name-field { grid-template-columns:auto minmax(0, 1fr);gap:10px;align-items:center;margin:0 0 7px; }
   dialog.net-lobby .net-name-field input { padding:6px 12px; }
-  dialog.net-lobby .net-role { padding:10px 12px; }
   dialog.net-lobby .net-pin-form { margin-top:4px;gap:4px; }
   dialog.net-lobby #net-pin { padding-block:5px; }
   dialog.net-lobby #net-pin-note { margin:0;min-height:0; }

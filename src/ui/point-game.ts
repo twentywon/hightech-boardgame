@@ -13,7 +13,8 @@ import { digest } from "../net/settled";
 import type { SeatInfo, SeatKind } from "../net/protocol";
 import type { GuestRoom, HostRoom } from "../net/room";
 import { LiveGuest, LiveHost, type LiveSession } from "../net/live";
-import { openLobby, roomGone, type AnyRoom, type Lobby } from "./net-lobby";
+import type { OnlineJoin } from "../net/online";
+import { openLobby, roomGone, type AnyRoom, type Lobby, type TableController } from "./net-lobby";
 
 export interface PointOptions {
   /** "net": several devices on one Wi-Fi (온라인 멀티), for a game with `net`; the game itself is then played as "local". */
@@ -244,11 +245,6 @@ interface Navigation {
   preferences: PointOptions;
   remember: (options: PointOptions) => void;
 }
-export interface PointController {
-  /** Shows the game's 게임 방법. */
-  rules(): void;
-  dispose(): void;
-}
 
 /** Whether a setting is offered for a variant and a mode (`settings` of a `PointConfig`). */
 /** How many moves a `queueMoves: "all"` screen keeps at most while the table moves. */
@@ -283,7 +279,7 @@ function settingField(setting: PointSetting, value: number | boolean | string) {
   return `<label data-setting="${setting.id}">${setting.label}<select id="${id}">${setting.options.map((o) => `<option value="${o.value}" ${o.value === value ? "selected" : ""}>${o.label}</option>`).join("")}</select></label>`;
 }
 /** Mounts a point-board game: its setup panel in the collection, then its table. */
-export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: PointConfig<S>): PointController {
+export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: PointConfig<S>): TableController {
   // The game the screen plays: online a game with hidden things may play its views with words of its own (`HiddenView.game`).
   let game = config.game;
   const sound = new Sound();
@@ -1229,11 +1225,12 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     if (!room || !view?.netSeat) return;
     view.netSeat(room.mySeat, [0, 1].map((p) => room.nameOf(config.net!.seatOf?.(shown, p) ?? p) || "빈자리") as [string, string]);
   }
-  /** The room's window: the lobby before a game (a room is made or joined there), the room as it stands during one. */
-  function openRoom() {
+  /** The room's window: the lobby before a game, the room as it stands during one. */
+  function openRoom(join?: OnlineJoin) {
     if (lobby || !rules) return;
     const v = config.net!.variant?.(preferences.variant) ?? preferences.variant;
     lobby = openLobby({
+      join,
       game: document.documentElement.dataset.game ?? config.english,
       title: config.name,
       variant: v,
@@ -1299,9 +1296,9 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
         netNotice(text);
       },
       lost: (reason) => {
-        if ((room as GuestRoom<S>).hostLeft) {
+        if (!room.match || (room as GuestRoom<S>).hostLeft) {
           leaveRoom();
-          return roomGone();
+          return roomGone(!!room.match, nav.back);
         }
         lost = reason;
         sending = false;
@@ -1643,6 +1640,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   window.addEventListener("pageshow", show);
   setup();
   return {
+    join: openRoom,
     /** The game's own 게임 방법, also offered by the window it is entered through. */
     rules: () => guideDialog(config.rulesTitle, config.rules),
     dispose() {
