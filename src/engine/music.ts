@@ -1,3 +1,4 @@
+import { audioOn } from "../core/personal";
 import { games } from "../core/catalog";
 import lounge from "./tracks/lounge.mp3?inline";
 import board from "./tracks/board.mp3?inline";
@@ -25,7 +26,6 @@ export function musicFor(game: string): Track {
 
 /** Preserve the position of the lobby jazz and the current game through pause and tab switches. */
 export function attachMusic(selection: () => Track | null) {
-  let interacted = false;
   let active: HTMLAudioElement | undefined;
   let lobby: HTMLAudioElement | undefined;
   let table: HTMLAudioElement | undefined;
@@ -38,7 +38,7 @@ export function attachMusic(selection: () => Track | null) {
   }
 
   const sync = () => {
-    const wanted = interacted && !document.hidden ? selection() : null;
+    const wanted = audioOn("music") && !document.hidden ? selection() : null;
     if (wanted === null) {
       active?.pause();
       return;
@@ -56,7 +56,6 @@ export function attachMusic(selection: () => Track | null) {
   };
   const activate = (event: Event) => {
     if (!event.isTrusted) return;
-    interacted = true;
     if (!active || active.paused) sync();
   };
   document.addEventListener("click", activate, true);
@@ -64,5 +63,7 @@ export function attachMusic(selection: () => Track | null) {
   document.addEventListener("visibilitychange", sync);
   window.addEventListener("pagehide", () => active?.pause());
   window.addEventListener("pageshow", sync);
+  window.addEventListener("wtg-audio", sync);
+  sync();
   return sync;
 }

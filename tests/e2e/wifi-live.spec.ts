@@ -39,7 +39,7 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, game: string, name: string) {
   await selectGame(page, game);
-  await page.getByLabel("온라인 멀티", { exact: true }).check();
+  await page.getByLabel("온라인 방 만들기", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await page.locator("#net-name").fill(name);
@@ -178,7 +178,7 @@ test("table soccer on two devices: offered over Wi-Fi though it has no two at on
     guest = b.page;
   await selectGame(host, "테이블 사커");
   // Against the computer or over Wi-Fi; no 로컬 2인.
-  await expect(host.getByLabel("로컬 2인", { exact: true })).toHaveCount(0);
+  await expect(host.getByLabel("로컬 멀티", { exact: true })).toHaveCount(0);
   await begin(host, guest, "테이블 사커");
   await expect(guest.locator("#pg-side-1")).toContainText("나 (노랑)");
   await expect(host.locator("#pg-side-1")).toContainText("민수 (노랑)");

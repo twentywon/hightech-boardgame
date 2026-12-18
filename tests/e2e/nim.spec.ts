@@ -124,7 +124,7 @@ test("아이스크림 31: two at one screen eat by taps on the scoops until one 
   const mobile = info.project.name === "mobile",
     errors = await enter(page),
     dialog = page.locator("dialog.entry");
-  await dialog.getByLabel("로컬 2인", { exact: true }).check();
+  await dialog.getByLabel("로컬 멀티", { exact: true }).check();
   await dialog.locator(".choice[data-value='31']").click();
   await expect(dialog.locator(".pg-number").first()).toBeHidden();
   await expect(dialog.getByLabel("마지막을 가져가면 진다")).toBeHidden();

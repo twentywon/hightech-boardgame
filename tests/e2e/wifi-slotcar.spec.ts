@@ -35,7 +35,7 @@ async function device(browser: Browser, info: TestInfo) {
 async function lobby(page: Page, name: string, course: string, laps: number) {
   await selectGame(page, "슬롯 카");
   const dialog = page.locator("dialog[open]");
-  await page.getByLabel("온라인 멀티", { exact: true }).check();
+  await page.getByLabel("온라인 방 만들기", { exact: true }).check();
   await dialog.locator("#pg-variant").selectOption(course);
   await dialog.locator("#pg-set-laps").selectOption(String(laps));
   await page.locator(".game-stage button.primary").click();

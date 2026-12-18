@@ -1,3 +1,4 @@
+import { audioOn } from "../core/personal";
 // Recorded effects, inlined so nothing is fetched at run time. They are
 // Kenney's packs, BigSoundBank's recordings and a few more (all CC0); see
 // public/sound-license.txt. Each kind of sound has several recordings
@@ -154,7 +155,7 @@ interface Loop {
 }
 export class Sound {
   private context: AudioContext | null = null;
-  enabled = true;
+  get enabled() { return audioOn("effects"); }
   /** Sounds that last while something goes on (a motor, a winch, balls rolling), by recording. */
   private loops = new Map<string, Loop>();
   private watch = 0;

@@ -53,7 +53,7 @@ test("tic-tac-toe: a tap marks a square and the computer answers", async ({ page
 
 test("tic-tac-toe: four down through the layers of the cube wins for two at one screen", async ({ page }) => {
   const errors = await sit(page, "틱택토", async (p) => {
-    await p.getByLabel("로컬 2인", { exact: true }).check();
+    await p.getByLabel("로컬 멀티", { exact: true }).check();
     await p.locator("#pg-variant").selectOption("cube");
   });
   for (const cell of [5, 0, 21, 1, 37, 2, 53]) await tap(page, "cube", cell);
@@ -90,7 +90,7 @@ test("air hockey: my mallet follows the hand, the puck moves, and a pause holds 
 
 test("air hockey for two: two fingers on the table at once drive both mallets, and W A S D and the arrows drive one each", async ({ page, context }) => {
   const errors = await sit(page, "에어하키", async (p) => {
-    await p.getByLabel("로컬 2인", { exact: true }).check();
+    await p.getByLabel("로컬 멀티", { exact: true }).check();
     // The computer's level is offered only against the computer.
     await expect(p.locator("#pg-level-field")).toBeHidden();
   });

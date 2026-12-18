@@ -53,3 +53,19 @@ it("chooses scores across the catalogue with priority for traditional games", ()
     "요트 다이스": "dice", 구슬치기: "puzzle", "고기 굽기": "arcade", 배드민턴: "sports",
   })) expect(styles[games.findIndex(g => g.name === name)]).toBe(style);
 });
+
+it("tries to play lobby music on launch and follows the saved toggle", async () => {
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  const audio = { loop: false, paused: true, play: vi.fn(async () => { audio.paused = false; }),
+    pause: () => { audio.paused = true; } };
+  vi.stubGlobal("document", doc);
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("Audio", function () { return audio; });
+  const { setAudio } = await import("../src/core/personal");
+  attachMusic(() => "lounge");
+  expect(audio.play).toHaveBeenCalledTimes(1);
+  setAudio("music", false);
+  expect(audio.paused).toBe(true);
+  setAudio("music", true);
+  expect(audio.play).toHaveBeenCalledTimes(2);
+});

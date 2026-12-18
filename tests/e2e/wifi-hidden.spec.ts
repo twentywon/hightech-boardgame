@@ -42,8 +42,8 @@ async function phone(browser: Browser, info: TestInfo) {
 async function lobby(page: Page, game: string, name: string) {
   await selectGame(page, game);
   // A game against the computer only offers no table for two, but each person has a device over Wi-Fi.
-  await expect(page.getByLabel("로컬 2인", { exact: true })).toBeHidden();
-  await page.getByLabel("온라인 멀티", { exact: true }).check();
+  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
+  await page.getByLabel("온라인 방 만들기", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await page.locator("#net-name").fill(name);

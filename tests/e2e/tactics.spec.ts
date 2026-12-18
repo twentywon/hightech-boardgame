@@ -101,7 +101,7 @@ test("tactical battle: two at one screen, the keyboard's commands and a choice c
   await page.goto("/");
   await selectGame(page, "택틱스코어");
   const dialog = page.locator("dialog.entry");
-  await dialog.getByLabel("로컬 2인", { exact: true }).check();
+  await dialog.getByLabel("로컬 멀티", { exact: true }).check();
   await dialog.locator(".choice[data-label='강가 다리']").click();
   await page.locator(".game-stage button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
@@ -134,7 +134,7 @@ test("tactical battle: the dungeon is the default, the active unit's card is alw
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "택틱스코어");
-  await page.locator("dialog.entry").getByLabel("로컬 2인", { exact: true }).check();
+  await page.locator("dialog.entry").getByLabel("로컬 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);

@@ -191,7 +191,7 @@ test("actual Workers stay responsive and are cancelled when switching both games
   expect(ticks.max).toBeLessThan(1000);
   await leaveTable(page);
   await selectGame(page);
-  await page.getByLabel("로컬 2인", { exact: true }).check();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await page.waitForTimeout(3400);
   await expect(page.locator("#move-count")).toHaveText("0수");

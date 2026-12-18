@@ -2,7 +2,6 @@ package kr.worldtable.games;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -54,6 +53,12 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                // Only the packaged page may ask to exit. No native bridge is exposed to remote content.
+                if (request.isForMainFrame() && "wtg://exit".equals(request.getUrl().toString())
+                        && "file:///android_asset/index.html".equals(view.getUrl())) {
+                    view.postDelayed(MainActivity.this::finish, 300);
+                    return true;
+                }
                 return !"file".equals(request.getUrl().getScheme());
             }
 
@@ -109,31 +114,13 @@ public class MainActivity extends Activity {
         if (focused) hideBars();
     }
 
-    /** The window asking whether to leave, while it is up. */
-    private AlertDialog leaving;
-
-    /**
-     * The page handles Back during play through its history entry and opens the pause menu.
-     * At the collection it asks before the app closes (the user asked), instead of closing at once.
-     */
+    /** Gameplay owns its history entry. At the collection the page shows the matching exit sheet. */
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) {
-            web.goBack();
-            return;
-        }
-        if (leaving != null && leaving.isShowing()) return;
-        leaving = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
-                .setTitle("앱 종료")
-                .setMessage("앱을 종료할까요?")
-                // The page leaves its Wi-Fi room first (a host's room ends for everyone, a guest's seat goes to the
-                // host's computer); the word is given a moment to go out before the app closes.
-                .setPositiveButton("종료", (dialog, which) -> web.evaluateJavascript(
-                        "dispatchEvent(new Event('wtg-exit'))", done -> web.postDelayed(this::finish, 300)))
-                .setNegativeButton("취소", null)
-                .create();
-        leaving.show();
+        if (web == null) { finish(); return; }
+        if (web.canGoBack()) { web.goBack(); return; }
+        web.evaluateJavascript("window.dispatchEvent(new Event('wtg-back'))", null);
     }
 
     @Override

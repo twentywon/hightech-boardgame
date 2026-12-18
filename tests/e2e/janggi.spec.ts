@@ -60,7 +60,7 @@ test("janggi opens inline; pointer and keyboard moves, pass, undo, views and res
   const url = page.url();
   await card.click();
   await expect(page.getByRole("region", { name: "장기 대국 설정" })).toBeVisible();
-  await expect(page.getByLabel("로컬 2인")).toBeChecked();
+  await expect(page.getByLabel("로컬 멀티")).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toBeHidden();
   // Two local players each choose their own formation.
   await expect(page.getByLabel("초(1P) 상차림")).toHaveValue("NENE");

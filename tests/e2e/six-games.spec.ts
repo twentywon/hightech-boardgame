@@ -50,7 +50,7 @@ test("number baseball: I fix my number, throw, and the computer throws back; its
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "숫자야구");
-  await expect(page.getByLabel("로컬 2인", { exact: true })).toBeHidden();
+  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await page.locator("canvas").focus();
@@ -103,7 +103,7 @@ test("dominoes: a tile is laid, the computer answers, and the tools lie on the t
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "도미노");
-  await expect(page.getByLabel("로컬 2인", { exact: true })).toBeHidden();
+  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await page.locator("canvas").focus();
@@ -172,7 +172,7 @@ test("tile rummy: drawing ends my turn, the computer plays its own, and the rack
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "타일 러미");
-  await expect(page.getByLabel("로컬 2인", { exact: true })).toBeHidden();
+  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator("#pg-count-0")).toHaveText("타일 14개 · 등록 전");

@@ -1,3 +1,4 @@
+import { recordOnline } from "../core/personal";
 import { NOBODY } from "../net/match";
 import type { BoardNet } from "../net/boards";
 import type { NetMove, SeatInfo } from "../net/protocol";
@@ -99,6 +100,10 @@ export class NetTable<S> {
     this.room = room;
     this.lost = "";
     const here = () => this.room === room && this.hooks.table();
+    const result = () => {
+      const state = room.match?.state;
+      if (state !== undefined && this.hooks.net.result(state) !== null) recordOnline(room, this.outcome(state));
+    };
     room.events = {
       changed: () => {
         this.lobby?.refresh();
@@ -107,6 +112,7 @@ export class NetTable<S> {
         if (room.match && this.computer(room.match.state)) this.hooks.resume();
       },
       started: () => {
+        result();
         this.lobby?.close();
         this.lobby = null;
         this.reset();
@@ -114,11 +120,13 @@ export class NetTable<S> {
         this.renderAsk();
       },
       moved: (state, move) => {
+        result();
         this.sending = false;
         this.inbox.push({ state, move });
         this.drain();
       },
       synced: () => {
+        result();
         this.reset();
         if (room.match && this.hooks.table()) this.hooks.begin(room.match.state, false);
       },
@@ -133,9 +141,10 @@ export class NetTable<S> {
         this.notice(text);
       },
       lost: (reason) => {
-        if (!room.match || (room as GuestRoom<S>).hostLeft) {
+        const guest = room as GuestRoom<S>;
+        if (!room.match || guest.hostLeft || guest.kicked) {
           this.leave();
-          return roomGone(!!room.match, this.hooks.back);
+          return roomGone(!!room.match, this.hooks.back, guest.kicked);
         }
         this.lost = reason;
         this.sending = false;

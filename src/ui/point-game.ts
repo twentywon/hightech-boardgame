@@ -1,3 +1,4 @@
+import { recordOnline } from "../core/personal";
 import { autoQuality } from "../engine/quality";
 import { dress, interlude, type SetResult } from "./chrome";
 import { bankrupt, capturing, cheer, mirrorStatus } from "./banner";
@@ -375,7 +376,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
         },
         () => start(),
       );
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">${config.number}</span><h2>${config.name} <span>${config.english}</span></h2>${config.intro}<div class="game-meta">${config.meta}</div><div class="mode-select" ${alone && !wifi ? "hidden" : ""}>${alone ? "" : `<label><input type="radio" name="pg-mode" value="local"> ${config.localLabel ?? "로컬 2인"}</label>`}<label><input type="radio" name="pg-mode" value="ai"> 컴퓨터 대전</label>${config.net ? `<label><input type="radio" name="pg-mode" value="net"> 온라인 멀티</label>` : ""}</div><div class="ai-options">${config.variants ? `<label>${config.variantLabel ?? "종류"}<select id="pg-variant">${config.variants.map((v) => `<option value="${v.value}" ${preferences.variant === v.value ? "selected" : ""}>${v.label}</option>`).join("")}</select></label>` : ""}${(config.settings ?? []).map((s) => settingField(s, settled(s, preferences.settings?.[s.id]))).join("")}<label id="pg-level-field">컴퓨터 난이도<select id="pg-level">${(Object.keys(LEVELS) as Level[]).map((l) => `<option value="${l}" ${preferences.level === l ? "selected" : ""}>${LEVELS[l].label}</option>`).join("")}</select></label></div><small id="pg-options" class="session-note" hidden>${config.firstNote ?? `컴퓨터 대전에서는 내가 ${config.sides[0]}으로 먼저 둡니다.`}</small><button id="pg-start" class="primary">${config.startWord} <span>↗</span></button></div><div class="feature-art ${config.artClass}" role="img" aria-label="${config.artLabel}">${config.art}</div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">${config.number}</span><h2>${config.name} <span>${config.english}</span></h2>${config.intro}<div class="game-meta">${config.meta}</div><div class="mode-select" ${alone && !wifi ? "hidden" : ""}><label><input type="radio" name="pg-mode" value="ai"> 컴퓨터 대전</label>${alone ? "" : `<label title="${config.localLabel ?? "한 기기에서 함께 플레이"}"><input type="radio" name="pg-mode" value="local"> 로컬 멀티</label>`}${config.net ? `<label><input type="radio" name="pg-mode" value="net"> 온라인 방 만들기</label>` : ""}</div><div class="ai-options">${config.variants ? `<label>${config.variantLabel ?? "종류"}<select id="pg-variant">${config.variants.map((v) => `<option value="${v.value}" ${preferences.variant === v.value ? "selected" : ""}>${v.label}</option>`).join("")}</select></label>` : ""}${(config.settings ?? []).map((s) => settingField(s, settled(s, preferences.settings?.[s.id]))).join("")}<label id="pg-level-field">컴퓨터 난이도<select id="pg-level">${(Object.keys(LEVELS) as Level[]).map((l) => `<option value="${l}" ${preferences.level === l ? "selected" : ""}>${LEVELS[l].label}</option>`).join("")}</select></label></div><small id="pg-options" class="session-note" hidden>${config.firstNote ?? `컴퓨터 대전에서는 내가 ${config.sides[0]}으로 먼저 둡니다.`}</small><button id="pg-start" class="primary">${config.startWord} <span>↗</span></button></div><div class="feature-art ${config.artClass}" role="img" aria-label="${config.artLabel}">${config.art}</div></section>`;
     const radios = document.querySelectorAll<HTMLInputElement>("input[name=pg-mode]");
     /** The game's own settings as the form has them, each shown only where it is offered. */
     const readSettings = () => {
@@ -1161,6 +1162,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     // A puzzle tells its end in the panel and the status line; no window comes up.
     $("pg-result").hidden = !done || !!config.puzzle;
     if (done) {
+      if (net) recordOnline(net.room, netOutcome(s));
       const winner = game.winner(s);
       $("pg-final").textContent = lone()
         ? game.reason(s)
@@ -1296,9 +1298,10 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
         netNotice(text);
       },
       lost: (reason) => {
-        if (!room.match || (room as GuestRoom<S>).hostLeft) {
+        const guest = room as GuestRoom<S>;
+        if (!room.match || guest.hostLeft || guest.kicked) {
           leaveRoom();
-          return roomGone(!!room.match, nav.back);
+          return roomGone(!!room.match, nav.back, guest.kicked);
         }
         lost = reason;
         sending = false;

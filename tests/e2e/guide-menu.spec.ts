@@ -28,7 +28,7 @@ for (const { name, stage } of games)
     await press(page.locator("#entry-rules"));
     await expect(guide.locator("h2")).toHaveText(name);
     await expect(guide.locator(".guide-goal")).toContainText("목표");
-    await expect(guide.locator("h3")).toHaveText(["기본 규칙", "조작법"]);
+    await expect(guide.locator("h3")).toHaveText(name === "도둑잡기" ? ["기본 규칙"] : ["기본 규칙", "조작법"]);
     const instructions = await body.textContent();
     expect(await fits()).toBe(true);
     if (name === "체스") {

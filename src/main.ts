@@ -1,4 +1,7 @@
 import "./style.css";
+import "./ui/personal.css";
+import { appBack } from "./ui/personal";
+import { playIntro } from "./ui/intro";
 import "./ui/app";
 import { attachMusic, musicFor } from "./engine/music";
 
@@ -9,6 +12,11 @@ const syncMusic = attachMusic(() => {
   return musicFor(document.documentElement.dataset.game ?? "");
 });
 const menuChanges = new MutationObserver(syncMusic);
+const androidApp = location.href.startsWith("file:///android_asset/");
+if (androidApp || new URLSearchParams(location.search).get("intro") === "1") playIntro();
+window.addEventListener("wtg-back", () => {
+  if (!document.getElementById("wtg-intro") && !atTable()) appBack();
+});
 
 // Phones play in landscape. A page cannot turn the screen by itself except in full screen, and not on every phone:
 // the button tries that, and where it is refused the notice asks for the phone to be turned.

@@ -54,7 +54,7 @@ test("marble push: a group chosen by taps moves in line, a refusal is told, and 
   const mobile = info.project.name === "mobile",
     errors = await enter(page),
     dialog = page.locator("dialog.entry");
-  await dialog.getByLabel("로컬 2인", { exact: true }).check();
+  await dialog.getByLabel("로컬 멀티", { exact: true }).check();
   await dialog.locator(".choice[data-value='standard']").click();
   await sitDown(page);
   await expect(page.locator("#turn")).toContainText("호박 (플레이어 1) 차례");

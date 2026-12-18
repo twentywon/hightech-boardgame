@@ -5,9 +5,7 @@ import { keepName, openQuietly, typedName } from "./net-lobby";
 export const canJoin = onlineAvailable;
 
 export function joinLabel() {
-  return `<svg class="net-pin-mark" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-    <path d="M3 3h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 10h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z"/>
-  </svg><span><b>참가하기</b><small>온라인 멀티 · 코드 4자리</small></span>`;
+  return "참가하기";
 }
 
 /** The host's game is selected only after approval. */

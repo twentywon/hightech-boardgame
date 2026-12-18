@@ -34,7 +34,7 @@ async function hostRoom(page: Page, game: string, capture?: TestInfo) {
   await selectGame(page, game);
   if (game === "축구") await page.locator("#so-wifi").click();
   else {
-    await page.getByLabel("온라인 멀티", { exact: true }).check();
+    await page.getByLabel("온라인 방 만들기", { exact: true }).check();
     await page.locator(".game-stage button.primary").click();
   }
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
@@ -121,7 +121,7 @@ test("four-digit main screen invitation routes straight to the host's game", asy
     host = a.page,
     guest = b.page;
   await hostRoom(host, "틱택토");
-  await expect(guest.locator("#join-room")).toContainText("4자리");
+  await expect(guest.locator("#join-room")).toHaveText("참가하기");
   await guest.screenshot({ path: info.outputPath("home.png"), animations: "disabled" });
   await joinWindow(guest, "민수");
   await expect(guest.locator(".net-join")).not.toContainText("QR");
@@ -193,7 +193,7 @@ test("online four-digit invitation, approval, direct play and automatic return",
   const b = await device(browser, info);
   const host = a.page, guest = b.page;
   await selectGame(host, "틱택토");
-  await host.getByLabel("온라인 멀티", { exact: true }).check();
+  await host.getByLabel("온라인 방 만들기", { exact: true }).check();
   await host.locator(".game-stage button.primary").click();
   await expect(host.locator("[data-net], .net-transport, .net-qr, #net-invite")).toHaveCount(0);
   await expect(host.locator("dialog.net-lobby")).not.toContainText("와이파이");
@@ -273,3 +273,64 @@ test("local pair still plays on one screen without a signalling socket", async (
   await agree([page], 2);
   expect((await server.status(page)).sockets).toBe(0);
 });
+
+for (const inPlay of [false, true]) {
+  test(`personal: host removes one player ${inPlay ? "during play" : "in the lobby and plays a new invitation"}`, async ({ browser }, info) => {
+    const a = await device(browser, info), b = await device(browser, info);
+    const host = a.page, guest = b.page;
+    const admit = async () => {
+      await joinWindow(guest, "민수");
+      await joinWithPin(host, guest);
+      await expect(guest.locator(".net-seat").nth(1)).toContainText("나", { timeout: 20000 });
+      await expect(guest.locator("[data-kick]")).toHaveCount(0);
+    };
+    const start = async () => {
+      await host.locator("#net-start").click();
+      for (const page of [host, guest])
+        await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    };
+    try {
+      await hostRoom(host, "틱택토");
+      await admit();
+      if (inPlay) {
+        await start();
+        await host.locator("#pg-pause").click();
+        await host.locator("dialog.pause-menu #net-room").click();
+      }
+      await host.locator("[data-kick]").click();
+      await host.locator("[data-keep]").click();
+      await host.locator("[data-kick]").click();
+      await expect(host.locator("[data-remove]")).toHaveCSS("background-color", /rgb\((165, 57, 36|131, 40, 23)\)/);
+      await host.screenshot({ path: info.outputPath("kick.png"), animations: "disabled" });
+      await host.locator("[data-remove]").click();
+      await expect(guest.locator("#join-room")).toBeVisible({ timeout: 15000 });
+      await expect(guest.locator("dialog[open]")).toHaveCount(0);
+      await expect(host.locator(".net-seat").nth(1)).toHaveClass(inPlay ? /computer/ : /open/);
+      await guest.locator("#personal").click();
+      await guest.locator("#online-history").click();
+      await expect(guest.locator(".no-matches")).toBeVisible();
+      await guest.locator(".pref-close").click();
+      if (!inPlay) {
+        await admit();
+        await start();
+        const players = [host, guest];
+        for (const [index, cell] of [4, 0, 3, 1, 5].entries()) {
+          await tap(players[index % 2], cell);
+          await agree(players, index + 1);
+        }
+        for (const page of [guest, host]) {
+          await page.locator("#finale-other").click({ timeout: 15000 });
+          await page.locator("#personal").click();
+          await page.locator("#online-history").click();
+          await expect(page.locator(".record-list tbody tr td")).toHaveText(["틱택토", ...(page === host ? ["1", "0", "0"] : ["0", "0", "1"])]);
+        }
+        await host.screenshot({ path: info.outputPath("records.png"), animations: "disabled" });
+      }
+      expect(a.errors).toEqual([]);
+      expect(b.errors).toEqual([]);
+    } finally {
+      await host.context().close();
+      await guest.context().close();
+    }
+  });
+}

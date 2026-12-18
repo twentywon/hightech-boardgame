@@ -48,7 +48,7 @@ async function sitDown(page: Page, mode: "local" | "ai") {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "레이저 체스");
-  await page.locator("dialog.entry").getByLabel(mode === "ai" ? "컴퓨터 대전" : "로컬 2인", { exact: true }).check();
+  await page.locator("dialog.entry").getByLabel(mode === "ai" ? "컴퓨터 대전" : "로컬 멀티", { exact: true }).check();
   await page.locator("dialog.entry .choice[data-value='classic']").click();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);

@@ -21,7 +21,7 @@ describe("Guide", () => {
     const guide = shownGuide(html, "gomoku");
     expect(guide).toContain("<details><summary>삼삼(3-3) 규칙</summary><p>참고</p></details>");
     expect(guide).toContain("교차점");
-    expect(guide).toContain("Enter");
+    expect(guide).not.toContain("조작법");
     expect(guide).not.toContain("기타");
     expect(shownGuide(html, "unlisted")).toBe(html);
   });

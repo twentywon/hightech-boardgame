@@ -112,7 +112,7 @@ function buttonize(host: HTMLElement) {
       // The mode buttons get their pictures too (one person, two, a person against the computer).
       host.querySelectorAll<HTMLLabelElement>(".mode-select label:not(.with-icon)").forEach((label) => {
         const input = label.querySelector<HTMLInputElement>("input"),
-          icon = input && modeIcon(input.value, label.textContent ?? "");
+          icon = input && modeIcon(input.value);
         if (!input || !icon) return;
         label.classList.add("with-icon");
         const picture = document.createElement("span");

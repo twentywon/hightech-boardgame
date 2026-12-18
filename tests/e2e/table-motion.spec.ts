@@ -50,12 +50,13 @@ for (const [id, name] of games.entries())
       })).toBe(true);
       await expect(page.locator(".hero")).not.toContainText("made by KSK");
       await page.screenshot({ path: info.outputPath("library.png") });
+      await press(page.locator("#personal"));
       await press(page.locator("#update-log"));
       const log = page.locator(".update-log");
       await expect(log).toContainText("뒤로 가기를 누르면 일시정지");
       await expect(log).toContainText("착지 후 0.5초");
       await page.screenshot({ path: info.outputPath("log.png") });
-      await press(page.locator("dialog .dialog-actions button").first());
+      await press(page.locator(".pref-close"));
     }
     await selectGame(page, name);
     if (name === "강 건너기" || name === "물 나누기") await press(page.locator("dialog[open] .stage-card").first());

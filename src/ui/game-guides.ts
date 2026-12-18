@@ -2,7 +2,8 @@
 export interface GameGuide {
   goal: string;
   rules: string[];
-  controls: string[];
+  /** Only when a gesture, sequence or shortcut needs explaining beyond the board prompts. */
+  controls?: string[];
   /** Existing rule tables that are useful to look up during play, in display order. */
   reference?: string[];
 }
@@ -11,13 +12,11 @@ export const gameGuides: Record<string, GameGuide> = {
   "gomoku": {
     goal: "내 돌을 가로·세로·대각선으로 다섯 개 이상 이으면 이깁니다.",
     rules: ["흑부터 번갈아 빈 교차점에 돌을 하나씩 놓습니다.", "한 번 놓은 돌은 옮길 수 없습니다. 여섯 개 이상 이어도 승리합니다."],
-    controls: ["원하는 교차점을 누르면 바로 놓입니다.", "키보드는 방향키로 이동하고 Enter로 둡니다."],
     reference: ["삼삼(3-3) 규칙"],
   },
   "reversi": {
     goal: "둘 곳이 없어졌을 때 내 돌이 더 많으면 이깁니다.",
     rules: ["흑부터 상대 돌을 내 돌 사이에 가둘 수 있는 칸에 놓습니다.", "가로·세로·대각선으로 끼인 돌이 모두 뒤집힙니다. 둘 곳이 없으면 차례를 넘깁니다."],
-    controls: ["돌을 놓을 빈칸을 누릅니다.", "방향키로 칸을 고르고 Enter로 둘 수도 있습니다."],
   },
   "chess": {
     goal: "상대 킹이 공격을 피할 수 없도록 체크메이트하세요.",
@@ -46,46 +45,38 @@ export const gameGuides: Record<string, GameGuide> = {
   "hexa-germ-war": {
     goal: "상대 세균을 내 색으로 바꿔 더 많은 칸을 차지하세요.",
     rules: ["바로 옆 칸에는 복제하고, 두 칸 떨어진 곳으로는 원래 자리에서 뛰어갑니다.", "도착한 칸에 닿은 상대 세균이 모두 내 색이 됩니다. 한쪽이 움직이지 못하면 끝납니다."],
-    controls: ["내 세균을 고르고 이동할 빈칸을 누릅니다."],
   },
   "nine-men's-morris": {
     goal: "상대 말을 두 개만 남기거나 움직이지 못하게 막으세요.",
     rules: ["차례대로 말을 놓습니다. 다 놓으면 선을 따라 빈 점으로 움직입니다.", "말 셋을 한 줄로 이으면 상대 말 하나를 떼어 냅니다. 세 개만 남으면 빈 점으로 날아갈 수 있습니다."],
-    controls: ["빈 점을 눌러 놓고, 움직일 때는 말과 도착점을 차례로 누릅니다.", "한 줄을 만든 뒤 떼어 낼 상대 말을 누릅니다."],
     reference: ["말 떼기"],
   },
   "gonu": {
     goal: "고른 말판의 규칙에 따라 상대를 가두거나 잡으세요.",
     rules: ["흑부터 번갈아 선을 따라 이웃한 빈 점으로 한 칸씩 옮깁니다.", "우물고누에서는 상대가 움직일 수 없게 만들면 이깁니다. 첫 수로 가둘 수는 없습니다."],
-    controls: ["내 말을 누르고 선으로 연결된 목적지를 누릅니다.", "아래 말판별 규칙에서 다른 승리 조건을 확인하세요."],
     reference: ["말판"],
   },
   "checkers": {
     goal: "상대 말을 모두 잡거나 움직이지 못하게 만드세요.",
     rules: ["어두운 칸에서 대각선 앞으로 한 칸씩 갑니다. 끝줄에 닿으면 킹이 되어 뒤로도 움직입니다.", "잡을 수 있으면 반드시 뛰어넘습니다. 이어서 잡을 수 있으면 같은 말로 계속 뜁니다."],
-    controls: ["내 말을 누르고 이동할 칸이나 상대 너머의 빈칸을 누릅니다.", "연속으로 잡을 때는 다음 착지점을 누릅니다."],
   },
   "dots-and-boxes": {
     goal: "마지막 선을 그어 상대보다 많은 네모를 완성하세요.",
     rules: ["두 점 사이에 가로나 세로로 선을 하나씩 긋습니다.", "네 번째 변을 그으면 그 네모를 차지하고 한 번 더 긋습니다."],
-    controls: ["이웃한 두 점 사이의 빈 선을 누릅니다.", "방향키로 선을 고르고 Enter로 그을 수 있습니다."],
   },
   "hex": {
     goal: "내 색으로 마주 보는 두 변을 먼저 연결하세요.",
     rules: ["한 번에 빈칸 하나를 내 색으로 칠합니다. 칠한 칸은 바꿀 수 없습니다.", "변을 맞댄 내 칸들이 하나의 길을 이루면 연결됩니다."],
-    controls: ["원하는 빈칸을 누릅니다.", "방향키로 칸을 고르고 Enter로 칠할 수 있습니다."],
     reference: ["이을 변"],
   },
   "mancala": {
     goal: "오른쪽 큰 창고에 상대보다 많은 돌을 모으세요.",
     rules: ["내 구멍 하나의 돌을 모두 집어 반시계 방향으로 뿌립니다. 상대 창고는 건너뜁니다.", "마지막 돌이 내 창고에 들어가면 한 번 더 합니다. 한쪽 줄이 비면 끝납니다."],
-    controls: ["가까운 줄에서 돌이 든 구멍을 누르면 자동으로 뿌립니다."],
     reference: ["마지막 돌"],
   },
   "snakes-and-ladders": {
     goal: "주사위 눈을 정확히 맞춰 100번 칸에 먼저 도착하세요.",
     rules: ["눈만큼 이동합니다. 사다리는 올라가고 뱀의 머리에서는 꼬리로 내려갑니다.", "6이 나오면 한 번 더 굴립니다. 100을 넘기는 눈으로는 도착할 수 없습니다."],
-    controls: ["내 차례에 판이나 주사위 굴리기를 누릅니다."],
   },
   "spider": {
     goal: "같은 무늬로 K부터 A까지 이어 여덟 묶음을 완성하세요.",
@@ -108,7 +99,6 @@ export const gameGuides: Record<string, GameGuide> = {
   "four-in-a-row": {
     goal: "원반 네 개를 가로·세로·대각선으로 먼저 이으세요.",
     rules: ["서로 번갈아 원반을 한 개씩 넣습니다.", "원반은 선택한 세로줄에서 가장 아래쪽 빈칸에 놓입니다."],
-    controls: ["원반을 넣을 세로줄을 누릅니다.", "좌우 방향키로 줄을 고른 뒤 Enter로 떨어뜨릴 수도 있습니다."],
   },
   "twist-five": {
     goal: "판을 돌린 뒤 내 구슬 다섯 개를 한 줄로 이으세요.",
@@ -119,7 +109,6 @@ export const gameGuides: Record<string, GameGuide> = {
   "hare-and-hounds": {
     goal: "사냥개는 토끼를 가두고, 토끼는 사냥개들을 지나 왼쪽으로 탈출하세요.",
     rules: ["사냥개부터 선으로 이어진 이웃한 빈 점으로 한 칸씩 이동합니다.", "사냥개는 왼쪽으로 갈 수 없습니다. 토끼는 어느 방향으로든 갈 수 있습니다."],
-    controls: ["옮길 동물과 도착할 빈 점을 차례로 누릅니다."],
     reference: ["승부"],
   },
   "fox-and-geese": {
@@ -131,7 +120,6 @@ export const gameGuides: Record<string, GameGuide> = {
   "hnefatafl": {
     goal: "방어는 왕을 귀퉁이로 탈출시키고, 공격은 왕을 포위하세요.",
     rules: ["공격부터 번갈아 말을 가로나 세로로 움직입니다. 다른 말을 넘을 수 없습니다.", "상대 말을 내 말 두 개 사이에 끼워 잡습니다. 왕은 별도의 포위 규칙을 따릅니다."],
-    controls: ["내 말을 고른 뒤 같은 가로줄이나 세로줄의 빈칸을 누릅니다."],
     reference: ["잡기", "승부"],
   },
   "game-of-the-amazons": {
@@ -187,13 +175,11 @@ export const gameGuides: Record<string, GameGuide> = {
   "ludo": {
     goal: "말 네 개를 모두 가운데 집에 먼저 들여보내세요.",
     rules: ["6이 나오면 새 말을 꺼낼 수 있고 한 번 더 굴립니다.", "안전한 칸 밖에서 상대 말을 잡으면 마당으로 돌려보냅니다. 집에는 정확한 눈으로 들어갑니다."],
-    controls: ["주사위를 굴리고 금색 고리가 표시된 말 중 하나를 누릅니다."],
     reference: ["잡기와 안전한 칸"],
   },
   "royal-game-of-ur": {
     goal: "내 말 일곱 개를 먼저 판 밖으로 내보내세요.",
     rules: ["주사위 결과만큼 이동합니다. 꽃무늬 칸에 멈추면 다시 던집니다.", "가운데 줄에서는 상대 말을 잡을 수 있습니다. 출구까지 남은 수가 정확히 맞아야 나갑니다."],
-    controls: ["주사위를 누른 뒤 금색 고리가 뜬 말을 고릅니다."],
     reference: ["칸과 말"],
   },
   "backgammon": {
@@ -223,7 +209,6 @@ export const gameGuides: Record<string, GameGuide> = {
   "old-maid": {
     goal: "카드를 짝지어 버리고 마지막에 조커만 남는 것을 피하세요.",
     rules: ["왼쪽 사람이 펼친 패에서 한 장을 뽑습니다. 같은 숫자 두 장은 자동으로 내려놓습니다.", "카드를 주고받은 두 사람은 조커까지 패를 다시 섞습니다. 손을 비우면 빠집니다."],
-    controls: ["금색 테두리로 표시된 카드 중 한 장을 누릅니다."],
   },
   "table-soccer": {
     goal: "선수 막대를 움직여 상대 골대에 먼저 다섯 골을 넣으세요.",
@@ -275,7 +260,6 @@ export const gameGuides: Record<string, GameGuide> = {
   "lights-on": {
     goal: "판 위의 모든 불을 켜세요.",
     rules: ["한 칸을 누르면 그 칸과 상하좌우 이웃의 불이 함께 바뀝니다.", "켜진 불은 꺼지고 꺼진 불은 켜집니다. 대각선은 그대로입니다."],
-    controls: ["바꿀 칸을 누릅니다.", "키보드는 방향키로 칸을 고르고 Enter를 누릅니다."],
   },
   "queens-on-the-board": {
     goal: "모든 퀸이 서로 공격할 수 없도록 배치하세요.",
@@ -285,7 +269,6 @@ export const gameGuides: Record<string, GameGuide> = {
   "knight-tour": {
     goal: "나이트로 모든 칸을 한 번씩만 방문하세요.",
     rules: ["한 방향으로 두 칸, 직각으로 한 칸 꺾은 곳으로 뜁니다.", "이미 방문한 칸에는 다시 갈 수 없습니다."],
-    controls: ["초록 점이 있는 칸을 눌러 이동합니다.", "방향키로 칸을 고르고 Enter로 뛸 수 있습니다."],
   },
   "turning-maze": {
     goal: "빨간 블록은 고리에, 파란 블록은 X에 동시에 멈추게 하세요.",
@@ -369,7 +352,6 @@ export const gameGuides: Record<string, GameGuide> = {
   "tic-tac-toe": {
     goal: "클래식에서는 내 표시 세 개를 먼저 한 줄로 이으세요.",
     rules: ["X부터 빈칸에 하나씩 놓습니다. 가로·세로·대각선이 모두 인정됩니다.", "거꾸로 모드에서는 한 줄을 만들면 집니다. 사라지는 모드에서는 네 번째에 가장 오래된 말이 사라집니다."],
-    controls: ["표시할 빈칸을 누릅니다.", "방향키로 칸을 고르고 Enter로도 놓을 수 있습니다."],
     reference: ["모드"],
   },
   "air-hockey": {
@@ -393,7 +375,6 @@ export const gameGuides: Record<string, GameGuide> = {
   "sliding-puzzle": {
     goal: "조각을 빈칸 쪽으로 밀어 원래 순서로 맞추세요.",
     rules: ["빈칸과 같은 가로줄이나 세로줄에 있는 조각만 움직일 수 있습니다.", "멀리 있는 조각을 고르면 사이의 조각도 함께 밀립니다."],
-    controls: ["조각을 누르거나 빈칸 쪽으로 끌어 놓습니다.", "키보드는 방향키로 빈칸 옆 조각을 밉니다."],
   },
   "darts": {
     goal: "카운트업은 높은 점수를, 501은 정확히 0점을 노리세요.",
@@ -500,7 +481,6 @@ export const gameGuides: Record<string, GameGuide> = {
   "trap-the-cat": {
     goal: "고양이가 정원 가장자리로 나가지 못하게 가두세요.",
     rules: ["빈칸에 화분을 하나 놓을 때마다 고양이가 한 칸 움직입니다.", "고양이가 있는 칸이나 이미 막힌 칸에는 화분을 놓을 수 없습니다."],
-    controls: ["막을 칸을 누릅니다. 방향키로 고른 뒤 Enter를 눌러도 됩니다."],
   },
   "bulb-link": {
     goal: "전선 한 줄로 전구를 한 번씩 모두 켜세요.",

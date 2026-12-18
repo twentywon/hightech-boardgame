@@ -39,7 +39,7 @@ async function sit(page: Page, mode: "ai" | "local") {
   await fastClock(page);
   await page.goto("/");
   await selectGame(page, "주몽게임");
-  await page.getByLabel(mode === "ai" ? "컴퓨터 대전" : "로컬 2인", { exact: true }).check();
+  await page.getByLabel(mode === "ai" ? "컴퓨터 대전" : "로컬 멀티", { exact: true }).check();
   // One field only: the windy one was taken out, so there is nothing to choose.
   await expect(page.locator("#pg-variant")).toHaveCount(0);
   if (mode === "ai") await page.locator("#pg-level").selectOption("easy");
@@ -149,7 +149,7 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, name: string) {
   await selectGame(page, "주몽게임");
-  await page.getByLabel("온라인 멀티", { exact: true }).check();
+  await page.getByLabel("온라인 방 만들기", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await page.locator("#net-name").fill(name);

@@ -73,7 +73,7 @@ test("pocket ball: the cue ball is pulled back and let go", async ({ page }) => 
 
 test("indian poker: I see only the other card, and a call ends the round", async ({ page }) => {
   const errors = await sit(page, "인디언 포커");
-  await expect(page.getByLabel("로컬 2인", { exact: true })).toBeHidden();
+  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   // The round begins when I raise my card to my forehead; until then the other card is not told.
   await expect(page.locator("#turn")).toContainText("이마에 얹기");
   await expect(page.locator("#turn")).not.toContainText("상대 카드는");
@@ -105,7 +105,7 @@ test("pocket ball: after the white ball goes down the next player sets it where 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "포켓볼");
-  await page.getByLabel("로컬 2인", { exact: true }).check({ force: true });
+  await page.getByLabel("로컬 멀티", { exact: true }).check({ force: true });
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await rest(page);

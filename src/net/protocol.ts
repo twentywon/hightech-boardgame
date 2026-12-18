@@ -92,7 +92,7 @@ export type Message =
   | { t: "shot"; round: number; ply: number; move: Move; seat: number }
   | { t: "notice"; text: string }
   /** `closed`: the host left and the room is gone for everyone. */
-  | { t: "bye"; reason: string; closed?: boolean }
+  | { t: "bye"; reason: string; closed?: boolean; kicked?: boolean }
   | { t: "ping"; at: number; echo: boolean }
   | LiveMessage;
 /** The messages of a real-time table (`live.ts`), each of one game (`round`). */
@@ -189,7 +189,7 @@ function checked(whole: Record<string, unknown>): Message | null {
     case "notice":
       return isStr(m.text, 400) ? (m as Message) : null;
     case "bye":
-      return isStr(m.reason, 400) ? (m as Message) : null;
+      return isStr(m.reason, 400) && (m.kicked === undefined || typeof m.kicked === "boolean") ? (m as Message) : null;
     case "ping":
       return typeof m.at === "number" && typeof m.echo === "boolean" ? (m as Message) : null;
     // A real-time table's messages (`live.ts`).

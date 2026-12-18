@@ -41,8 +41,7 @@ export interface Lobby {
 }
 /** The name typed last; it is kept on the device (`getPlayerName`), so every game's room and the collection's
  * 참가하기 window start with it (the user asked). */
-let lastName = getPlayerName();
-export const typedName = () => getPlayerName() || lastName;
+export const typedName = getPlayerName;
 /** Keeps what is typed in the name field (#net-name) as it is typed, so a name set once comes back in every room. */
 export function keepName(body: HTMLElement) {
   body.addEventListener("input", (e) => {
@@ -51,7 +50,18 @@ export function keepName(body: HTMLElement) {
   });
 }
 /** A waiting guest has no table or back button. During a match keep the existing end-of-room notice. */
-export function roomGone(started: boolean, back: () => void) {
+export function roomGone(started: boolean, back: () => void, kicked: boolean) {
+  if (kicked) {
+    document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach(d => { d.close(); d.remove(); });
+    back();
+    const note = document.createElement("div");
+    note.className = "room-dismissal";
+    note.setAttribute("role", "status");
+    note.textContent = "방장이 나를 퇴장시켰습니다.";
+    document.body.append(note);
+    setTimeout(() => note.remove(), 3000);
+    return;
+  }
   if (!started) return back();
   const dialog = modal("방이 없어졌습니다", "<p>방장이 방을 나가서 이 방은 끝났습니다. 컬렉션으로 돌아갑니다.</p>", [
     { text: "확인", action: back },
@@ -106,11 +116,16 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     finish();
   });
 
+  let confirming: string | null = null;
+  const removal = (id: string, name: string) => confirming === id
+    ? `<button type="button" data-remove="${escape(id)}" aria-label="${escape(name)} 퇴장 확인">퇴장 확인</button><button type="button" data-keep>취소</button>`
+    : `<button type="button" data-kick="${escape(id)}" aria-label="${escape(name)} 퇴장">퇴장</button>`;
+
   /** Who is in the room. */
   const peopleList = () =>
     room
       ? `<ul class="net-people" aria-label="방에 있는 사람">${room.people
-          .map((p) => `<li class="${p.connected ? "" : "away"}"><b>${escape(p.name)}</b>${p.id === room!.me ? " <small>(나)</small>" : ""}${p.host ? " <small>방장</small>" : ""}${p.connected ? "" : " <small>연결 끊김</small>"}</li>`)
+          .map((p) => `<li class="${p.connected ? "" : "away"}"><b>${escape(p.name)}</b>${p.id === room!.me ? " <small>(나)</small>" : ""}${p.host ? " <small>방장</small>" : ""}${p.connected ? "" : " <small>연결 끊김</small>"}${room!.host && !p.host && p.connected ? removal(p.id, p.name) : ""}</li>`)
           .join("")}</ul>`
       : "";
   /** Who sits where; the host may make a seat a computer's or closed, anyone may take an open one. */
@@ -218,7 +233,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   }
 
   const members = () => {
-    if (o.camps) return campsBlock();
+    if (o.camps) return campsBlock() + (room?.host && room.people.length > 1 ? peopleList() : "");
     const count = room?.host ? ` <small>${room.people.length}/8</small>` : "";
     return `<div class="net-members"><section><h3>자리</h3>${seatList()}</section><section><h3>사람${count}</h3>${peopleList()}</section></div>`;
   };
@@ -299,14 +314,24 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   };
   function bind() {
     onPress("#net-host", () => {
-      lastName = cleanName(body.querySelector<HTMLInputElement>("#net-name")!.value);
+      const lastName = cleanName(body.querySelector<HTMLInputElement>("#net-name")!.value);
       room = new HostRoom({ game: o.game, title: o.title, name: lastName, variant: o.variant, options: o.options, seats: o.seats }, o.rules);
       o.opened(room);
       service = new OnlineHost(room, render);
       service.start();
       render();
     });
-    onPress("#net-start", () => host()?.begin());
+    onPress("#net-start", () => { confirming = null; host()?.begin(); });
+    body.querySelectorAll<HTMLButtonElement>("[data-kick]").forEach(button => {
+      button.onclick = () => { confirming = button.dataset.kick!; render(); };
+    });
+    onPress("[data-keep]", () => { confirming = null; render(); });
+    onPress("[data-remove]", () => {
+      const id = confirming;
+      confirming = null;
+      if (id && host()?.kick(id)) picked = null;
+      else render();
+    });
     onPress("#net-retry", connectGuest);
     onPress("#net-reopen", () => { service?.start(); render(); });
     for (const [id, request] of service?.waiting ?? []) {
@@ -336,7 +361,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
 
   const plan = o.join;
   if (plan) {
-    lastName = plan.name;
     const g = new GuestRoom({ game: o.game, title: o.title, name: plan.name }, o.rules, plan.id);
     room = g;
     o.opened(g);

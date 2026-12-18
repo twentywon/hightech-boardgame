@@ -48,7 +48,7 @@ test("hula: against one computer, a turn by taps (draw, register, discard) and o
   await page.goto("/");
   await selectGame(page, "훌라");
   const dialog = page.locator("dialog.entry");
-  await expect(dialog.getByLabel("로컬 2인", { exact: true })).toBeHidden();
+  await expect(dialog.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await dialog.locator("#pg-set-rivals").selectOption("1");
   await dialog.locator("#pg-variant").selectOption("3");
   await page.locator(".game-stage button.primary").click();

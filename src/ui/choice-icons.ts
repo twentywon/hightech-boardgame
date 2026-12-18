@@ -37,9 +37,6 @@ const person = (x: number, y: number, s = 1) =>
 /** A computer: a screen on a stand, in the button's ink. */
 const computer = (x: number, y: number, s = 1) =>
   `<rect x="${x - 6 * s}" y="${y - 7 * s}" width="${12 * s}" height="${8.5 * s}" rx="${1.4 * s}" fill="none" stroke="currentColor" stroke-width="${1.8 * s}"/><path d="M${x - 2 * s} ${y + 3.2 * s}h${4 * s}M${x} ${y + 1.6 * s}v${1.6 * s}" stroke="currentColor" stroke-width="${1.8 * s}" stroke-linecap="round"/><circle cx="${x}" cy="${y - 2.8 * s}" r="${1.3 * s}" fill="currentColor"/>`;
-/** A phone standing up, in the button's ink. */
-const phone = (x: number, y: number) =>
-  `<rect x="${x - 4.6}" y="${y - 8.5}" width="9.2" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M${x - 1.4} ${y + 5.6}h2.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`;
 /** `n` of something side by side, centred in a picture `w` wide. */
 const row = (n: number, w: number, gap: number, draw: (x: number) => string) => Array.from({ length: n }, (_, k) => draw(w / 2 + (k - (n - 1) / 2) * gap)).join("");
 const people = (n: number) => svg(48, 26, row(n, 48, n > 4 ? 8 : n > 3 ? 10.5 : 12, (x) => person(x, 15, n > 4 ? 0.68 : n > 3 ? 0.85 : 1)));
@@ -166,15 +163,21 @@ export function choiceIcon(select: string, value: string, label: string, game = 
   if (select === "pg-set-first") return value === "me" ? { svg: svg(26, 26, person(13, 14)), only: false } : value === "computer" ? { svg: svg(26, 26, computer(13, 14)), only: false } : value === "random" ? { svg: die, only: false } : null;
   return null;
 }
-/**
- * The mode buttons: one person alone, two (or more) at one screen, a person against the computer. No letters as text:
- * the picture sits inside the radio's label, whose words find the radio ("VS" as text read "VS컴퓨터 대전").
- */
-export function modeIcon(value: string, label: string): string | null {
-  if (value === "solo") return svg(48, 26, person(24, 15));
-  if (value === "local") return /2[–-]4/.test(label) ? people(3) : people(2);
-  // Several devices on one Wi-Fi: two phones and the waves between them.
-  if (value === "net") return svg(48, 26, phone(9, 13) + phone(39, 13) + `<path d="M19.5 9.2a6.4 6.4 0 0 1 9 0M21.6 12.1a3.4 3.4 0 0 1 4.8 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="24" cy="15.4" r="1.4" fill="currentColor"/>`);
-  if (value === "ai") return svg(48, 26, person(16, 15) + `<path d="M19.6 11.6 L21.6 17 L23.6 11.6 M29 12.4 C28.4 11.5 25.6 11.4 25.5 12.9 C25.4 14.3 29 14.1 28.9 15.7 C28.8 17.3 25.8 17.2 25.2 16.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>` + computer(34, 14));
+/** Illustrated mode emblems share the palette of the opening film. */
+export function modeIcon(value: string): string | null {
+  const emblem = (body: string) => svg(48, 38, `<g stroke="#173f38" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${body}</g>`);
+  const pawn = (x: number, y: number, fill: string) =>
+    `<g transform="translate(${x} ${y})" fill="${fill}"><path d="M-3 8Q-3 16-9 21Q-11 25-8 25H8Q11 25 9 21Q3 16 3 8Z"/>
+      <circle r="6.3" cy="4"/><path d="M-5 11H5M-8 21H8"/><path d="M-3 3Q-2 1 0 1" fill="none" stroke="#fff5d9"/></g>`;
+  if (value === "solo") return emblem(pawn(24, 7, "#f5bd59"));
+  if (value === "local") return emblem(pawn(15, 6, "#70c5ad") + pawn(33, 8, "#ffb558"));
+  if (value === "ai") return emblem(`<path d="M24 4v7"/><circle cx="24" cy="4" r="2.8" fill="#f2ac47"/>
+    <rect x="5" y="16" width="38" height="10" rx="3" fill="#f6b550"/>
+    <rect x="9" y="9" width="30" height="23" rx="7" fill="#9ed5c6"/>
+    <rect x="13" y="13" width="22" height="13" rx="5.5" fill="#123e39"/>
+    <path d="M19 18v3m10-3v3" stroke="#fff6d7" stroke-width="3"/><path d="M21 29h6"/>`);
+  if (value === "net") return emblem(`<circle cx="21" cy="18" r="14.5" fill="#94d8c2"/>
+    <g fill="none"><ellipse cx="21" cy="18" rx="6.3" ry="14.5"/><path d="M7 18h28M9 10q12 5 24 0M9 26q12-5 24 0"/></g>
+    <circle cx="34" cy="26" r="9" fill="#ffc561"/><path d="M30 26h8m-4-4v8" stroke-width="2.4"/>`);
   return null;
 }

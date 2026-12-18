@@ -61,7 +61,7 @@ test("number code: against one computer with the tiles fixed, a right guess and 
   await selectGame(page, "다빈치 코드");
   const dialog = page.locator("dialog.entry");
   // Only against the computer; one to three of them, the jokers in or out, the helper off to begin with.
-  await expect(dialog.getByLabel("로컬 2인", { exact: true })).toBeHidden();
+  await expect(dialog.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await expect(dialog.locator("#pg-set-rivals")).toHaveValue("1");
   await expect(dialog.getByLabel("추리 도우미")).not.toBeChecked();
   await dialog.getByLabel("조커 넣기").uncheck();

@@ -27,6 +27,6 @@ export function shownGuide(html: string, game: string) {
   return `<p class="guide-goal"><b>목표</b>${guide.goal}</p>
     <div class="guide-how">
       <section>${part("기본 규칙", steps(...guide.rules))}</section>
-      <section>${part("조작법", notes(...guide.controls))}</section>
+      ${guide.controls?.length ? `<section>${part("조작법", notes(...guide.controls))}</section>` : ""}
     </div>${details}`;
 }

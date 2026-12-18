@@ -181,7 +181,7 @@ test("expert Worker keeps animation frames alive; menu and a new game discard ol
     await expect(page.locator("#move-count")).toHaveText("3수", { timeout: 500 });
   }).toPass({ timeout: 15000 });
   await tableAction(page, "restart");
-  await page.getByRole("dialog").getByLabel("로컬 2인", { exact: true }).check();
+  await page.getByRole("dialog").getByLabel("로컬 멀티", { exact: true }).check();
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await expect(page.locator("#move-count")).toHaveText("0수");
   await page.waitForTimeout(3400);
@@ -193,7 +193,7 @@ test("expert Worker keeps animation frames alive; menu and a new game discard ol
   await tableAction(page, "back");
   await expect(page.locator("main.library")).toBeVisible();
   await selectGame(page);
-  await page.getByLabel("로컬 2인", { exact: true }).check();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
   await page.getByRole("button", { name: "테이블에 앉기" }).click();
   await page.waitForTimeout(3400);
   await expect(page.locator("#move-count")).toHaveText("0수");

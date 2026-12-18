@@ -284,7 +284,7 @@ export class HostRoom<S> extends Room<S> {
     if (m.v !== PROTOCOL || m.app !== APP_VERSION)
       return this.refuse(link, `방장의 기기와 버전이 다릅니다(방장 ${APP_VERSION}, 이 기기 ${m.app}). 두 기기 모두 업데이트하세요.`);
     if (m.role !== "guest") return this.refuse(link, "방장끼리는 연결할 수 없습니다. 한 사람은 참가하기를 고르세요.");
-    if (m.game !== this.game) return this.refuse(link, `방장은 '${this.title}' 방을 열었습니다. 같은 게임에서 참가하기를 고르세요.`);
+    if (m.game !== this.game) return this.refuse(link, `방장은 '${this.title}' 방을 열었습니다. 첫 화면에서 참가하기를 고르세요.`);
     const name = cleanName(m.name);
     let who = this.person(m.id);
     const gate = link.admission;
@@ -353,6 +353,22 @@ export class HostRoom<S> extends Room<S> {
     this.broadcast({ t: "notice", text }, skip);
     this.events.notice?.(text);
   }
+  /** Host action only. Revoke the return ticket before letting the channel drain its final message. */
+  kick(id: string) {
+    const who = this.person(id);
+    if (this.closed || !who?.connected || who.host) return false;
+    this.tickets.delete(id);
+    for (const [link, guest] of this.links) {
+      if (guest !== id) continue;
+      this.links.delete(link);
+      this.heard.delete(link);
+      link.onmessage = link.onclose = null;
+      this.send(link, { t: "bye", reason: "방장이 나를 퇴장시켰습니다.", kicked: true });
+      setTimeout(() => link.close(), 250);
+    }
+    this.gone(who, `${who.name} 님이 퇴장했습니다.`, true);
+    return true;
+  }
   /** A channel closed: its person is away (the seat waits, or the computer stands in, as the screen decides). */
   private drop(link: Link) {
     const id = this.links.get(link);
@@ -362,12 +378,12 @@ export class HostRoom<S> extends Room<S> {
     if (!who || [...this.links.values()].includes(who.id)) return;
     this.gone(who, `${who.name} 님의 연결이 끊겼습니다.`);
   }
-  private gone(who: PersonInfo, text: string) {
+  private gone(who: PersonInfo, text: string, kicked = false) {
     who.connected = false;
-    // Before a game someone who left gives the seat up.
-    if (!this.match) {
+    // Only a dropped channel keeps a return ticket. A removed seat stays in play as a computer.
+    if (!this.match || kicked) {
       const seat = this.seatOf(who.id);
-      if (seat !== null) this.seats[seat] = { ...this.seats[seat], kind: "open", person: null };
+      if (seat !== null) this.seats[seat] = { ...this.seats[seat], kind: this.match ? "computer" : "open", person: null };
       this.people = this.people.filter((p) => p !== who);
       this.tickets.delete(who.id);
     }
@@ -555,6 +571,7 @@ export class GuestRoom<S> extends Room<S> {
   private left = false;
   /** The host left, and the room with it (rather than refusing this device or the channel failing). */
   private ended = false;
+  kicked = false;
   connected = false;
   /** Why the host was lost, in words ("" while connected). */
   reason = "";
@@ -745,6 +762,7 @@ export class GuestRoom<S> extends Room<S> {
       case "bye":
         this.left = true;
         this.ended = !!m.closed;
+        this.kicked = !!m.kicked;
         return this.lose(m.reason);
       case "ping":
         if (!m.echo) this.say({ t: "ping", at: m.at, echo: true });

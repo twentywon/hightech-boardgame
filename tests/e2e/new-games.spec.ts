@@ -6,7 +6,7 @@ const board = (page: Page) => page.locator("#board");
 async function sit(page: Page, name: string, local = false) {
   await page.goto("/");
   await selectGame(page, name);
-  if (local) await page.getByLabel("로컬 2인", { exact: true }).check();
+  if (local) await page.getByLabel("로컬 멀티", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(board(page)).toHaveAttribute("data-animating", "false", { timeout: 15000 });
@@ -35,7 +35,7 @@ test("four in a row: discs fall to the bottom, the computer answers, undo return
   // The rules follow the common order.
   await tableAction(page, "rules");
   await expect(page.locator("dialog h3").first()).toHaveText("기본 규칙");
-  expect(await page.locator("dialog h3").allTextContents()).toEqual(["기본 규칙", "조작법"]);
+  expect(await page.locator("dialog h3").allTextContents()).toEqual(["기본 규칙"]);
   expect(errors).toEqual([]);
 });
 
@@ -96,7 +96,7 @@ test("battleship: I lay my fleet, a shot lands in the other waters, the computer
   await page.goto("/");
   await selectGame(page, "배틀십");
   // No table for two: the mode cannot be chosen.
-  await expect(page.getByLabel("로컬 2인", { exact: true })).toBeHidden();
+  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await page.locator("canvas").focus();

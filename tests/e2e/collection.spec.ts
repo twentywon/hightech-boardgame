@@ -24,7 +24,7 @@ test("a tile enters its game at once and asks its settings in a window, without 
   await expect(window.getByRole("heading", { name: "리버시", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "리버시 대국 설정" })).toBeVisible();
   await expect(window.getByRole("button", { name: "테이블에 앉기" })).toHaveCount(1);
-  await expect(window.getByLabel("로컬 2인")).toBeChecked();
+  await expect(window.getByLabel("로컬 멀티")).toBeChecked();
   await window.getByLabel("컴퓨터 대전", { exact: true }).check();
   // The lists are chosen with buttons (the user asked); the list itself follows them, unseen.
   await window.getByRole("button", { name: "쉬움", exact: true }).click();

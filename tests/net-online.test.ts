@@ -143,6 +143,42 @@ describe("four-digit online multiplayer", () => {
     guest.leave();
     host.leave();
   });
+  test.each([false, true])("host removes only the chosen guest, started=%s", async (started) => {
+    const { host, service } = setup();
+    const pin = service.code!;
+    async function enter(name: string) {
+      const pending = joinOnline(pin, name, signal(), vi.fn());
+      await settle();
+      [...service.waiting.values()][0].decide(true);
+      const target = await pending;
+      const guest = new GuestRoom({ ...game, name }, rules, target.id);
+      guest.usePin(target.room, pin);
+      guest.redial = vi.fn(target.redial);
+      guest.connect(target.link);
+      await settle();
+      return { guest, target };
+    }
+    const { guest, target } = await enter("손님");
+    const other = await enter("관전");
+    if (started) { host.begin(); await settle(); }
+    expect(host.kick(host.me)).toBe(false);
+    expect(host.kick(guest.me)).toBe(true);
+    expect(host.kick(guest.me)).toBe(false);
+    await settle();
+    expect(guest.kicked).toBe(true);
+    expect(guest.online).toBe(false);
+    expect(guest.redialing).toBe(false);
+    expect(guest.redial).not.toHaveBeenCalled();
+    expect(host.seats[1].kind).toBe(started ? "computer" : "open");
+    expect(other.guest.seats[1].kind).toBe(host.seats[1].kind);
+    expect(other.guest.online).toBe(true);
+    expect(host.guests).toBe(1);
+    expect(host.left).toBe(false);
+    await expect(target.redial()).rejects.toThrow(NO_ROOM);
+    guest.leave();
+    other.guest.leave();
+    host.leave();
+  });
   test("host approval, game lock, and return only with the original ticket", async () => {
     const { service, host } = setup();
     const guest = new GuestRoom({ ...game, name: "민수" }, rules);
