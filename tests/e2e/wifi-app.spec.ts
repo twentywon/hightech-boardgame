@@ -30,7 +30,7 @@ async function phone(browser: Browser, info: TestInfo, wifi: FakeWifi, ip: strin
 }
 async function lobby(page: Page, game: string, name: string) {
   await selectGame(page, game);
-  await page.getByLabel("와이파이 여럿이", { exact: true }).check();
+  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await page.locator("#net-name").fill(name);

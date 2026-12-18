@@ -7,14 +7,15 @@ import type { NetRules } from "../net/match";
 import type { Camps } from "../net/points";
 import type { SeatInfo, SeatKind } from "../net/protocol";
 import { LOCAL_APP, appLan, joinProblem } from "../net/lan";
-import { bindPin, pinForm } from "./net-pin";
+import { OnlineHost, onlineAvailable, type OnlineJoin } from "../net/online";
+import { bindPin, bindOnline, pinForm, onlineNotice, unavailable, transportTabs } from "./net-pin";
 import { games } from "../core/catalog";
 import { idOf } from "../net/route";
 import type { GameOptions } from "../games/points/types";
 import { getPlayerName, setPlayerName } from "../core/storage";
 import { modal } from "./dialog";
 
-/** Hosts choose seats and start the game. Android pairs by a short LAN code and browsers by WebRTC offers. */
+/** Android LAN and online play use separate PIN namespaces. Offline browser pairing uses QR offers. */
 export type AnyRoom<S> = HostRoom<S> | GuestRoom<S>;
 export interface LobbyOptions<S> {
   game: string;
@@ -84,7 +85,9 @@ export interface JoinPlan {
   roomId?: string;
   pin?: string;
   offer?: string;
+  online?: OnlineJoin;
 }
+const onlineRooms = new WeakSet<object>();
 let planned: JoinPlan | null = null;
 export function planJoin(plan: JoinPlan | null) {
   planned = plan;
@@ -119,15 +122,24 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     pairNote = "",
     busy = false;
   const lan = appLan(LOCAL_APP);
+  let online = room ? onlineRooms.has(room) : !!planned?.online;
+  let service: OnlineHost<S> | undefined;
   let stopFind: (() => void) | null = null;
   let stopPin: (() => void) | undefined;
   const unwatch = lan?.watch(() => lanChanged()) ?? null;
   const d = document.createElement("dialog");
   d.className = "setup-dialog net-lobby";
-  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES · 와이파이 여럿이</div><h2></h2><p class="setup-note">${lan ? "같은 와이파이에 연결된 앱끼리 함께 플레이합니다." : "같은 와이파이에 있는 기기끼리 QR 코드로 바로 연결합니다."}</p><div class="dialog-body net-body"></div><div class="dialog-actions"><button id="net-cancel">← 뒤로</button></div>`;
+  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES · 멀티플레이</div><h2></h2><p class="setup-note">${lan ? "같은 와이파이에 연결된 앱끼리 함께 플레이합니다." : "같은 와이파이에 있는 기기끼리 QR 코드로 바로 연결합니다."}</p><div class="dialog-body net-body"></div><div class="dialog-actions"><button id="net-cancel">← 뒤로</button></div>`;
   d.querySelector("h2")!.textContent = o.title;
   const body = d.querySelector<HTMLElement>(".net-body")!,
     cancel = d.querySelector<HTMLButtonElement>("#net-cancel")!;
+  const hint = d.querySelector<HTMLElement>(".setup-note")!;
+  const wifiNotice = hint.textContent;
+  const updateTabs = transportTabs(d, (next) => {
+    if (room) return;
+    online = next;
+    render();
+  });
   keepName(body);
   document.body.append(d);
   const started = () => !!room?.match;
@@ -277,7 +289,21 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     return `<div class="net-members"><section><h3>자리</h3>${seatList()}</section><section><h3>사람${count}</h3>${peopleList()}</section></div>`;
   };
   const pinCard = () => {
-    if (!lan || started()) return "";
+    if (started()) return "";
+    if (service) {
+      const code = service.code;
+      const approval = Array.from(service.waiting.values(), ({ id, name }) => `
+        <div class="net-request" role="status">
+          <span><b>${escape(name)}</b> 님의 참가 요청</span>
+          <button data-refuse="${id}">거절</button><button class="primary" data-accept="${id}">수락</button>
+        </div>`).join("");
+      const card = code ? `<span>온라인 코드</span><strong id="net-room-code" data-code="${code}">${code}</strong>
+        <small>첫 화면의 <b>참가하기 → 온라인 멀티</b>에서 입력하세요.</small>`
+        : service.issue ? `<p class="net-problem">${escape(service.issue)}</p><button id="net-reopen">다시 연결</button>`
+        : "온라인 코드를 만드는 중…";
+      return `<section class="net-pin-card" aria-live="polite">${card}</section>${approval}`;
+    }
+    if (!lan) return "";
     const code = lan.address && !lan.problem ? host()?.lanPin : "";
     const issue = lan.problem || lan.findProblem;
     return `<section class="net-pin-card" aria-live="polite">
@@ -291,24 +317,28 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     if (closed) return;
     stopScan?.();
     stopScan = null;
-    const net = webrtcAvailable() || !!lan;
+    updateTabs(online, !!room);
+    hint.textContent = online ? (room ? "아는 사람의 참가 요청만 수락하세요. 게임이 시작되면 초대가 끝납니다." : onlineNotice) : wifiNotice;
+    hint.hidden = online && !!room && (!room.host || started());
+    const net = online ? onlineAvailable() : webrtcAvailable() || !!lan;
+    const byCode = online || !!lan;
     let html = "",
       finding = false;
     if (!room) {
       html = net
-        ? `<label class="net-name-field">내 이름<input id="net-name" maxlength="12" value="${escape(typedName())}" placeholder="플레이어" autocomplete="nickname"></label><div class="net-roles"><button id="net-host" class="net-role"><b>방 만들기</b><small>${lan ? "함께할 사람에게 초대 코드 4자리를 알려 주세요." : "이 기기가 방장이 됩니다. 다른 기기를 한 대씩 연결하고 시작합니다."}</small></button><button id="net-join" class="net-role"><b>참가하기</b><small>${lan ? "방장이 알려 준 숫자 4자리를 입력하세요." : "방장의 기기에 나온 QR 코드를 읽어 들어갑니다. 같은 게임을 고른 뒤 누르세요."}</small></button></div>`
-        : `<p class="net-problem">이 브라우저에서는 기기끼리 바로 연결(WebRTC)을 쓸 수 없습니다. 최신 Chrome에서 열어 주세요.</p>`;
+        ? `<label class="net-name-field">내 이름<input id="net-name" maxlength="12" value="${escape(typedName())}" placeholder="플레이어" autocomplete="nickname"></label><div class="net-roles"><button id="net-host" class="net-role"><b>방 만들기</b><small>${online ? "4자리 코드를 공유하고 참가 요청을 수락하세요." : lan ? "함께할 사람에게 초대 코드 4자리를 알려 주세요." : "이 기기가 방장이 됩니다. 다른 기기를 한 대씩 연결하고 시작합니다."}</small></button><button id="net-join" class="net-role"><b>참가하기</b><small>${online ? "방장의 온라인 코드 4자리를 입력하세요." : lan ? "방장이 알려 준 숫자 4자리를 입력하세요." : "방장의 기기에 나온 QR 코드를 읽어 들어갑니다. 같은 게임을 고른 뒤 누르세요."}</small></button></div>`
+        : online ? `<p class="net-problem">${unavailable}</p>` : `<p class="net-problem">이 브라우저에서는 기기끼리 바로 연결(WebRTC)을 쓸 수 없습니다. 최신 Chrome에서 열어 주세요.</p>`;
     } else if (room.host) {
       const h = room as HostRoom<S>,
         problem = h.startProblem(o.least) ?? o.camps?.problem?.(h.seats) ?? null;
       // While a device is being paired its codes come first (the QR code must be in view to be read).
       const status = started()
-          ? `<p class="net-status">${lan ? "게임이 시작되어 초대가 끝났습니다. 연결이 끊기면 자동으로 다시 연결합니다." : "게임 중입니다. 연결이 끊긴 사람은 다음 사람 연결로 다시 들어올 수 있습니다."}</p>`
-          : lan ? "" : `<p class="net-status">방을 열었습니다. 다음 사람 연결을 눌러 기기를 한 대씩 연결하세요.</p>`,
+          ? `<p class="net-status">${byCode ? "게임이 시작되어 초대가 끝났습니다. 연결이 끊기면 자동으로 다시 연결합니다." : "게임 중입니다. 연결이 끊긴 사람은 다음 사람 연결로 다시 들어올 수 있습니다."}</p>`
+          : byCode ? "" : `<p class="net-status">방을 열었습니다. 다음 사람 연결을 눌러 기기를 한 대씩 연결하세요.</p>`,
         room_ = members(),
         pair = pairing
-          ? `<section class="net-pair"><h3>다음 사람 연결</h3><ol class="net-steps"><li>참가할 기기에서 같은 게임 → 와이파이 여럿이 → 참가하기를 누르고 '방장 QR 찍기'로 이 QR 코드를 찍습니다.</li><li>그 기기에 나온 답 QR 코드를 '참가자 QR 찍기'로 찍거나, 답 코드를 붙여 넣고 연결을 누릅니다.</li></ol>${codeBlock(pairing.code, "net-offer", "초대 코드")}${pasteBlock("net-answer-in", "참가하는 기기의 답 코드", "연결", "net-connect", "참가자 QR 찍기")}<p class="net-pair-note" role="status">${escape(pairNote)}</p></section>`
-          : !lan
+          ? `<section class="net-pair"><h3>다음 사람 연결</h3><ol class="net-steps"><li>참가할 기기에서 같은 게임 → 와이파이 · 온라인 → 와이파이 → 참가하기를 누르고 '방장 QR 찍기'로 이 QR 코드를 찍습니다.</li><li>그 기기에 나온 답 QR 코드를 '참가자 QR 찍기'로 찍거나, 답 코드를 붙여 넣고 연결을 누릅니다.</li></ol>${codeBlock(pairing.code, "net-offer", "초대 코드")}${pasteBlock("net-answer-in", "참가하는 기기의 답 코드", "연결", "net-connect", "참가자 QR 찍기")}<p class="net-pair-note" role="status">${escape(pairNote)}</p></section>`
+          : !byCode
             ? `<button id="net-invite" class="net-invite" ${busy || room.people.length >= 8 ? "disabled" : ""}>${busy ? "초대 코드를 만드는 중…" : "다음 사람 연결"}</button>${pairNote ? `<p class="net-pair-note" role="status">${escape(pairNote)}</p>` : ""}`
             : pairNote
               ? `<p class="net-pair-note" role="status">${escape(pairNote)}</p>`
@@ -317,14 +347,14 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       html = pairing ? pair + room_ + begin : status + pinCard() + room_ + pair + begin;
     } else {
       const g = room as GuestRoom<S>;
-      finding = !!lan && !g.online && !g.match && !g.redialing && !g.connecting && !busy;
+      finding = byCode && !g.online && !g.match && !g.redialing && !g.connecting && !busy;
       const status = g.online
         ? started()
           ? "게임 중입니다."
           : `${escape(g.hostName)} 님의 방입니다. 자리를 확인하고 시작을 기다리세요.`
         : pairing
           ? "방장이 '참가자 QR 찍기'로 아래 답 QR 코드를 찍게 하거나, 답 코드를 복사해 방장에게 보내세요. 연결되면 자리가 나옵니다."
-          : lan
+          : byCode
             ? escape(g.connecting ? "연결하는 중…" : pairNote || g.reason || "방장이 알려 준 숫자 4자리를 입력하세요.")
             : g.match
               ? `${escape(g.reason || "방장과의 연결이 끊겼습니다.")} 방장이 다음 사람 연결을 누르면 새 초대 코드로 다시 참가하세요.`
@@ -337,12 +367,12 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
           ? members()
           : pairing
             ? `<section class="net-pair">${codeBlock(pairing.code, "net-answer", "답 코드")}<p class="net-pair-note" role="status">${escape(pairNote)}</p></section>`
-            : lan
+            : byCode
               ? finding ? pinForm : g.match && !g.redialing && !g.connecting && !busy ? `<button id="net-retry" class="primary">다시 연결</button>` : ""
               : `<section class="net-pair">${pasteBlock("net-offer-in", "방장의 초대 코드", "다음", "net-accept", "방장 QR 찍기")}<p class="net-pair-note" role="status">${escape(pairNote)}</p></section>`);
     }
     stopPin?.();
-    if (finding && !stopFind) stopFind = lan!.find();
+    if (finding && !online && !stopFind) stopFind = lan!.find();
     else if (!finding && stopFind) {
       stopFind();
       stopFind = null;
@@ -350,7 +380,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     body.innerHTML = html;
     cancel.textContent = started() ? "닫기" : "← 뒤로";
     // Keep Start within reach even when the seats scroll on a landscape phone.
-    if (lan) {
+    if (byCode) {
       const actions = cancel.parentElement!;
       actions.querySelector("#net-start")?.remove();
       const start = body.querySelector("#net-start");
@@ -359,7 +389,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     bind();
   }
   function lanChanged() {
-    if (closed) return;
+    if (closed || online) return;
     const card = body.querySelector(".net-pin-card");
     if (card) card.outerHTML = pinCard();
   }
@@ -371,6 +401,16 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     const app = lan;
     g.redial = () => app.dial(address);
     connectGuest();
+  }
+  function enterOnline(target: OnlineJoin) {
+    const g = guest();
+    if (!g || closed) return target.link.close();
+    onlineRooms.add(g);
+    g.usePin(target.room, target.pin);
+    g.redialDuringLobby = false;
+    g.redial = target.redial;
+    g.connect(target.link);
+    render();
   }
   function connectGuest() {
     const g = guest();
@@ -388,7 +428,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       },
       () => {
         busy = false;
-        pairNote = "연결하지 못했습니다. 같은 와이파이에서 기기 간 연결이 허용되는지 확인해 주세요.";
+        pairNote = online ? "다시 연결하지 못했습니다. 방장의 인터넷 연결을 확인해 주세요." : "연결하지 못했습니다. 같은 와이파이에서 기기 간 연결이 허용되는지 확인해 주세요.";
         render();
       },
     );
@@ -403,13 +443,17 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       lastName = cleanName(body.querySelector<HTMLInputElement>("#net-name")!.value);
       room = new HostRoom({ game: o.game, title: o.title, name: lastName, variant: o.variant, options: o.options, seats: o.seats }, o.rules);
       o.opened(room);
-      // Inside the app the room is open to the Wi-Fi at once.
-      void lan?.host(room as HostRoom<unknown>);
+      if (online) {
+        onlineRooms.add(room);
+        service = new OnlineHost(room, render);
+        service.start();
+      } else void lan?.host(room as HostRoom<unknown>);
       render();
     });
     onPress("#net-join", () => {
       lastName = cleanName(body.querySelector<HTMLInputElement>("#net-name")!.value);
       room = new GuestRoom({ game: o.game, title: o.title, name: lastName }, o.rules);
+      if (online) onlineRooms.add(room);
       o.opened(room);
       render();
     });
@@ -418,7 +462,14 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     onPress("#net-accept", () => takeOffer(body.querySelector<HTMLTextAreaElement>("#net-offer-in")!.value));
     onPress("#net-start", () => host()?.begin());
     onPress("#net-retry", connectGuest);
-    if (lan) stopPin = bindPin(body, lan, (ad, pin) => {
+    onPress("#net-reopen", () => { service?.start(); render(); });
+    for (const [id, request] of service?.waiting ?? []) {
+      onPress(`[data-accept="${id}"]`, () => request.decide(true));
+      onPress(`[data-refuse="${id}"]`, () => request.decide(false));
+    }
+    const g = guest();
+    if (online && g) stopPin = bindOnline(body, () => g.name, enterOnline, o.game, g.me);
+    else if (!online && lan) stopPin = bindPin(body, lan, (ad, pin) => {
       const problem = joinProblem(ad, lan.self, o.game);
       if (problem) return ad.game === o.game ? problem : `${ad.title} 방입니다. 첫 화면의 참가하기에서 입력해 주세요.`;
       join(ad.address, ad.id, pin);
@@ -571,12 +622,13 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   planned = null;
   if (plan) {
     lastName = plan.name;
-    room = new GuestRoom({ game: o.game, title: o.title, name: lastName }, o.rules);
+    room = new GuestRoom({ game: o.game, title: o.title, name: lastName }, o.rules, plan.online?.id);
     o.opened(room);
   }
   render();
   openQuietly(d);
-  if (plan?.offer) void takeOffer(plan.offer);
+  if (plan?.online) enterOnline(plan.online);
+  else if (plan?.offer) void takeOffer(plan.offer);
   else if (plan?.address && plan.roomId && plan.pin) join(plan.address, plan.roomId, plan.pin);
   return {
     dialog: d,

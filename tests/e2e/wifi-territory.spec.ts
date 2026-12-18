@@ -33,7 +33,7 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, name: string, variant: string) {
   await selectGame(page, "땅따먹기");
-  await page.getByLabel("와이파이 여럿이", { exact: true }).check();
+  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
   await page.locator("dialog[open] #pg-variant").selectOption(variant);
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();

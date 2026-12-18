@@ -3406,6 +3406,30 @@ html[data-capture] .sh-hud { display:none !important; }
 /* Wi-Fi rooms (와이파이 여럿이): the room's window, the request over the table ----------------------------- */
 dialog.setup-dialog.net-lobby { width:min(94vw, 600px);max-height:min(94vh, 900px); }
 dialog.net-lobby .net-body { display:block; }
+dialog.net-lobby .net-transport:not([hidden]) {
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0;padding:4px;
+  background:#eee9de;border-radius:14px;
+}
+dialog.net-lobby .net-transport button, dialog.net-lobby .net-request button, dialog.net-lobby #net-reopen {
+  min-height:38px;padding:6px 16px;border:1px solid #d9d3c4;border-radius:10px;
+  font:inherit;font-size:14px;font-weight:700;color:#373e39;background:#fffcf4;cursor:pointer;
+}
+dialog.net-lobby .net-transport button { background:none;border-color:transparent;color:#5e625c; }
+dialog.net-lobby .net-transport button[aria-pressed=true], dialog.net-lobby .net-request .primary {
+  color:white;background:#184c41;border-color:#184c41;box-shadow:0 2px 5px #12372e17;
+}
+dialog.net-lobby .net-request {
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;
+  margin:8px 0;padding:8px 12px;border:1px solid #dec294;border-radius:12px;
+  background:#fff3d9;color:#40311a;font-size:14px;overflow-wrap:anywhere;
+}
+dialog.net-lobby .net-request b { font-size:16px; }
+dialog.net-lobby .net-pin-card:has(#net-reopen) { display:flex;flex-wrap:wrap;justify-content:center;align-items:center; }
+@media (max-height:520px) and (orientation:landscape) {
+  dialog.net-lobby .net-transport:not([hidden]) { margin:4px 0; }
+  dialog.net-lobby .net-transport button { min-height:34px;padding-block:4px; }
+  dialog.net-lobby .net-request { padding:5px 10px; }
+}
 dialog.net-lobby h3 { display:flex;align-items:baseline;gap:6px;margin:14px 0 6px;font-size:13px;color:var(--ink, #16181a); }
 dialog.net-lobby h3 small { font-weight:500;color:var(--ink-faint, #8a8780); }
 dialog.net-lobby .net-status { margin:0 0 4px;color:var(--ink, #16181a);font-weight:600; }
@@ -3428,7 +3452,8 @@ dialog.net-lobby .net-seat-actions { display:flex;gap:6px; }
 dialog.net-lobby .net-seat-actions button, dialog.net-lobby .net-copy, dialog.net-lobby .net-paste-actions button, dialog.net-lobby .net-scan-stop { min-height:34px;padding:0 12px;border:1.5px solid var(--line, #d9d3c4);border-radius:999px;background:#fffdf7;color:var(--ink, #16181a);font:inherit;font-size:13px;font-weight:600;cursor:pointer; }
 dialog.net-lobby .net-seat-actions .net-sit, dialog.net-lobby .net-go { border-color:#16181a;background:#16181a;color:#fff; }
 dialog.net-lobby button:disabled { opacity:.45;cursor:default; }
-dialog.net-lobby .net-body button { white-space:nowrap; }
+dialog.net-lobby .net-body button:not(.net-role) { white-space:nowrap; }
+dialog.net-lobby .net-body .net-role { white-space:normal;word-break:keep-all;overflow-wrap:anywhere;min-width:0; }
 dialog.net-lobby .net-people { display:flex;flex-wrap:wrap;gap:6px; }
 dialog.net-lobby .net-people li { margin:0;padding:4px 12px;border-radius:999px;background:#efe9dc;color:var(--ink, #16181a);font-size:13px; }
 dialog.net-lobby .net-people li.away { opacity:.55; }
@@ -3501,6 +3526,21 @@ dialog.setup-dialog .net-new .net-leave { min-height:44px;border:1.5px solid var
   dialog.setup-dialog.net-lobby { width:min(96vw, 860px);padding:16px 20px; }
   dialog.net-lobby h2 { margin:4px 0 4px;font-size:19px; }
   dialog.net-lobby .setup-note { display:none; }
+  dialog.net-lobby:has(.net-transport:not([hidden]) [data-net=online][aria-pressed=true]) .setup-note {
+    display:block;margin:2px 0 4px;font-size:12px;line-height:1.35;
+  }
+  dialog.setup-dialog.net-lobby:has(.net-transport:not([hidden])) {
+    width:min(94vw,720px);max-width:min(94vw,720px);padding:12px 18px;
+  }
+  dialog.net-lobby:has(.net-transport:not([hidden])) .eyebrow { display:none; }
+  dialog.net-lobby:has(.net-transport:not([hidden])) .net-body { margin-block:3px;padding-block:0; }
+  dialog.net-lobby:has(.net-transport:not([hidden])) .dialog-actions { margin-top:6px;padding-top:0; }
+  dialog.net-lobby .net-name-field { grid-template-columns:auto minmax(0, 1fr);gap:10px;align-items:center;margin:0 0 7px; }
+  dialog.net-lobby .net-name-field input { padding:6px 12px; }
+  dialog.net-lobby .net-role { padding:10px 12px; }
+  dialog.net-lobby .net-pin-form { margin-top:4px;gap:4px; }
+  dialog.net-lobby #net-pin { padding-block:5px; }
+  dialog.net-lobby #net-pin-note { margin:0;min-height:0; }
   dialog.net-lobby .net-qr-box { width:min(40vh, 160px); }
   /* A phone on its side: the codes and the paste field stand side by side, the QR code whole in view. */
   dialog.net-lobby .net-pair { display:grid;grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr);gap:6px 12px;align-items:start;margin-top:6px;padding:8px 10px; }

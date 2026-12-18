@@ -28,7 +28,7 @@ async function device(browser: Browser, info: TestInfo) {
 async function lobby(page: Page, name: string) {
   await selectGame(page, "러시안 룰렛");
   await expect(page.getByLabel("로컬 2인", { exact: true })).toBeHidden();
-  await page.getByLabel("와이파이 여럿이", { exact: true }).check();
+  await page.getByLabel("와이파이 · 온라인", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await page.locator("#net-name").fill(name);

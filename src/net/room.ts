@@ -6,13 +6,15 @@ import { newSeed } from "./random";
 import { keepAwake, letGo } from "./awake";
 
 /**
- * A room of devices on one Wi-Fi: one host and up to seven guests, each guest joined to the host alone (a star).
+ * A room of devices on Wi-Fi or online: one host and up to seven guests, each guest joined to the host alone (a star).
  * Free of the page: a `Link` is anything that carries text both ways (a WebRTC data channel in the page, a pair of
  * queues in the tests). The host keeps the seats, starts the games and decides the order of moves; a guest asks
  * and is told.
  */
 export interface Link {
   readonly remote?: string;
+  /** Set locally on an approved Internet channel, never by an incoming game message. */
+  readonly admission?: { id: string; name: string; resume: boolean };
   send(text: string): void;
   close(): void;
   onmessage: ((text: string) => void) | null;
@@ -146,7 +148,7 @@ export interface HostSetup {
 }
 /** The host's room: it admits guests, keeps the seats, starts games and puts every move in order. */
 export class HostRoom<S> extends Room<S> {
-  /** null for browser pairing, empty when a LAN room is closed to new guests. */
+  /** null for QR pairing, empty when a PIN room is closed to new guests. */
   lanPin: string | null = null;
   private readonly tickets = new Map<string, string>();
   private readonly attempts = new PinAttempts();
@@ -284,10 +286,13 @@ export class HostRoom<S> extends Room<S> {
     if (m.game !== this.game) return this.refuse(link, `방장은 '${this.title}' 방을 열었습니다. 같은 게임에서 참가하기를 고르세요.`);
     const name = cleanName(m.name);
     let who = this.person(m.id);
+    const gate = link.admission;
+    if (gate && (gate.id !== m.id || (!gate.resume && gate.name !== name))) return this.refuse(link, "방장이 수락한 참가자 정보와 다릅니다.");
     if (who?.host) return this.refuse(link, "방장과 같은 기기 번호로 참가할 수 없습니다.");
     if (this.lanPin !== null) {
       // The room id is public. Only the original device can reclaim an occupied seat.
       const returning = who && m.join?.room === this.me && this.tickets.get(m.id) === m.join.ticket;
+      if (gate?.resume && !returning) return this.refuse(link, "원래 기기에서만 다시 연결할 수 있습니다.");
       if (!returning) {
         if (this.attempts.blocked(link.remote)) return this.refuse(link, PIN_WAIT);
         if (this.match || !this.lanPin) return this.refuse(link, "지금은 새로 참가할 수 없습니다.");
@@ -559,6 +564,8 @@ export class GuestRoom<S> extends Room<S> {
    * dropped guest comes back by itself. Null on the QR way, which needs the host's new invite.
    */
   redial: (() => Promise<Link>) | null = null;
+  /** Online approval is per connection until a game starts and its roster is locked. */
+  redialDuringLobby = true;
   /** Whether a return by `redial` is under way. */
   redialing = false;
   private retry: ReturnType<typeof setTimeout> | null = null;
@@ -619,7 +626,7 @@ export class GuestRoom<S> extends Room<S> {
     this.link = null;
     this.connected = false;
     // A channel that failed (not the host leaving, nor refusing this device) is opened again by itself where it can.
-    const back = !!this.redial && !this.left && !this.ended && !this.quit && !this.quiet && typeof setTimeout !== "undefined";
+    const back = !!this.redial && (this.redialDuringLobby || !!this.match) && !this.left && !this.ended && !this.quit && !this.quiet && typeof setTimeout !== "undefined";
     this.reason = back ? `${reason} 다시 연결하는 중…` : reason;
     for (const p of this.people) if (p.host) p.connected = false;
     this.pending = null;

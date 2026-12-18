@@ -18,6 +18,7 @@ export const webrtcAvailable = () => typeof RTCPeerConnection !== "undefined";
 
 /** A data channel as a `Link`, with a promise for its opening. */
 export class PeerLink implements Link {
+  admission?: Link["admission"];
   onclose: (() => void) | null = null;
   private listener: ((text: string) => void) | null = null;
   /** Messages that came before anyone listened (the other side may open and speak first): kept, then handed on. */
@@ -27,7 +28,7 @@ export class PeerLink implements Link {
   }
   set onmessage(fn: ((text: string) => void) | null) {
     this.listener = fn;
-    while (fn && this.early.length) fn(this.early.shift()!);
+    while (fn && this.listener === fn && this.early.length) fn(this.early.shift()!);
   }
   private channel: RTCDataChannel | null = null;
   private done = false;
@@ -67,6 +68,7 @@ export class PeerLink implements Link {
     if (this.done) return;
     this.done = true;
     this.reject(new Error("closed"));
+    this.pc.close();
     this.onclose?.();
   }
   close() {
