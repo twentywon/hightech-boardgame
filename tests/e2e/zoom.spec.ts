@@ -5,7 +5,8 @@ import { selectGame } from "./library";
 async function gomoku(page: Page) {
   await page.goto("/");
   await selectGame(page);
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await page.getByRole("button", { name: "시작" }).click();
   const canvas = page.locator("canvas");
   await expect(canvas).toBeVisible();
   await page.waitForTimeout(1500);

@@ -65,6 +65,8 @@ export interface PointView<S> {
   /** A move of mine the screen refused (at once, or when its turn in a `queueMoves` queue came), for a view that shows it (a shake). */
   refused?: (move: Move) => void;
   sync(state: S, animate?: boolean): void;
+  /** Reveal a private board only once the next player takes the device. */
+  revealTurn?(side: number): void;
   /**
    * Online (shot games): a shot of mine as it is being made, before it is a move (a curling stone on its way,
    * swept so far), for the room to show the others (`live`); and another device's shot so told, shown as it goes.
@@ -81,6 +83,8 @@ export interface PointView<S> {
 /** Everything that differs between two games played on the points of a board. */
 export interface PointConfig<S> {
   game: PointGame<S>;
+  /** Shared-device games in which a player must not see the other player's board. */
+  privateTurns?: { create: () => S; prompt: (state: S) => string };
   /** The board as pieces on points; games with a `view` of their own leave it out. */
   board?: (variant: string) => BoardSpec;
   /** Colours of the two sides and the points the keyboard walks, for a game with its own `view`. */
@@ -338,6 +342,8 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     alone = solo || !!config.computerOnly,
     // 온라인 멀티 is offered to a game that has it, a game against the computer only included (each person has a device).
     wifi = !!config.net && !solo;
+  const privateTurns = () => !net && mode === "local" ? config.privateTurns : undefined;
+  let handingOver = false;
   const computerTurn = (s: S = state) => (net ? netComputer(s) : mode === "ai" && !solo && game.turn(s) === 1 && !over(s));
   const sides = () => config.sidesOf?.(variant, shown) ?? config.sides;
   /** Played alone: the game is for one, or this variant of it is. */
@@ -539,7 +545,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     variant = preferences.variant;
     level = preferences.level;
     options = config.ownSetup ? { ...(preferences.settings ?? {}) } : optionsOf(config.settings, preferences, mode);
-    state = shown = game.create(variant, options);
+    state = shown = privateTurns()?.create() ?? game.create(variant, options);
     spec = config.board?.(variant) ?? null;
     past = [];
     chosen = {};
@@ -557,6 +563,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   const model = (s: S) => ({ owners: game.owners(s), crowned: game.crowned?.(s), moveId: game.ply(s), effect: game.effect(s) });
   function screen() {
     stop();
+    handingOver = false;
     paused = false;
     const side = (p: number) =>
       `<li id="pg-side-${p}"${solo && p ? " hidden" : ""}><i class="yut-dot" style="background:${(spec?.colors ?? config.colorsOf?.(variant) ?? config.colors ?? ["#16181a", "#b9b3a4"])[p]}"></i><b>${who(p)}</b><span id="pg-count-${p}"></span></li>`;
@@ -696,6 +703,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
   /** A set's result held the same way. */
   let waitingSet: SetResult | null = null;
   const busy = () =>
+    handingOver ||
     !!view?.animating ||
     state !== shown ||
     thinking ||
@@ -1010,9 +1018,41 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     if (view) view.sync(state, false);
     else present();
   }
+  function handOver(prompt: string) {
+    // The view has already hidden the fleet. Block input and erase all undo history from the other seat.
+    past = [];
+    queued = [];
+    cursor = null;
+    handingOver = true;
+    const main = root.querySelector<HTMLElement>(".game-layout")!,
+      table = main.querySelector<HTMLElement>(".table-layout")!,
+      cover = document.createElement("section"),
+      side = game.turn(state);
+    table.inert = true;
+    cover.className = "turn-cover";
+    cover.setAttribute("aria-labelledby", "turn-recipient");
+    cover.innerHTML = `<span>기기를 넘겨주세요</span><h2 id="turn-recipient"></h2><p></p><button type="button">내 해도 보기</button>`;
+    cover.querySelector("h2")!.textContent = `플레이어 ${side + 1} · ${config.sides[side]}`;
+    cover.querySelector("p")!.textContent = prompt;
+    const ready = cover.querySelector("button")!;
+    main.append(cover);
+    ready.focus({ preventScroll: true });
+    ready.onkeydown = (e) => { if (e.repeat) e.preventDefault(); };
+    ready.onclick = () => {
+      if (!handingOver || !cover.isConnected || disposed) return;
+      view?.revealTurn?.(side);
+      table.inert = false;
+      handingOver = false;
+      cover.remove();
+      view?.renderer.domElement.focus({ preventScroll: true });
+      update();
+    };
+  }
   /** Everything has come to rest: describe the current state. */
   function present() {
     if (disposed) return;
+    const privacy = privateTurns();
+    if (privacy && !over() && game.turn(shown) !== game.turn(state)) handOver(privacy.prompt(state));
     shown = state;
     if (waitingCheer) {
       cheer(waitingCheer);

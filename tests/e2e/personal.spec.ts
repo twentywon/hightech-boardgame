@@ -116,8 +116,8 @@ test("personal: available mode icons and guides for a board, two dice games and 
   await page.goto("/");
   const all = ["AI 대전", "로컬 멀티", "온라인 방 만들기"];
   const cases: [string, string, string[], boolean][] = [
-    ["checkers", "체커", all, false], ["yacht", "요트 다이스", ["혼자 하기", ...all], true],
-    ["tour", "세계 일주", all.slice(1), true], ["pour", "물 나누기", [], true],
+    ["checkers", "체커", all, false], ["yacht", "요트 다이스", all, true],
+    ["tour", "세계마블", all, true], ["pour", "물 나누기", [], true],
     ["oldmaid", "도둑잡기", [all[0], all[2]], false],
   ];
   for (const [id, name, modes, controls] of cases) {
@@ -128,7 +128,7 @@ test("personal: available mode icons and guides for a board, two dice games and 
     await expect(buttons.locator(".choice-icon svg")).toHaveCount(modes.length);
     expect(await buttons.evaluateAll(items => items.every(i => i.scrollWidth <= i.clientWidth + 2))).toBe(true);
     if (id === "checkers" || id === "tour") {
-      const choices = entry.locator(id === "tour" ? "#tour-here .choice" : "#pg-level-field .choice");
+      const choices = entry.locator(id === "tour" ? "#tour-here .choice:visible" : "#pg-level-field .choice");
       await expect(choices.first()).toBeVisible();
       for (const choice of await choices.all()) await expect(choice).toBeInViewport({ ratio: 0.97 });
     }

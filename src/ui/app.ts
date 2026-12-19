@@ -147,7 +147,7 @@ import { onlineGames } from "../net/route";
 import { gomokuMove, gomokuNet } from "../net/boards";
 const app = document.querySelector<HTMLDivElement>("#app")!;
 let state = createGame(),
-  mode: Mode = "local",
+  mode: Mode = "ai",
   view: BoardView | null = null,
   candidate: Point | null = null,
   timer: ReturnType<typeof setTimeout> | null = null,
@@ -156,14 +156,14 @@ let state = createGame(),
 let resultPending = false;
 let tableController: TableController | null = null;
 let janggiOptions: JanggiOptions = {
-  mode: "local",
+  mode: "ai",
   difficulty: "normal",
   color: "black",
   formation: "NENE",
   rivalFormation: "NENE",
 };
 // Kept for this page only, like the chess preferences.
-let yachtOptions: YachtOptions = { mode: "solo" };
+let yachtOptions: YachtOptions = { mode: "ai" };
 let yutOptions: YutOptions = { mode: "ai", players: 2 };
 let spider: SpiderController | null = null;
 let spiderOptions: SpiderOptions = { suits: "1" };
@@ -359,7 +359,7 @@ function difficultyOptions(selected: Difficulty) {
     .join("");
 }
 function aiForm() {
-  return `<div id="ai-options" class="ai-options" ${mode === "ai" ? "" : "hidden"}><label>AI 난이도<select id="ai-difficulty">${difficultyOptions(aiOptions.difficulty)}</select></label><label>플레이어 색상<select id="ai-color"><option value="black" ${aiOptions.color === "black" ? "selected" : ""}>흑돌</option><option value="white" ${aiOptions.color === "white" ? "selected" : ""}>백돌</option><option value="random" ${aiOptions.color === "random" ? "selected" : ""}>무작위</option></select></label><small>선택한 설정은 새 대국부터 적용됩니다.</small><small id="ai-stats" class="stats"></small></div>`;
+  return `<div id="ai-options" class="ai-options" ${mode === "ai" ? "" : "hidden"}><label>AI 난이도<select id="ai-difficulty">${difficultyOptions(aiOptions.difficulty)}</select></label><label>플레이어 색상<select id="ai-color"><option value="black" ${aiOptions.color === "black" ? "selected" : ""}>흑돌</option><option value="white" ${aiOptions.color === "white" ? "selected" : ""}>백돌</option><option value="random" ${aiOptions.color === "random" ? "selected" : ""}>무작위</option></select></label></div>`;
 }
 const sound = new Sound();
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -497,7 +497,7 @@ type GameSelection =
   | "territory"
   | null;
 function gomokuSetup() {
-  return `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 01 — STRATEGY</span><h2>오목 <span>Gomoku</span></h2><div class="game-meta">2인 · 약 10분 · 전략 보드게임</div><div class="mode-select"><label><input type="radio" name="mode" value="ai" ${mode === "ai" && !wantWifi ? "checked" : ""}> AI 대전</label><label><input type="radio" name="mode" value="local" ${mode === "local" && !wantWifi ? "checked" : ""}> 로컬 멀티</label><label><input type="radio" name="mode" value="net" ${wantWifi ? "checked" : ""}> 온라인 방 만들기</label></div>${aiForm()}<label class="rule-option"><input type="checkbox" id="allow-33" ${allowDoubleThree ? "checked" : ""}> 삼삼(3-3) 허용<small>끄면 열린 삼을 한 번에 두 개 만드는 수를 둘 수 없습니다.</small></label><button class="primary" id="start">테이블에 앉기 <span>↗</span></button></div><div class="feature-art" role="img" aria-label="나무 오목판 미리보기"><div class="mini-board"><div class="mini-grid">${[35, 36, 37, 48, 49, 61, 62, 73].map((n, i) => `<i style="--r:${Math.floor(n / 11)};--c:${n % 11}" class="${i % 2 ? "white" : "black"}"></i>`).join("")}</div></div><span>한 수에 담긴 작은 여행</span></div></section>`;
+  return `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 01 — STRATEGY</span><h2>오목 <span>Gomoku</span></h2><div class="game-meta">2인 · 약 10분 · 전략 보드게임</div><div class="mode-select"><label><input type="radio" name="mode" value="ai" ${mode === "ai" && !wantWifi ? "checked" : ""}> AI 대전</label><label><input type="radio" name="mode" value="local" ${mode === "local" && !wantWifi ? "checked" : ""}> 로컬 멀티</label><label><input type="radio" name="mode" value="net" ${wantWifi ? "checked" : ""}> 온라인 방 만들기</label></div>${aiForm()}<label class="rule-option"><input type="checkbox" id="allow-33" ${allowDoubleThree ? "checked" : ""}> 삼삼(3-3) 허용</label><button class="primary" id="start">테이블에 앉기 <span>↗</span></button></div><div class="feature-art" role="img" aria-label="나무 오목판 미리보기"><div class="mini-board"><div class="mini-grid">${[35, 36, 37, 48, 49, 61, 62, 73].map((n, i) => `<i style="--r:${Math.floor(n / 11)};--c:${n % 11}" class="${i % 2 ? "white" : "black"}"></i>`).join("")}</div></div><span>한 수에 담긴 작은 여행</span></div></section>`;
 }
 /** Wires the gomoku setup panel, in the collection or in the new-game dialog. */
 function bindGomokuSetup() {
@@ -508,15 +508,7 @@ function bindGomokuSetup() {
     };
     setAIOptions(aiOptions);
   };
-  const showStats = () => {
-    const d = $<HTMLSelectElement>("ai-difficulty").value as Difficulty;
-    $("ai-stats").textContent = `${profiles[d].label} 전적 · ${tally(getStats()[d])}`;
-  };
-  showStats();
-  $("ai-difficulty").onchange = () => {
-    rememberAI();
-    showStats();
-  };
+  $("ai-difficulty").onchange = rememberAI;
   $("ai-color").onchange = rememberAI;
   const arrange = (chosen: string) => {
     $("ai-options").hidden = chosen !== "ai";
@@ -558,6 +550,11 @@ function fillGomokuSetup(host: HTMLElement) {
  * it. Nothing is played until its start is pressed, so a game begins once, with what was chosen.
  */
 function enter(id: Exclude<GameSelection, null>, category: string, people: string) {
+  // A fresh entry starts with AI. In-game rematches keep the table's current mode.
+  if (id === "gomoku") {
+    mode = "ai";
+    wantWifi = false;
+  }
   menu(id, category, people);
   const panel = document.getElementById("game-detail"),
     game = games.find((g) => g.en.toLowerCase().replaceAll(" ", "-") === id);
@@ -667,7 +664,7 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   if (selected === "janggi") {
     tableController = mountJanggi(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: janggiOptions,
+      setupHost: $("game-detail"), preferences: { ...janggiOptions, mode: "ai" },
       remember: (options) => { janggiOptions = options; },
     });
   }
@@ -693,14 +690,14 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   if (selected === "world-tour") {
     tableController = mountTour(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: tourOptions,
+      setupHost: $("game-detail"), preferences: { ...tourOptions, humans: 1, wifi: false, opponents: Math.max(1, tourOptions.opponents) },
       remember: (options) => { tourOptions = options; },
     });
   }
   if (selected === "continent-conquest") {
     tableController = mountConquest(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: conquestOptions,
+      setupHost: $("game-detail"), preferences: { ...conquestOptions, humans: 1, wifi: false, opponents: Math.max(1, conquestOptions.opponents) },
       remember: (options) => { conquestOptions = options; },
     });
   }
@@ -708,21 +705,21 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
     const entry = pointGames[selected];
     tableController = mountPointGame(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: entry.options,
+      setupHost: $("game-detail"), preferences: { ...entry.options, mode: "ai" },
       remember: (options: PointOptions) => { entry.options = options; },
     }, entry.config);
   }
   if (selected === "yut-nori") {
     tableController = mountYut(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: yutOptions,
+      setupHost: $("game-detail"), preferences: { ...yutOptions, mode: "ai" },
       remember: (options) => { yutOptions = options; },
     });
   }
   if (selected === "yacht-dice") {
     tableController = mountYacht(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: yachtOptions,
+      setupHost: $("game-detail"), preferences: { ...yachtOptions, mode: "ai" },
       remember: (options) => { yachtOptions = options; },
     });
   }

@@ -16,15 +16,15 @@ test("a tile enters its game at once and asks its settings in a window, without 
   await expect(page.getByRole("button", { name: "개발 예정" })).toHaveCount(0);
   // No panel opens in the collection any more.
   await expect(page.locator(".featured")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "테이블에 앉기" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "시작" })).toHaveCount(0);
   await page.screenshot({ path: `test-results/${info.project.name}-collection.png`, fullPage: true });
 
   await selectGame(page, "리버시");
   const window = page.locator("dialog[open]");
   await expect(window.getByRole("heading", { name: "리버시", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "리버시 대국 설정" })).toBeVisible();
-  await expect(window.getByRole("button", { name: "테이블에 앉기" })).toHaveCount(1);
-  await expect(window.getByLabel("로컬 멀티")).toBeChecked();
+  await expect(window.getByRole("button", { name: "시작" })).toHaveCount(1);
+  await expect(window.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await window.getByLabel("AI 대전", { exact: true }).check();
   // The lists are chosen with buttons (the user asked); the list itself follows them, unseen.
   await window.getByRole("button", { name: "쉬움", exact: true }).click();

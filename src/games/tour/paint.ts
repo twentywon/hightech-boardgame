@@ -487,7 +487,7 @@ export function boardPrint(pixels: number, size: number, inner: number) {
   ctx.stroke();
   ctx.fillStyle = "#7a2a1c";
   ctx.font = `900 ${k * 0.42}px ${FONT}`;
-  ctx.fillText("세계 일주", tx, tz - k * 0.12);
+  ctx.fillText("세계마블", tx, tz - k * 0.12);
   ctx.fillStyle = "#6d5532";
   ctx.font = `700 ${k * 0.17}px ${FONT}`;
   ctx.fillText("A R O U N D   T H E   W O R L D", tx, tz + k * 0.28);

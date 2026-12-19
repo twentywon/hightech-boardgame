@@ -95,8 +95,8 @@ test("battleship: I lay my fleet, a shot lands in the other waters, the computer
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "배틀십");
-  // No table for two: the mode cannot be chosen.
-  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
+  await expect(page.getByLabel("로컬 멀티", { exact: true })).not.toBeChecked();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await page.locator("canvas").focus();

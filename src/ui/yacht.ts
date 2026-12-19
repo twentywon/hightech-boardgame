@@ -33,7 +33,7 @@ import { yachtHold, yachtNet, yachtRoll, yachtScore } from "../net/screens";
 import type { Move as NetMove } from "../games/points/types";
 
 /** "net": two devices on one Wi-Fi (온라인 멀티), each rolling for its own sheet. */
-export type YachtMode = "solo" | "local" | "ai" | "net";
+export type YachtMode = "local" | "ai" | "net";
 export interface YachtOptions {
   mode: YachtMode;
   level?: AILevel;
@@ -74,7 +74,7 @@ export function mountYacht(
   const sound = new Sound();
   let preferences = { ...nav.preferences },
     mode: YachtMode = preferences.mode,
-    state = createGame(1),
+    state = createGame(2),
     // What the panel describes: the last state whose dice have come to rest.
     shown = state,
     view: YachtView | null = null,
@@ -131,8 +131,6 @@ export function mountYacht(
   const who = (player: number) =>
     wifi
       ? net.room?.nameOf(player) || "빈자리"
-      : mode === "solo"
-      ? "나"
       : mode === "local"
         ? `플레이어 ${player + 1}`
         : player === 0
@@ -150,7 +148,7 @@ export function mountYacht(
     // Online the 새 게임 window asks the room instead.
     if (wifi && net.playing && host !== nav.setupHost) return net.newGame(host);
     if (host === nav.setupHost) stop();
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 05 — FIVE DICE</span><h2>요트 다이스 <span>Yacht Dice</span></h2><div class="game-meta">1–2인 · 12라운드 · 주사위 5개</div><div class="mode-select"><label><input type="radio" name="yd-mode" value="solo"> 혼자 하기</label><label><input type="radio" name="yd-mode" value="ai"> AI 대전</label><label><input type="radio" name="yd-mode" value="local"> 로컬 멀티</label><label><input type="radio" name="yd-mode" value="net"> 온라인 방 만들기</label></div><div class="ai-options" id="yd-ai">${levelField("yd-difficulty", preferences.level)}</div><small id="yd-options" class="session-note" hidden>AI 대전에서는 내가 먼저 굴립니다.</small><small id="yd-net" class="session-note" hidden>두 기기가 각자 자기 점수표를 채웁니다. 상대가 굴리는 주사위도 내 화면에서 봅니다.</small><button id="yd-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art yacht-art" role="img" aria-label="요트 다이스 테이블 미리보기"><div class="yd-mini">${[5, 5, 5, 2, 2].map((n, i) => `<i class="yd-mini-die d${i}">${PIPS[n]}</i>`).join("")}</div><span>FIVE DICE, THREE ROLLS</span></div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 05 — FIVE DICE</span><h2>요트 다이스 <span>Yacht Dice</span></h2><div class="game-meta">2인 · 12라운드 · 주사위 5개</div><div class="mode-select"><label><input type="radio" name="yd-mode" value="ai"> AI 대전</label><label><input type="radio" name="yd-mode" value="local"> 로컬 멀티</label><label><input type="radio" name="yd-mode" value="net"> 온라인 방 만들기</label></div><div class="ai-options" id="yd-ai">${levelField("yd-difficulty", preferences.level)}</div><small id="yd-options" class="session-note" hidden>AI 대전에서는 내가 먼저 굴립니다.</small><small id="yd-net" class="session-note" hidden>두 기기가 각자 자기 점수표를 채웁니다. 상대가 굴리는 주사위도 내 화면에서 봅니다.</small><button id="yd-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art yacht-art" role="img" aria-label="요트 다이스 테이블 미리보기"><div class="yd-mini">${[5, 5, 5, 2, 2].map((n, i) => `<i class="yd-mini-die d${i}">${PIPS[n]}</i>`).join("")}</div><span>FIVE DICE, THREE ROLLS</span></div></section>`;
     const radios = document.querySelectorAll<HTMLInputElement>("input[name=yd-mode]");
     const level = $<HTMLSelectElement>("yd-difficulty");
     const remember = () => {
@@ -174,7 +172,7 @@ export function mountYacht(
     net.leave();
     wifi = false;
     mode = preferences.mode;
-    state = shown = createGame(mode === "solo" ? 1 : 2);
+    state = shown = createGame(2);
     announced = false;
     lockedUntil = 0;
     sound.unlock();
@@ -337,7 +335,7 @@ export function mountYacht(
     $("move-count").textContent = `${s.round} / ${CATEGORIES.length} 라운드`;
     const turn = $("turn");
     turn.dataset.player = String(s.turn);
-    const name = s.cards.length > 1 ? `${who(s.turn)} 차례 — ` : "";
+    const name = `${who(s.turn)} 차례 — `;
     mirrorStatus(!s.over && state !== shown ? "motion" : !s.over && !bot && s.rollsLeft === 0 ? "prompt" : undefined);
     turn.textContent = s.over
       ? "게임이 끝났습니다."
@@ -396,7 +394,7 @@ export function mountYacht(
     root
       .querySelectorAll<HTMLElement>(".yd-sheet td, .yd-sheet thead th")
       .forEach((cell) => cell.classList.remove("current"));
-    if (!s.over && s.cards.length > 1)
+    if (!s.over)
       root
         .querySelectorAll<HTMLElement>(`.yd-sheet tr > :nth-child(${s.turn + 2})`)
         .forEach((cell) => cell.classList.add("current"));
@@ -407,9 +405,7 @@ export function mountYacht(
       const [a, b] = s.cards.map((card) => totals(card).total),
         won = winner(s);
       $("yd-final").textContent =
-        s.cards.length === 1
-          ? `총점 ${a}점으로 열두 칸을 모두 채웠습니다.`
-          : wifi
+        wifi
             ? won === "draw"
               ? `비겼습니다. ${a} : ${b}.`
               : won === net.seat
@@ -428,7 +424,7 @@ export function mountYacht(
       part("기본 규칙", steps("차례가 오면 주사위 다섯 개를 굴립니다. 한 차례에 <b>세 번</b>까지 굴릴 수 있습니다.", "남기고 싶은 주사위는 <b>보관</b>해 두면 다음 굴림에서 그대로 남습니다.", "언제든 점수표의 빈칸 하나를 골라 지금 눈으로 기록하면 차례가 끝납니다.", "맞는 족보가 없어도 한 칸은 반드시 채워야 하며, 이때는 0점입니다.", "열두 칸을 모두 채우면 끝나고 총점이 높은 쪽이 이깁니다.")) +
         `<h3>상단 — 같은 눈 모으기</h3><dl class="piece-moves"><dt>에이스 – 식스</dt><dd>해당 눈(1–6)만 더한 점수. 예: 5가 세 개면 파이브에 15점.</dd><dt>보너스</dt><dd>상단 여섯 칸의 합계가 ${BONUS_AT}점 이상이면 +${BONUS}점. 눈마다 세 개씩 모으면 꼭 ${BONUS_AT}점입니다.</dd></dl><h3>하단 — 족보</h3><dl class="piece-moves"><dt>초이스</dt><dd>조건 없음. 다섯 눈의 합.</dd><dt>포카드</dt><dd>같은 눈 네 개 이상. 다섯 눈의 합.</dd><dt>풀하우스</dt><dd>같은 눈 세 개 + 다른 같은 눈 두 개. 다섯 눈의 합. 다섯 개가 모두 같으면 풀하우스가 아닙니다.</dd><dt>스몰 스트레이트</dt><dd>이어지는 눈 네 개(예: 2-3-4-5). 15점.</dd><dt>라지 스트레이트</dt><dd>이어지는 눈 다섯 개(1-2-3-4-5 또는 2-3-4-5-6). 30점.</dd><dt>요트</dt><dd>같은 눈 다섯 개. 50점.</dd></dl>` +
         part("처음이라면", notes("상단은 눈마다 세 개씩 모으면 보너스를 받습니다. 초반에는 상단을 먼저 챙깁니다.", "요트와 라지 스트레이트는 나오기 어렵습니다. 끝까지 비워 두었다가 0점으로 버리는 칸으로 쓰기도 합니다.", "초이스는 어디에도 맞지 않는 눈을 받아 주는 칸입니다.")) +
-        part("조작", table(["주사위", "판 위의 주사위나 아래 버튼을 눌러 보관하고, 다시 눌러 되돌립니다."], ["굴리기", "보관하지 않은 주사위만 다시 굴립니다."], ["점수표", "빈칸을 누르면 지금 눈으로 얻을 점수가 기록됩니다."], ["새 게임", "설정 창이 뜹니다. 혼자 하기·로컬 2인·AI 대전을 고릅니다."])) +
+        part("조작", table(["주사위", "판 위의 주사위나 아래 버튼을 눌러 보관하고, 다시 눌러 되돌립니다."], ["굴리기", "보관하지 않은 주사위만 다시 굴립니다."], ["점수표", "빈칸을 누르면 지금 눈으로 얻을 점수가 기록됩니다."], ["새 게임", "설정 창이 뜹니다. AI 대전·로컬 멀티·온라인 방 만들기을 고릅니다."])) +
         part("그 밖에", notes("무르기와 저장은 없습니다. 새로고침하면 처음으로 돌아갑니다.")),
     );
   }

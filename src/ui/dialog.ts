@@ -150,6 +150,7 @@ function buttonize(host: HTMLElement) {
 function startInRow(d: HTMLDialogElement, host: HTMLElement) {
   const place = () => {
     host.querySelectorAll<HTMLButtonElement>("button.primary").forEach((button) => {
+      if (d.classList.contains("entry") && button.textContent !== "시작") button.textContent = "시작";
       if (!button.classList.contains("entry-start")) button.classList.add("entry-start");
       for (let el = button.parentElement; el && el !== host; el = el.parentElement) {
         const look = getComputedStyle(el);
@@ -225,7 +226,10 @@ export function entryDialog(title: string, label: string, content: Node[], back:
   host.append(...content);
   // Stage grids keep their start button in the fixed action row.
   const actions = d.querySelector<HTMLElement>(".dialog-actions")!;
-  host.querySelectorAll("[data-entry-action]").forEach((button) => actions.append(button));
+  host.querySelectorAll("[data-entry-action]").forEach((button) => {
+    button.textContent = "시작";
+    actions.append(button);
+  });
   document.body.append(d);
   buttonize(host);
   // The start (the setup's primary buttons: 테이블에 앉기, 킥오프 and the rest) is shown at the right end of the row of

@@ -45,7 +45,7 @@ export function mountReversi(
     sound = new Sound();
   let preferences = nav.preferences,
     state = createGame(),
-    mode: Mode = "local",
+    mode: Mode = "ai",
     difficulty: Difficulty = preferences.difficulty,
     human: Player = 1;
   let view: BoardView | null = null,
@@ -120,7 +120,7 @@ export function mountReversi(
     if (wifi && net.playing && host !== nav.setupHost) return net.newGame(host);
     if (host === nav.setupHost) stop();
     host.innerHTML =
-      `<section class="featured"><div class="feature-copy"><h2>리버시 <span>Reversi</span></h2><div class="game-meta">2인 · 8×8 보드 · 전략</div><div class="mode-select"><label><input type="radio" name="rv-mode" value="ai"> AI 대전</label><label><input type="radio" name="rv-mode" value="local" checked> 로컬 멀티</label><label><input type="radio" name="rv-mode" value="net"> 온라인 방 만들기</label></div><div id="rv-options" class="ai-options" hidden><label>AI 난이도<select id="rv-difficulty">${aiLevels.map((d) => `<option value="${d}" ${preferences.difficulty === d ? "selected" : ""}>${difficultyLabels[d]}</option>`).join("")}</select></label><label>플레이어 색상<select id="rv-color">${[
+      `<section class="featured"><div class="feature-copy"><h2>리버시 <span>Reversi</span></h2><div class="game-meta">2인 · 8×8 보드 · 전략</div><div class="mode-select"><label><input type="radio" name="rv-mode" value="ai" checked> AI 대전</label><label><input type="radio" name="rv-mode" value="local"> 로컬 멀티</label><label><input type="radio" name="rv-mode" value="net"> 온라인 방 만들기</label></div><div id="rv-options" class="ai-options" hidden><label>AI 난이도<select id="rv-difficulty">${aiLevels.map((d) => `<option value="${d}" ${preferences.difficulty === d ? "selected" : ""}>${difficultyLabels[d]}</option>`).join("")}</select></label><label>플레이어 색상<select id="rv-color">${[
         ["black", "흑돌"],
         ["white", "백돌"],
         ["random", "무작위"],
@@ -131,7 +131,7 @@ export function mountReversi(
         )
         .join(
           "",
-        )}</select></label><small>선택한 설정은 다음 새 대국부터 적용됩니다.</small></div><button id="rv-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art reversi-art" role="img" aria-label="리버시판 미리보기"><div class="reversi-mini">${Array.from({ length: 64 }, (_, i) => `<i>${i === 27 || i === 36 ? '<b class="white"></b>' : i === 28 || i === 35 ? '<b class="black"></b>' : ""}</i>`).join("")}</div><span>THE ART OF REVERSAL</span></div></section>`;
+        )}</select></label></div><button id="rv-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art reversi-art" role="img" aria-label="리버시판 미리보기"><div class="reversi-mini">${Array.from({ length: 64 }, (_, i) => `<i>${i === 27 || i === 36 ? '<b class="white"></b>' : i === 28 || i === 35 ? '<b class="black"></b>' : ""}</i>`).join("")}</div><span>THE ART OF REVERSAL</span></div></section>`;
     const arrange = (chosen: string) => {
       $("rv-options").hidden = chosen !== "ai";
     };

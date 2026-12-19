@@ -4,7 +4,7 @@ import { capturing } from "../../ui/banner";
 import { fireballTexture, flameTexture, pegGeometry, smokeTexture, puffTexture, radarTexture, shellGeometry, sweepTexture, waveNormals } from "./effects";
 import type { Marks } from "../points/view";
 import { TableView, ringMesh, type Spot, type TableSubject } from "../table/view";
-import { CELLS, FLEET, SHIP_KINDS, SIZE, span, sunk, type Ship, type ShipKind, type State } from "./rules";
+import { CELLS, FLEET, SHIP_KINDS, SIZE, layingSide, span, sunk, type Ship, type ShipKind, type State } from "./rules";
 
 const CELL = 0.5,
   SIDE = CELL * SIZE,
@@ -753,6 +753,14 @@ export class SeaBattleView extends TableView<State> {
     outer.userData.cells = ship.cells;
     return outer;
   }
+  // Never reveal a fleet just because a shot changed the turn, even during a resize or a tween.
+  private viewer = 0;
+  revealTurn(side: number) {
+    this.viewer = side;
+    this.hovered = -1;
+    if (this.state) this.place(this.state);
+    this.redraw();
+  }
   protected place(state: State) {
     if (this.laid !== state.fleets) {
       // A new battle: the old fleets go and the new ones are built.
@@ -785,7 +793,7 @@ export class SeaBattleView extends TableView<State> {
         body.position.y = down ? -0.075 : 0;
         body.rotation.set(down ? (k % 2 ? 0.32 : -0.32) : 0, 0, down ? 0.035 : 0);
         // Hidden until it goes down, unless its side plays with open charts or the battle is over.
-        g.visible = this.open[side] || down || state.winner !== null;
+        g.visible = down || state.winner !== null || (state.local ? side === state.turn && side === this.viewer : this.open[side]);
         g.traverse((part) => {
           if (part instanceof T.Mesh) part.material = down ? this.wreck : part.userData.paint;
         });
@@ -991,11 +999,13 @@ export class SeaBattleView extends TableView<State> {
     // While the fleet is laid, the next ship is shown where the pointer or the keyboard would put it.
     const state = this.state,
       bow = this.hovered >= 0 ? this.hovered : (marks.cursor ?? -1),
-      cells = state?.phase === "place" && bow >= 0 && bow < CELLS && marks.targets.includes(bow) ? span(bow, FLEET[state.fleets[0].length][1], state.across) : null;
+      side = state ? layingSide(state) : 0,
+      cells = state?.phase === "place" && Math.floor(bow / CELLS) === side && marks.targets.includes(bow)
+        ? span(bow % CELLS, FLEET[state.fleets[side].length][1], state.across) : null;
     this.ghost.visible = !!cells;
     if (cells && state) {
-      const a = this.at(cells[0]),
-        b = this.at(cells[cells.length - 1]);
+      const a = this.at(side * CELLS + cells[0]),
+        b = this.at(side * CELLS + cells[cells.length - 1]);
       this.ghost.position.set((a.x + b.x) / 2, 0.06, (a.z + b.z) / 2);
       this.ghost.scale.set(cells.length * CELL - 0.12, 1, 1);
       this.ghost.rotation.y = state.across ? 0 : Math.PI / 2;

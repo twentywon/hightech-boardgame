@@ -133,7 +133,7 @@ dialog.setup-dialog .mode-select .choice-icon { pointer-events:none; }
   dialog.setup-dialog.entry #tour-here:not([hidden]) { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
   dialog.setup-dialog.entry #tour-here label { gap:2px; }
   dialog.setup-dialog.entry #tour-here { row-gap:7px; }
-  dialog.setup-dialog.entry #tour-difficulty-field { grid-column:1 / -1; }
+  dialog.setup-dialog.entry #tour-here:has(#tour-human-field:not([hidden])) #tour-difficulty-field { grid-column:1 / -1; }
   dialog.setup-dialog.entry #tour-here .choice.with-icon { min-height:41px; flex-direction:row; gap:8px; }
   dialog.setup-dialog.entry #tour-here .choice-icon svg { height:26px; }
 }

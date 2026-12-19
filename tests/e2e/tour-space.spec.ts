@@ -15,7 +15,8 @@ test("world tour: on 우주여행 the spaces ahead light up on the board and the
   await loadShuffles(page, [...die(1, 1), SPACE_CARD]);
   await page.goto("/");
   await profile(page, "철수");
-  await selectGame(page, "세계 일주");
+  await selectGame(page, "세계마블");
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
   await page.locator("#tour-humans").selectOption("2");
   await page.locator("#tour-opponents").selectOption("0");
   await page.locator("#tour-start").click();

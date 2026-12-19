@@ -101,7 +101,7 @@ test("yacht dice: both devices see the same throws and holds; only the mover rol
 
 test("world tour: a purchase is asked on the mover's device only, the other is told; both boards agree", async ({ browser }, info) => {
   // The third seat is the host's computer.
-  const { host, guest, done } = await table(browser, info, "세계 일주", (h) => h.locator('.net-kind[data-seat="2"][data-kind="computer"]').click());
+  const { host, guest, done } = await table(browser, info, "세계마블", (h) => h.locator('.net-kind[data-seat="2"][data-kind="computer"]').click());
   await expect(host.locator("#tour-player-2")).toContainText("컴퓨터");
   const pages = [host, guest];
   let asked = false;

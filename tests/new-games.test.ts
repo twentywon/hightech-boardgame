@@ -190,6 +190,43 @@ describe("Hare and hounds", () => {
 });
 
 describe("Sea battle", () => {
+  it("lays shared-screen fleets in order on their own charts and keeps hits on the same turn", () => {
+    let s = B.createLocal();
+    expect(s.fleets).toEqual([[], []]);
+    expect(B.play(s, to(100))).toBeNull();
+    for (const p of [0, 10, 20, 30, 40]) s = B.play(s, to(p))!;
+    expect([s.phase, s.turn, s.across]).toEqual(["place", 1, true]);
+    expect(B.play(s, to(0))).toBeNull();
+    const first = s.fleets[0];
+    s = B.play(s, to(B.TURN_SHIP))!;
+    for (const p of [100, 101, 102, 103, 104]) s = B.play(s, to(p))!;
+    expect(s.fleets[0]).toBe(first);
+    expect(s.fleets[1][0].cells).toEqual([0, 10, 20, 30, 40]);
+    expect([s.phase, s.turn, s.ply]).toEqual(["battle", 0, 0]);
+    expect(B.play(s, to(0))).toBeNull();
+    s = B.play(s, to(100))!;
+    expect(s.turn).toBe(0);
+    expect(B.play(s, to(100))).toBeNull();
+    s = B.play(s, to(199))!;
+    expect(s.turn).toBe(1);
+    for (const cell of first.flatMap(ship => ship.cells)) s = B.play(s, to(cell))!;
+    expect(s.winner).toBe(1);
+    expect(B.moves(s)).toEqual([]);
+  });
+  it("fills only the current local player's unplaced ships and resets heading between seats", () => {
+    let s = B.play(B.createLocal(), to(B.TURN_SHIP))!;
+    s = B.play(s, to(0))!;
+    s = B.play(s, to(B.LAY_REST), seededRandom(10))!;
+    expect(s.across).toBe(true);
+    expect(s.fleets[1]).toEqual([]);
+    s = B.play(s, to(100))!;
+    s = B.play(s, to(B.LAY_REST), seededRandom(42))!;
+    expect(s.fleets[0][0].cells).toEqual([0, 10, 20, 30, 40]);
+    expect(s.fleets[1][0].cells).toEqual([0, 1, 2, 3, 4]);
+    for (const f of s.fleets) expect(new Set(f.flatMap(ship => ship.cells)).size).toBe(17);
+    expect(s.phase).toBe("battle");
+  });
+
   it("lays five ships of 17 squares without overlap, the same for the same chance", () => {
     for (let seed = 1; seed <= 20; seed++) {
       const fleet = B.layFleet(seededRandom(seed)),

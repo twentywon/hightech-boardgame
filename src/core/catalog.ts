@@ -121,7 +121,7 @@ export const games = [
     available: true,
   },
   {
-    name: "세계 일주",
+    name: "세계마블",
     en: "WORLD TOUR",
     category: "주사위게임",
     players: "2인용",

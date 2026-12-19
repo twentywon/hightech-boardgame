@@ -46,7 +46,7 @@ test("the collection plays one jazz loop that pauses from game entry until retur
   await selectGame(page);
   expect(await music()).toMatchObject({ count: 1, paused: true });
   const stopped = (await music()).time;
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 20000 });
   await expect.poll(music).toMatchObject({ count: 2, playing: 1, paused: true, time: stopped });
   await leaveTable(page);

@@ -60,7 +60,8 @@ test("janggi opens inline; pointer and keyboard moves, pass, undo, views and res
   const url = page.url();
   await card.click();
   await expect(page.getByRole("region", { name: "장기 대국 설정" })).toBeVisible();
-  await expect(page.getByLabel("로컬 멀티")).toBeChecked();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
   await expect(page.getByLabel("AI 난이도")).toBeHidden();
   // Two local players each choose their own formation.
   await expect(page.getByLabel("초(1P) 상차림")).toHaveValue("NENE");
@@ -70,7 +71,7 @@ test("janggi opens inline; pointer and keyboard moves, pass, undo, views and res
   await expect(page.locator("canvas")).toHaveCount(0);
   expect(page.url()).toBe(url);
   await page.screenshot({ path: `test-results/${info.project.name}-janggi-setup.png`, fullPage: true });
-  await button(page, /테이블에 앉기/).click();
+  await button(page, /시작/).click();
   await ready(page);
   await expect(count(page)).toHaveText("0수");
   await expect(turn(page)).toContainText("초의 차례");
@@ -133,7 +134,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   await page.getByLabel("AI 난이도").selectOption("easy");
   await expect(page.getByLabel("한(2P) 상차림")).toBeHidden();
   await page.getByLabel("내 상차림").selectOption("ENEN");
-  await button(page, /테이블에 앉기/).click();
+  await button(page, /시작/).click();
   await ready(page);
   await expect(page.locator(".player").nth(1)).toContainText("컴퓨터 · 쉬움");
   // Follow the hint: it proposes a move as a selection that I confirm.
@@ -157,7 +158,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("내 상차림")).toHaveValue("ENEN");
   await page.getByLabel("내 진영").selectOption("white");
-  await button(page, /테이블에 앉기/).click();
+  await button(page, /시작/).click();
   await ready(page);
   await expect(page.locator("#board")).toHaveAttribute("data-facing", "han");
   await expect(count(page)).toHaveText("1수", { timeout: 30000 });
@@ -169,7 +170,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   await leaveTable(page);
   await page.waitForTimeout(2500);
   await selectGame(page, "체스");
-  await button(page, /테이블에 앉기/).click();
+  await button(page, /시작/).click();
   await expect(count(page)).toHaveText("0수");
   expect(errors).toEqual([]);
 });
@@ -177,7 +178,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
 test("the janggi board fits every screen shape", async ({ page }, info) => {
   await page.goto("/");
   await selectGame(page, "장기");
-  await button(page, /테이블에 앉기/).click();
+  await button(page, /시작/).click();
   await ready(page);
   await tableAction(page, "rules");
   await expect(page.getByRole("dialog")).toContainText("빅장");

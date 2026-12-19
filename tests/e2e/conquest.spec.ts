@@ -80,7 +80,8 @@ test("continent conquest: on the world map against two computers, claim by taps,
   await selectGame(page, "주사위 대륙 쟁탈전");
   const dialog = page.locator("dialog.entry");
   // One person against two computers on the world map, claiming by turns, is what the window opens on.
-  await expect(dialog.locator("#cq-humans")).toHaveValue("1");
+  await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
+  await expect(dialog.locator("#cq-humans")).toBeHidden();
   await expect(dialog.locator("#cq-opponents")).toHaveValue("2");
   await expect(dialog.locator("#cq-map, #cq-size, #cq-setup")).toHaveCount(0);
   await expect(dialog.locator("#cq-move")).toHaveValue("adjacent");

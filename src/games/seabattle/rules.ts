@@ -6,7 +6,7 @@ import type { Level } from "../points/ai";
  * Sea battle: each side hides a fleet on its own 10×10 chart and the two
  * take turns to fire at one square of the other's. Whoever sinks the whole
  * of the other fleet wins. Points 0–99 are side 0's waters, 100–199 side 1's.
- * Side 0 lays its own fleet first, ship by ship; side 1's is laid by chance.
+ * Side 0 lays first. The second fleet is either laid by chance or by the next person at the screen.
  */
 /** Moves of the laying phase that are not squares: turn the next ship, lay the rest by chance. */
 export const TURN_SHIP = 200,
@@ -29,7 +29,8 @@ export interface Ship {
   cells: number[];
 }
 export interface State {
-  /** "place" while side 0 still has ships to lay, then "battle". */
+  /** At one shared screen the players lay in sequence, using their own half of the board. */
+  local?: boolean;
   phase: "place" | "battle";
   /** Whether the next ship is laid across (to the right of the square chosen) or down. */
   across: boolean;
@@ -76,6 +77,20 @@ export const createGame = (random: Random = cryptoRandom): State => ({
   last: null,
   ply: 0,
 });
+/** Neither player has laid any ships yet. This does not enable simultaneous network placement. */
+export const createLocal = (): State => ({
+  local: true,
+  phase: "place",
+  across: true,
+  fleets: [[], []],
+  shots: [Array(CELLS).fill(false), Array(CELLS).fill(false)],
+  turn: 0,
+  winner: null,
+  last: null,
+  ply: 0,
+});
+/** The online adapter always presents the player's own chart as side zero. */
+export const layingSide = (s: State) => s.local ? s.turn : 0;
 /** A game with both fleets already laid by chance. */
 export const createBattle = (random: Random = cryptoRandom): State => ({
   phase: "battle",
@@ -92,12 +107,13 @@ export const afloat = (state: State, side: number) => state.fleets[side].filter(
 export function moves(state: State): Move[] {
   if (state.winner !== null) return [];
   if (state.phase === "place") {
-    const taken = new Set(state.fleets[0].flatMap((ship) => ship.cells)),
-      length = FLEET[state.fleets[0].length][1],
+    const side = layingSide(state), fleet = state.fleets[side],
+      taken = new Set(fleet.flatMap((ship) => ship.cells)),
+      length = FLEET[fleet.length][1],
       out: Move[] = [];
     for (let bow = 0; bow < CELLS; bow++) {
       const cells = span(bow, length, state.across);
-      if (cells && !cells.some((c) => taken.has(c))) out.push({ from: -1, to: bow, extra: -1 });
+      if (cells && !cells.some((c) => taken.has(c))) out.push({ from: -1, to: side * CELLS + bow, extra: -1 });
     }
     return [...out, { from: -1, to: TURN_SHIP, extra: -1 }, { from: -1, to: LAY_REST, extra: -1 }];
   }
@@ -110,9 +126,14 @@ export function play(state: State, move: Move, random: Random = cryptoRandom): S
   if (state.phase === "place") {
     if (state.winner !== null || move.from !== -1 || move.extra !== -1 || !moves(state).some((m) => m.to === move.to)) return null;
     if (move.to === TURN_SHIP) return { ...state, across: !state.across };
-    const [name, length] = FLEET[state.fleets[0].length],
-      mine = move.to === LAY_REST ? [...state.fleets[0], ...layFleet(random, state.fleets[0])] : [...state.fleets[0], { name, cells: span(move.to, length, state.across)! }];
-    return { ...state, fleets: [mine, state.fleets[1]], phase: mine.length === FLEET.length ? "battle" : "place" };
+    const side = layingSide(state), fleet = state.fleets[side],
+      [name, length] = FLEET[fleet.length],
+      added = move.to === LAY_REST ? layFleet(random, fleet) : [{ name, cells: span(move.to % CELLS, length, state.across)! }],
+      fleets: State["fleets"] = [...state.fleets];
+    fleets[side] = [...fleet, ...added];
+    if (fleets[side].length !== FLEET.length) return { ...state, fleets };
+    if (state.local && side === 0) return { ...state, fleets, turn: 1, across: true };
+    return { ...state, fleets, phase: "battle", turn: 0 };
   }
   const target = state.turn ? 0 : 1,
     cell = move.to - target * CELLS;
@@ -190,7 +211,7 @@ export const seaBattle: PointGame<State> = {
   evaluate: (s, player) => afloat(s, player) - afloat(s, player ? 0 : 1),
   hint: (s) => {
     if (s.phase === "place") {
-      const [name, length] = FLEET[s.fleets[0].length];
+      const [name, length] = FLEET[s.fleets[layingSide(s)].length];
       return `${name}(${length}칸)을 내 해역에 놓으세요 — ${s.across ? "가로" : "세로"}로 놓입니다.`;
     }
     return s.last?.sunk ? `${s.last.sunk} 격침! 한 번 더 쏩니다.` : s.last?.hit ? "명중! 한 번 더 쏩니다." : "상대 해역에서 쏠 칸을 고르세요.";
@@ -198,7 +219,7 @@ export const seaBattle: PointGame<State> = {
   // Which ships are still afloat is known to both (a sinking is called out); where they lie is not told.
   tally: (s) =>
     s.phase === "place"
-      ? [`배 ${s.fleets[0].length} / ${FLEET.length}척 배치`, "배치 완료"]
+      ? s.fleets.map(f => f.length === FLEET.length ? "배치 완료" : `배 ${f.length} / ${FLEET.length}척 배치`) as [string, string]
       : ([0, 1].map((p) => {
           const left = s.fleets[p].filter((ship) => !sunk(s, p, ship)).map((ship) => `${ship.name}(${ship.cells.length})`);
           return `남은 배 ${left.length}척${left.length ? ` — ${left.join(" · ")}` : ""}`;

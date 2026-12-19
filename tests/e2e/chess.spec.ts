@@ -18,7 +18,8 @@ async function ready(page: Page) {
 async function start(page: Page) {
   await page.goto("/");
   await selectGame(page, "체스");
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await page.getByRole("button", { name: "시작" }).click();
   await ready(page);
 }
 async function cell(page: Page, s: Square) {
@@ -69,7 +70,8 @@ test("chess inline setup, actual mouse/touch capture, orientation, restart and o
   await selectGame(page, "체스");
   await expect(page.getByRole("region", { name: "체스 대국 설정" })).toBeVisible();
   await expect(page.getByRole("button", { name: /이어하기/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await page.getByRole("button", { name: "시작" }).click();
   await ready(page);
   expect(
     await page.evaluate(
@@ -103,14 +105,14 @@ test("chess inline setup, actual mouse/touch capture, orientation, restart and o
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
   await selectGame(page);
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("canvas")).toHaveAttribute(
     "aria-label",
     "3D 오목판",
   );
   await leaveTable(page);
   await selectGame(page, "리버시");
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("canvas")).toHaveAttribute(
     "aria-label",
     "3D 리버시판",
@@ -131,7 +133,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await page.getByLabel("AI 난이도").selectOption("hard");
   await page.getByLabel("플레이어 색상").selectOption("black");
   const worker = page.waitForEvent("worker");
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByRole("button", { name: "시작" }).click();
   await worker;
   await expect(page.locator(".player").first()).toContainText(
     "컴퓨터 · 어려움",
@@ -165,7 +167,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
   await selectGame(page);
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByRole("button", { name: "시작" }).click();
   await page.waitForTimeout(3200);
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
@@ -173,7 +175,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await page.getByLabel("AI 대전", { exact: true }).check();
   await page.getByLabel("AI 난이도").selectOption("easy");
   await page.getByLabel("플레이어 색상").selectOption("white");
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByRole("button", { name: "시작" }).click();
   await ready(page);
   await tap(page, "e2", info);
   await tap(page, "e4", info);

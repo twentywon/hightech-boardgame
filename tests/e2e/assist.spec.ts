@@ -7,8 +7,8 @@ import { leaveTable, selectGame } from "./library";
 const count = (page: Page) => page.locator("#move-count");
 async function sit(page: Page, ai = false) {
   await selectGame(page);
-  if (ai) await page.getByLabel("AI 대전", { exact: true }).check();
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByLabel(ai ? "AI 대전" : "로컬 멀티", { exact: true }).check();
+  await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("canvas")).toBeVisible();
   await page.locator("canvas").focus();
 }
@@ -78,7 +78,7 @@ test("the exported single HTML runs its AI Workers when opened from disk", async
     await leaveTable(page);
     await selectGame(page, game);
     await page.getByLabel("AI 대전", { exact: true }).check();
-    await page.getByRole("button", { name: "테이블에 앉기" }).click();
+    await page.getByRole("button", { name: "시작" }).click();
     await page.locator("canvas").focus();
     await enter(page, "1수");
     await expect(count(page)).toHaveText("2수", { timeout: 20000 });
@@ -94,7 +94,8 @@ test("Reversi undo restores flipped discs, also against the computer", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "리버시");
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await page.getByRole("button", { name: "시작" }).click();
   await page.locator("canvas").focus();
   const undo = page.getByRole("button", { name: "무르기", exact: true });
   await expect(undo).toBeDisabled();
@@ -111,7 +112,7 @@ test("Reversi undo restores flipped discs, also against the computer", async ({
   await leaveTable(page);
   await selectGame(page, "리버시");
   await page.getByLabel("AI 대전", { exact: true }).check();
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByRole("button", { name: "시작" }).click();
   await page.locator("canvas").focus();
   await enter(page, "1수");
   await expect(count(page)).toHaveText("2수", { timeout: 20000 });
@@ -139,7 +140,8 @@ test("Chess undo: take back a move, alone and against the computer", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "체스");
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", {
     timeout: 20000,
   });
@@ -170,7 +172,7 @@ test("Chess undo: take back a move, alone and against the computer", async ({
   await leaveTable(page);
   await selectGame(page, "체스");
   await page.getByLabel("AI 대전", { exact: true }).check();
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", {
     timeout: 20000,
   });
@@ -207,7 +209,8 @@ test("local chess and janggi turn to the player to move; gomoku and reversi stay
   // Chess: after White's move the board faces Black.
   await leaveTable(page);
   await selectGame(page, "체스");
-  await page.getByRole("button", { name: "테이블에 앉기" }).click();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(board).toHaveAttribute("data-facing", "w");
   await page.locator("canvas").focus();
@@ -224,7 +227,8 @@ test("local chess and janggi turn to the player to move; gomoku and reversi stay
   // Janggi: after Cho's move the board faces Han.
   await leaveTable(page);
   await selectGame(page, "장기");
-  await page.getByRole("button", { name: /테이블에 앉기/ }).click();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await page.getByRole("button", { name: /시작/ }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(board).toHaveAttribute("data-facing", "cho");
   await page.locator("canvas").focus();

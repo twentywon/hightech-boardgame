@@ -43,7 +43,7 @@ test("entry: title and choices without subtitles or puzzle instructions", async 
   await page.goto("/");
   for (const [id, name] of [
     ["checkers", "체커"], ["gomoku", "오목"], ["yacht", "요트 다이스"],
-    ["peg", "페그 솔리테어"], ["mole", "두더지 잡기"], ["tour", "세계 일주"],
+    ["peg", "페그 솔리테어"], ["mole", "두더지 잡기"], ["tour", "세계마블"],
   ]) {
     const d = await settings(page, name);
     if (id === "peg") await expect(d.locator(".stage-card")).toHaveCount(6);

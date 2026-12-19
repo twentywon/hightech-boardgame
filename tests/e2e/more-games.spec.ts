@@ -184,7 +184,7 @@ test("spider solitaire: a hint, a card dragged to its column, undo and a new row
   await page.goto("/");
   await selectGame(page, "스파이더");
   await expect(page.getByLabel("무늬 수")).toHaveValue("1");
-  await page.getByRole("button", { name: /테이블에 앉기/ }).click();
+  await page.getByRole("button", { name: /시작/ }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
   await page.locator("canvas").scrollIntoViewIfNeeded();
@@ -255,9 +255,9 @@ test("world tour: buy a city, the computer takes its turn, a building goes up", 
   // I roll 1 and 2 and reach Bangkok; the computer rolls 2 and 3 to the space that pays out the fund.
   await loadShuffles(page, die(1, 2, 2, 3));
   await page.goto("/");
-  await selectGame(page, "세계 일주");
-  await page.getByLabel("컴퓨터 수").selectOption("1");
-  await page.getByRole("button", { name: /여행 떠나기/ }).click();
+  await selectGame(page, "세계마블");
+  await page.locator("#tour-opponents").selectOption("1");
+  await page.getByRole("button", { name: /시작/ }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
   await expect(page.locator("#tour-money-0")).toHaveText("2,000만원");

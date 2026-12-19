@@ -62,8 +62,8 @@ export function mountChess(
     sound = new Sound();
   let preferences = { ...nav.preferences },
     state = createGame(),
-    mode: Mode = "local",
-    nextMode: Mode = "local",
+    mode: Mode = "ai",
+    nextMode: Mode = "ai",
     difficulty: Difficulty = "normal",
     human: Color = "w";
   let view: ChessView | null = null,
@@ -206,7 +206,7 @@ export function mountChess(
       )
       .join(
         "",
-      )}</select></label><small>선택한 설정은 다음 새 대국부터 적용됩니다.</small></div>`;
+      )}</select></label></div>`;
   }
   function remember(prefix: string) {
     preferences = {
@@ -219,7 +219,7 @@ export function mountChess(
   function setup(host = nav.setupHost) {
     // Online the 새 게임 window asks the room instead.
     if (wifi && net.playing && host !== nav.setupHost) return net.newGame(host);
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 03 — THINK AHEAD</span><h2>체스 <span>Chess</span></h2><div class="game-meta">2인 · 8×8 보드 · 백 선공</div><div class="mode-select"><label><input type="radio" name="chess-mode" value="ai"> AI 대전</label><label><input type="radio" name="chess-mode" value="local" checked> 로컬 멀티</label><label><input type="radio" name="chess-mode" value="net"> 온라인 방 만들기</label></div><div id="chess-options" hidden>${optionsForm("chess")}</div><button id="chess-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art chess-art" role="img" aria-label="체스판 미리보기"><div class="chess-mini">${Array.from({ length: 64 }, (_, i) => `<i>${i === 27 ? "♞︎" : i === 35 ? "♔︎" : i === 44 ? "♟︎" : ""}</i>`).join("")}</div><span>EVERY MOVE OPENS A WORLD</span></div></section>`;
+    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 03 — THINK AHEAD</span><h2>체스 <span>Chess</span></h2><div class="game-meta">2인 · 8×8 보드 · 백 선공</div><div class="mode-select"><label><input type="radio" name="chess-mode" value="ai" checked> AI 대전</label><label><input type="radio" name="chess-mode" value="local"> 로컬 멀티</label><label><input type="radio" name="chess-mode" value="net"> 온라인 방 만들기</label></div><div id="chess-options" hidden>${optionsForm("chess")}</div><button id="chess-start" class="primary">테이블에 앉기 <span>↗</span></button></div><div class="feature-art chess-art" role="img" aria-label="체스판 미리보기"><div class="chess-mini">${Array.from({ length: 64 }, (_, i) => `<i>${i === 27 ? "♞︎" : i === 35 ? "♔︎" : i === 44 ? "♟︎" : ""}</i>`).join("")}</div><span>EVERY MOVE OPENS A WORLD</span></div></section>`;
     const arrange = (chosen: string) => {
       $("chess-options").hidden = chosen !== "ai";
     };

@@ -27,11 +27,11 @@ const settled = (page: Page) =>
 const rollButton = (page: Page) => page.locator("#yd-roll");
 const die = (page: Page, i: number) => page.locator(`#yd-die-${i}`);
 const turn = (page: Page) => page.locator("#turn");
-async function sit(page: Page, mode: "혼자 하기" | "로컬 멀티" | "AI 대전" = "혼자 하기") {
+async function sit(page: Page, mode: "로컬 멀티" | "AI 대전" = "로컬 멀티") {
   await page.goto("/");
   await selectGame(page, "요트 다이스");
   await page.getByLabel(mode, { exact: true }).check();
-  await button(page, /테이블에 앉기/).click();
+  await button(page, /시작/).click();
   await expect(page.locator("canvas")).toBeVisible();
   await settled(page);
 }
@@ -42,7 +42,7 @@ async function rollOnce(page: Page) {
 const faces = async (page: Page) =>
   Promise.all([0, 1, 2, 3, 4].map(async (i) => (await die(page, i).getAttribute("aria-label"))!.match(/: (\d)/)?.[1] ?? "-"));
 
-test("yacht dice opens inline; roll, keep, score, and a whole solo game", async ({ page }, info) => {
+test("yacht dice opens inline; roll, keep, score, and a whole local game", async ({ page }, info) => {
   test.setTimeout(150000);
   const errors: string[] = [],
     foreign: string[] = [];
@@ -62,12 +62,13 @@ test("yacht dice opens inline; roll, keep, score, and a whole solo game", async 
   const url = page.url();
   await card.click();
   await expect(page.getByRole("region", { name: "요트 다이스 대국 설정" })).toBeVisible();
-  await expect(page.getByLabel("혼자 하기", { exact: true })).toBeChecked();
-  // The computer has one fixed strength and there is no hint.
-  await expect(page.getByLabel("AI 난이도")).toHaveCount(0);
+  await expect(page.getByLabel("혼자 하기", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
+  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await expect(page.locator("#yd-ai")).toBeHidden();
   expect(page.url()).toBe(url);
   await page.screenshot({ path: `test-results/${info.project.name}-yacht-setup.png`, fullPage: true });
-  await button(page, /테이블에 앉기/).click();
+  await button(page, /시작/).click();
   await settled(page);
   await expect(page.locator("#move-count")).toHaveText("1 / 12 라운드");
   await expect(turn(page)).toContainText("주사위를 굴리세요");
@@ -102,6 +103,13 @@ test("yacht dice opens inline; roll, keep, score, and a whole solo game", async 
   await settled(page);
   await expect(page.locator("#yd-largeStraight-0")).toHaveText("30");
   await expect(page.locator("#yd-total-0")).toHaveText("30");
+  const secondTurn = async () => {
+    await expect(turn(page)).toContainText("플레이어 2 차례");
+    await rollOnce(page);
+    await page.locator(".yd-pick").first().click();
+    await settled(page);
+  };
+  await secondTurn();
   await expect(page.locator("#move-count")).toHaveText("2 / 12 라운드");
   await expect(page.locator(".yd-pick")).toHaveCount(0);
   await expect(rollButton(page)).toHaveText("굴리기 (3번 남음)");
@@ -115,25 +123,27 @@ test("yacht dice opens inline; roll, keep, score, and a whole solo game", async 
   await button(page, "요트에 50점 기록").click();
   await settled(page);
   await expect(page.locator("#yd-total-0")).toHaveText("80");
+  await secondTurn();
   // Play out the remaining ten rounds: every category must be filled.
   for (let round = 3; round <= 12; round++) {
     await expect(page.locator("#move-count")).toHaveText(`${round} / 12 라운드`);
     await rollOnce(page);
     await page.locator(".yd-pick").first().click();
     await settled(page);
+    await secondTurn();
   }
   // With no window at the end, the status line tells the result itself.
-  await expect(turn(page)).toContainText("총점 170점");
+  await expect(turn(page)).toContainText("게임이 끝났습니다.");
   // All sixes: sixes 30, choice 30, four of a kind 30; no bonus at 30 upper points.
   await expect(page.locator("#yd-upper-0")).toHaveText("30 / 63");
   await expect(page.locator("#yd-bonus-0")).toHaveText("0");
   await expect(page.locator("#yd-total-0")).toHaveText("170");
-  await expect(page.locator("#yd-final")).toContainText("총점 170점");
+  await expect(page.locator("#yd-final")).toContainText("170 :");
   await expect(rollButton(page)).toBeDisabled();
   await page.screenshot({ path: `test-results/${info.project.name}-yacht-over.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   // No window comes up: the status line tells the result, and 새 게임 over the table leads to the setup.
-  await expect(page.locator("#turn")).toContainText("총점 170점", { timeout: 10000 });
+  await expect(page.locator("#turn")).toContainText("게임이 끝났습니다.", { timeout: 10000 });
   await page.waitForTimeout(1200);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await tableAction(page, "restart");
@@ -159,7 +169,7 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await page.goto("/");
   await selectGame(page, "요트 다이스");
   await page.getByLabel("AI 대전", { exact: true }).check();
-  await button(page, /테이블에 앉기/).click();
+  await button(page, /시작/).click();
   await settled(page);
   await expect(page.locator(".yd-sheet thead")).toContainText("컴퓨터");
   await expect(page.locator(".yd-sheet thead")).not.toContainText("보통");
@@ -182,14 +192,14 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.waitForTimeout(2500);
   await selectGame(page, "리버시");
-  await button(page, /테이블에 앉기/).click();
+  await button(page, /시작/).click();
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
   // The mode chosen earlier is remembered for this page; the game is new.
   await selectGame(page, "요트 다이스");
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("로컬 멀티", { exact: true }).check();
-  await button(page, /테이블에 앉기/).click();
+  await button(page, /시작/).click();
   await settled(page);
   await expect(page.locator("#yd-total-0")).toHaveText("0");
   await expect(page.locator("#yd-total-1")).toHaveText("0");

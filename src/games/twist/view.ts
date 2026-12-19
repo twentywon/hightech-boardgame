@@ -197,6 +197,7 @@ export class TwistView extends TableView<State> {
   private buttons: T.Group[] = [];
   private cursor: T.Mesh;
   private ghost: T.Mesh;
+  private preview: T.MeshStandardMaterial[];
   private beams: T.Mesh[] = [];
   private live: boolean;
   private ticking = 0;
@@ -281,7 +282,14 @@ export class TwistView extends TableView<State> {
     }
     const own = <R extends { dispose(): void }>(r: R) => this.own(r);
     this.cursor = ringMesh(own, 0.42, 0.5, "#ffffff");
-    this.ghost = new T.Mesh(this.ball, this.own(new T.MeshStandardMaterial({ color: "#ffd24a", transparent: true, opacity: 0.75, roughness: 0.3 })));
+    this.preview = this.paints.map((paint) => {
+      const material = this.own(paint.clone());
+      material.transparent = true;
+      material.opacity = 0.76;
+      material.depthWrite = false;
+      return material;
+    });
+    this.ghost = new T.Mesh(this.ball, this.preview[0]);
     this.ghost.visible = false;
     this.scene.add(this.cursor, this.ghost);
     // Lines of light along the fives that won (as many as four at once).
@@ -507,7 +515,10 @@ export class TwistView extends TableView<State> {
     if (cursor !== null && cursor < CELLS) this.cursor.position.set(pointAt(cursor).x, TOP + 0.02, pointAt(cursor).z);
     const pending = marks.pending ?? null;
     this.ghost.visible = pending !== null;
-    if (pending !== null) this.ghost.position.set(pointAt(pending).x, REST, pointAt(pending).z);
+    if (pending !== null && this.state) {
+      this.ghost.material = this.preview[this.state.turn];
+      this.ghost.position.set(pointAt(pending).x, REST, pointAt(pending).z);
+    }
     this.redraw();
   }
   /** Where a graphics card draws: the turn buttons offered breathe, a winning line's light pulses. */

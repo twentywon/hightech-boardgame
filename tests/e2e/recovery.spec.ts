@@ -9,9 +9,9 @@ async function start(page: Page, game: "gomoku" | "reversi", ai = false) {
   if (ai) {
     await page.getByLabel("AI 대전", { exact: true }).check();
     await page.getByLabel("플레이어 색상").selectOption("white");
-  }
+  } else await page.getByLabel("로컬 멀티", { exact: true }).check();
   await page.getByRole("button", {
-    name: "테이블에 앉기",
+    name: "시작",
   }).click();
 }
 

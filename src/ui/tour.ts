@@ -134,7 +134,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
   const mineNow = () => !!played && net.mine(played);
   const net: NetTable<Seated<State>> = new NetTable<Seated<State>>({
     net: tourNet,
-    title: "세계 일주",
+    title: "세계마블",
     options: () => ({}),
     begin(next, fresh) {
       wifi = true;
@@ -184,28 +184,53 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     setupForm(host);
   }
   function setupForm(host: HTMLElement) {
-    host.innerHTML = `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 19 — AROUND THE WORLD</span><h2>세계 일주 <span>World Tour</span></h2><div class="game-meta">2–4명 (사람 1–4명, 나머지는 컴퓨터) · ${SPACES.length}칸 · 시작 자금 ${won(START_MONEY)}</div><div class="mode-select"><label><input type="radio" name="tour-mode" value="local" ${preferences.wifi ? "" : "checked"}> 로컬 멀티</label><label><input type="radio" name="tour-mode" value="net" ${preferences.wifi ? "checked" : ""}> 온라인 방 만들기</label></div><small id="tour-net" class="session-note" ${preferences.wifi ? "" : "hidden"}>기기 2–4대가 각자 자기 여행자를 움직입니다. 자리와 이름, 컴퓨터는 방에서 정합니다.</small><div class="ai-options" id="tour-here" ${preferences.wifi ? "hidden" : ""}><label>사람 수<select id="tour-humans">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${people() === n ? "selected" : ""}>${n}명</option>`).join("")}</select></label><label>컴퓨터 수<select id="tour-opponents">${Array.from({ length: SEATS - people() - (people() === 1 ? 1 : 0) + 1 }, (_, k) => k + (people() === 1 ? 1 : 0)).map((n) => `<option value="${n}" ${Math.max(people() === 1 ? 1 : 0, Math.min(SEATS - people(), preferences.opponents)) === n ? "selected" : ""}>${n ? `컴퓨터 ${n}명` : "없음"}</option>`).join("")}</select></label>${levelField("tour-difficulty", preferences.level)}</div><button id="tour-start" class="primary">여행 떠나기 <span>↗</span></button></div><div class="feature-art tour-art" role="img" aria-label="세계 일주 판 미리보기"><div class="pg-mini tour"><i></i><i></i><i></i></div><span>BUY, BUILD, COLLECT</span></div></section>`;
+    const initial = preferences.wifi ? "net" : people() === 1 ? "ai" : "local";
+    host.innerHTML = `<section class="featured"><div class="feature-copy">
+      <h2>세계마블 <span>World Tour</span></h2>
+      <div class="mode-select">
+        <label><input type="radio" name="tour-mode" value="ai"> AI 대전</label>
+        <label><input type="radio" name="tour-mode" value="local"> 로컬 멀티</label>
+        <label><input type="radio" name="tour-mode" value="net"> 온라인 방 만들기</label>
+      </div>
+      <div class="ai-options" id="tour-here">
+        <label id="tour-human-field">플레이어 수<select id="tour-humans">${[2, 3, 4].map(n => `<option value="${n}">${n}명</option>`).join("")}</select></label>
+        <label>AI 수<select id="tour-opponents"></select></label>
+        ${levelField("tour-difficulty", preferences.level)}
+      </div>
+      <button id="tour-start" class="primary">시작</button></div></section>`;
+    const players = $<HTMLSelectElement>("tour-humans"),
+      bots = $<HTMLSelectElement>("tour-opponents"),
+      difficulty = $<HTMLSelectElement>("tour-difficulty");
+    players.value = String(Math.max(2, people()));
+    // Keep each mode's choice while switching tabs. AI always has at least one opponent.
+    const counts = { ai: initial === "ai" ? preferences.opponents : 1, local: initial === "local" ? preferences.opponents : 0 };
     const read = () => {
-      const net = host.querySelector<HTMLInputElement>("input[name=tour-mode][value=net]")?.checked ?? false;
-      preferences = { opponents: Number($<HTMLSelectElement>("tour-opponents").value), humans: Number($<HTMLSelectElement>("tour-humans").value), level: playingLevel($<HTMLSelectElement>("tour-difficulty").value), wifi: net };
+      const mode = host.querySelector<HTMLInputElement>("input[name=tour-mode]:checked")!.value;
+      $("tour-here").hidden = mode === "net";
+      $("tour-human-field").hidden = mode !== "local";
+      if (mode === "net") {
+        preferences = { ...preferences, wifi: true };
+      } else {
+        const local = mode === "local", humans = local ? Number(players.value) : 1,
+          min = local ? 0 : 1, max = SEATS - humans,
+          opponents = Math.min(max, local ? counts.local : counts.ai);
+        bots.replaceChildren(...Array.from({ length: max - min + 1 }, (_, i) =>
+          new Option(`${i + min}명`, String(i + min), false, i + min === opponents)));
+        $("tour-difficulty-field").hidden = !opponents;
+        preferences = { humans, opponents, level: playingLevel(difficulty.value), wifi: false };
+      }
       nav.remember({ ...preferences });
-      // Online the seats are taken in the room: the people and computers are not asked here.
-      $("tour-net").hidden = !net;
-      $("tour-here").hidden = net;
-      $("tour-difficulty-field").hidden = !preferences.opponents;
     };
-    host.querySelectorAll<HTMLInputElement>("input[name=tour-mode]").forEach((input) => (input.onchange = read));
-    $("tour-difficulty-field").hidden = !Number($<HTMLSelectElement>("tour-opponents").value);
-    $("tour-difficulty").onchange = read;
-    $("tour-opponents").onchange = read;
-    // Redraw the available computer count when the number of people changes.
-    $("tour-humans").onchange = () => {
+    host.querySelectorAll<HTMLInputElement>("input[name=tour-mode]").forEach((input) => {
+      input.checked = input.value === initial;
+      input.onchange = read;
+    });
+    bots.onchange = () => {
+      counts[people() === 1 ? "ai" : "local"] = Number(bots.value);
       read();
-      const begin = host.querySelector<HTMLButtonElement>("#tour-start")?.textContent;
-      setupForm(host);
-      const button = host.querySelector<HTMLButtonElement>("#tour-start");
-      if (button && begin) button.textContent = begin;
     };
+    players.onchange = difficulty.onchange = read;
+    read();
     $("tour-start").onclick = start;
   }
   function start() {
@@ -234,7 +259,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     stop();
     root.innerHTML =
       nav.header() +
-      `<main class="game-layout yacht-game tour-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>세계 일주 <small>WORLD TOUR</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE WORLD BOARD</span><span>${SPACES.length}칸 · ${ROUNDS}바퀴</span></div><div id="board"></div><div id="tour-toast" class="tour-toast" aria-hidden="true" hidden>더블!</div><button id="tour-end" class="tour-end primary" hidden>턴 종료</button><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">1 / ${ROUNDS} 바퀴</span></div></section><aside class="game-sidebar yd-sidebar tour-sidebar"><div id="turn" role="status" aria-live="polite"></div><ul class="yut-sides" id="tour-players">${state.players.map((_, i) => `<li id="tour-player-${i}"><button class="tour-deeds" data-player="${i}" aria-label="${safe[i]}의 땅 증서 보기"><i class="yut-dot" style="background:${PLAYER_COLORS[i]}"></i><b>${safe[i]}</b><span id="tour-money-${i}"></span></button></li>`).join("")}</ul><div class="yd-controls"><button id="tour-roll" class="primary sr-only">주사위 굴리기</button><button id="tour-key" class="primary sr-only" hidden>황금열쇠 뽑기</button><div class="action-row" id="tour-offer" hidden><button id="tour-yes" class="primary"></button><button id="tour-no">지나치기</button></div><p id="tour-note" class="input-help"></p></div><div id="tour-result" class="yd-result" hidden><p id="tour-final"></p><button id="tour-again" class="primary">새 여행</button></div></aside></div></main>`;
+      `<main class="game-layout yacht-game tour-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>세계마블 <small>WORLD TOUR</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE WORLD BOARD</span><span>${SPACES.length}칸 · ${ROUNDS}바퀴</span></div><div id="board"></div><div id="tour-toast" class="tour-toast" aria-hidden="true" hidden>더블!</div><button id="tour-end" class="tour-end primary" hidden>턴 종료</button><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">1 / ${ROUNDS} 바퀴</span></div></section><aside class="game-sidebar yd-sidebar tour-sidebar"><div id="turn" role="status" aria-live="polite"></div><ul class="yut-sides" id="tour-players">${state.players.map((_, i) => `<li id="tour-player-${i}"><button class="tour-deeds" data-player="${i}" aria-label="${safe[i]}의 땅 증서 보기"><i class="yut-dot" style="background:${PLAYER_COLORS[i]}"></i><b>${safe[i]}</b><span id="tour-money-${i}"></span></button></li>`).join("")}</ul><div class="yd-controls"><button id="tour-roll" class="primary sr-only">주사위 굴리기</button><button id="tour-key" class="primary sr-only" hidden>황금열쇠 뽑기</button><div class="action-row" id="tour-offer" hidden><button id="tour-yes" class="primary"></button><button id="tour-no">지나치기</button></div><p id="tour-note" class="input-help"></p></div><div id="tour-result" class="yd-result" hidden><p id="tour-final"></p><button id="tour-again" class="primary">새 여행</button></div></aside></div></main>`;
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;

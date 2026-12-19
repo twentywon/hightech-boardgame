@@ -4,7 +4,7 @@ import { selectGame } from "./library";
 const games = [
   ["체커", "pg-level"], ["오목", "ai-difficulty"], ["리버시", "rv-difficulty"],
   ["장기", "jg-difficulty"], ["요트 다이스", "yd-difficulty"], ["윷놀이", "yut-difficulty"],
-  ["세계 일주", "tour-difficulty"], ["주사위 대륙 쟁탈전", "cq-difficulty"], ["축구", "so-difficulty"],
+  ["세계마블", "tour-difficulty"], ["주사위 대륙 쟁탈전", "cq-difficulty"], ["축구", "so-difficulty"],
 ];
 
 test("profile: three levels remain local and setup no longer edits names", async ({ page }, info) => {
@@ -26,7 +26,7 @@ test("profile: three levels remain local and setup no longer edits names", async
     await expect(buttons).toHaveText(["쉬움", "보통", "어려움"]);
     await buttons.last().click();
     await expect(entry.locator(`#${id}`)).toHaveValue("hard");
-    if (game === "체커" || game === "세계 일주" || game === "윷놀이") {
+    if (game === "체커" || game === "세계마블" || game === "윷놀이") {
       await choices.evaluate(el => el.closest(".setup-host")!.scrollTop = 0);
       for (const b of await buttons.all()) await expect(b).toBeInViewport({ ratio: 0.95 });
     }
