@@ -102,7 +102,6 @@ test("air hockey on two devices: the guest's hand moves its mallet on the host, 
     host = a.page,
     guest = b.page;
   await lobby(host, "에어하키", "방장");
-  await host.locator("#net-host").click();
   await pair(host, guest, "에어하키", "민수");
   await expect(host.locator(".net-seat").nth(0)).toContainText("나");
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
@@ -167,7 +166,6 @@ test("air hockey on two devices: the guest's hand moves its mallet on the host, 
 /** Opens a room of `game` on the host, pairs the guest and starts: both tables are laid. */
 async function begin(host: Page, guest: Page, game: string) {
   await lobby(host, game, "방장");
-  await host.locator("#net-host").click();
   await pair(host, guest, game, "민수");
   await host.locator("#net-start").click();
   for (const page of [host, guest]) await expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });

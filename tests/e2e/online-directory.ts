@@ -84,12 +84,6 @@ export async function roomPin(host: Page) {
   return digits.innerText();
 }
 
-export async function approve(host: Page) {
-  const button = host.locator("[data-accept]");
-  await expect(button).toBeVisible({ timeout: 30000 });
-  await button.click();
-}
-
 export async function profile(page: Page, name: string) {
   await page.locator("#personal").click();
   await page.locator("#personal-name").fill(name);
@@ -107,6 +101,6 @@ export async function joinWindow(page: Page, name: string) {
 
 export async function joinWithPin(host: Page, guest: Page) {
   await guest.locator("#net-pin").fill(await roomPin(host));
-  await guest.locator("#net-pin-join").click();
-  await approve(host);
+  await expect(guest.locator("dialog.net-lobby[open] :is(.net-seats,.net-camps)")).toBeVisible({ timeout: 30000 });
+  await expect(host.locator(".net-request, [data-accept], [data-refuse]")).toHaveCount(0);
 }

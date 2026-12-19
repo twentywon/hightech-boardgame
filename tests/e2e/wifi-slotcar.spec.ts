@@ -62,7 +62,6 @@ test("slot car on two devices: the guest's pedal drives its car on both screens,
     host = a.page,
     guest = b.page;
   await lobby(host, "방장", "bank", 3);
-  await host.locator("#net-host").click();
   await pair(host, guest, "민수");
   // Four seats, one a lane: the host at red, the guest at blue; the host makes yellow the computer's, green stays out.
   await expect(host.locator(".net-seat")).toHaveCount(4);

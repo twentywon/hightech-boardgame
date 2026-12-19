@@ -12,9 +12,9 @@ import { keepAwake, letGo } from "./awake";
  * and is told.
  */
 export interface Link {
-  /** A previously approved data channel may have closed while its guest screen was being opened. */
+  /** A data channel may have closed while its guest screen was being opened. */
   readonly open?: boolean;
-  /** Set locally on an approved Internet channel, never by an incoming game message. */
+  /** Set locally during the Internet channel handshake, never by an incoming game message. */
   readonly admission?: { id: string; name: string; resume: boolean };
   send(text: string): void;
   close(): void;
@@ -149,7 +149,7 @@ export interface HostSetup {
 }
 /** The host's room: it admits guests, keeps the seats, starts games and puts every move in order. */
 export class HostRoom<S> extends Room<S> {
-  /** Online rooms require an approved channel. Only in-memory rooms omit the PIN. */
+  /** Online rooms require the channel handshake. Only in-memory rooms omit the PIN. */
   invitePin: string | null = null;
   private readonly tickets = new Map<string, string>();
   private readonly attempts = new PinAttempts();
@@ -288,10 +288,10 @@ export class HostRoom<S> extends Room<S> {
     const name = cleanName(m.name);
     let who = this.person(m.id);
     const gate = link.admission;
-    if (gate && (gate.id !== m.id || (!gate.resume && gate.name !== name))) return this.refuse(link, "방장이 수락한 참가자 정보와 다릅니다.");
+    if (gate && (gate.id !== m.id || (!gate.resume && gate.name !== name))) return this.refuse(link, "연결할 때 보낸 참가자 정보와 다릅니다.");
     if (who?.host) return this.refuse(link, "방장과 같은 기기 번호로 참가할 수 없습니다.");
     if (this.invitePin !== null) {
-      if (!gate) return this.refuse(link, "방장의 수락을 기다려 주세요.");
+      if (!gate) return this.refuse(link, "연결 정보를 확인할 수 없습니다. 코드를 다시 입력해 주세요.");
       // The room id is public. Only the original device can reclaim an occupied seat.
       const returning = who && m.join?.room === this.me && this.tickets.get(m.id) === m.join.ticket;
       if (gate.resume && !returning) return this.refuse(link, "원래 기기에서만 다시 연결할 수 있습니다.");

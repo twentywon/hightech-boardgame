@@ -42,7 +42,6 @@ async function table(browser: Browser, info: TestInfo, game: string, prepare?: (
     host = a.page,
     guest = b.page;
   await lobby(host, game, "방장");
-  await host.locator("#net-host").click();
   await joinWindow(guest, "민수");
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
@@ -132,7 +131,6 @@ test("yut nori for four on four devices: the host starts, every device lays the 
     pages = devices.map((d) => d.page),
     [host] = pages;
   await lobby(host, "윷놀이", "방장");
-  await host.locator("#net-host").click();
   for (const [k, name] of ["민수", "지아", "하늘"].entries()) await pair(host, pages[k + 1], "윷놀이", name);
   for (const [k, name] of ["민수", "지아", "하늘"].entries()) await expect(host.locator(".net-seat").nth(k + 1)).toContainText(name);
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });
@@ -169,7 +167,6 @@ test("yut nori for three: a device that leaves mid-game has its seat played by t
     pages = devices.map((d) => d.page),
     [host, minsu, jia] = pages;
   await lobby(host, "윷놀이", "방장");
-  await host.locator("#net-host").click();
   await pair(host, minsu, "윷놀이", "민수");
   await pair(host, jia, "윷놀이", "지아");
   // The fourth seat is left open: it is closed when the game begins, a game of three.
@@ -228,7 +225,6 @@ test("yut nori with the third seat closed: the one on the fourth seat plays as �
     pages = devices.map((d) => d.page),
     [host, minsu, jia] = pages;
   await lobby(host, "윷놀이", "방장");
-  await host.locator("#net-host").click();
   await pair(host, minsu, "윷놀이", "민수");
   // The third seat (녹) closed before 지아 comes: 지아 sits on the fourth (황).
   await host.locator('.net-kind[data-seat="2"][data-kind="closed"]').click();
@@ -357,7 +353,6 @@ test("yut nori over Wi-Fi keeps the screens on while in the room (a phone gone d
   // Nothing is held in the collection.
   expect(await locks(host)).toEqual({ asked: 0, held: 0 });
   await lobby(host, "윷놀이", "방장");
-  await host.locator("#net-host").click();
   await pair(host, guest, "윷놀이", "민수");
   for (const page of [host, guest]) await expect.poll(async () => (await locks(page)).held).toBe(1);
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });

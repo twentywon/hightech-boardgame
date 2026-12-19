@@ -43,7 +43,6 @@ async function lobby(page: Page, game: string, name: string) {
 /** The host makes a room and invites, the guest enters a code and the host accepts, and the game begins. */
 async function begin(host: Page, guest: Page, game: string) {
   await lobby(host, game, "방장");
-  await host.locator("#net-host").click();
   await joinWindow(guest, "민수");
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });

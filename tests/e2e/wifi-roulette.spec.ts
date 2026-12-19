@@ -39,7 +39,6 @@ async function lobby(page: Page, name: string) {
 }
 async function pair(host: Page, guest: Page, name: string) {
   await lobby(host, "방장");
-  await host.locator("#net-host").click();
   await joinWindow(guest, name);
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });

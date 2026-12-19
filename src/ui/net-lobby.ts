@@ -1,4 +1,4 @@
-import { GuestRoom, HostRoom, cleanName } from "../net/room";
+import { GuestRoom, HostRoom, MOST_PEOPLE, cleanName } from "../net/room";
 import type { NetRules } from "../net/match";
 import type { Camps } from "../net/points";
 import type { SeatInfo, SeatKind } from "../net/protocol";
@@ -9,7 +9,7 @@ import { getPlayerName } from "../core/storage";
 import { modal } from "./dialog";
 
 export type AnyRoom<S> = HostRoom<S> | GuestRoom<S>;
-/** The collection hands an approved guest straight to the selected game's room. */
+/** The collection hands a guest straight to the selected game's room. */
 export interface TableController {
   join(plan: OnlineJoin): void;
   rules(): void;
@@ -223,44 +223,35 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
 
   const members = () => {
     if (o.camps) return campsBlock() + (room?.host && room.people.length > 1 ? peopleList() : "");
-    const count = room?.host ? ` <small>${room.people.length}/8</small>` : "";
+    const count = room?.host ? ` <small>${room.people.length}/${MOST_PEOPLE}</small>` : "";
     return `<div class="net-members"><section><h3>자리</h3>${seatList()}</section><section><h3>사람${count}</h3>${peopleList()}</section></div>`;
   };
   const pinCard = () => {
     if (!service || started()) return "";
     const code = service.code;
-    const approval = Array.from(service.waiting.values(), ({ id, name }) => `
-      <div class="net-request" role="status">
-        <span><b>${escape(name)}</b> 님의 참가 요청</span>
-        <button data-refuse="${id}">거절</button><button class="primary" data-accept="${id}">수락</button>
-      </div>`).join("");
     const card = code ? `<span>온라인 코드</span><strong id="net-room-code" data-code="${code}">${code}</strong>
-      <small>첫 화면의 <b>참가하기</b>에서 입력하세요.</small>`
+      <small>코드를 아는 사람은 바로 입장합니다. <b>친구에게만</b> 알려 주세요.</small>`
       : service.issue ? `<p class="net-problem">${escape(service.issue)}</p><button id="net-reopen">다시 연결</button>`
       : "온라인 코드를 만드는 중…";
-    return `<section class="net-pin-card" aria-live="polite">${card}</section>${approval}`;
+    return `<section class="net-pin-card" aria-live="polite">${card}</section>`;
   };
 
   function render() {
     if (closed) return;
-    hint.hidden = !!room && (!room.host || started());
-    hint.textContent = room ? "아는 사람의 참가 요청만 수락하세요. 게임이 시작되면 초대가 끝납니다." : onlineNotice;
+    hint.hidden = !room?.host || started();
+    hint.textContent = onlineNotice;
     const actions = cancel.parentElement!;
-    actions.querySelector("#net-start, #net-host")?.remove();
+    actions.querySelector("#net-start")?.remove();
     cancel.textContent = started() ? "닫기" : "← 뒤로";
-    d.classList.toggle("net-create", !room);
     if (!room) {
-      if (onlineAvailable()) {
-        body.innerHTML = `<p class="net-status">방을 만들면 공유할 4자리 코드가 표시됩니다.</p>`;
-        actions.insertAdjacentHTML("beforeend", `<button id="net-host" class="primary">방 만들기</button>`);
-      } else body.innerHTML = `<p class="net-problem">${unavailable}</p>`;
+      body.innerHTML = `<p class="net-problem">${unavailable}</p>`;
     } else if (room.host) {
       const h = room as HostRoom<S>;
       const problem = h.startProblem(o.least) ?? o.camps?.problem?.(h.seats) ?? null;
       body.innerHTML = (started() ? `<p class="net-status">게임 중입니다. 연결이 끊기면 자동으로 다시 연결합니다.</p>` : pinCard()) + members();
       if (!started()) {
         if (problem) body.insertAdjacentHTML("beforeend", `<p class="net-problem">${escape(problem)}</p>`);
-        // Keep Start within reach when several requests or seats need scrolling.
+        // Keep Start within reach when many seats need scrolling.
         actions.insertAdjacentHTML("beforeend", `<button id="net-start" class="primary" ${problem ? "disabled" : ""}>시작</button>`);
       }
     } else {
@@ -302,14 +293,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     if (button) button.onclick = fn;
   };
   function bind() {
-    onPress("#net-host", () => {
-      const lastName = cleanName(getPlayerName());
-      room = new HostRoom({ game: o.game, title: o.title, name: lastName, variant: o.variant, options: o.options, seats: o.seats }, o.rules);
-      o.opened(room);
-      service = new OnlineHost(room, render);
-      service.start();
-      render();
-    });
     onPress("#net-start", () => { confirming = null; host()?.begin(); });
     body.querySelectorAll<HTMLButtonElement>("[data-kick]").forEach(button => {
       button.onclick = () => { confirming = button.dataset.kick!; render(); };
@@ -323,10 +306,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     });
     onPress("#net-retry", connectGuest);
     onPress("#net-reopen", () => { service?.start(); render(); });
-    for (const [id, request] of service?.waiting ?? []) {
-      onPress(`[data-accept="${id}"]`, () => request.decide(true));
-      onPress(`[data-refuse="${id}"]`, () => request.decide(false));
-    }
     body.querySelectorAll<HTMLButtonElement>(".net-sit").forEach((b) => (b.onclick = () => sit(Number(b.dataset.seat))));
     body.querySelectorAll<HTMLButtonElement>(".net-stand").forEach((b) => (b.onclick = () => sit(null)));
     body.querySelectorAll<HTMLButtonElement>(".net-kind").forEach((b) => (b.onclick = () => host()?.setKind(Number(b.dataset.seat), b.dataset.kind as SeatKind)));
@@ -361,6 +340,16 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       g.connect(plan.link);
       render();
     });
+  } else if (!room && onlineAvailable()) {
+    // Entering online mode creates one room. Reopening it during play keeps the same host and code.
+    const h = new HostRoom({
+      game: o.game, title: o.title, name: cleanName(getPlayerName()),
+      variant: o.variant, options: o.options, seats: o.seats,
+    }, o.rules);
+    room = h;
+    o.opened(h);
+    service = new OnlineHost(h, render);
+    service.start();
   }
   render();
   openQuietly(d);

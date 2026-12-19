@@ -43,7 +43,6 @@ async function table(browser: Browser, info: TestInfo, game: string, prepare?: (
     host = a.page,
     guest = b.page;
   await lobby(host, game, "방장");
-  await host.locator("#net-host").click();
   await joinWindow(guest, "민수");
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });

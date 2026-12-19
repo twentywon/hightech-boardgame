@@ -1,4 +1,4 @@
-/** Four digits locate a room. The host must still approve the request. */
+/** A four-digit invitation admits new guests until the game starts. */
 export function newPin(): string {
   const sample = new Uint16Array(1);
   do crypto.getRandomValues(sample);
@@ -8,7 +8,7 @@ export function newPin(): string {
 
 export const PIN_WAIT = "코드를 여러 번 잘못 입력했습니다. 30초 뒤에 다시 시도해 주세요.";
 
-/** Both the joining device and the host (per remote address) limit repeated mistakes. */
+/** Both the joining device and the host (per guest ID) limit repeated mistakes. */
 export class PinAttempts {
   private failures = new Map<string, number[]>();
   blocked(key = "") {

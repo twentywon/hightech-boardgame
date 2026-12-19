@@ -5,7 +5,7 @@ import { selectGame } from "./library";
 
 /*
  * 온라인 멀티 for the games with hidden things (`src/net/hidden.ts`): two pages of one browser, each its own device,
- * joined by a four-digit code and host approval. Each device
+ * joined by a four-digit code. Each device
  * shows only its own seat: its own fleet, number or hand. Secrets are chosen on each device at the same time; the
  * game begins once both have chosen. The canvases carry what they show as data attributes (`data-shown`, the ships
  * in sight of each side; `data-mine`, `data-theirs`, `data-entry`, the numbers on the scoreboard).
@@ -125,7 +125,6 @@ test("battleship by codes: both lay their fleets at once, each sees only its own
     pages = [a.page, b.page],
     [host, guest] = pages;
   await lobby(host, "배틀십", "방장");
-  await host.locator("#net-host").click();
   await pair(host, guest, "배틀십", "민수");
   await start(host, pages);
   // Both lay at once: each device is told to lay its own carrier.
@@ -169,7 +168,6 @@ test("number baseball by codes: both key their numbers at once, neither sees the
     pages = [a.page, b.page],
     [host, guest] = pages;
   await lobby(host, "숫자야구", "방장");
-  await host.locator("#net-host").click();
   await pair(host, guest, "숫자야구", "민수");
   await start(host, pages);
   // Each page walks the keys with its own cursor: point 0–9 the digits, 11 the 확인.
@@ -222,7 +220,6 @@ test("dominoes in the app: each phone holds its own hand, the two lay in turn an
     pages = [a.page, b.page],
     [host, guest] = pages;
   await lobby(host, "도미노", "방장");
-  await host.locator("#net-host").click();
   await joinWindow(guest, "민수");
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
@@ -254,7 +251,6 @@ test("number code by codes: both arrange their rows at once (a joker placed or n
     pages = [a.page, b.page],
     [host, guest] = pages;
   await lobby(host, "다빈치 코드", "방장");
-  await host.locator("#net-host").click();
   await pair(host, guest, "다빈치 코드", "민수");
   await start(host, pages);
   const data = (page: Page) => page.evaluate(() => ({ ...document.querySelector<HTMLCanvasElement>("main.game-layout canvas")!.dataset }));

@@ -61,7 +61,6 @@ test("soccer on two devices: the camps of the room, the guest's hand moving its 
     host = a.page,
     guest = b.page;
   await lobby(host, "방장", "flat", "1");
-  await host.locator("#net-host").click();
   await expect(host.locator(".net-camps .so-camp-head")).toHaveText([/레드/, /관전/, /블루/]);
   await expect(host.locator(".net-camps .so-room-title small")).toContainText("평면 축구 · 한 팀 최대 3명");
   await pair(host, guest, "민수");

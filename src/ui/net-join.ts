@@ -8,7 +8,7 @@ export function joinLabel() {
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6M3 12h12m-5-5 5 5-5 5"/></svg>참가하기`;
 }
 
-/** The host's game is selected only after approval. */
+/** The code selects the host’s game directly from the collection. */
 export function openJoin(games: ReadonlySet<string>, go: (target: OnlineJoin) => void) {
   const d = document.createElement("dialog");
   d.className = "setup-dialog net-lobby net-join";

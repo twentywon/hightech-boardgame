@@ -12,7 +12,7 @@ import { selectGame } from "./library";
 
 /*
  * 온라인 멀티 for the games of dice and for tactical battle: pages of one browser, each its own device, joined by
- * a four-digit code and host approval. The player to move
+ * a four-digit code. The player to move
  * throws on their own device; the throw is decided on the host when it takes it, and every device shows the same
  * dice and the same board (the canvases carry them as data attributes).
  */
@@ -156,7 +156,6 @@ test("snakes and ladders for three by codes: each throws on its own device, the 
     pages = devices.map((d) => d.page),
     [host, g1, g2] = pages;
   await lobby(host, "뱀과 사다리", "방장");
-  await host.locator("#net-host").click();
   await pair(host, g1, "뱀과 사다리", "민수");
   await pair(host, g2, "뱀과 사다리", "지아");
   // 빨강 the host, 파랑 and 초록 the guests; 노랑 is left out.
@@ -184,7 +183,6 @@ test("ludo in the app: two phones and the host's computer as yellow, the road's 
     pages = [a.page, b.page],
     [host, guest] = pages;
   await lobby(host, "루도", "방장");
-  await host.locator("#net-host").click();
   await joinCode(host, guest, "루도", "민수");
   // 빨강 the host, 초록 the guest; 노랑 the host's computer, 파랑 left out.
   await host.locator('.net-kind[data-seat="2"][data-kind="computer"]').click();
@@ -219,7 +217,6 @@ test("the Royal Game of Ur by codes: throws and pieces on two devices, the same 
     pages = [a.page, b.page],
     [host, guest] = pages;
   await lobby(host, "우르 왕실 게임", "방장");
-  await host.locator("#net-host").click();
   await pair(host, guest, "우르 왕실 게임", "민수");
   await start(host, pages);
   await refusedAt(guest, UR_SUBJECT, UR_DICE);
@@ -246,7 +243,6 @@ test("backgammon in the app: white throws on the host's phone and the guest's ph
     pages = [a.page, b.page],
     [host, guest] = pages;
   await lobby(host, "백개먼", "방장");
-  await host.locator("#net-host").click();
   await joinCode(host, guest, "백개먼", "민수");
   await start(host, pages);
   await refusedAt(guest, BG_SUBJECT, DICE_AT);
@@ -262,7 +258,6 @@ test("tactical battle by codes: the side of the unit to act moves on its own dev
     b = await device(browser, info),
     pages = [a.page, b.page];
   await lobby(a.page, "택틱스코어", "방장");
-  await a.page.locator("#net-host").click();
   await pair(a.page, b.page, "택틱스코어", "민수");
   await start(a.page, pages);
   for (let n = 1; n <= 6; n++) {

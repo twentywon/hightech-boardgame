@@ -1,4 +1,4 @@
-import { cleanName, personId, type HostRoom, type Link } from "./room";
+import { cleanName, MOST_PEOPLE, personId, type HostRoom, type Link } from "./room";
 import { APP_VERSION, PROTOCOL } from "./protocol";
 import { dial, DIRECT_ERROR, listen, NO_ROOM, SERVICE_ERROR } from "./rendezvous";
 import { newPin, PinAttempts, PIN_WAIT } from "./pin";
@@ -8,9 +8,8 @@ export const onlineAvailable = () => webrtcAvailable() && typeof WebSocket !== "
 const attempts = new PinAttempts();
 const CLOSED = "게임이 시작됐거나 방이 가득 찼습니다.";
 const VERSION = "두 기기 모두 최신 버전으로 업데이트해 주세요.";
-const DECLINED = "방장이 참가 요청을 거절했습니다.";
-const WAIT = "참가 요청 시간이 지났습니다. 다시 시도해 주세요.";
-const joinTime = 45000;
+const WAIT = "연결 시간이 지났습니다. 다시 시도해 주세요.";
+const HANDSHAKE_MS = 6000;
 
 function read(text: string): Record<string, unknown> | null {
   if (text.length > 768) return null;
@@ -21,12 +20,6 @@ function read(text: string): Record<string, unknown> | null {
   return null;
 }
 
-interface Request {
-  id: string;
-  name: string;
-  decide(allow: boolean): void;
-}
-
 /** Invitation lifetime follows the room, including after the lobby window goes away. */
 export class OnlineHost<S> {
   private token = personId() + personId();
@@ -35,10 +28,9 @@ export class OnlineHost<S> {
   private retry?: ReturnType<typeof setTimeout>;
   private negotiating = new Set<() => void>();
   private reserved = false;
-  readonly waiting = new Map<string, Request>();
   issue = "";
   constructor(private room: HostRoom<S>, private changed: () => void) {
-    room.invitePin = ""; // Require host approval even while reserving a code.
+    room.invitePin = ""; // Block new arrivals until the directory confirms our code.
     room.onstate = () => {
       if (room.left) {
         clearTimeout(this.retry);
@@ -46,7 +38,6 @@ export class OnlineHost<S> {
         for (const cancel of this.negotiating) cancel();
         room.onstate = null;
       } else if (room.match) {
-        for (const request of this.waiting.values()) request.decide(false);
         this.changed = () => {};
       }
     };
@@ -78,20 +69,18 @@ export class OnlineHost<S> {
         this.issue = "";
         tries = 0;
         this.changed();
-      }, (link) => this.approve(link), failed);
+      }, (link) => this.handshake(link), failed);
     } catch { failed(false); }
   }
 
-  /** Nickname and game choice are exchanged only after WebRTC encryption. A code alone never admits a player. */
-  private approve(link: PeerLink) {
+  /** Identify the table over WebRTC. HostRoom checks the PIN or return ticket before seating anyone. */
+  private handshake(link: PeerLink) {
     const room = this.room;
     if (room.left || this.negotiating.size >= 8) return link.close();
-    let request: Request | undefined;
     const release = () => {
       clearTimeout(timer);
       this.negotiating.delete(cancel);
       link.onmessage = link.onclose = null;
-      if (request && this.waiting.delete(request.id)) this.changed();
     };
     const cancel = () => { release(); link.close(); };
     const refuse = (reason: string) => {
@@ -99,37 +88,27 @@ export class OnlineHost<S> {
       try { link.send(JSON.stringify({ reason })); } catch { return link.close(); }
       setTimeout(() => link.close(), 200);
     };
-    let timer = setTimeout(cancel, 6000);
+    const timer = setTimeout(cancel, HANDSHAKE_MS);
     this.negotiating.add(cancel);
     link.onclose = cancel;
     link.onmessage = (text) => {
       const hello = read(text);
-      if (request || !hello || typeof hello.id !== "string" || !/^[a-z0-9]{14}$/.test(hello.id) || typeof hello.name !== "string") return cancel();
+      if (!hello || typeof hello.id !== "string" || !/^[a-z0-9]{14}$/.test(hello.id) || typeof hello.name !== "string") return cancel();
       if (hello.app !== APP_VERSION || hello.v !== PROTOCOL) return refuse(VERSION);
       if (hello.game && hello.game !== room.game) return refuse("다른 게임의 방입니다. 첫 화면의 참가하기에서 코드를 입력하세요.");
       const id = hello.id, name = cleanName(hello.name), resume = hello.resume === true;
-      if (this.waiting.has(id) || id === room.me) return refuse(DECLINED);
-      const accept = () => {
-        release();
-        link.admission = { id, name, resume };
-        try {
-          link.send(JSON.stringify({ room: room.me, game: room.game, app: APP_VERSION, v: PROTOCOL }));
-          room.connect(link);
-        } catch { link.close(); }
-      };
-      // Only a known identity may try to reconnect. HostRoom still requires the original private ticket.
-      if (resume) return room.person(id) ? accept() : refuse(NO_ROOM);
-      if (room.match || room.people.length >= 8 || room.person(id)) return refuse(CLOSED);
-      request = { id, name, decide: (allow) => {
-        if (!this.waiting.has(id)) return;
-        if (room.match || room.left || room.people.length >= 8) return refuse(CLOSED);
-        if (allow) accept();
-        else refuse(DECLINED);
-      }};
-      clearTimeout(timer);
-      timer = setTimeout(() => refuse(WAIT), joinTime);
-      this.waiting.set(id, request);
-      this.changed();
+      if (id === room.me || !room.invitePin) return refuse(NO_ROOM);
+      if (resume) {
+        if (!room.person(id)) return refuse(NO_ROOM);
+      } else if (room.match || room.people.length >= MOST_PEOPLE || room.person(id)) {
+        return refuse(CLOSED);
+      }
+      release();
+      link.admission = { id, name, resume };
+      try {
+        link.send(JSON.stringify({ room: room.me, game: room.game, app: APP_VERSION, v: PROTOCOL }));
+        room.connect(link);
+      } catch { link.close(); }
     };
   }
 }
@@ -144,8 +123,8 @@ export interface OnlineJoin {
   redial(): Promise<Link>;
 }
 
-/** Adapt a newly approved or returning channel to the existing guest and its ticket. */
-async function request(pin: string, name: string, id: string, game?: string, room?: string, signal?: AbortSignal, waiting?: () => void) {
+/** Adapt a new or returning channel to the existing guest and its ticket. */
+async function request(pin: string, name: string, id: string, game?: string, room?: string, signal?: AbortSignal) {
   const link = await dial(pin, signal);
   return new Promise<{ room: string; game: string; link: Link }>((resolve, reject) => {
     const clear = () => {
@@ -155,13 +134,12 @@ async function request(pin: string, name: string, id: string, game?: string, roo
     };
     const fail = (reason: string) => { clear(); link.close(); reject(new Error(reason)); };
     const abort = () => fail("참가를 취소했습니다.");
-    const timer = setTimeout(() => fail(WAIT), room ? 6000 : joinTime + 3000);
+    const timer = setTimeout(() => fail(WAIT), HANDSHAKE_MS);
     if (signal?.aborted) return abort();
     signal?.addEventListener("abort", abort, { once: true });
     link.onclose = () => fail(DIRECT_ERROR);
     try {
       link.send(JSON.stringify({ v: PROTOCOL, app: APP_VERSION, id, name, game, resume: !!room }));
-      waiting?.();
     } catch { return fail(DIRECT_ERROR); }
     link.onmessage = (text) => {
       const answer = read(text);
@@ -175,12 +153,12 @@ async function request(pin: string, name: string, id: string, game?: string, roo
   });
 }
 
-export async function joinOnline(pin: string, name: string, signal: AbortSignal, waiting: () => void, game?: string, id = personId()): Promise<OnlineJoin> {
+export async function joinOnline(pin: string, name: string, signal: AbortSignal, game?: string, id = personId()): Promise<OnlineJoin> {
   if (!/^[0-9]{4}$/.test(pin)) throw new Error("숫자 4자리를 입력해 주세요.");
   if (attempts.blocked()) throw new Error(PIN_WAIT);
   name = cleanName(name);
   try {
-    const joined = await request(pin, name, id, game, undefined, signal, waiting);
+    const joined = await request(pin, name, id, game, undefined, signal);
     const { room, game: chosen } = joined;
     attempts.clear();
     return {
@@ -188,7 +166,7 @@ export async function joinOnline(pin: string, name: string, signal: AbortSignal,
       redial: async () => (await request(pin, name, id, chosen, room)).link,
     };
   } catch (error) {
-    if (!signal.aborted && error instanceof Error && [NO_ROOM, DECLINED].includes(error.message)) attempts.fail();
+    if (!signal.aborted && error instanceof Error && error.message === NO_ROOM) attempts.fail();
     throw error;
   }
 }

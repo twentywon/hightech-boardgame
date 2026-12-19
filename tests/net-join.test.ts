@@ -10,7 +10,7 @@ const netPoints = Object.values(configs)
   .filter((c): c is PointConfig<unknown> => !!c && typeof c === "object" && "english" in c && "game" in c && !!(c as PointConfig<unknown>).net)
   .map((c) => idOf(c.english));
 
-describe("routing an approved room to its game", () => {
+describe("routing a four-digit invitation to its game", () => {
   const available = onlineGames((id) => netPoints.includes(id));
   test("every supported game is in the collection and can be opened from an invite", () => {
     expect(netPoints.length).toBeGreaterThanOrEqual(26);

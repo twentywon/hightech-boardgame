@@ -54,33 +54,28 @@ describe("four-digit online multiplayer", () => {
     host.leave();
     expect(leave).toHaveBeenCalled();
   });
-  test("rejects unknown codes and wrong games, cleans up cancellations, declines and expired requests", async () => {
+  test("rejects unknown codes and wrong games and cleans up interrupted connections", async () => {
     vi.useFakeTimers();
     const { host, service } = setup();
     const pin = service.code!;
-    await expect(joinOnline("123", "나", signal(), vi.fn())).rejects.toThrow("4자리");
-    await expect(joinOnline(pin === "0000" ? "1111" : "0000", "나", signal(), vi.fn())).rejects.toThrow(NO_ROOM);
-    await expect(joinOnline(pin, "나", signal(), vi.fn(), "chess")).rejects.toThrow("다른 게임");
+    await expect(joinOnline("123", "나", signal())).rejects.toThrow("4자리");
+    await expect(joinOnline(pin === "0000" ? "1111" : "0000", "나", signal())).rejects.toThrow(NO_ROOM);
+    await expect(joinOnline(pin, "나", signal(), "chess")).rejects.toThrow("다른 게임");
     const cancel = new AbortController();
-    const abort = joinOnline(pin, "민수", cancel.signal, vi.fn());
-    await settle();
-    expect(service.waiting.size).toBe(1);
+    const abort = joinOnline(pin, "민수", cancel.signal);
     cancel.abort();
     await expect(abort).rejects.toThrow("취소");
-    await settle();
-    expect(service.waiting.size).toBe(0);
-    const declined = joinOnline(pin, "민수", signal(), vi.fn());
-    await settle();
-    [...service.waiting.values()][0].decide(false);
-    await expect(declined).rejects.toThrow("거절");
-    const expired = expect(joinOnline(pin, "시간", signal(), vi.fn())).rejects.toThrow("시간");
-    await vi.advanceTimersByTimeAsync(46000);
+    // An unresponsive channel never occupies a seat.
+    const [, silent] = memoryLinks();
+    vi.mocked(dial).mockResolvedValueOnce(silent as PeerLink);
+    const expired = expect(joinOnline(pin, "시간", signal())).rejects.toThrow("시간");
+    await vi.advanceTimersByTimeAsync(6100);
     await expired;
-    expect(service.waiting.size).toBe(0);
+    expect(silent.open).toBe(false);
     expect(host.people).toHaveLength(1);
     host.leave();
   });
-  test("a correct code without an approved channel cannot admit a guest", async () => {
+  test("a correct code without a channel handshake cannot admit a guest", async () => {
     const { service, host } = setup();
     const guest = new GuestRoom({ ...game, name: "민수" }, rules);
     const [a, b] = memoryLinks();
@@ -88,18 +83,15 @@ describe("four-digit online multiplayer", () => {
     guest.usePin(host.me, service.code);
     guest.connect(b);
     await settle();
-    expect(guest.reason).toContain("수락");
+    expect(guest.reason).toContain("연결 정보");
     expect(host.guests).toBe(0);
     guest.leave();
     host.leave();
   });
-  test("approval is bound to the requested name and identity", async () => {
+  test("channel is bound to the original name and identity", async () => {
     const { service, host } = setup();
     const id = personId(), pin = service.code!;
-    const pending = joinOnline(pin, "민수", signal(), vi.fn(), undefined, id);
-    await settle();
-    service.waiting.get(id)!.decide(true);
-    const target = await pending;
+    const target = await joinOnline(pin, "민수", signal(), undefined, id);
     const guest = new GuestRoom({ ...game, name: "다른 사람" }, rules, id);
     guest.usePin(target.room, pin);
     guest.connect(target.link);
@@ -112,11 +104,7 @@ describe("four-digit online multiplayer", () => {
   test.each(["leave", "drop", "early close"])("pre-game %s releases the guest without redialling", async (end) => {
     const { service, host } = setup();
     const pin = service.code!;
-    const pending = joinOnline(pin, "민수", signal(), vi.fn());
-    await settle();
-    const request = [...service.waiting.values()][0];
-    request.decide(true);
-    const target = await pending;
+    const target = await joinOnline(pin, "민수", signal());
     const guest = new GuestRoom({ ...game, name: target.name }, rules, target.id);
     guest.usePin(target.room, pin);
     const lost = vi.fn();
@@ -147,10 +135,7 @@ describe("four-digit online multiplayer", () => {
     const { host, service } = setup();
     const pin = service.code!;
     async function enter(name: string) {
-      const pending = joinOnline(pin, name, signal(), vi.fn());
-      await settle();
-      [...service.waiting.values()][0].decide(true);
-      const target = await pending;
+      const target = await joinOnline(pin, name, signal());
       const guest = new GuestRoom({ ...game, name }, rules, target.id);
       guest.usePin(target.room, pin);
       guest.redial = vi.fn(target.redial);
@@ -179,16 +164,42 @@ describe("four-digit online multiplayer", () => {
     other.guest.leave();
     host.leave();
   });
-  test("host approval, game lock, and return only with the original ticket", async () => {
+  test("simultaneous arrivals need no host action and cannot overfill the room", async () => {
+    const { host, service } = setup();
+    const pin = service.code;
+    const arrivals = await Promise.all(Array.from({ length: 8 }, () => joinOnline(pin, "손님", signal())));
+    const guests = arrivals.map(target => {
+      const guest = new GuestRoom({ ...game, name: target.name }, rules, target.id);
+      guest.usePin(target.room, pin);
+      guest.connect(target.link);
+      return guest;
+    });
+    await settle();
+    expect(host.guests).toBe(7);
+    expect(new Set(host.people.map(p => p.name)).size).toBe(8);
+    expect(guests.filter(g => g.mySeat === 1)).toHaveLength(1);
+    expect(guests.filter(g => g.online)).toHaveLength(7);
+    await expect(joinOnline(pin, "늦은 참가", signal())).rejects.toThrow("가득");
+    guests.forEach(g => g.leave());
+    host.leave();
+  });
+  test("the final PIN is verified before assigning a seat", async () => {
+    const { host, service } = setup();
+    const target = await joinOnline(service.code, "손님", signal());
+    const guest = new GuestRoom({ ...game, name: target.name }, rules, target.id);
+    guest.usePin(target.room, service.code === "1234" ? "4321" : "1234");
+    guest.connect(target.link);
+    await settle();
+    expect(guest.reason).toContain("초대 코드");
+    expect(host.guests).toBe(0);
+    guest.leave();
+    host.leave();
+  });
+  test("immediate joining, game lock, and return only with the original ticket", async () => {
     const { service, host } = setup();
     const guest = new GuestRoom({ ...game, name: "민수" }, rules);
     const pin = service.code!;
-    const pending = joinOnline(pin, guest.name, signal(), vi.fn(), guest.game, guest.me);
-    await settle();
-    expect(host.people).toHaveLength(1);
-    expect(service.waiting.get(guest.me)?.name).toBe("민수");
-    service.waiting.get(guest.me)!.decide(true);
-    const target = await pending;
+    const target = await joinOnline(pin, guest.name, signal(), guest.game, guest.me);
     guest.usePin(target.room, pin);
     guest.connect(target.link);
     await settle();
@@ -197,7 +208,7 @@ describe("four-digit online multiplayer", () => {
     await settle();
     expect(service.code).toBe("");
     expect(guest.match).toBeTruthy();
-    await expect(joinOnline(pin, "늦은 참가", signal(), vi.fn())).rejects.toThrow("게임이 시작");
+    await expect(joinOnline(pin, "늦은 참가", signal())).rejects.toThrow("게임이 시작");
     const impostor = new GuestRoom({ ...game, name: "민수" }, rules, guest.me);
     impostor.usePin(target.room, pin);
     impostor.connect(await target.redial());

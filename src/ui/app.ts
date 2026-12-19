@@ -572,7 +572,7 @@ function enter(id: Exclude<GameSelection, null>, category: string, people: strin
   app.innerHTML = `<main class="entry-backdrop" aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
   entryDialog(game.name, `${game.name} 대국 설정`, [panel], leave, rules);
 }
-/** Open the approved online room directly from the collection. */
+/** Open the host’s online room directly from the collection. */
 function joinRoom(plan: OnlineJoin) {
   menu(plan.game as Exclude<GameSelection, null>);
   const shot = thumb(plan.game);

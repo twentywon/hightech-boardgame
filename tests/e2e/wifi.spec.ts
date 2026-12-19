@@ -81,7 +81,6 @@ test("tic-tac-toe on two devices: each moves in turn, both boards agree, a move 
     host = a.page,
     guest = b.page;
   await lobby(host, "틱택토", "방장");
-  await host.locator("#net-host").click();
   await pair(host, guest, "틱택토", "민수");
   // The host sits at X and the guest took O; the host starts.
   await expect(host.locator(".net-seat").nth(0)).toContainText("나");
@@ -125,7 +124,6 @@ test("hex conquest for three on three devices: one nation each, the map and ever
   const devices = [await device(browser, info), await device(browser, info), await device(browser, info)],
     [host, g1, g2] = devices.map((d) => d.page);
   await lobby(host, "헥스 정복전", "방장");
-  await host.locator("#net-host").click();
   await pair(host, g1, "헥스 정복전", "민수");
   await pair(host, g2, "헥스 정복전", "지아");
   // 청국 the host, 홍국 and 황국 the guests; 흑국 stays empty (a corner of plain land).
