@@ -28,7 +28,6 @@ export const taflConfig: PointConfig<State> = {
   name: "바이킹 체스",
   english: "Hnefatafl",
   number: "NO. 55 — THE KING'S TABLE",
-  intro: `<p>바이킹이 즐기던 보드게임, 흐네파타플.<br>가운데 왕과 방어 열두 명을 공격 스물네 명이 둘러쌉니다. 왕은 귀퉁이로 빠져나가면 이깁니다.</p>`,
   meta: "2인 · 11×11 · 공격 24 대 왕과 방어 13",
   art: `<div class="pg-mini checkers">${"<i></i>".repeat(4)}</div><span>ESCAPE TO A CORNER</span>`,
   artClass: "checkers-art",

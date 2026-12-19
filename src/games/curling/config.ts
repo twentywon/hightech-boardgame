@@ -31,7 +31,6 @@ export const curlingConfig: PointConfig<State> = {
   name: "컬링",
   english: "Curling",
   number: "NO. 63 — SLIDE TO THE BUTTON",
-  intro: `<p>얼음판 위로 스톤을 밀어 하우스 한가운데에 가깝게 세웁니다.<br>엔드마다 네 개씩, 상대 스톤을 쳐내기도 하며 3엔드나 5엔드를 겨룹니다.</p>`,
   meta: `2인 · ${END_CHOICES.join("·")}엔드 · 스톤 ${STONES}개씩`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>SLIDE TO THE BUTTON</span>`,
   artClass: "ludo-art",

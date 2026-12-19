@@ -48,7 +48,6 @@ export const snakeConfig: PointConfig<State> = {
   name: "스네이크",
   english: "Snake",
   number: "NO. 65 — EAT AND GROW",
-  intro: `<p>울타리 친 정원을 뱀이 쉬지 않고 기어갑니다.<br>방향을 틀어 사과를 먹을 때마다 뱀이 한 칸 길어집니다. 울타리나 돌, 제 몸에 부딪히면 끝납니다.</p>`,
   meta: `1인 · 정원 ${W}×${H} · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>EAT AND GROW</span>`,
   artClass: "hexa-art",

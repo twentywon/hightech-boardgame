@@ -57,7 +57,6 @@ export const valetConfig: PointConfig<State> = {
   name: "주차 요원",
   english: "Valet Parking",
   number: "NO. 112 — PARK THEM ALL",
-  intro: `<p>주차장의 발레파킹 요원이 됩니다.<br>요원을 직접 뛰게 해 차에 타고, 손님이 말한 칸에 차를 대세요. 손님이 돌아오면 출구까지 몰아 내어 드리세요. ${SHIFT / 60}분 근무 동안 얼마나 벌 수 있을까요?</p>`,
   meta: `1인 · ${SHIFT / 60}분 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>PARK THEM ALL</span>`,
   artClass: "hexa-art",

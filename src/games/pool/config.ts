@@ -19,7 +19,6 @@ export const poolConfig: PointConfig<State> = {
   name: "포켓볼",
   english: "Pocket Ball",
   number: "NO. 32 — EIGHT BALL",
-  intro: `<p>펍 한쪽의 당구대.<br>흰 공을 쳐서 내 공 일곱 개를 넣고, 마지막에 검은 8번을 넣으세요. 나인볼도 고를 수 있습니다.</p>`,
   meta: "2인 · 에이트볼·나인볼 · 구멍 6개",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>CALL THE EIGHT</span>`,
   artClass: "pool-art",

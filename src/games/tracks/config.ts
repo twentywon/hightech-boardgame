@@ -75,7 +75,6 @@ export const tracksConfig: PointConfig<State> = {
   name: "기찻길 퍼즐",
   english: "Train Tracks",
   number: "NO. 91 — FROM THE TUNNEL TO THE STATION",
-  intro: `<p>모형 기차의 받침판, 터널에서 역까지.<br>칸에서 이웃 칸으로 끌어 선로를 놓고, 위와 오른쪽 숫자만큼 칸을 지나는 한 줄의 철길로 입구와 출구를 이으세요. 'Train Tracks'로 알려진 오래된 퍼즐이고 문제는 매번 새로 만들어지며 답은 하나뿐입니다.</p>`,
   meta: "1인 · 5×5부터 10×10 · 문제는 무작위 · 답은 하나",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>FROM THE TUNNEL TO THE STATION</span>`,
   artClass: "morris-art",

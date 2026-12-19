@@ -70,7 +70,6 @@ export const rRouletteConfig: PointConfig<State> = {
   name: "러시안 룰렛",
   english: "Russian Roulette",
   number: "NO. 114 — ONE IN SIX",
-  intro: `<p>리볼버를 돌려 가며 방아쇠를 당기는 게임.<br>여섯 칸 중 한 칸에만 총알이 들어 있습니다. 탕! 하면 의자에서 날아가 탈락, 끝까지 남은 사람이 이깁니다.</p>`,
   meta: `2~4명 · ${CHAMBERS}칸 중 1칸 · 원통 돌리기 ${SPINS}번`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>ONE IN SIX</span>`,
   artClass: "indian-art",

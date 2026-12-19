@@ -2,6 +2,7 @@ package kr.worldtable.games;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -37,7 +38,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         // The page is what the person is using: its process is kept as long as the app's own.
         web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
-        web.setBackgroundColor(Color.rgb(0xEE, 0xE6, 0xD4));
+        web.setBackgroundColor(Color.rgb(7, 34, 29));
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -49,7 +50,13 @@ public class MainActivity extends Activity {
         settings.setTextZoom(100);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            // WebView's default poster includes a play symbol even for a muted inline film.
+            @Override
+            public Bitmap getDefaultVideoPoster() {
+                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

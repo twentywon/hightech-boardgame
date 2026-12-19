@@ -73,7 +73,6 @@ export const shootingConfig: PointConfig<State> = {
   name: "사격",
   english: "Shooting",
   number: "NO. 100 — STEADY SIGHTS",
-  intro: `<p>오락실의 비비탄 사격기, 클레이 사격장, 호숫가 숲속 사냥터에서 총을 쏩니다.<br>화면을 누르고 있으면 총을 들어 조준하고, 가늠자와 가늠쇠가 일직선을 이루는 순간 손을 떼면 그곳으로 날아갑니다.</p>`,
   meta: `1인 · 비비탄 사격 · 클레이 사격 ${CLAYS}접시 · 사냥 ${SESSION}초 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>STEADY SIGHTS</span>`,
   artClass: "hexa-art",

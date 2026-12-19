@@ -42,7 +42,6 @@ export const caromConfig: PointConfig<State> = {
   name: "당구",
   english: "Carom Billiards",
   number: "NO. 82 — FOUR BALL · THREE CUSHION",
-  intro: `<p>동네 당구장의 따뜻한 대대 위에서 4구와 3쿠션.<br>내 공으로 다른 공들을 맞혀 점수를 내고, 구슬 점수판의 알을 먼저 다 넘기세요.</p>`,
   meta: "2인 · 4구 10·20·30점 · 3쿠션 10·15·20점",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>FOUR BALL · THREE CUSHION</span>`,
   artClass: "pool-art",

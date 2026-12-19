@@ -46,7 +46,6 @@ export const pipesConfig: PointConfig<State> = {
   name: "파이프 잇기",
   english: "Pipes",
   number: "NO. 71 — LET THE WATER RUN",
-  intro: `<p>포석이 깔린 뒷마당에 물탱크 하나와 작은 집들.<br>관 조각을 돌려 탱크의 물이 모든 집에 닿게 잇습니다. 'Net'으로 알려진 퍼즐이고 문제는 매번 새로 만들어지며 답은 하나뿐입니다.</p>`,
   meta: "1인 · 4×4부터 8×8 · 문제는 무작위 · 답은 하나",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>LET THE WATER RUN</span>`,
   artClass: "morris-art",

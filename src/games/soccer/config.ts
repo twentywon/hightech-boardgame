@@ -67,7 +67,6 @@ export const soccerConfig: PointConfig<State> = {
   name: "축구",
   english: "Soccer",
   number: "NO. 104 — TWO PITCHES",
-  intro: `<p>작은 경기장의 실시간 축구. 하스볼 같은 평면 축구와, 옆에서 보며 점프하는 중력 축구.</p>`,
   meta: "AI 대전 · 한 화면 2인 · 온라인 멀티 · 최대 3 대 3 · 실시간",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>TWO PITCHES</span>`,
   artClass: "foosball-art",

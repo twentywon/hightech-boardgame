@@ -208,7 +208,7 @@ export function entryDialog(title: string, label: string, content: Node[], back:
   document.querySelector("dialog")?.remove();
   const d = document.createElement("dialog");
   d.className = "setup-dialog entry";
-  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES</div><h2></h2><p class="setup-note" hidden></p><div class="dialog-body setup-host game-stage" role="region"></div><div class="dialog-actions entry-actions"><button id="setup-cancel">← 다른 게임</button></div>`;
+  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES</div><h2></h2><div class="dialog-body setup-host game-stage" role="region"></div><div class="dialog-actions entry-actions"><button id="setup-cancel">← 다른 게임</button></div>`;
   d.querySelector("h2")!.textContent = title;
   // The game's 게임 방법 opens over this window and comes back to it when closed (the user asked for it here).
   if (rules) {
@@ -223,14 +223,7 @@ export function entryDialog(title: string, label: string, content: Node[], back:
   const host = d.querySelector<HTMLElement>(".setup-host")!;
   host.setAttribute("aria-label", label);
   host.append(...content);
-  // A setup may give the window its own note, and a button to stand in its row of actions (a puzzle entered through
-  // its stage window has its start where that window's 계속하기 stood).
-  const note = host.querySelector<HTMLElement>("[data-entry-note]")?.dataset.entryNote;
-  if (note) {
-    const paragraph = d.querySelector<HTMLElement>(".setup-note")!;
-    paragraph.textContent = note;
-    paragraph.hidden = false;
-  }
+  // Stage grids keep their start button in the fixed action row.
   const actions = d.querySelector<HTMLElement>(".dialog-actions")!;
   host.querySelectorAll("[data-entry-action]").forEach((button) => actions.append(button));
   document.body.append(d);

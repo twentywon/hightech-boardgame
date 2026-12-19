@@ -34,7 +34,6 @@ export const tentsConfig: PointConfig<State> = {
   name: "텐트 치기",
   english: "Tents",
   number: "NO. 57 — A TENT BY EVERY TREE",
-  intro: `<p>나무가 드문드문 선 캠핑장.<br>나무마다 옆에 텐트를 하나씩 칩니다. 가장자리 숫자는 그 줄의 텐트 수입니다. 'Tents'로 알려진 퍼즐이고 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 5×5부터 9×9 · 문제는 무작위 · 답은 하나",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>A TENT BY EVERY TREE</span>`,
   artClass: "morris-art",

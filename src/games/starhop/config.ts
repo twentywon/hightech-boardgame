@@ -17,7 +17,6 @@ export const starHopConfig: PointConfig<State> = {
   name: "차이니즈 체커",
   english: "Chinese Checkers",
   number: "NO. 30 — HOP ACROSS",
-  intro: `<p>흰 테이블 위의 별 모양 판.<br>구슬 열 개를 맞은편 꼭짓점으로 먼저 모두 옮기세요.</p>`,
   meta: "2인 · 구멍 121개 · 구슬 10개씩",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>HOP AND HOP AGAIN</span>`,
   artClass: "starhop-art",

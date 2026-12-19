@@ -40,7 +40,6 @@ export const tiltConfig: PointConfig<State> = {
   name: "회전 미로",
   english: "Turning Maze",
   number: "NO. 50 — TURN, AND LET IT FALL",
-  intro: `<p>똑바로 선 둥근 판 속의 네모난 미로.<br>판을 왼쪽·오른쪽으로 90도씩 돌리면 안의 블록이 아래로 떨어집니다. 빨간 블록은 빨간 표시에, 파란 블록은 파란 표시에 멈추게 하세요. 미로는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 5×5부터 8×8 · 문제는 무작위",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>TURN, AND LET IT FALL</span>`,
   artClass: "morris-art",

@@ -38,7 +38,6 @@ export const pourConfig: PointConfig<State> = {
   name: "물 나누기",
   english: "Water Pouring",
   number: "NO. 41 — NO MARKS ON THE GLASS",
-  intro: `<p>실험실의 비커에 물을 나눠 담아 목표량을 맞추세요.<br>물을 붓기 시작하면 한쪽이 비거나 다른 쪽이 가득 찰 때까지 멈출 수 없습니다.</p>`,
   meta: "1인 · 그릇 3–4개 · 문제는 무작위",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>NO MARKS ON THE GLASS</span>`,
   artClass: "morris-art",

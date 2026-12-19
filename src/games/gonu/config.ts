@@ -18,7 +18,6 @@ export const gonuConfig: PointConfig<State> = {
   name: "고누",
   english: "Gonu",
   number: "NO. 12 — ON THE GROUND",
-  intro: `<p>마당의 넓적한 돌에 말판을 새기고 조약돌로 두는 놀이.<br>우물·네줄·호박·자동차·참고누 다섯 가지 말판이 있습니다.</p>`,
   meta: "2인 · 말판 다섯 가지 · 돌멩이 2–12개씩",
   art: `<div class="pg-mini gonu"><i></i><i></i><i></i><i></i></div><span>LINES IN THE EARTH</span>`,
   artClass: "gonu-art",

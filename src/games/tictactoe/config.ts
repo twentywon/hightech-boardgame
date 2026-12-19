@@ -22,7 +22,6 @@ export const tictactoeConfig: PointConfig<State> = {
   name: "틱택토",
   english: "Tic-Tac-Toe",
   number: "NO. 68 — THREE IN A ROW",
-  intro: `<p>X와 O를 번갈아 두어 한 줄을 먼저 만드는 놀이입니다.<br>클래식부터 사라지는 틱택토, 거꾸로 틱택토, 울티밋, 4×4×4 입체까지 다섯 가지 모드가 있습니다.</p>`,
   meta: `2인 · 모드 ${MODES.length}가지`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>THREE IN A ROW</span>`,
   artClass: "fourrow-art",

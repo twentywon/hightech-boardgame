@@ -29,7 +29,6 @@ export const amazonsConfig: PointConfig<State> = {
   name: "아마존스",
   english: "Game of the Amazons",
   number: "NO. 59 — MOVE, THEN SHOOT",
-  intro: `<p>정글 속 돌판 위의 아마존 여덟 명.<br>퀸처럼 움직인 뒤 화살을 쏘아 칸을 막습니다. 판은 점점 좁아지고, 먼저 움직일 곳이 없어지는 쪽이 집니다. 정식 10×10 말고 8×8과 6×6 판도 있습니다.</p>`,
   meta: "2인 · 10×10, 8×8, 6×6 · 아마존 4개씩",
   art: `<div class="pg-mini checkers">${"<i></i>".repeat(4)}</div><span>MOVE, THEN SHOOT</span>`,
   artClass: "checkers-art",

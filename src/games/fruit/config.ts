@@ -19,7 +19,6 @@ export const fruitConfig: PointConfig<State> = {
   name: "과일 게임",
   english: "Fruit Merge",
   number: "NO. 46 — TWO OF A KIND MAKE ONE",
-  intro: `<p>유리 상자에 과일을 하나씩 떨어뜨립니다.<br>같은 과일끼리 닿으면 더 큰 과일 하나가 됩니다. 넘치기 전에 수박까지 키워 보세요. '수박 게임'으로 알려진 놀이입니다.</p>`,
   meta: `1인 · 과일 ${FRUITS.length}가지 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>TWO OF A KIND MAKE ONE</span>`,
   artClass: "hexa-art",

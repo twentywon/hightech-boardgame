@@ -40,7 +40,6 @@ export const bowlingConfig: PointConfig<State> = {
   name: "볼링",
   english: "Bowling",
   number: "NO. 78 — TEN PINS",
-  intro: `<p>반짝이는 단풍나무 레인 끝에 선 핀 열 개.<br>공을 굴려 쓰러뜨리고, 스트라이크와 스페어로 열 프레임의 점수를 쌓으세요.</p>`,
   meta: "1–2인 · 10프레임 · 핀 10개",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>TEN PINS, TEN FRAMES</span>`,
   artClass: "ludo-art",

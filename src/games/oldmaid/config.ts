@@ -39,7 +39,6 @@ export const oldMaidConfig: PointConfig<State> = {
   name: "도둑잡기",
   english: "Old Maid",
   number: "NO. 62 — WHO HOLDS THE JOKER",
-  intro: `<p>산장의 원탁에 모인 여우, 곰, 토끼와 함께 서로의 카드를 한 장씩 뽑아 짝을 맞춥니다.<br>마지막까지 조커를 들고 있는 사람이 도둑입니다.</p>`,
   meta: "나 대 컴퓨터 셋 · 카드 53장(조커 1장)",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>DON'T BE LEFT WITH THE JOKER</span>`,
   artClass: "cards-art",

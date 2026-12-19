@@ -38,7 +38,6 @@ export const lightsConfig: PointConfig<State> = {
   name: "라이트아웃",
   english: "Lights On",
   number: "NO. 44 — EVERY LAMP LIT",
-  intro: `<p>작업대 위, 전구가 빼곡히 꽂힌 네모난 판.<br>하나를 누르면 그 불과 위아래·좌우의 불이 함께 뒤집힙니다. 모두 켜세요. '라이츠 아웃'으로 알려진 퍼즐을 거꾸로 한 것입니다.</p>`,
   meta: "1인 · 3×3부터 7×7 · 문제는 무작위",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>EVERY LAMP LIT</span>`,
   artClass: "hexa-art",

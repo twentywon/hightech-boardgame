@@ -25,7 +25,6 @@ export const goConfig: PointConfig<State> = {
   name: "바둑",
   english: "Go",
   number: "NO. 74 — SURROUND THE LAND",
-  intro: `<p>흑과 백이 번갈아 돌을 놓아 더 넓은 집을 짓는 놀이입니다.<br>동네 기원의 바둑판 앞에 앉아 한 판 두어 보세요.</p>`,
   meta: `2인 · 19×19 · 13×13 · 9×9 · 덤 ${points(KOMI)}집`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>SURROUND THE LAND</span>`,
   artClass: "morris-art",

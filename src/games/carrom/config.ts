@@ -17,7 +17,6 @@ export const carromConfig: PointConfig<State> = {
   name: "카롬",
   english: "Carrom",
   number: "NO. 26 — STRIKE AND POCKET",
-  intro: `<p>시원한 툇마루, 받침대 위에 놓인 카롬 판.<br>스트라이커를 튕겨 내 말을 네 귀퉁이 구멍에 넣습니다.</p>`,
   meta: "2인 · 말 9개씩 · 여왕 1개",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>STRIKE AND POCKET</span>`,
   artClass: "carrom-art",

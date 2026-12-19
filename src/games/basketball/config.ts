@@ -52,7 +52,6 @@ export const basketballConfig: PointConfig<State> = {
   name: "농구",
   english: "Basketball",
   number: "NO. 70 — SHOOT HOOPS",
-  intro: `<p>오락실에서 농구 슛에 도전합니다.<br>앞에 놓인 공을 위로 밀어 던져 골대에 넣으세요. 단계마다 ${ROUND}초 안에 ${GOAL}점을 넣으면 성공, 다음 단계로 넘어갑니다.</p>`,
   meta: `1인 · 공 5개 · ${LAST_STAGE}단계 · 단계마다 ${ROUND}초에 ${GOAL}점 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>SHOOT HOOPS</span>`,
   artClass: "hexa-art",

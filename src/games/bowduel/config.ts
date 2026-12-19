@@ -36,7 +36,6 @@ export const bowDuelConfig: PointConfig<State> = {
   name: "주몽게임",
   english: "Archer Duel",
   number: "NO. 116 — DRAW AND LOOSE",
-  intro: `<p>억새 언덕 양끝에 선 두 활잡이가 한 발씩 번갈아 쏩니다.<br>끌어서 활을 당기고 놓으면 화살이 날아갑니다. 조준선은 없습니다. 지난 화살이 떨어진 곳을 보고 각도와 힘을 고쳐 먼저 상대를 쓰러뜨리세요.</p>`,
   meta: `1–2인 · 거리 ${SPAN.least}–${SPAN.most}m · 체력 ${HEALTH} · 머리 ${HURT.head} · 몸통 ${HURT.body} · 다리 ${HURT.legs}`,
   art: `<div class="ad-art"><i></i><i></i><b></b></div><span>DRAW AND LOOSE</span>`,
   artClass: "hexa-art",

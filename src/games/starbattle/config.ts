@@ -34,7 +34,6 @@ export const starBattleConfig: PointConfig<State> = {
   name: "스타 배틀",
   english: "Star Battle",
   number: "NO. 58 — ONE STAR EACH",
-  intro: `<p>색으로 나뉜 구역마다 별 하나.<br>가로줄·세로줄·구역마다 별을 하나씩 놓되, 별끼리는 대각선으로도 닿지 않게 합니다. 문제는 매번 새로 만들어지고 답은 하나뿐입니다.</p>`,
   meta: "1인 · 5×5부터 9×9 · 문제는 무작위 · 답은 하나",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>ONE STAR EACH</span>`,
   artClass: "morris-art",

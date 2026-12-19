@@ -65,7 +65,6 @@ export const tableTennisConfig: PointConfig<State> = {
   name: "탁구",
   english: "Table Tennis",
   number: "NO. 75 — FIRST TO ELEVEN",
-  intro: `<p>탁구 클럽의 경기장, 내 쪽 끝에서 탁구대를 내려다봅니다.<br>라켓을 휘둘러 컴퓨터와 랠리를 주고받으세요. ${POINTS}점 단판 승부 또는 ${SHORT}점 3게임 경기입니다.</p>`,
   meta: `AI 대전 · 온라인 멀티 · ${POINTS}점 단판 또는 ${SHORT}점 3게임 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>FIRST TO ${POINTS}</span>`,
   artClass: "foosball-art",

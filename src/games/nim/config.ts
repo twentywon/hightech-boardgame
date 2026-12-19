@@ -66,7 +66,6 @@ export const nimConfig: PointConfig<State> = {
   name: "님 게임",
   english: "Nim",
   number: "NO. 81 — DON'T TAKE THE LAST",
-  intro: `<p>막대에 꽂힌 나무 고리를 번갈아 1개부터 정해진 개수까지 가져갑니다.<br>고리 수와 한 번에 가져갈 수 있는 개수는 직접 정합니다. <b>아이스크림 31</b>은 흔히 '베스킨라빈스 31'로 알려진 놀이로, 31번 아이스크림을 먹는 사람이 집니다.</p>`,
   meta: "2인 · 님 / 아이스크림 31",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>DON'T TAKE THE LAST</span>`,
   artClass: "morris-art",

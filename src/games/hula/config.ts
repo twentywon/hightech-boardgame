@@ -89,7 +89,6 @@ export const hulaConfig: PointConfig<State> = {
   name: "훌라",
   english: "Hula",
   number: "NO. 108 — MELD AND GO OUT",
-  intro: `<p>같은 숫자나 같은 무늬로 이어지는 카드를 모아 바닥에 등록하고, 남의 묶음에 붙여 가며 손을 비우는 한국식 러미.<br>캠핑장 테이블에서 컴퓨터 1~3명과 겨룹니다. 한 번에 모두 털면 <b>훌라!</b></p>`,
   meta: `나 대 컴퓨터 1~3명 · 온라인 멀티 2~4명 · 카드 52장 · ${HAND}장씩 · 1·3·5판`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>MELD AND GO OUT</span>`,
   artClass: "cards-art",

@@ -68,7 +68,6 @@ export const bridgesConfig: PointConfig<State> = {
   name: "하시",
   english: "Hashi",
   number: "NO. 73 — LINK EVERY ISLAND",
-  intro: `<p>푸른 바다에 흩어진 작은 섬들.<br>섬에 적힌 숫자만큼 다리를 놓아 모든 섬을 하나로 이으세요. 'Hashiwokakero'로 알려진 오래된 퍼즐이고 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 7×7부터 12×12 · 문제는 무작위 · 답은 하나",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>LINK EVERY ISLAND</span>`,
   artClass: "morris-art",

@@ -34,7 +34,6 @@ export const hauntConfig: PointConfig<State> = {
   name: "할로윈 퍼즐",
   english: "Haunted Mirrors",
   number: "NO. 51 — WHO HIDES IN THE MIRRORS",
-  intro: `<p>거울이 비스듬히 선 유령의 집.<br>빈 칸마다 유령·뱀파이어·좀비가 하나씩 숨어 있습니다. 판 앞의 괴물을 끌어다 칸에 놓으세요. 가장자리의 숫자는 그 자리에서 들여다볼 때 보이는 괴물의 수입니다. 'Undead'(유령 거울 미로)로 알려진 퍼즐이고 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 4×4부터 6×6 · 문제는 무작위 · 답은 하나",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>WHO HIDES IN THE MIRRORS</span>`,
   artClass: "morris-art",

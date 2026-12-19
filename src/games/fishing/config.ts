@@ -70,7 +70,6 @@ export const fishingConfig: PointConfig<State> = {
   name: "낚시",
   english: "Fishing",
   number: "NO. 105 — WATCH THE FLOAT",
-  intro: `<p>잔잔한 호수의 나무 잔교나 탁 트인 바다의 배 위에서 낚싯대를 드리웁니다.<br>찌가 쑥 들어가는 순간 당겨 물고기를 걸고, 줄이 끊어지지 않게 릴을 돌려 감아 올리세요. 시간 제한 없이 마음껏 낚습니다.</p>`,
   meta: "1인 · 시간 제한 없음 · 실시간",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>WATCH THE FLOAT</span>`,
   artClass: "hexa-art",

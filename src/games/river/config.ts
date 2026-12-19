@@ -29,7 +29,6 @@ export const riverConfig: PointConfig<State> = {
   name: "강 건너기",
   english: "River Crossing",
   number: "NO. 42 — ALL ACROSS, NONE EATEN",
-  intro: `<p>강가에 모인 일행과 작은 배 한 척.<br>함께 두면 안 되는 이들을 떼어 놓으며 모두 강 건너로 옮기세요.</p>`,
   meta: "1인 · 스테이지 네 가지 · 배 한 척",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>ALL ACROSS, NONE EATEN</span>`,
   artClass: "morris-art",

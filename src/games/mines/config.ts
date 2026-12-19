@@ -37,7 +37,6 @@ export const minesConfig: PointConfig<State> = {
   name: "지뢰찾기",
   english: "Minesweeper",
   number: "NO. 45 — READ THE NUMBERS",
-  intro: `<p>잔디로 덮인 밭 어딘가에 지뢰가 묻혀 있습니다.<br>숫자를 읽어 지뢰를 피해 가며 나머지 칸을 모두 여세요.</p>`,
   meta: "1인 · 세 가지 크기 · 첫 칸은 안전",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>READ THE NUMBERS</span>`,
   artClass: "morris-art",

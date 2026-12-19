@@ -32,7 +32,6 @@ export const bricksConfig: PointConfig<State> = {
   name: "벽돌깨기",
   english: "Brick Breaker",
   number: "NO. 37 — KEEP THE BALL UP",
-  intro: `<p>작업대 위의 벽돌 벽과 쇠구슬 하나.<br>막대로 공을 받아 쳐서 벽돌을 모두 깨세요.</p>`,
   meta: `1인 · 벽 ${LEVELS}개 · 공 ${LIVES}개`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>KEEP THE BALL UP</span>`,
   artClass: "hexa-art",

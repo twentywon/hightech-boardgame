@@ -42,7 +42,6 @@ export const knightConfig: PointConfig<State> = {
   name: "나이트의 여행",
   english: "Knight Tour",
   number: "NO. 49 — EVERY SQUARE ONCE",
-  intro: `<p>성의 참나무 탁자 위, 체스 나이트 하나와 작은 체스판.<br>나이트가 뛰는 길로만, 판의 모든 칸을 꼭 한 번씩 밟으세요. 마지막에 출발점으로 돌아와야 하는 '돌아오기'도 있습니다. '나이트 투어'로 알려진 오래된 퍼즐이고 판은 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 3×4부터 8×8 · 문제는 무작위",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>EVERY SQUARE ONCE</span>`,
   artClass: "morris-art",

@@ -23,7 +23,6 @@ export const urConfig: PointConfig<State> = {
   name: "우르 왕실 게임",
   english: "Royal Game of Ur",
   number: "NO. 56 — FOUR THOUSAND YEARS OLD",
-  intro: `<p>메소포타미아의 왕릉에서 나온 4,500년 전의 놀이판.<br>사면체 주사위 네 개를 던져 말 일곱 개를 먼저 판 밖으로 내보내세요.</p>`,
   meta: "2인 · 말 7개씩 · 사면체 주사위 4개",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>RACE PAST THE ROSETTES</span>`,
   artClass: "ludo-art",

@@ -27,7 +27,6 @@ export const tileRummyConfig: PointConfig<State> = {
   name: "타일 러미",
   english: "Tile Rummy",
   number: "NO. 29 — SETS AND RUNS",
-  intro: `<p>흔히 '루미큐브'로 알려진 놀이 방식입니다. 거실 탁자에 타일을 펼쳐 놓고,<br>같은 숫자끼리 또는 이어지는 숫자끼리 묶어 내 타일을 먼저 다 내려놓으세요.</p>`,
   meta: `나 대 컴퓨터 · 온라인 2인 · 타일 106개 · ${RACK_SIZE}개씩`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>GROUPS AND RUNS</span>`,
   artClass: "tilerummy-art",

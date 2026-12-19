@@ -19,7 +19,6 @@ export const mergeConfig: PointConfig<State> = {
   name: "2048",
   english: "2048",
   number: "NO. 36 — TWICE AND TWICE AGAIN",
-  intro: `<p>책상 위의 숫자 타일 열여섯 칸.<br>한쪽으로 밀어 같은 수끼리 합치고, 2048을 만드세요.</p>`,
   meta: "1인 · 4×4 · 목표 2048",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>2 · 4 · 8 · 16</span>`,
   artClass: "hexa-art",

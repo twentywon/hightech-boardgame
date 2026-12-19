@@ -48,7 +48,6 @@ export const marblePushConfig: PointConfig<State> = {
   name: "아발론",
   english: "Marble Push",
   number: "NO. 102 — PUSH THEM OFF",
-  intro: `<p>돌로 깎은 육각 판 위에서 구슬을 한 줄로 밀어붙입니다. 보드게임 ‘아발론’과 같은 방식입니다.<br>상대 구슬 ${TO_WIN}개를 먼저 판 밖으로 밀어내면 이깁니다.</p>`,
   meta: `2인 · 칸 61개 · 구슬 14개씩 · ${TO_WIN}개를 먼저 밀어내면 승리`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>THREE PUSH TWO</span>`,
   artClass: "starhop-art",

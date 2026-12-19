@@ -40,7 +40,6 @@ export const hanoiConfig: PointConfig<State> = {
   name: "하노이의 탑",
   english: "Tower of Hanoi",
   number: "NO. 43 — ONE DISC AT A TIME",
-  intro: `<p>밤의 사원, 기둥 셋과 크기가 다른 원판들.<br>한 번에 하나씩, 큰 것을 작은 것 위에 올리지 않고 탑을 통째로 옮기세요. 기둥이 넷인 판도 있습니다.</p>`,
   meta: `1인 · 원판 ${MIN}–${MAX}개 · 기둥 3개 또는 4개`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>ONE DISC AT A TIME</span>`,
   artClass: "morris-art",

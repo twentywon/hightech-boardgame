@@ -38,7 +38,6 @@ export const blocksConfig: PointConfig<State> = {
   name: "블록 내리기",
   english: "Falling Blocks",
   number: "NO. 35 — FILL THE ROW",
-  intro: `<p>네 칸짜리 블록이 하나씩 내려옵니다.<br>'테트리스'로 널리 알려진 방식입니다. 틈 없이 쌓아 가로줄을 채우면 그 줄이 사라집니다.</p>`,
   meta: "1인 · 가로 10칸 · 블록 일곱 가지",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>FILL THE ROW</span>`,
   artClass: "hexa-art",

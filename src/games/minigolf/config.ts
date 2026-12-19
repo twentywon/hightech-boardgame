@@ -40,7 +40,6 @@ export const minigolfConfig: PointConfig<State> = {
   name: "미니골프",
   english: "Mini Golf",
   number: "NO. 89 — NINE HOLES BY THE SEA",
-  intro: `<p>등대가 보이는 바닷가 정원의 아홉 홀.<br>공을 뒤로 당겼다 놓아 굴리고, 언덕과 풍차와 다리를 지나 적은 타수로 컵에 넣으세요.</p>`,
   meta: `1–2인 · 9홀 · 파 ${PAR}`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>NINE HOLES BY THE SEA</span>`,
   artClass: "ludo-art",

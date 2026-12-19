@@ -30,7 +30,6 @@ export const foxGeeseConfig: PointConfig<State> = {
   name: "여우와 거위",
   english: "Fox and Geese",
   number: "NO. 54 — THE FOX IN THE YARD",
-  intro: `<p>십자 모양 판 위의 여우 한 마리와 거위 열세 마리.<br>거위는 여우를 몰아 가두고, 여우는 거위를 뛰어넘어 잡습니다.</p>`,
   meta: "2인 · 점 33개 · 거위 13 대 여우 1",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>PEN THE FOX</span>`,
   artClass: "hare-art",

@@ -50,7 +50,6 @@ export const tuhoConfig: PointConfig<State> = {
   name: "투호",
   english: "Tuho",
   number: "NO. 98 — ARROWS INTO THE POT",
-  intro: `<p>한옥 마당의 놋쇠 항아리 앞, 줄 뒤에 섭니다.<br>화살을 누른 채 뒤로 당겼다 놓아 항아리 입과 귀에 던져 넣으세요. 두 편이 번갈아 ${ARROWS}개씩 던져 점수가 많은 쪽이 이깁니다.</p>`,
   meta: `2인 · 한 판에 화살 ${ARROWS}개씩 · 입 ${POINTS.mouth}점 · 귀 ${POINTS.ear}점`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>ARROWS INTO THE POT</span>`,
   artClass: "hexa-art",

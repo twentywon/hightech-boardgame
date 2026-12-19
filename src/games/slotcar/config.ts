@@ -102,7 +102,6 @@ export const slotCarConfig: PointConfig<State> = {
   name: "슬롯 카",
   english: "Slot Car",
   number: "NO. 103 — FOUR LANES",
-  intro: `<p>다락방 취미실의 커다란 테이블에 깔린 슬롯카 트랙.<br>가속 페달을 누르고 있으면 차가 빨라집니다. 코너에서 너무 빠르면 튕겨 나가니, 코너 앞에서 페달을 떼고 정해진 바퀴를 먼저 도세요.</p>`,
   meta: "AI 대전 · 로컬 2–4인 · 온라인 멀티 · 레인 최대 4개 · 실시간",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>FOUR LANES</span>`,
   artClass: "foosball-art",

@@ -39,7 +39,6 @@ export const grillConfig: PointConfig<State> = {
   name: "고기 굽기",
   english: "Meat Grill",
   number: "NO. 47 — LAY, TURN, WRAP",
-  intro: `<p>숯불 화로를 가운데 둔 고깃집 식탁.<br>접시의 고기를 불판에 올려 알맞게 굽고, 그냥 먹거나 쌈을 싸 드세요.</p>`,
   meta: `1인 · 일반 ${SECONDS}초 / 무제한 · 쌈 싸기`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>LAY, TURN, WRAP</span>`,
   artClass: "hexa-art",

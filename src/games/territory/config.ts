@@ -68,7 +68,6 @@ export const territoryConfig: PointConfig<State> = {
   name: "땅따먹기",
   english: "Territory",
   number: "NO. 115 — PAINT YOUR LAND",
-  intro: `<p>풀밭에 펼친 커다란 천 위에서 꼬마 페인터들이 땅을 넓힙니다.<br>내 땅 밖으로 나가면 꼬리가 남고, 꼬리를 끌고 내 땅으로 돌아오면 꼬리가 둘러싼 곳이 모두 내 땅이 됩니다. 꼬리를 밟히면 탈락! 3분판·5분판은 시간이 끝났을 때 땅이 가장 넓으면, 데스매치는 마지막까지 살아남으면 이깁니다.</p>`,
   meta: "AI 대전 · 온라인 멀티 · 최대 4인 · 실시간",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>PAINT YOUR LAND</span>`,
   artClass: "foosball-art",

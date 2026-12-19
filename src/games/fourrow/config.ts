@@ -19,7 +19,6 @@ export const fourRowConfig: PointConfig<State> = {
   name: "사목",
   english: "Four in a Row",
   number: "NO. 21 — DROP FOUR",
-  intro: `<p>흔히 '커넥트 포'로 알려진 놀이 방식입니다. 세워 둔 틀에 원반을 떨어뜨립니다.<br>가로·세로·대각선으로 넷을 먼저 이으면 이깁니다.</p>`,
   meta: `2인 · ${COLS}줄 × ${ROWS}칸`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>FOUR IN A LINE</span>`,
   artClass: "fourrow-art",

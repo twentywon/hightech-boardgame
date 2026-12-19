@@ -204,7 +204,6 @@ export const hexConquestConfig: PointConfig<State> = {
   name: "헥스 정복전",
   english: "Hex Conquest",
   number: "NO. 93 — TAKE THE CAPITALS",
-  intro: `<p>육각형 칸으로 나뉜 세계 지도 위에서 네 나라가 맞섭니다. 지도와 나라를 골라 시작하고, 군대를 움직여 땅과 마을·도시를 넓히고, 동맹과 연설로 기회를 잡아 다른 나라의 수도를 차지하세요.<br>옛 플래시 게임 '헥스 엠파이어'와 같은 종류의 게임입니다. 지도는 판마다 새로 만들어집니다.</p>`,
   meta: `AI 대전 1~3국 · 로컬 ${PEOPLE_MIN}~${PEOPLE_MAX}인 · 온라인 ${PEOPLE_MIN}~${PEOPLE_MAX}인 · 20×11 헥스 · 무작위 지도`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>TAKE THE CAPITALS</span>`,
   artClass: "morris-art",

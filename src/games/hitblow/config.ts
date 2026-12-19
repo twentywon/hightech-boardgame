@@ -31,7 +31,6 @@ export const hitBlowConfig: PointConfig<State> = {
   name: "숫자야구",
   english: "Number Baseball",
   number: "NO. 24 — STRIKES AND BALLS",
-  intro: `<p>해 질 녘 야구장 전광판에 불을 밝혀 가며 하는 숫자 맞히기.<br>'숫자 야구'라고도 합니다. 스트라이크와 볼을 실마리로 상대 숫자를 먼저 찾으세요.</p>`,
   meta: "나 대 컴퓨터 · 온라인 2인 · 세 자리 또는 네 자리 · 중복 허용 선택",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>STRIKE, BALL, OUT</span>`,
   artClass: "hitblow-art",

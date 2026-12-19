@@ -35,7 +35,6 @@ export const skylineConfig: PointConfig<State> = {
   name: "빌딩 퍼즐",
   english: "Building Puzzle",
   number: "NO. 53 — HOW MANY TOWERS DO YOU SEE",
-  intro: `<p>한 블록의 모든 자리에 높이가 다른 빌딩을 세웁니다.<br>가장자리의 숫자는 그쪽에서 바라볼 때 보이는 빌딩의 수입니다. 높은 빌딩 뒤의 낮은 빌딩은 가려 보이지 않습니다. 'Skyscrapers'로 알려진 퍼즐이고 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 4×4부터 6×6 · 문제는 무작위 · 답은 하나",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>HOW MANY TOWERS DO YOU SEE</span>`,
   artClass: "morris-art",

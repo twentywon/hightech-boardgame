@@ -93,7 +93,6 @@ export const telescopeConfig: PointConfig<State> = {
   name: "망원경 퍼즐",
   english: "Telescope Push",
   number: "NO. 96 — PUSH AND PULL",
-  intro: `<p>나무 판 위에 놋쇠 망원경 몇 개와 하얀 공 하나, 검은 구멍 하나.<br>망원경을 누르면 쭉 늘어나며 앞의 공을 밀고, 다시 누르면 줄어들며 끝에 닿은 공을 끌고 옵니다. 끝 고리의 색이 늘어나는 길이를 알려 줍니다(본체 포함 초록 3칸, 노랑 4칸, 보라 5칸). 밀고 당겨서 공을 구멍에 넣으세요. 웹 게임 'Telescope Puzzle'(Mathsisfun)로 알려진 종류의 퍼즐이고, 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 다섯 단계 · 문제는 무작위 · 언제나 풀림",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>PUSH AND PULL</span>`,
   artClass: "morris-art",

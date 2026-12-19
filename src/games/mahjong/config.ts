@@ -80,7 +80,6 @@ export const mahjongConfig: PointConfig<State> = {
   name: "마작 솔리테어",
   english: "Mahjong Solitaire",
   number: "NO. 101 — MATCH THE PAIRS",
-  intro: `<p>찻집의 옻칠한 탁자 위, 등나무 돗자리에 층층이 쌓인 마작 패.<br>위가 비고 왼쪽이나 오른쪽이 트인 자유로운 패 가운데 같은 그림 두 개를 골라 하나씩 걷어 내, 판을 모두 비우세요. 오래된 마작 패 맞추기 놀이이고, 배치마다 패는 매번 새로 섞이며 언제나 다 맞출 수 있게 놓입니다.</p>`,
   meta: "1인 · 다섯 배치 · 패는 무작위 · 언제나 풀림",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>MATCH THE PAIRS</span>`,
   artClass: "morris-art",

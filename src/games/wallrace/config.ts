@@ -17,7 +17,6 @@ export const wallRaceConfig: PointConfig<State> = {
   name: "길막기",
   english: "Wall Race",
   number: "NO. 27 — RACE AND BLOCK",
-  intro: `<p>흔히 '쿼리도'로 알려진 놀이 방식입니다.<br>말을 한 칸 옮기거나 벽을 세워, 맞은편 끝줄에 먼저 닿으세요.</p>`,
   meta: `2인 · ${N}×${N} · 벽 ${WALLS}개씩`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>RACE OR BLOCK</span>`,
   artClass: "wallrace-art",

@@ -1,7 +1,7 @@
 import type { Effect, Move, PointGame, Winner } from "../points/types";
 
 /**
- * 아발론 (MARBLE PUSH), a marble-pushing game for two in the manner of the board game the intro names once. The
+ * 아발론 (MARBLE PUSH), a marble-pushing game for two. The
  * classic public rules, as played here:
  *
  * - The board is a hexagon of 61 cells, five to a side: axial co-ordinates (q, r) with |q|, |r| and |q + r| at most 4.

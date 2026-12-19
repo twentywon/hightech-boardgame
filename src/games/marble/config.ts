@@ -33,7 +33,6 @@ export const marbleConfig: PointConfig<State> = {
   name: "구슬치기",
   english: "Marble Shot",
   number: "NO. 40 — KNOCK THEM OFF",
-  intro: `<p>나무판 위의 알록달록한 구슬들.<br>구슬로 구슬을 쳐서 하나씩 쟁반 밖으로 내보내고, 마지막 한 개만 남기세요. 판은 할 때마다 새로 만들어집니다.</p>`,
   meta: "1인 · 7×8 · 판은 무작위",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>KNOCK THEM OFF</span>`,
   artClass: "morris-art",

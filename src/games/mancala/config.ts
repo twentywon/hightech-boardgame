@@ -15,7 +15,6 @@ export const mancalaConfig: PointConfig<State> = {
   name: "만칼라",
   english: "Mancala",
   number: "NO. 16 — SOW AND REAP",
-  intro: `<p>사막 나라 시장의 양탄자 위에서 돌을 뿌리는 놀이.<br>내 창고에 돌을 더 많이 모으면 이깁니다.</p>`,
   meta: `2인 · 구멍 ${PITS}개씩 · 돌 ${STONES}개씩`,
   art: `<div class="pg-mini mancala">${"<i></i>".repeat(8)}</div><span>SOW AND REAP</span>`,
   artClass: "mancala-art",

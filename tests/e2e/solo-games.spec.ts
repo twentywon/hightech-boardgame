@@ -84,7 +84,7 @@ test("peg solitaire: the stage is chosen from pictures in the window it is enter
   // No list of stages: the window it is entered through is its stage window, the start where 계속하기 stood.
   await expect(page.locator("#pg-variant")).toHaveCount(0);
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("하고 싶은 배치를 고르세요");
+  await expect(dialog.locator(".setup-note, .feature-copy > p")).toHaveCount(0);
   await expect(dialog.locator(".dialog-actions").getByRole("button", { name: /판 앞에 앉기/ })).toBeVisible();
   await expect(dialog.locator(".dialog-actions").getByRole("button", { name: "← 다른 게임" })).toBeVisible();
   // A card for each stage, with its picture, name and number of marbles.

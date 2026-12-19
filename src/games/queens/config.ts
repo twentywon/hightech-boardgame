@@ -44,7 +44,6 @@ export const queensConfig: PointConfig<State> = {
   name: "체스판의 퀸",
   english: "Queens on the Board",
   number: "NO. 48 — NONE IN ANOTHER'S WAY",
-  intro: `<p>궁전 응접실 탁자 위의 체스판과 퀸들.<br>어느 퀸도 다른 퀸의 가로·세로·대각선 위에 서지 않도록, 판의 크기만큼 퀸을 놓으세요. 잘못 놓인 퀸을 바로잡는 '고쳐 놓기'도 있습니다. 'N-퀸'으로 알려진 오래된 퍼즐이고 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 4×4부터 10×10 · 문제는 무작위",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>NONE IN ANOTHER'S WAY</span>`,
   artClass: "morris-art",

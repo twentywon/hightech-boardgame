@@ -33,7 +33,6 @@ export const pegConfig: PointConfig<State> = {
   name: "페그 솔리테어",
   english: "Peg Solitaire",
   number: "NO. 38 — ONE LEFT",
-  intro: `<p>혼자 두는 오래된 구슬 퍼즐.<br>구슬로 구슬을 뛰어넘어 하나씩 덜어 내고, 마지막 한 개만 남기세요.</p>`,
   meta: "1인 · 구멍 33개 · 스테이지 여섯 개",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>ONE LEFT</span>`,
   artClass: "morris-art",

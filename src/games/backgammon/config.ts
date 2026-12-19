@@ -35,7 +35,6 @@ export const backgammonConfig: PointConfig<State> = {
   name: "백개먼",
   english: "Backgammon",
   number: "NO. 60 — FIVE THOUSAND YEARS OF DICE",
-  intro: `<p>주사위 두 개로 말 열다섯 개를 집으로 몰아 내보내는 오래된 놀이.<br>혼자 선 말은 잡히고, 두 개 이상 모인 칸은 막힙니다.</p>`,
   meta: "2인 · 말 15개씩 · 주사위 2개",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>RACE AND HIT</span>`,
   artClass: "ludo-art",

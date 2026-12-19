@@ -18,7 +18,6 @@ export const checkersConfig: PointConfig<State> = {
   name: "체커",
   english: "Checkers",
   number: "NO. 13 — JUMP",
-  intro: `<p>대각선으로 한 칸씩, 상대 말은 뛰어넘어 잡습니다.<br>끝줄에 닿으면 왕이 되어 뒤로도 갑니다.</p>`,
   meta: "2인 · 8×8 · 말 12개씩",
   art: `<div class="pg-mini checkers">${"<i></i>".repeat(4)}</div><span>JUMP TO CAPTURE</span>`,
   artClass: "checkers-art",

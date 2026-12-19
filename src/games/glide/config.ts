@@ -119,7 +119,6 @@ export const glideConfig: PointConfig<State> = {
   name: "미끄럼 큐브",
   english: "Glide Cube",
   number: "NO. 92 — SLIDE INTO THE WELL",
-  intro: `<p>안개 위에 뜬 대리석 타일, 등껍질로 뒤집어진 초록 거북이 한 마리.<br>밀면 뱅글뱅글 돌며 막힐 때까지 미끄러집니다. 허공으로 떨어지지 않게, 빛나는 우물 위에 딱 멈추도록 길을 찾으세요. 'Orbox'로 알려진 종류의 퍼즐이고 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 다섯 단계 · 문제는 무작위 · 언제나 풀림",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>SLIDE INTO THE WELL</span>`,
   artClass: "morris-art",

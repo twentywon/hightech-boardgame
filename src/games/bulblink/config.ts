@@ -79,7 +79,6 @@ export const bulbLinkConfig: PointConfig<State> = {
   name: "전구 잇기",
   english: "Bulb Link",
   number: "NO. 95 — LIGHT THEM ALL",
-  intro: `<p>전기공의 작업대, 구멍 뚫린 판 위에 꺼진 전구들.<br>전구에서 전구로 가로·세로·대각선으로 곧게 전선을 이어, 한 줄로 모든 전구를 켜세요. 전구를 건너뛸 수는 없어서, 줄은 처음 만나는 전구에서 멈춥니다. 웹 게임 'Switch the Bulb'로 알려진 종류의 퍼즐이고, 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 다섯 단계 · 문제는 무작위 · 언제나 풀림",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>LIGHT THEM ALL</span>`,
   artClass: "morris-art",

@@ -66,7 +66,6 @@ export const airHockeyConfig: PointConfig<State> = {
   name: "에어하키",
   english: "Air Hockey",
   number: "NO. 69 — BEST OF THREE SETS",
-  intro: `<p>펍 한쪽의 에어하키 테이블.<br>공기 위에 뜬 퍽을 말렛으로 쳐서 상대의 골문에 넣으세요. 컴퓨터와 겨루거나, 한 화면에서 둘이 손가락으로 함께 칩니다. ${POINTS}점 내기 ${SETS}세트, ${NEED}세트를 먼저 따면 이깁니다.</p>`,
   meta: `AI 대전 · 로컬 2인 · 온라인 멀티 · ${POINTS}점 내기 ${SETS}세트 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>BEST OF ${SETS} SETS</span>`,
   artClass: "foosball-art",

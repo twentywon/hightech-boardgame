@@ -79,7 +79,6 @@ export const trapCatConfig: PointConfig<State> = {
   name: "고양이 가두기",
   english: "Trap the Cat",
   number: "NO. 94 — DON'T LET IT GET AWAY",
-  intro: `<p>해 질 녘 정원, 육각형 잔디 한가운데 앉은 생강색 고양이.<br>한 번에 한 칸씩 화분을 놓아 길을 막으세요. 고양이는 그때마다 한 칸씩 가장자리로 달아납니다. 가장자리에 닿기 전에 빙 둘러싸서 꼼짝 못 하게 하면 성공입니다. 플래시 게임 'Chat Noir'로 알려진 종류의 퍼즐이고, 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 다섯 단계 · 문제는 무작위 · 언제나 가둘 수 있음",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>DON'T LET IT GET AWAY</span>`,
   artClass: "morris-art",

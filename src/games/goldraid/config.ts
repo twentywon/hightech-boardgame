@@ -76,7 +76,6 @@ export const goldRaidConfig: PointConfig<State> = {
   name: "금화 쟁탈전",
   english: "Gold Raid",
   number: "NO. 113 — FILL YOUR CASTLE",
-  intro: `<p>두 산적 왕이 골짜기에서 금화를 다툽니다.<br>하늘에서 떨어지는 돈주머니를 자루에 담아 내 성문으로 나르세요. 지나가는 대상의 수레를 털고, 상대를 검으로 쳐서 금화를 떨어뜨리게 할 수도 있습니다. 내 성을 먼저 채우면 이깁니다.</p>`,
   meta: "AI 대전 · 로컬 2인 · 온라인 멀티 · 실시간",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>FILL YOUR CASTLE</span>`,
   artClass: "foosball-art",

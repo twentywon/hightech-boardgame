@@ -167,7 +167,6 @@ export const lightCableConfig: PointConfig<State> = {
   name: "빛 케이블",
   english: "Light Cable",
   number: "NO. 97 — WRAP EVERY PILLAR",
-  intro: `<p>어두운 작업대 위의 놋쇠 기둥들과 고압 코일.<br>릴에서 케이블을 끌어 실을 못에 걸듯 기둥에 걸어 감으면, 감긴 기둥에 불이 들어옵니다. 케이블은 늘 팽팽하게 기둥에서 기둥으로 곧게 뻗으니, 감는 차례와 방향을 잘 골라 코일을 피하고 기둥을 모두 밝힌 뒤 출구에 꽂으세요. 게임 'Filament'로 알려진 종류의 퍼즐이고, 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 다섯 단계 · 문제는 무작위 · 언제나 풀림",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>WRAP EVERY PILLAR</span>`,
   artClass: "morris-art",

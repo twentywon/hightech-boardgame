@@ -65,7 +65,6 @@ export const balanceConfig: PointConfig<State> = {
   name: "저울 퀴즈",
   english: "Balance Quiz",
   number: "NO. 64 — LEVEL THE SCALES",
-  intro: `<p>향신료 냄새 가득한 시장 좌판 위의 놋쇠 저울.<br>가짜 동전 찾기, 추 달기, 물건 무게 맞히기, 모빌 균형까지 네 가지 저울 퍼즐을 풉니다. 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 스테이지 네 가지 · 매번 새 문제",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>LEVEL THE SCALES</span>`,
   artClass: "morris-art",

@@ -56,7 +56,6 @@ export const parkingConfig: PointConfig<State> = {
   name: "주차장 탈출",
   english: "Parking Escape",
   number: "NO. 72 — DRIVE THE RED CAR OUT",
-  intro: `<p>차가 빽빽이 들어찬 주차장.<br>차와 트럭을 앞뒤로 밀어 길을 내고, 빨간 차를 오른쪽 출구로 빼내세요. '러시아워'로 알려진 종류의 퍼즐이고 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 6×6 주차장 · 문제는 무작위 · 언제나 풀림",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>DRIVE THE RED CAR OUT</span>`,
   artClass: "morris-art",

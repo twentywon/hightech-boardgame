@@ -72,7 +72,6 @@ export const frogConfig: PointConfig<State> = {
   name: "개구리 징검다리",
   english: "Frog Hop",
   number: "NO. 79 — EVERY FROG TO ITS OWN STUMP",
-  intro: `<p>안개 낀 저녁 늪, 한 줄로 선 나무 그루터기.<br>개구리를 옆 그루터기로 폴짝 뛰게 하거나 개구리 하나를 뛰어넘게 해서, 모두 제 색 리본이 묶인 그루터기에 앉히세요. 오래된 퍼즐이고 문제는 매번 새로 만들어집니다.</p>`,
   meta: "1인 · 그루터기 5~9개 · 문제는 무작위 · 언제나 풀림",
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>EVERY FROG TO ITS OWN STUMP</span>`,
   artClass: "morris-art",
