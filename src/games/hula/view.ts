@@ -120,7 +120,7 @@ export class HulaView extends DeckView<State> {
       shown = s.phase === "scored" || s.winner !== null;
     mine.forEach((id, i) => {
       const up = s.picked.includes(id);
-      poses.set(id, { x: handX(i, mine.length), y: 0.05 + i * 0.002 + (up ? 0.06 : 0), z: L.HAND_Z - (up ? L.LIFT : 0), up: true });
+      poses.set(id, { x: handX(i, mine.length), y: 0.05 + i * 0.002 + (up ? 0.06 : 0), z: L.HAND_Z - (up ? L.LIFT : 0), s: this.handScale, up: true });
     });
     for (let seat = 1; seat < s.players; seat++) {
       const theirs = s.hands[seat],
@@ -221,7 +221,7 @@ export class HulaView extends DeckView<State> {
     const s = this.state;
     if (!s) return [];
     const mine = myHand(s),
-      out: Spot[] = mine.map((id, i) => ({ x: handX(i, mine.length), y: 0.06, z: L.HAND_Z - (s.picked.includes(id) ? L.LIFT : 0), r: 0.4, point: id }));
+      out: Spot[] = mine.map((id, i) => ({ x: handX(i, mine.length), y: 0.06, z: L.HAND_Z - (s.picked.includes(id) ? L.LIFT : 0), r: 0.4 * this.handScale, point: id }));
     out.push({ ...L.STOCK, y: 0.2, r: 0.7, point: STOCK });
     out.push({ ...L.DISCARD, y: 0.2, r: 0.7, point: s.phase === "meld" ? DISCARD : THANK });
     s.melds.forEach((m, i) => m.cards.forEach((id) => {

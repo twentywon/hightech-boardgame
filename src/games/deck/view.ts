@@ -1,6 +1,6 @@
 import * as T from "three";
 import { planks, weave, block } from "../../engine/scene-utils";
-import { CARD, drawBack, drawFace } from "../cards/faces";
+import { CARD, drawBack, drawFace, largeCards } from "../cards/faces";
 import { TableView } from "../table/view";
 import { BLACK_JOKER, CARD_H, CARD_W, COLOUR_JOKER, faceKey, isJoker } from "./cards";
 import { BLIND, unveil } from "./blind";
@@ -63,13 +63,14 @@ function jokerFace(ctx: CanvasRenderingContext2D, w: number, h: number, colour: 
  */
 export abstract class DeckView<S> extends TableView<S> {
   protected cards: T.Mesh[] = [];
+  protected readonly handScale = largeCards() ? 1.25 : 1;
   protected poses = new Map<number, CardPose>();
   /**
    * `felt` false leaves out the green table and its light, for a game that sets its own room. `blind` adds a blind
    * card for each card, `BLIND + k`, backed on both faces: what a view over Wi-Fi shows for a card out of its seat's
    * sight (`blind.ts`).
    */
-  constructor(host: HTMLElement, quality: "high" | "low", count: number, felt = true, blind = false, reverse = drawBack) {
+  constructor(host: HTMLElement, quality: "high" | "low", count: number, felt = true, blind = false, reverse = drawBack, private readonly indexStyle: "hand" | "fan" = "hand") {
     super(host, quality, "#14231b");
     const keep = <R extends { dispose(): void }>(r: R) => this.own(r);
     if (felt) {
@@ -118,12 +119,12 @@ export abstract class DeckView<S> extends TableView<S> {
   /** A card's face; a picture that has not decoded yet is painted again once it has. */
   private face(id: number) {
     if (isJoker(id)) return this.paint((ctx, w, h) => jokerFace(ctx, w, h, id === COLOUR_JOKER));
-    const texture = this.paint((ctx, w, h) => drawFace(ctx, w, h, faceKey(id))),
+    const texture = this.paint((ctx, w, h) => drawFace(ctx, w, h, faceKey(id), this.indexStyle)),
       canvas = texture.image as HTMLCanvasElement;
     for (const delay of [400, 1500])
       setTimeout(() => {
         if (this.disposed) return;
-        drawFace(canvas.getContext("2d")!, canvas.width, canvas.height, faceKey(id));
+        drawFace(canvas.getContext("2d")!, canvas.width, canvas.height, faceKey(id), this.indexStyle);
         texture.needsUpdate = true;
         this.redraw();
       }, delay);

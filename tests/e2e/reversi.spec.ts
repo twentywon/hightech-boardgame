@@ -68,7 +68,7 @@ test("Reversi actual WebGL mouse/touch flips, pause menu, new game and game sele
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByLabel("합법 수 안내").uncheck();
+  await expect(page.getByLabel("합법 수 안내")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /힌트|대국 설정/ })).toHaveCount(0);
   await tableAction(page, "restart");
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();

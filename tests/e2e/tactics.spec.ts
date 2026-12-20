@@ -53,7 +53,7 @@ test("tactical battle: my unit walks to a blue tile and waits, the queue moves o
   await expect(ring.locator("[data-cmd=wait]")).toBeEnabled();
   // Nobody is within its reach yet, and there is nothing to take back.
   await expect(ring.locator("[data-cmd=act]")).toBeDisabled();
-  await expect(ring.locator("[data-cmd=undo]")).toBeDisabled();
+  await expect(page.locator(".board-assists .pg-assist")).toBeDisabled();
   // Its card stands at the lower right.
   await expect(page.locator(".tx-card.now")).toContainText("그림자 암살자");
   // 이동 shows the blue tiles; a tap on one near the middle of the screen walks there.
@@ -81,7 +81,7 @@ test("tactical battle: my unit walks to a blue tile and waits, the queue moves o
   expect(await moves(page)).toBe(1);
   await expect(canvas(page)).toHaveAttribute("data-active", active);
   // Having walked, it may take the walk back; 대기 ends its turn instead.
-  await expect(ring.locator("[data-cmd=undo]")).toBeEnabled();
+  await expect(page.locator(".board-assists .pg-assist")).toBeEnabled();
   await expect(ring.locator("[data-cmd=move]")).toBeDisabled();
   await ring.locator("[data-cmd=wait]").click();
   // The queue moves on to the computer's units, which act by themselves.

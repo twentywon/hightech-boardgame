@@ -175,7 +175,6 @@ const SIDE_SPAN = 0.6;
 const RING: { point: number; key: string; word: (healer: boolean) => string }[] = [
   { point: AIM_MOVE, key: "move", word: () => "이동" },
   { point: AIM_ACT, key: "act", word: (healer) => (healer ? "회복" : "공격") },
-  { point: UNDO, key: "undo", word: () => "되돌리기" },
   { point: WAIT, key: "wait", word: () => "대기" },
 ];
 type Glow = "move" | "range" | "hit" | "friend" | "heal" | "area";

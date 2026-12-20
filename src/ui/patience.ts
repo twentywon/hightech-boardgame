@@ -30,7 +30,7 @@ export interface PatienceConfig<S, O> {
   en: string;
   /** The setup panel's inner form (its start button is `#pc-start`), and its wiring. */
   setup(options: O): string;
-  bind(read: () => O, remember: (options: O) => void): void;
+  bind?(read: () => O, remember: (options: O) => void): void;
   /** Reads the form as it stands. */
   read(): O;
   create(options: O, random: Random): S;
@@ -69,7 +69,7 @@ interface Navigation<O> {
   back: () => void;
   setupHost: HTMLElement;
   preferences: O;
-  remember: (options: O) => void;
+  remember?: (options: O) => void;
 }
 export interface PatienceController {
   /** Shows the game's 게임 방법. */
@@ -101,15 +101,15 @@ export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, confi
   function setup(host = nav.setupHost) {
     if (host === nav.setupHost) stop();
     host.innerHTML = config.setup(preferences);
-    config.bind(config.read, (options) => {
+    config.bind?.(config.read, (options) => {
       preferences = options;
-      nav.remember(options);
+      nav.remember?.(options);
     });
     $("pc-start").onclick = start;
   }
   function start() {
     preferences = config.read();
-    nav.remember(preferences);
+    nav.remember?.(preferences);
     state = config.create(preferences, random);
     note = "";
     announced = false;

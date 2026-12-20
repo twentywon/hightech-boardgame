@@ -106,7 +106,7 @@ import { thumb } from "./thumbs";
 import { mountSpider, type SpiderController, type SpiderOptions } from "./spider";
 import { mountPatience, type PatienceController } from "./patience";
 import { klondikeConfig, type KlondikeOptions } from "../games/klondike/config";
-import { freecellConfig, type FreeCellOptions } from "../games/freecell/config";
+import { freecellConfig } from "../games/freecell/config";
 import { mountTour, type TourOptions } from "./tour";
 import { CONQUEST_DEFAULTS, mountConquest, type ConquestOptions } from "./conquest";
 import { mountJanggi, type JanggiOptions } from "./janggi";
@@ -170,7 +170,6 @@ let spiderOptions: SpiderOptions = { suits: "1" };
 /** Klondike and FreeCell share the patience screen; what was last chosen for each is kept for this page only. */
 let patience: PatienceController | null = null;
 let klondikeOptions: KlondikeOptions = { draw: "1" };
-let freecellOptions: FreeCellOptions = { deal: "random", number: "1" };
 let tourOptions: TourOptions = { opponents: 1, humans: 1 };
 let conquestOptions: ConquestOptions = { ...CONQUEST_DEFAULTS };
 /** The games that share the point-board screen, and what was last chosen for each. */
@@ -684,8 +683,7 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   if (selected === "freecell")
     patience = mountPatience(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: freecellOptions,
-      remember: (options: FreeCellOptions) => { freecellOptions = options; },
+      setupHost: $("game-detail"), preferences: undefined,
     }, freecellConfig);
   if (selected === "world-tour") {
     tableController = mountTour(app, {

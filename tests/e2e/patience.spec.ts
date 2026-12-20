@@ -107,17 +107,16 @@ test("klondike: the stock turns at a tap, a card the hint names is dragged, a do
   expect(errors).toEqual([]);
 });
 
-test("freecell: a numbered deal, a card the hint names is dragged, a double tap fills a free cell, undo", async ({ page }, info) => {
+test("freecell: a random deal, a card the hint names is dragged, a double tap fills a free cell, undo", async ({ page }, info) => {
   test.setTimeout(120000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await loadShuffles(page, []);
   await sit(page, "프리셀");
-  await page.locator("#fc-deal").selectOption("number");
-  await expect(page.locator("#fc-number")).toBeVisible();
-  await page.locator("#fc-number").fill("1");
+  await expect(page.locator("#fc-deal, #fc-number")).toHaveCount(0);
   await start(page);
-  let state = F.createGame(1);
-  await expect(page.locator("#pc-stat-0")).toHaveText("#1");
+  let state = F.createGame(F.randomDeal(highest));
+  await expect(page.locator(".solitaire-stats")).not.toContainText("딜");
   await expect(moves(page)).toHaveText("0수");
   // The hint names a card on the way to a win: drag it there.
   await page.locator("#pc-hint").click();
@@ -136,7 +135,7 @@ test("freecell: a numbered deal, a card the hint names is dragged, a double tap 
   await settled(page);
   state = F.move(state, pile, index, to)!;
   await expect(moves(page)).toHaveText("2수");
-  await expect(page.locator("#pc-stat-1")).toHaveText(`${state.piles.slice(F.FOUNDATION, F.COLUMN).flat().length} / 52`);
+  await expect(page.locator("#pc-stat-0")).toHaveText(`${state.piles.slice(F.FOUNDATION, F.COLUMN).flat().length} / 52`);
   // Undo takes it back.
   await page.locator("#pc-undo").click();
   await expect(moves(page)).toHaveText("1수");

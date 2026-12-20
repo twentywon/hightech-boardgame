@@ -3,6 +3,14 @@ import { modal, setupDialog } from "./dialog";
 import winArt from "../assets/result/win.svg?raw";
 import loseArt from "../assets/result/lose.svg?raw";
 import drawArt from "../assets/result/draw.svg?raw";
+const pauseIcons: Record<string, string> = {
+  resume: '<path d="M7 4.8 Q7 3 8.7 4L20 11 Q21.5 12 20 13L8.7 20 Q7 21 7 19.2Z" fill="currentColor" stroke="none"/>',
+  restart: '<path d="M3 5v6h6M3.4 10A9 9 0 1 1 5 18"/>',
+  rules: '<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
+  back: '<path d="M10 4H5q-2 0-2 2v12q0 2 2 2h5m-1-8h12m-5-5 5 5-5 5"/>',
+  "net-room": '<circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 4a3.5 3.5 0 0 1 0 7m2 3q4 1 4 6"/>',
+};
+
 /** Reuse each table's controls, including room and game-specific actions. */
 function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean) => void) {
   const top = main.querySelector<HTMLElement>(".game-top")!,
@@ -25,6 +33,11 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
     main.toggleAttribute("data-menu-paused", true);
     onPause?.(true);
     d.append(top);
+    for (const button of d.querySelectorAll("button")) {
+      const icon = pauseIcons[button.id];
+      if (icon && !button.querySelector("svg")) button.insertAdjacentHTML("afterbegin",
+        `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`);
+    }
     main.append(d);
     const close = () => {
       if (d.open) d.close();
@@ -75,9 +88,17 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
   const box = document.createElement("div");
   box.className = "board-controls";
   for (const selector of controls) side.querySelectorAll<HTMLElement>(selector).forEach((el) => box.append(el));
-  // Buttons a screen already laid over its table join them, so that all stand in one corner.
+  // Keep primary game actions separate from the shared undo and hint controls.
   board.querySelectorAll<HTMLElement>(":scope > .pg-tools, :scope > .tour-end").forEach((el) => box.append(el));
   board.append(box);
+  const assists = document.createElement("div");
+  assists.className = "board-assists";
+  assists.setAttribute("role", "group");
+  assists.setAttribute("aria-label", "보조 조작");
+  for (const selector of ["#undo, #pg-undo, #pc-undo, #sp-undo, .pg-assist", "#hint, #pc-hint, #sp-hint, #pz-hint", "#pz-restart"]) {
+    main.querySelectorAll<HTMLButtonElement>(selector).forEach(button => assists.append(button));
+  }
+  if (assists.childElementCount) board.append(assists);
   pauseMenu(main, board, onPause);
   // No English title and no small print over the table: what the game was set up as is told in the panel.
   const label = board.querySelector(".board-label"),

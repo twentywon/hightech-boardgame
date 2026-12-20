@@ -79,7 +79,7 @@ test("yacht dice opens inline; roll, keep, score, and a whole local game", async
   // A double click rolls once.
   await rollButton(page).dblclick();
   await settled(page);
-  await expect(rollButton(page)).toHaveText("굴리기 (2번 남음)");
+  await expect(rollButton(page)).toHaveText("굴리기×2");
   expect(await faces(page)).toEqual(["3", "3", "4", "5", "6"]);
   await expect(button(page, "스몰 스트레이트에 15점 기록")).toBeVisible();
   await expect(button(page, "라지 스트레이트에 0점 기록")).toBeVisible();
@@ -98,7 +98,7 @@ test("yacht dice opens inline; roll, keep, score, and a whole local game", async
   await page.screenshot({ path: `test-results/${info.project.name}-yacht-keep.png`, fullPage: true });
   await rollOnce(page);
   expect(await faces(page)).toEqual(["2", "3", "4", "5", "6"]);
-  await expect(rollButton(page)).toHaveText("굴리기 (1번 남음)");
+  await expect(rollButton(page)).toHaveText("굴리기×1");
   await button(page, "라지 스트레이트에 30점 기록").dblclick();
   await settled(page);
   await expect(page.locator("#yd-largeStraight-0")).toHaveText("30");
@@ -112,7 +112,7 @@ test("yacht dice opens inline; roll, keep, score, and a whole local game", async
   await secondTurn();
   await expect(page.locator("#move-count")).toHaveText("2 / 12 라운드");
   await expect(page.locator(".yd-pick")).toHaveCount(0);
-  await expect(rollButton(page)).toHaveText("굴리기 (3번 남음)");
+  await expect(rollButton(page)).toHaveText("굴리기×3");
   // Round 2: three rolls use the turn up; the dice can no longer be kept.
   for (let i = 0; i < 3; i++) await rollOnce(page);
   await expect(rollButton(page)).toBeDisabled();

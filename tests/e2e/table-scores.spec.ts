@@ -39,7 +39,7 @@ for (const [title, theme] of Object.entries(tables)) {
     await expect.poll(playing,wait).toEqual([size(theme)]);
     await photo("play");
     if (title === "구슬치기") {
-      await press(page.locator(".puzzle-panel").getByRole("button",{name:"힌트",exact:true}));
+      await press(page.locator(".board-assists").getByRole("button",{name:"힌트",exact:true}));
       const levels = page.locator(".puzzle-level");
       const centers = await levels.evaluateAll(nodes => {
         const box = nodes[0].parentElement!.getBoundingClientRect();

@@ -362,7 +362,7 @@ export function mountYacht(
       button.disabled = waiting || bot || s.over || !rolledOnce || s.rollsLeft === 0;
     }
     const rollButton = $<HTMLButtonElement>("yd-roll");
-    rollButton.textContent = s.over ? "굴리기" : `굴리기 (${s.rollsLeft}번 남음)`;
+    rollButton.textContent = s.over ? "굴리기" : `굴리기×${s.rollsLeft}`;
     rollButton.disabled =
       waiting || bot || s.over || s.rollsLeft === 0 || (rolledOnce && s.held.every(Boolean));
     $("yd-note").textContent =

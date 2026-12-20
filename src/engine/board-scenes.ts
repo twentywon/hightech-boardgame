@@ -96,19 +96,6 @@ export function shellMap(own: Own) {
   }
   return own(picture(c));
 }
-/** A soft round spot of light, white in the middle and fading to nothing: legal-move dots and the winning line. */
-export function softSpot(own: Own) {
-  if (typeof document === "undefined") return own(new T.Texture());
-  const { c, ctx } = paint(128),
-    g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(255,255,255,1)");
-  g.addColorStop(0.45, "rgba(255,255,255,0.75)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  return own(picture(c));
-}
-
 const mesh = (parent: T.Object3D, geometry: T.BufferGeometry, material: T.Material | T.Material[], x: number, y: number, z: number, shadow = false) => {
   const m = new T.Mesh(geometry, material);
   m.position.set(x, y, z);

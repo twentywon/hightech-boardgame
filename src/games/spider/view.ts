@@ -318,7 +318,7 @@ export class SpiderView {
     let material = this.faces.get(key);
     if (!material) {
       // The same faces as the other card games, untouched.
-      material = this.paint((ctx, w, h) => drawFace(ctx, w, h, key));
+      material = this.paint((ctx, w, h) => drawFace(ctx, w, h, key, "column"));
       this.faces.set(key, material);
     }
     return material;

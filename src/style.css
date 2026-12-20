@@ -843,14 +843,6 @@ dialog h2 {
   border-radius: 50%;
   box-shadow: 2px 3px 4px #0006;
 }
-.hint-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  padding: 16px 0;
-  min-height: 44px;
-}
 #pass-notice {
   background: #e9dfbd;
   color: #65532e;
@@ -865,9 +857,6 @@ dialog h2 {
     flex-wrap: wrap;
     justify-content: flex-end;
     max-width: 275px;
-  }
-  .game-sidebar .hint-toggle {
-    padding: 8px 0;
   }
 }
 .game-sidebar #black-count,
@@ -1711,7 +1700,7 @@ header, .library, dialog { font-synthesis: weight; }
 @media (max-width: 760px) {
   .jg-mini { transform: scale(0.82) rotateX(38deg) rotateZ(-12deg); }
 }
-#yd-roll { min-height: 54px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+#yd-roll { white-space:nowrap; min-height: 54px; border-radius: 12px; font-size: 15px; font-weight: 600; }
 
 /* ── Yut nori ─────────────────────────────────────────────── */
 .yut-art { background: radial-gradient(ellipse at 45% 40%, #d2b075, #8f6d3f); }
@@ -2001,7 +1990,7 @@ dialog .deed-list button:hover { background: var(--ink); color: var(--paper); }
 .board-area .board-bottom { justify-content:flex-start;gap:16px; }
 /* The panel is as tall as the table and scrolls inside itself. */
 @media (min-width: 761px) { .game-layout:not(.spider-game) .table-layout > aside.game-sidebar { height:0;min-height:100%;overflow-y:auto;overscroll-behavior:contain;padding-top:0;padding-bottom:0;padding-right:4px; } }
-.board-area .board-controls button, .board-area .board-controls button.primary, .board-area .board-controls .hint-toggle {
+.board-area .board-controls button, .board-area .board-controls button.primary {
   width:auto;min-height:36px;padding:0 15px;border-radius:999px;border:1.5px solid #16181a;background:#fff;color:#16181a;font-size:15px;font-weight:700;box-shadow:0 5px 12px #0005;cursor:pointer;
 }
 .board-area .board-controls button.primary { background:#204e43;border-color:#204e43;color:#fff; }
@@ -2010,7 +1999,6 @@ dialog .deed-list button:hover { background: var(--ink); color: var(--paper); }
 .board-area .board-controls button:disabled { opacity:.55;cursor:default; }
 .board-area .board-controls button, .board-area .board-controls .chess-confirm-slot { width:auto !important;flex:0 0 auto; }
 .board-area .board-controls .text-button { text-decoration:none; }
-.board-area .board-controls .hint-toggle { display:inline-flex;align-items:center;gap:6px;font-weight:600; }
 .board-area .board-controls .yd-dice { display:flex;gap:5px; }
 .board-area .board-controls .yd-die { min-width:46px;padding:0 6px;border-radius:10px;font-size:13px; }
 .board-area .board-controls .yd-die[aria-pressed="true"] { background:#16181a;color:#fff; }
@@ -2033,7 +2021,7 @@ dialog .deed-list button:hover { background: var(--ink); color: var(--paper); }
 @keyframes side-flash { 0%,40% { box-shadow:0 0 0 3px #b99a58; } 100% { box-shadow:0 0 0 3px #b99a5800; } }
 @media (orientation: landscape) and (max-height: 540px) {
   .board-area .board-controls { gap:4px 6px;max-width:calc(100% - 150px); }
-  .board-area .board-controls button, .board-area .board-controls button.primary, .board-area .board-controls .hint-toggle { min-height:32px;padding:0 11px;font-size:12px; }
+  .board-area .board-controls button, .board-area .board-controls button.primary { min-height:32px;padding:0 11px;font-size:12px; }
   .game-layout .game-sidebar .side-actions .input-help, .game-layout .game-sidebar .side-setup .setup-note { display:none; }
 }
 /* The panel's own buttons and the new-game form come last, whatever order a screen gives the rest. */
@@ -2058,17 +2046,16 @@ dialog .deed-list button:hover { background: var(--ink); color: var(--paper); }
 .board-area .board-controls { width:min(260px, calc(100% - 24px));max-width:none;flex-wrap:wrap;justify-content:flex-end;align-items:stretch;gap:6px; }
 .board-area .board-controls .assist, .board-area .board-controls .action-row, .board-area .board-controls .yut-moves,
 .board-area .board-controls > .pg-tools { display:contents; }
-.board-area .board-controls button, .board-area .board-controls button.primary, .board-area .board-controls .hint-toggle {
+.board-area .board-controls button, .board-area .board-controls button.primary {
   flex:1 1 calc(50% - 3px) !important;width:auto !important;min-width:0;padding:6px 10px;justify-content:center;text-align:center;white-space:normal;line-height:1.2;border-radius:12px !important;pointer-events:auto;
 }
-.board-area .board-controls .hint-toggle { min-height:44px;justify-content:center; }
 /* A label that does not fit breaks between words, never inside one. */
 .board-area .board-controls button { word-break:keep-all; }
 .board-area .board-controls .yut-moves button { flex-basis:100% !important; }
 .board-area .board-controls .input-help { flex:1 1 100%;text-align:center; }
 @media (orientation: landscape) and (max-height: 540px) {
   .board-area .board-controls { width:min(224px, calc(100% - 16px));gap:4px; }
-  .board-area .board-controls button, .board-area .board-controls button.primary, .board-area .board-controls .hint-toggle { padding:5px 8px;font-size:13px; }
+  .board-area .board-controls button, .board-area .board-controls button.primary { padding:5px 8px;font-size:13px; }
 }
 /* The screen's own buttons head the panel. */
 .game-sidebar .side-actions { order:-1;margin:0 0 12px; }
@@ -2086,7 +2073,7 @@ dialog .deed-list button:hover { background: var(--ink); color: var(--paper); }
 @keyframes cheer-spark { 0% { transform:translateY(0) scale(1);opacity:1; } 100% { transform:translateY(-170px) scale(.2);opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .board-cheer, .board-cheer span, .board-cheer i { animation:none; } .board-cheer i { display:none; } }
 /* A lone button, or the odd one of three, is as wide as the others would be. */
-.board-area .board-controls button, .board-area .board-controls .hint-toggle { max-width: calc(50% - 3px); }
+.board-area .board-controls button { max-width: calc(50% - 3px); }
 .board-area .board-controls .yut-moves button { max-width: none; }
 /* The status line keeps to the left of the buttons. */
 .board-area:has(.board-controls button:not([hidden], .sr-only)) > .board-hint { right: 272px; }
@@ -2094,8 +2081,7 @@ dialog .deed-list button:hover { background: var(--ink); color: var(--paper); }
 /* On the four board games the board is widest at the near edge and reaches into the lower corners:
    their buttons stand one under the other in the upper right, where the board has narrowed. */
 .game-layout:not(.yacht-game) .board-area .board-controls { top: 44px; bottom: auto; width: 128px; }
-.game-layout:not(.yacht-game) .board-area .board-controls button,
-.game-layout:not(.yacht-game) .board-area .board-controls .hint-toggle { flex-basis: 100% !important; max-width: none; }
+.game-layout:not(.yacht-game) .board-area .board-controls button { flex-basis:100% !important; max-width:none; }
 .game-layout:not(.yacht-game) .board-area:has(.board-controls button:not([hidden], .sr-only)) > .board-hint { right: 16px; }
 @media (orientation: landscape) and (max-height: 540px) {
   .game-layout:not(.yacht-game) .board-area .board-controls { top: 30px; width: 104px; }
@@ -2399,9 +2385,6 @@ dialog .stage-card small { font-size:12px;color:var(--ink-soft, #5c5a55); }
   .game-layout.tools-arrows .board-area .board-controls { bottom:30px;grid-template-columns:repeat(3, 50px) auto;grid-template-rows:42px 42px;gap:4px; }
   .game-layout.tools-arrows .board-area .board-controls button.pg-tool[style*="drop"] { height:38px;font-size:13px; }
 }
-/* 무르기 stands beside the arrows, where a game has it. */
-.game-layout.tools-arrows .board-area .board-controls #pg-undo { grid-area:drop;align-self:end;height:46px;width:auto !important;max-width:none !important;flex:none !important;padding:0 16px;border-radius:14px !important;white-space:nowrap; }
-@media (orientation: landscape) and (max-height: 540px) { .game-layout.tools-arrows .board-area .board-controls #pg-undo { height:38px; } }
 /* Many stages: smaller cards, five abreast. */
 dialog .stage-grid:has(.stage-card:nth-child(7)) { --columns: 5; --card-gap: 8px; }
 dialog .stage-grid:has(> :last-child:nth-child(8)) { --columns: 4; }
@@ -2431,7 +2414,7 @@ dialog .result-art + p:not(.result-text)::first-line { font-size:24px;font-weigh
 .puzzle-level small { font-size:11.5px;color:var(--ink-soft, #5c5a55); }
 .puzzle-level[aria-pressed="true"] { background:#16181a;border-color:#16181a;color:#fff; }
 .puzzle-level[aria-pressed="true"] small { color:#ffffffb0; }
-.puzzle-actions { display:grid;grid-template-columns:1fr 1fr;gap:6px; }
+.puzzle-actions { display:grid; gap:6px; }
 .puzzle-actions button { min-height:40px;border-radius:12px;white-space:nowrap;padding:0 6px; }
 .puzzle-panel #pz-next { min-height:46px;font-size:16px; }
 .puzzle-panel #pz-next[hidden] { display:none; }
@@ -2890,22 +2873,11 @@ html[data-game="badminton"] .game-layout.hud.panel-scoreboard aside.game-sidebar
 @media (prefers-reduced-motion: reduce) { .bd-jump.hint { animation:none;box-shadow:0 0 0 4px #ffc850; } }
 .bd-jump[hidden] { display:none; }
 html[data-capture] .bd-jump { display:none !important; }
-/* Patience (Klondike, FreeCell) sits at spider's table (its classes too): the figures and the two buttons stand in
-   the lower left corner, below the stock or the free cells, the buttons one under the other and the figures over
-   them, one under the other, so that both keep clear of the first column. */
-.patience-game .board-area .board-controls { width:112px; }
-.patience-game .board-area .board-controls button { flex-basis:100% !important;max-width:none; }
-html:is([data-game="klondike"], [data-game="freecell"]) .game-layout.hud .table-layout > aside.game-sidebar { bottom:122px; }
-html:is([data-game="klondike"], [data-game="freecell"]) .game-layout.hud aside.game-sidebar .solitaire-stats { flex-direction:column;gap:4px !important; }
-@media (orientation: landscape) and (max-height: 540px) {
-  .patience-game .board-area .board-controls { width:84px; }
-  html:is([data-game="klondike"], [data-game="freecell"]) .game-layout.hud .table-layout > aside.game-sidebar { bottom:100px; }
-  html:is([data-game="klondike"], [data-game="freecell"]) .game-layout.hud aside.game-sidebar .solitaire-stats { gap:0 !important; }
+/* Keep solitaire statistics inside the empty space below the side piles. */
+.patience-game.hud aside.game-sidebar .solitaire-stats { flex-direction:column; gap:4px !important; }
+@media (max-height:540px) {
+  .patience-game.hud aside.game-sidebar .solitaire-stats { gap:0 !important; }
 }
-/* FreeCell's deal number, asked for when a numbered deal is chosen. */
-#fc-number-row[hidden] { display:none !important; }
-#fc-number { width:100%;min-height:42px;padding:0 12px;border:1.5px solid #cfc6b2;border-radius:12px;background:#fff;color:#16181a;font:inherit;font-size:16px;font-variant-numeric:tabular-nums; }
-#fc-number:focus-visible { outline:3px solid var(--brass, #c9a85c);outline-offset:1px; }
 /* 당구 (carom billiards): the tip picker (당점), a small ball in the table's lower right corner, and the score on a
    lit board of its own at the lower left (the scoreboard panel), each side's points over its target. */
 .ca-tip { position:absolute;right:var(--control-right);bottom:44px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;-webkit-user-select:none;user-select:none; }
@@ -3199,7 +3171,6 @@ html[data-game="continent-conquest"] .game-layout .board-area .board-controls:no
 .tx-info:hover:not(:disabled), .tx-cancel:hover:not(:disabled) { background:#3a414b; }
 .tx-move { translate:calc(-1 * var(--rx) - 50%) calc(-1 * var(--ry) - 50%);border-left:5px solid #3d8bff; }
 .tx-act { translate:calc(var(--rx) - 50%) calc(-1 * var(--ry) - 50%);border-left:5px solid #e8463a; }
-.tx-undo { translate:calc(-1 * var(--rx) - 50%) calc(var(--ry) - 50%);border-left:5px solid #9a8f80; }
 .tx-wait { translate:calc(var(--rx) - 50%) calc(var(--ry) - 50%);border-left:5px solid #e0b64a; }
 .tx-info { translate:-50% calc(var(--ry) * 1.95 - 50%);min-width:0;height:28px;font-size:12px;background:#2a2f36;color:#fff6dc; }
 .tx-cancel { left:auto;top:auto;right:114px;bottom:44px;min-width:0;background:#2a2f36;color:#fff6dc; }
@@ -3997,17 +3968,41 @@ html[data-capture] :is(.ld-hud, .ld-pad) { display:none !important; }
   box-shadow:0 2px 8px #0002 !important; filter:none;
 }
 #app .board-pause .pause-icon i { width:16px; height:20px; border-width:0 6px; }
-#app .pause-menu { width:min(340px, 92vw); max-height:94dvh; padding:clamp(16px, 4vh, 32px); text-align:center; }
-#app .pause-menu::backdrop { background:rgb(9 17 20 / 60%); backdrop-filter:blur(5px); }
-#app .pause-menu h2 { margin:0 0 16px; }
-#app .pause-menu .game-top, #app .pause-menu .game-actions {
-  display:flex; flex-direction:column; align-items:stretch; width:100%; height:auto; max-width:none; gap:8px; margin:0; padding:0;
+/* The pause sheet uses the original table controls, including an extra row for an online room. */
+#app .pause-menu {
+  width:min(398px, 92vw); max-height:94dvh; padding:clamp(14px, 4vh, 26px); text-align:center;
+  border:1px solid #ffffffa6; border-radius:24px; background:#faf7ef; color:#172e2a;
+  box-shadow:0 22px 80px #09191752;
 }
-#app .pause-menu .game-top { margin-top:8px; }
-#app .pause-menu .game-top > div:first-child { order:1; }
-#app .pause-menu button { width:100%; min-height:42px; padding:8px; font-size:15px; border-radius:12px; }
-#app .pause-menu #back { color:#a5312a; border:1px solid #c8847c; background:transparent; }
-#app .pause-menu #back:hover, #app .pause-menu #back:focus-visible { border-color:#a5312a; background:#f9e6df; }
+#app .pause-menu[open] { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:clamp(8px, 2.6vh, 12px); }
+#app .pause-menu::backdrop { background:rgb(8 22 24 / 62%); backdrop-filter:blur(6px); }
+#app .pause-menu h2 {
+  grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:10px;
+  margin:0 0 4px; font-size:clamp(20px, 5.6vh, 24px); font-weight:800; line-height:1.3;
+}
+#app .pause-menu h2::before { content:""; width:4px; height:.75em; border-inline:5px solid #266457; }
+#app .pause-menu :is(.game-top,.game-top > div) { display:contents; }
+#app .pause-menu button {
+  display:flex; flex-direction:column; gap:6px; justify-content:center; align-items:center; margin:0;
+  width:100%; min-height:clamp(74px, 21vh, 98px); padding:8px; font-size:16px; font-weight:750;
+  line-height:1.25; border-radius:16px; color:#203b36; border:1px solid #dcd6c8; background:#fffefa;
+  box-shadow:0 2px 2px #322b170b; transition:background .12s, transform .12s;
+}
+#app .pause-menu button[hidden], #app .pause-menu #restart::before { display:none; }
+#app .pause-menu button svg { flex:none; }
+#app .pause-menu #resume { color:#fff; border-color:#185343; background:#185343; }
+#app .pause-menu #resume svg { width:32px; }
+#app .pause-menu #restart { order:1; }
+#app .pause-menu #rules { order:2; }
+#app .pause-menu #back { order:3; color:#a4392d; border-color:#deaca1; background:#fff5ef; }
+#app .pause-menu #net-room { order:4; grid-column:1/-1; min-height:42px; flex-direction:row; }
+#app .pause-menu #net-room svg { width:21px; height:21px; }
+#app .pause-menu button:hover { filter:brightness(.96); }
+#app .pause-menu button:active { transform:scale(.97); }
+#app .pause-menu button:focus-visible { outline:3px solid #cb8a2a; outline-offset:1px; }
+@media (max-height:330px) {
+  #app .pause-menu button { flex-direction:row; min-height:54px; }
+}
 
 /* Reserve the full sheet for scoring, including the total, at typical laptop heights. */
 @media (max-height: 790px) {
@@ -4178,6 +4173,104 @@ html[data-game="world-tour"] .game-layout.hud .tour-deeds b { overflow-wrap:anyw
 html[data-game="battleship"] .board-area .board-controls { width:min(396px, 45vw); flex-wrap:nowrap; }
 html[data-game="battleship"] .board-area .board-controls button { flex:0 1 33% !important; max-width:33%; padding-inline:4px; }
 html[data-game="battleship"] .game-layout.hud aside.game-sidebar .fleet .ship.waiting svg { opacity:.58; }
+
+/* Use the same hand for undo, hints and resets. Other actions keep their game-specific layout. */
+.game-layout { --assist-size:46px; }
+.game-layout .board-assists {
+  position:absolute; left:var(--control-left); bottom:var(--control-bottom); z-index:6;
+  display:flex; align-items:center; gap:7px; pointer-events:none;
+}
+.game-layout .board-assists button {
+  pointer-events:auto; display:inline-flex; align-items:center; justify-content:center; flex:none;
+  min-height:var(--assist-size); min-width:76px; padding:0 15px; margin:0; white-space:nowrap;
+  font-size:15px; line-height:1.2; font-weight:750; border-radius:14px; color:#173832;
+  background:#fffdf6; border:1px solid #18332c44; box-shadow:0 2px 8px #081c213b;
+}
+.game-layout .board-assists button:disabled { opacity:.73; color:#46534f; cursor:default; }
+.game-layout .board-assists button:enabled:active { background:#dfefe8; }
+.game-layout .board-assists button[hidden], html[data-capture] .board-assists { display:none !important; }
+.game-layout .board-assists button[id$="hint"]::before {
+  content:""; width:1.2em; height:1.2em; margin-right:.26em; background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17C9 14 5 14 5 9a7 7 0 0 1 14 0c0 5-4 5-4 8zM10 21h4'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#app .game-layout.hud:has(.board-assists button:not([hidden])) .table-layout > aside.game-sidebar {
+  bottom:calc(var(--control-bottom) + var(--assist-size) + 9px);
+}
+#app .board-controls #yd-roll {
+  white-space:nowrap; max-width:none; flex:0 0 auto !important; min-width:124px;
+  min-height:48px !important; padding-inline:18px; font-size:17px; font-variant-numeric:tabular-nums;
+}
+@media (max-height:540px), (max-width:900px) {
+  .game-layout { --assist-size:42px; }
+  .game-layout .board-assists { gap:5px; }
+  .game-layout .board-assists button { font-size:13px; padding:0 10px; min-width:65px; }
+  #app .board-controls #yd-roll { min-width:106px; min-height:44px !important; font-size:16px; }
+}
+/* Keep the small move counter off the buttons and remove the decorative text behind them. */
+.board-area:has(.board-assists button:not([hidden])) .board-bottom {
+  bottom:calc(3px + env(safe-area-inset-bottom, 0px)); left:var(--control-left); line-height:12px;
+  letter-spacing:.04em; font-size:10px; color:white; text-shadow:0 1px 2px #000, 0 0 4px #000;
+}
+.board-area:has(.board-assists button:not([hidden])) .board-bottom > span:first-child { display:none; }
+
+/* The puzzle camera and input mapping both follow the actual remaining canvas height.
+   Even a beaker or tile on the bottom row stays wholly above the toolbar. */
+#app .game-layout:has(.puzzle-panel) .board-area {
+  --control-bottom:calc(10px + env(safe-area-inset-bottom, 0px));
+  --puzzle-bar:calc(var(--control-bottom) + var(--assist-size) + 10px);
+  background:#f4f0e7;
+}
+#app .game-layout:has(.puzzle-panel) #board { height:calc(100dvh - var(--puzzle-bar)) !important; }
+#app .game-layout:has(.puzzle-panel) .board-bottom {
+  left:auto; bottom:calc(var(--control-bottom) + var(--assist-size) / 2 - 7px);
+  right:var(--control-right); color:#3e5149; font-size:13px; font-weight:700; text-shadow:none;
+}
+#app .game-layout:has(.puzzle-panel) .board-area:has(.board-controls button:not([hidden], .sr-only)) .board-bottom {
+  bottom:calc(var(--puzzle-bar) + 6px); color:#fff; text-shadow:0 1px 3px #000;
+}
+.game-layout:has(.puzzle-panel) .board-assists button {
+  border-color:#d1cabd; box-shadow:0 2px 3px #302c2112;
+}
+.game-layout:has(.puzzle-panel) .board-assists button:disabled { opacity:1; background:#eae6dc; color:#706f68; }
+@media (max-width:740px) {
+  .game-layout:has(.puzzle-panel) .board-assists button { min-width:58px; padding-inline:7px; }
+}
+html[data-capture] #app .game-layout:has(.puzzle-panel) #board { height:100dvh !important; }
+/* During touch deployment, give the full height to the active chart. */
+html[data-game="battleship"] .board-area .board-controls:has(#sea-confirm:not([hidden])) {
+  flex-direction:column; width:clamp(94px, 16vw, 148px); gap:8px;
+}
+html[data-game="battleship"] .board-area .board-controls:has(#sea-confirm:not([hidden])) button {
+  flex:none !important; max-width:none; font-size:clamp(14px, 2vw, 17px); white-space:nowrap;
+}
+html[data-game="battleship"] .board-area #sea-confirm { border-color:#ffda49; background:#ffda49; color:#242316; }
+html[data-game="battleship"] .board-area #sea-confirm:disabled { background:#283338; color:#fff; opacity:1; border-color:#fff7; }
+html[data-game="battleship"] .board-area #sea-confirm:hover:enabled { background:#ffe896; }
+html[data-game="battleship"] .game-layout.hud:has(#sea-confirm:not([hidden])) aside.game-sidebar .fleet {
+  display:grid !important; grid-template-columns:repeat(3, auto); gap:4px !important;
+}
+html[data-game="battleship"] .game-layout.hud:has(#sea-confirm:not([hidden])) aside.game-sidebar .fleet .ship svg {
+  width:calc(var(--cells) * clamp(9px, 1.5vw, 15px)); height:12px;
+}
+html[data-game="battleship"] .game-layout.hud:has(#sea-confirm:not([hidden])) aside.game-sidebar li:has(.fleet) {
+  display:flex; flex-direction:column; align-items:flex-start; gap:3px; position:relative;
+}
+html[data-game="battleship"] .game-layout.hud:has(#sea-confirm:not([hidden])) aside.game-sidebar li:has(.fleet) > .yut-dot { display:none; }
+@media (max-aspect-ratio:19/10) {
+  html[data-game="battleship"] .game-layout.hud:has(#sea-confirm:not([hidden])) aside.game-sidebar .fleet {
+    grid-template-columns:repeat(2, auto);
+  }
+}
+/* Keep both battle charts clear by setting the fleet strip beside undo. */
+#app .game-layout.hud:has(#sea-confirm[hidden]) .table-layout > aside.game-sidebar {
+  left:calc(var(--control-left) + 112px); bottom:var(--control-bottom);
+}
+@media (max-height:540px), (max-width:900px) {
+  #app .game-layout.hud:has(#sea-confirm[hidden]) .table-layout > aside.game-sidebar {
+    left:calc(var(--control-left) + 91px);
+  }
+  html[data-game="battleship"] .game-layout.hud aside.game-sidebar .fleet .ship svg { width:calc(var(--cells) * 1.52vw); }
+}
 
 /* Opaque between private turns, with no board or controls reachable underneath. */
 .game-layout:has(> .turn-cover) .table-layout { visibility:hidden; }

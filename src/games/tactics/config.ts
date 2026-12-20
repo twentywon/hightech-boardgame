@@ -35,7 +35,7 @@ export const tacticsConfig: PointConfig<State> = {
   tools: [
     { label: "이동", point: AIM_MOVE, onBoard: true },
     { label: "공격", point: AIM_ACT, onBoard: true, text: (state) => (activeUnit(state).job === "healer" ? "회복" : "공격") },
-    { label: "되돌리기", point: UNDO, onBoard: true },
+    { label: "되돌리기", point: UNDO, assist: true, show: () => true },
     { label: "대기", point: WAIT, onBoard: true },
     { label: "취소", point: CANCEL, onBoard: true },
   ],
@@ -126,7 +126,7 @@ export const tacticsConfig: PointConfig<State> = {
         `비밀 하나: 치유사가 자기 편에 홀로 남으면 <b>천사</b>로 변합니다. ${ANGEL_RANGE}칸 안의 어떤 적이든 한 번에 쓰러뜨리지만, 한 대만 맞아도 쓰러집니다.`,
       ),
     ),
-  help: "마우스·터치: 병사 옆의 이동·공격·대기·되돌리기를 누른 뒤 칸을 누릅니다<br>키보드: 방향키로 칸을 고르고 Enter, M 이동 · A 공격 · W 대기 · U 되돌리기",
+  help: "마우스·터치: 병사 옆에서 이동·공격·대기를 고릅니다. 되돌리기는 왼쪽 아래에 있습니다<br>키보드: 방향키로 칸을 고르고 Enter, M 이동 · A 공격 · W 대기 · U 되돌리기",
   sides: SIDES,
   startWord: "전장에 나서기",
 };

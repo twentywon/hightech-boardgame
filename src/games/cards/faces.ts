@@ -38,11 +38,63 @@ const GLYPH: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" }
 const SYMBOL = '"Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif';
 // The border of the card back.
 const PAPER = "#f4efe2";
+/** Reserve the visible edge of each card for a high-contrast index.
+ * Cards in columns overlap from below, held cards overlap from the right. */
+type IndexStyle = "column" | "hand" | "fan" | "single";
+export const largeCards = () =>
+  typeof matchMedia === "function" && matchMedia("(pointer: coarse), (max-height: 540px), (max-width: 620px)").matches;
+
+function largeIndex(ctx: CanvasRenderingContext2D, w: number, h: number, key: string, style: IndexStyle, image?: HTMLImageElement) {
+  const suit = key.slice(-1), rank = key.slice(0, -1);
+  ctx.save();
+  ctx.scale(w / 280, h / 420);
+  ctx.fillStyle = suit === "H" || suit === "D" ? "#bc102c" : "#101926";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  const number = (x: number, baseline: number, size: number, width: number) => {
+    ctx.font = `900 ${size}px Arial, sans-serif`;
+    ctx.fillText(rank, x, baseline, width);
+  };
+  const symbol = (x: number, baseline: number, size: number, width: number) => {
+    ctx.font = `${size}px ${SYMBOL}`;
+    ctx.fillText(GLYPH[suit], x, baseline, width);
+  };
+  if (style === "single") {
+    number(140, 219, 248, 250);
+    symbol(140, 370, 162, 150);
+  } else {
+    const column = style === "column";
+    if (column) {
+      number(78, 113, 137, 132);
+      symbol(207, 111, 124, 111);
+    } else if (style === "hand") {
+      number(70, 137, 170, 118);
+      symbol(66, 247, 116, 108);
+    } else {
+      // A tightly fanned Old Maid hand only exposes a narrow wedge.
+      number(52, 114, 139, 82);
+      symbol(52, 207, 96, 84);
+    }
+    const x = column ? 140 : 192, y = column ? 264 : 286;
+    const half = column ? 80 : 67;
+    if (image?.complete && image.naturalWidth && ["J", "Q", "K"].includes(rank)) {
+      // Keep the painted court, without repeating the small original corners.
+      const iw = image.naturalWidth, ih = image.naturalHeight;
+      ctx.drawImage(image, iw * 0.17, ih * 0.055, iw * 0.66, ih * 0.89, x - half, y - half * 1.55, half * 2, half * 3.1);
+    } else symbol(x, y + 78, 213, half * 2);
+  }
+  ctx.restore();
+}
+
 /** Paints the face of `key` (rank then suit letter, such as "10D"). */
-export function drawFace(ctx: CanvasRenderingContext2D, w: number, h: number, key: string) {
+export function drawFace(ctx: CanvasRenderingContext2D, w: number, h: number, key: string, style: IndexStyle) {
   const image = pictures.get(key);
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
+  if (largeCards()) {
+    largeIndex(ctx, w, h, key, style, image);
+    return;
+  }
   if (image?.complete && image.naturalWidth) ctx.drawImage(image, 0, 0, w, h);
   else {
     // A plain drawn face stands in for a picture that has not decoded.

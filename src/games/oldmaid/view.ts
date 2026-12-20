@@ -41,7 +41,7 @@ export class OldMaidView extends DeckView<State> {
   private held: Grip[] = [];
   /** `net`: over Wi-Fi, where the cards out of my sight are blind ones (`deck/blind.ts`). */
   constructor(host: HTMLElement, quality: "high" | "low", net = false) {
-    super(host, quality, 53, false, net, foilBack("#b83d57", "#56254e", "#ffe0a0"));
+    super(host, quality, 53, false, net, foilBack("#b83d57", "#56254e", "#ffe0a0"), "fan");
     this.renderer.setClearColor("#392232");
     // Daylight from the windows at the left, and the room's even light from above.
     this.scene.add(new T.HemisphereLight("#fffaf0", "#8a7660", 1.7));

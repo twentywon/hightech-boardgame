@@ -96,7 +96,7 @@ export abstract class TableView<S> implements PointView<S> {
       if (down === null) return;
       const at = ground(e);
       // A view may take the gesture for itself (a flick): the tap is then not a pick.
-      dragging = !!at && this.dragStart(this.under(this.ray.ray), at);
+      dragging = !!at && this.dragStart(this.under(this.ray.ray), at, e.pointerType);
       if (dragging) el.setPointerCapture(e.pointerId);
     });
     el.addEventListener("pointercancel", () => {
@@ -203,7 +203,7 @@ export abstract class TableView<S> implements PointView<S> {
   protected floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   /** A press on `point` (or -1) at a place on the floor; true to follow it as a drag instead of a pick. */
   /** `y` is the height of that place, which matters only when the floor is an upright plane. */
-  protected dragStart(_point: number, _at: { x: number; y: number; z: number }) {
+  protected dragStart(_point: number, _at: { x: number; y: number; z: number }, _pointerType: string) {
     return false;
   }
   protected dragMove(_at: { x: number; y: number; z: number }) {}

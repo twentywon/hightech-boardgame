@@ -264,7 +264,8 @@ test("marble shooting: the difficulty is asked on sitting down, and the panel hi
   await expect(panel.locator("#pz-stage")).toHaveText("아주 쉬움 · 스테이지 1");
   await expect(panel.locator(".puzzle-level")).toHaveCount(5);
   await expect(panel.locator('.puzzle-level[aria-pressed="true"]')).toContainText("아주 쉬움");
-  for (const name of ["힌트", "무르기", "처음부터", "다른 퍼즐"]) await expect(panel.getByRole("button", { name, exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "다른 퍼즐" })).toBeVisible();
+  for (const name of ["힌트", "무르기", "처음부터"]) await expect(page.locator(".board-assists").getByRole("button", { name, exact: true })).toBeVisible();
   await expect(panel.locator("#pz-next")).toBeHidden();
   // A tray was laid as the screen was set up; the card pressed in the window lays the second, the one chosen.
   layTray(6, random);
@@ -285,7 +286,7 @@ test("marble shooting: the difficulty is asked on sitting down, and the panel hi
       await page.keyboard.press("Enter");
     };
   // A hint says what to do and a shot is made; undo and 처음부터 both bring the tray back.
-  await panel.getByRole("button", { name: "힌트", exact: true }).click();
+  await page.locator(".board-assists").getByRole("button", { name: "힌트", exact: true }).click();
   await expect(page.locator("#turn")).toContainText("화살표");
   // The panel does not count the marbles.
   await expect(page.locator(".solo-stat")).toHaveCount(0);
@@ -295,13 +296,13 @@ test("marble shooting: the difficulty is asked on sitting down, and the panel hi
   await expect(count(page)).toHaveText("1수", { timeout: 20000 });
   await rest(page);
   await expect(page.locator("#turn")).toContainText("구슬 3개");
-  await panel.getByRole("button", { name: "무르기", exact: true }).click();
+  await page.locator(".board-assists").getByRole("button", { name: "무르기", exact: true }).click();
   await expect(page.locator("#turn")).toContainText("구슬 4개");
   await page.locator("canvas").focus();
   await shoot(way[0]);
   await expect(count(page)).toHaveText("1수", { timeout: 20000 });
   await rest(page);
-  await panel.getByRole("button", { name: "처음부터", exact: true }).click();
+  await page.locator(".board-assists").getByRole("button", { name: "처음부터", exact: true }).click();
   await expect(count(page)).toHaveText("0수");
   await expect(page.locator("#turn")).toContainText("구슬 4개");
   // Solved: no window comes up; the panel offers the next stage.
@@ -361,7 +362,7 @@ test("water pouring: the level is asked, pours are counted against the fewest, a
   // No count of pours or of the fewest is shown (the user asked).
   await expect(page.locator(".solo-stat")).toHaveCount(0);
   const panel = page.locator(".puzzle-panel");
-  await panel.getByRole("button", { name: "힌트", exact: true }).click();
+  await page.locator(".board-assists").getByRole("button", { name: "힌트", exact: true }).click();
   await expect(page.locator("#turn")).toContainText("화살표");
   // The vessels are walked by the arrow keys: the first press stands on the first, then one step a vessel.
   let cursor = 0;
@@ -379,7 +380,7 @@ test("water pouring: the level is asked, pours are counted against the fewest, a
     await rest(page);
     if (n === 0) {
       // One pour can be taken back.
-      await panel.getByRole("button", { name: "무르기", exact: true }).click();
+      await page.locator(".board-assists").getByRole("button", { name: "무르기", exact: true }).click();
       await expect(count(page)).toHaveText("0수");
       await page.locator("canvas").focus();
       await go(move.from);
@@ -444,7 +445,7 @@ test("river crossing: a wrong crossing is shown as a failure and taken back, and
   await rest(page);
   await page.waitForTimeout(1600);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await panel.locator("#pz-restart").click();
+  await page.locator(".board-assists #pz-restart").click();
   await expect(count(page)).toHaveText("0수");
   await rest(page);
   await home();
@@ -514,7 +515,7 @@ test("tower of Hanoi: discs are chosen, a move is taken back, and the tower is m
   const panel = page.locator(".puzzle-panel"),
     pegs = walker(page, 3, 0);
   let state = tower.createGame(3);
-  await panel.getByRole("button", { name: "힌트", exact: true }).click();
+  await page.locator(".board-assists").getByRole("button", { name: "힌트", exact: true }).click();
   await expect(page.locator("#turn")).toContainText("화살표");
   await pegs.home();
   for (let n = 0; state.winner === null; n++) {
@@ -524,7 +525,7 @@ test("tower of Hanoi: discs are chosen, a move is taken back, and the tower is m
     await expect(count(page)).toHaveText(`${n + 1}수`, { timeout: 20000 });
     await rest(page);
     if (n === 0) {
-      await panel.getByRole("button", { name: "무르기", exact: true }).click();
+      await page.locator(".board-assists").getByRole("button", { name: "무르기", exact: true }).click();
       await expect(count(page)).toHaveText("0수");
       await pegs.home();
       await pegs.go(move.from);

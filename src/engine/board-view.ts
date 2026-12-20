@@ -7,7 +7,7 @@ import * as T from "three";
 import { SPACING, fromWorld, toWorld } from "../games/gomoku/coordinates";
 import type { Point, State } from "../games/gomoku/rules";
 import { disposeScene, afterGPUFrame, aim, realism, glossy, fall, hop, fitCanvas } from "./scene-utils";
-import { discGeometry, gomokuRoom, lensGeometry, reversiBoard, reversiStudy, shellMap, softSpot } from "./board-scenes";
+import { discGeometry, gomokuRoom, lensGeometry, reversiBoard, reversiStudy, shellMap } from "./board-scenes";
 import {
   FOV,
   SUBJECTS,
@@ -88,7 +88,6 @@ export class BoardView {
   readonly scene = new T.Scene();
   readonly camera = new T.PerspectiveCamera(FOV, 1, 0.1, 60);
   private stones = new T.Group();
-  private hints = new T.Group();
   private labels: T.Mesh | null = null;
   private suggestion: T.Mesh | null = null;
   private discs = new Map<number, T.Mesh>();
@@ -229,7 +228,7 @@ export class BoardView {
       this.scene.add(new T.LineSegments(lines, new T.LineBasicMaterial({ color: "#2e2012", transparent: true, opacity: 0.82 })));
     }
     realism(this.renderer, this.scene);
-    this.scene.add(this.stones, this.win, this.hints);
+    this.scene.add(this.stones, this.win);
     this.suggestion = new T.Mesh(
       this.variant === "reversi"
         ? new T.RingGeometry(0.2, 0.26, 40)
@@ -404,9 +403,6 @@ export class BoardView {
     stoneMaterial: T.Material | T.Material[] | null;
     white: T.Material | null;
     ring: Map<string, { geometry: T.BufferGeometry; material: T.Material }>;
-    /** A soft spot of light (legal-move dots, the winning line) and its picture. */
-    spot: T.Texture;
-    dot: { geometry: T.BufferGeometry; material: T.Material } | null;
     beam: { geometry: T.BufferGeometry; material: T.Material } | null;
   } | null = null;
   /**
@@ -430,8 +426,6 @@ export class BoardView {
           ? null
           : glossy({ color: "#eeeae1", map: shellMap(keep), roughness: 0.32, metalness: 0.02 }, 0.55),
         ring: new Map(),
-        spot: softSpot(keep),
-        dot: null,
         beam: null,
       };
     }
@@ -453,17 +447,6 @@ export class BoardView {
       this.assets.ring.set(key, entry);
     }
     const mesh = new T.Mesh(entry.geometry, entry.material);
-    mesh.rotation.x = -Math.PI / 2;
-    return mesh;
-  }
-  /** A soft round dot of light lying on the board, for a square that can be played. */
-  private dot() {
-    const assets = this.assets;
-    assets.dot ??= {
-      geometry: new T.PlaneGeometry(0.3, 0.3),
-      material: new T.MeshBasicMaterial({ map: assets.spot, color: "#fff4cf", transparent: true, opacity: 0.55, depthWrite: false }),
-    };
-    const mesh = new T.Mesh(assets.dot.geometry, assets.dot.material);
     mesh.rotation.x = -Math.PI / 2;
     return mesh;
   }
@@ -657,16 +640,6 @@ export class BoardView {
     this.ghost.visible = false;
     if (state.winner) this.zoomToWin();
   }
-  setHints(points: Point[]) {
-    this.clearGroup(this.hints);
-    this.dirty = true;
-    for (const p of points) {
-      const v = this.world(p),
-        mark = this.dot();
-      mark.position.set(v.x, 0.186, v.z);
-      this.hints.add(mark);
-    }
-  }
   renderReversi(state: ReversiState, animate = true) {
     this.dirty = true;
     this.flips = [];
@@ -740,19 +713,18 @@ export class BoardView {
     disposeScene(this.scene);
     if (this.shared) {
       // Shared assets may not be attached to any mesh at this moment.
-      const { stone, stoneMaterial, white, ring, spot, dot, beam } = this.shared;
+      const { stone, stoneMaterial, white, ring, beam } = this.shared;
       stone.dispose();
       for (const m of [stoneMaterial, white].flat()) {
         (m as T.MeshStandardMaterial | null)?.map?.dispose();
         m?.dispose();
       }
-      for (const r of [...ring.values(), dot, beam]) {
+      for (const r of [...ring.values(), beam]) {
         if (!r) continue;
         r.geometry.dispose();
         (r.material as T.MeshBasicMaterial).map?.dispose();
         r.material.dispose();
       }
-      spot.dispose();
       this.shared = null;
     }
     // The board's and the room's own textures (relief maps among them), whatever holds them now.

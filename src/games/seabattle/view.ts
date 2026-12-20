@@ -352,7 +352,13 @@ export class SeaBattleView extends TableView<State> {
   private latest: T.Mesh;
   private reticle: T.Mesh;
   private stacked = false;
-  private ghost: T.Mesh;
+  private ghost = new T.Group();
+  private ghostInk = this.own(new T.MeshBasicMaterial({ color: "#ffdc58", transparent: true, opacity: 0.86, depthWrite: false, depthTest: false }));
+  private confirmShip = document.createElement("button");
+  private readonly touchLayout = matchMedia("(pointer: coarse)").matches;
+  // Kept only in this view. Only the confirmation sends a move, even online.
+  private anchor: number | null = null;
+  private focusSide: number | null = null;
   private hovered = -1;
   private laid: State["fleets"] | null = null;
   /** The water over each chart, and its moving relief where a graphics card draws. */
@@ -527,7 +533,22 @@ export class SeaBattleView extends TableView<State> {
     this.reticle = new T.Mesh(this.own(new T.PlaneGeometry(0.5, 0.5).rotateX(-Math.PI / 2)), this.own(new T.MeshBasicMaterial({ map: this.own(crosshair()), transparent: true, depthWrite: false })));
     this.reticle.visible = false;
     this.reticle.renderOrder = 5;
-    this.ghost = new T.Mesh(this.own(new T.BoxGeometry(1, 0.16, 0.3)), this.own(new T.MeshBasicMaterial({ color: "#ffd24a", transparent: true, opacity: 0.6, depthWrite: false })));
+    const tile = this.own(new T.BoxGeometry(CELL * 0.88, 0.018, CELL * 0.8));
+    for (let i = 0; i < FLEET[0][1]; i++) {
+      const square = new T.Mesh(tile, this.ghostInk);
+      square.position.x = i * CELL;
+      square.renderOrder = 9;
+      this.ghost.add(square);
+    }
+    this.confirmShip.id = "sea-confirm";
+    this.confirmShip.className = "primary";
+    this.confirmShip.type = "button";
+    this.confirmShip.hidden = true;
+    this.confirmShip.onclick = () => {
+      const bow = this.previewBow();
+      if (bow !== null && this.marks.targets.includes(bow)) this.onPick(bow);
+    };
+    host.parentElement?.querySelector(".board-controls")?.append(this.confirmShip);
     this.ghost.visible = false;
     this.scene.add(this.cursor, this.latest, this.ghost, this.reticle);
     this.begin();
@@ -592,6 +613,20 @@ export class SeaBattleView extends TableView<State> {
       leg.position.set(1.0 - Math.cos(turn) * 0.7, -0.17, -4.75 + Math.sin(turn) * 0.7);
     }
   }
+  sync(state: State, animate = true) {
+    const before = this.state, side = layingSide(state);
+    if (state.phase !== "place" || !before || before.phase !== state.phase || layingSide(before) !== side ||
+        before.fleets[side].length !== state.fleets[side].length) {
+      this.anchor = null;
+      this.hovered = -1;
+    }
+    const focus = state.phase === "place" && this.touchLayout ? side : null;
+    const reframe = focus !== this.focusSide;
+    this.focusSide = focus;
+    super.sync(state, animate);
+    if (reframe) this.resize();
+    else this.mark(this.marks);
+  }
   protected layout(aspect: number) {
     // Side by side on a wide screen, set back a little so that the fleets' board has the band before them (the user
     // asked for it at the lower left); one above the other, the target farther, on a narrow one.
@@ -599,15 +634,20 @@ export class SeaBattleView extends TableView<State> {
     const band = bandFor(aspect);
     this.seas[0].position.set(this.stacked ? 0 : -APART, 0, this.stacked ? APART : -band);
     this.seas[1].position.set(this.stacked ? 0 : APART, 0, this.stacked ? -APART : -band);
+    this.seas.forEach((sea, side) => {
+      sea.visible = this.focusSide === null || side === this.focusSide;
+      if (side === this.focusSide) sea.position.set(0, 0, 0);
+    });
     // Brass caps only on the outer corners: where the two tables meet, the rails run on.
     this.seas.forEach((sea, side) =>
       sea.children.forEach((part) => {
         const corner = part.userData.corner as { x: number; z: number } | undefined;
-        if (corner) part.visible = this.stacked ? corner.z !== (side ? 1 : -1) : corner.x !== (side ? -1 : 1);
+        if (corner) part.visible = this.focusSide !== null || (this.stacked ? corner.z !== (side ? 1 : -1) : corner.x !== (side ? -1 : 1));
       }),
     );
   }
   protected subject(aspect: number): TableSubject {
+    if (this.focusSide !== null) return { half: aspect > 1 ? 4.5 : 3.3, halfZ: 3.08, height: 0.45, lookY: 0, tilt: 1.43 };
     return aspect < 0.95
       ? { half: 3.1, halfZ: 6.1, height: 0.8, lookY: 0, tilt: 1.12 }
       : { half: 6.1, halfZ: 3.1 + bandFor(aspect), height: 0.8, lookY: 0, tilt: 0.9 };
@@ -619,7 +659,11 @@ export class SeaBattleView extends TableView<State> {
     return { x: sea.x + ((cell % SIZE) - 4.5) * CELL, z: sea.z + (Math.floor(cell / SIZE) - 4.5) * CELL };
   }
   protected spots(): Spot[] {
-    return Array.from({ length: CELLS * 2 }, (_, point) => ({ ...this.at(point), y: 0, r: CELL * 0.62, point }));
+    const start = (this.focusSide ?? 0) * CELLS;
+    return Array.from({ length: this.focusSide === null ? CELLS * 2 : CELLS }, (_, i) => {
+      const point = start + i;
+      return { ...this.at(point), y: 0, r: CELL * 0.71, point };
+    });
   }
   /**
    * A hull seen from above: a flat transom at the stern (-x), the sides running forward and drawing in to a pointed bow
@@ -989,6 +1033,38 @@ export class SeaBattleView extends TableView<State> {
     if (this.puffs.length >= SMOKE) this.puffs.shift();
     this.puffs.push({ x: x + (Math.random() - 0.5) * 0.08, y, z: z + (Math.random() - 0.5) * 0.08, vx: (Math.random() - 0.5) * 0.12, vy: 0.35 + Math.random() * 0.25, vz: -0.05 - Math.random() * 0.08, age: 0, life, dark });
   }
+  // A finger may slide across the chart. The last preview stays after it lifts.
+  protected dragStart(_point: number, at: { x: number; z: number }, pointer: string) {
+    if (pointer === "mouse" || this.state?.phase !== "place") return false;
+    this.hovered = -1;
+    this.dragMove(at);
+    return true;
+  }
+  protected dragMove(at: { x: number; z: number }) {
+    if (this.state?.phase !== "place") return;
+    const side = layingSide(this.state), centre = this.seas[side].position,
+      col = Math.floor((at.x - centre.x + SIDE / 2) / CELL),
+      row = Math.floor((at.z - centre.z + SIDE / 2) / CELL);
+    if (col < 0 || row < 0 || col >= SIZE || row >= SIZE) return;
+    this.anchor = row * SIZE + col;
+    this.mark(this.marks);
+  }
+  protected dragEnd(at: { x: number; z: number } | null) {
+    if (at) this.dragMove(at);
+    else {
+      this.anchor = null;
+      this.mark(this.marks);
+    }
+  }
+  /** Keep the ship inside the grid when a finger chooses the last row or column. */
+  private previewBow() {
+    const s = this.state;
+    if (this.anchor === null || s?.phase !== "place") return null;
+    const side = layingSide(s), next = FLEET[s.fleets[side].length];
+    if (!next) return null;
+    const limit = SIZE - next[1], row = Math.floor(this.anchor / SIZE), col = this.anchor % SIZE;
+    return side * CELLS + (s.across ? row * SIZE + Math.min(limit, col) : Math.min(limit, row) * SIZE + col);
+  }
   protected hover(point: number) {
     this.hovered = point;
     this.mark(this.marks);
@@ -996,19 +1072,23 @@ export class SeaBattleView extends TableView<State> {
   protected mark(marks: Marks) {
     this.cursor.visible = marks.cursor !== null;
     if (marks.cursor !== null) this.cursor.position.set(this.at(marks.cursor).x, WATER + 0.012, this.at(marks.cursor).z);
-    // While the fleet is laid, the next ship is shown where the pointer or the keyboard would put it.
-    const state = this.state,
-      bow = this.hovered >= 0 ? this.hovered : (marks.cursor ?? -1),
+    const state = this.state, pending = this.previewBow(),
+      bow = pending ?? (this.hovered >= 0 ? this.hovered : (marks.cursor ?? -1)),
       side = state ? layingSide(state) : 0,
-      cells = state?.phase === "place" && Math.floor(bow / CELLS) === side && marks.targets.includes(bow)
-        ? span(bow % CELLS, FLEET[state.fleets[side].length][1], state.across) : null;
+      next = state?.phase === "place" && FLEET[state.fleets[side].length],
+      legal = marks.targets.includes(bow),
+      cells = state && next && Math.floor(bow / CELLS) === side && (pending !== null || legal)
+        ? span(bow % CELLS, next[1], state.across) : null;
+    this.confirmShip.hidden = !next || (!this.touchLayout && pending === null);
+    this.confirmShip.disabled = pending === null || !legal;
+    this.confirmShip.textContent = pending === null ? "위치 선택" : !legal && marks.targets.length ? "위치 겹침" : "배치 확정";
     this.ghost.visible = !!cells;
     if (cells && state) {
-      const a = this.at(side * CELLS + cells[0]),
-        b = this.at(side * CELLS + cells[cells.length - 1]);
-      this.ghost.position.set((a.x + b.x) / 2, 0.06, (a.z + b.z) / 2);
-      this.ghost.scale.set(cells.length * CELL - 0.12, 1, 1);
-      this.ghost.rotation.y = state.across ? 0 : Math.PI / 2;
+      const first = this.at(bow);
+      this.ghostInk.color.set(legal || !marks.targets.length ? "#ffda49" : "#ff493a");
+      this.ghost.children.forEach((tile, i) => { tile.visible = i < cells.length; });
+      this.ghost.position.set(first.x, WATER + 0.035, first.z);
+      this.ghost.rotation.y = state.across ? 0 : -Math.PI / 2;
     }
     // In battle, the square under the pointer that can be fired at carries a crosshair.
     const aim = state?.phase === "battle" && this.hovered >= 0 && marks.targets.includes(this.hovered) ? this.hovered : -1;
@@ -1067,6 +1147,7 @@ export class SeaBattleView extends TableView<State> {
     this.redraw();
   };
   dispose() {
+    this.confirmShip.remove();
     cancelAnimationFrame(this.ticking);
     super.dispose();
   }

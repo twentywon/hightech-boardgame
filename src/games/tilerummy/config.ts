@@ -21,7 +21,7 @@ export const tileRummyConfig: PointConfig<State> = {
     { label: "재구성", point: REGROUP },
     { label: "차례 마치기", point: END },
     { label: "한 장 가져오기", point: DRAW },
-    { label: "이번 차례 되돌리기", point: RESET },
+    { label: "이번 차례 되돌리기", point: RESET, assist: true },
   ],
   firstNote: "내가 먼저 합니다.",
   name: "타일 러미",

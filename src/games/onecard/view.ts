@@ -77,14 +77,14 @@ export class OneCardView extends DeckView<State> {
     const poses = new Map<number, CardPose>(),
       mine = sorted(s.hands[0]),
       over = s.winner !== null;
-    mine.forEach((id, i) => poses.set(id, { x: handX(i, mine.length), y: 0.04 + i * 0.002, z: L.HAND_Z, up: true }));
+    mine.forEach((id, i) => poses.set(id, { x: handX(i, mine.length), y: 0.04 + i * 0.002, z: L.HAND_Z, s: this.handScale, up: true }));
     for (let seat = 1; seat < SEATS; seat++) {
       const theirs = s.hands[seat];
       theirs.forEach((id, i) => poses.set(id, { ...rivalCard(seat, i, theirs.length), y: 0.04 + i * 0.002, up: over, s: 0.8 }));
     }
     s.pile.forEach((id, i) => poses.set(id, { ...L.PILE, y: 0.04 + i * 0.012, up: false }));
     // The discards in a loose heap, each a little turned.
-    s.discard.forEach((id, i) => poses.set(id, { x: L.DISCARD.x + Math.sin(i * 2.3) * 0.06, y: 0.04 + i * 0.012, z: L.DISCARD.z + Math.cos(i * 1.7) * 0.05, up: true, turn: Math.sin(i * 1.3) * 0.25 }));
+    s.discard.forEach((id, i) => poses.set(id, { x: L.DISCARD.x + Math.sin(i * 2.3) * 0.06, y: 0.04 + i * 0.012, z: L.DISCARD.z + Math.cos(i * 1.7) * 0.05, up: true, s: this.handScale, turn: Math.sin(i * 1.3) * 0.25 }));
     return poses;
   }
   /** Writes the suit called after a 7 and the cards an attack has piled up. */
@@ -136,7 +136,7 @@ export class OneCardView extends DeckView<State> {
   protected spots(): Spot[] {
     const s = this.state;
     if (!s) return [];
-    const out: Spot[] = sorted(s.hands[0]).map((id, i) => ({ x: handX(i, s.hands[0].length), y: 0.05, z: L.HAND_Z, r: 0.42, point: id }));
+    const out: Spot[] = sorted(s.hands[0]).map((id, i) => ({ x: handX(i, s.hands[0].length), y: 0.05, z: L.HAND_Z, r: 0.42 * this.handScale, point: id }));
     out.push({ ...L.PILE, y: 0.2, r: 0.7, point: DRAW });
     return out;
   }
@@ -156,7 +156,10 @@ export class OneCardView extends DeckView<State> {
     this.rings.forEach((ring, i) => {
       const pose = lit[i] !== undefined ? this.poses.get(lit[i]) : undefined;
       ring.visible = !!pose;
-      if (pose) ring.position.set(pose.x, pose.y - 0.012, pose.z);
+      if (pose) {
+        ring.scale.setScalar(pose.s ?? 1);
+        ring.position.set(pose.x, pose.y - 0.012, pose.z);
+      }
     });
     const cursor = marks.cursor === DRAW ? { ...L.PILE, y: 0.03 } : marks.cursor !== null ? this.poses.get(marks.cursor) : undefined;
     this.cursor.visible = !!cursor;

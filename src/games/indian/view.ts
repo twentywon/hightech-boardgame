@@ -280,7 +280,7 @@ export class IndianView extends TableView<State> {
     if (!value) return this.back;
     let material = this.faces.get(value);
     if (!material) {
-      material = this.standard({ map: this.texture((ctx, w, h) => drawFace(ctx, w, h, `${value === 1 ? "A" : value}S`)), roughness: 0.55 });
+      material = this.standard({ map: this.texture((ctx, w, h) => drawFace(ctx, w, h, `${value === 1 ? "A" : value}S`, "single")), roughness: 0.55 });
       this.faces.set(value, material);
     }
     return material;
