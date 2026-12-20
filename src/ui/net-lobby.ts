@@ -149,21 +149,16 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       seats = r.seats,
       fixed = started(),
       isHost = r.host,
-      chosen = isHost ? (picked && (picked.startsWith("cpu:") ? seats[Number(picked.slice(4))]?.kind === "computer" : r.person(picked)) ? picked : r.me) : r.me,
-      seated = new Set(seats.filter((x) => x.kind === "person").map((x) => x.person));
+      chosen = isHost ? (picked && (picked.startsWith("cpu:") ? seats[Number(picked.slice(4))]?.kind === "computer" : r.person(picked)) ? picked : r.me) : r.me;
     const personRow = (id: string, away: boolean) => {
       const p = r.person(id),
         mine = id === r.me;
       return `<li><button type="button" class="so-row person${mine ? " me" : ""}${chosen === id ? " picked" : ""}" data-pick="${escape(id)}" ${!isHost || fixed ? "disabled" : ""} aria-pressed="${chosen === id}"><i class="so-mark" aria-hidden="true"></i><span>${mine ? "나" : escape(p?.name ?? "")}${p?.host ? " <small>방장</small>" : ""}${away ? " <small>연결 끊김</small>" : ""}</span></button></li>`;
     };
-    const column = (team: 0 | 1 | null) => {
+    const column = (team: 0 | 1) => {
       const rows: string[] = [];
       let count = 0,
         cap = 0;
-      if (team === null) for (const p of r.people) {
-        if (!seated.has(p.id)) rows.push(personRow(p.id, !p.connected));
-      }
-      else
         seats.forEach((seat, i) => {
           if (c.teamOf(i) !== team) return;
           cap++;
@@ -176,15 +171,14 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
             rows.push(`<li><button type="button" class="so-row cpu${chosen === id ? " picked" : ""}" data-pick="${id}" ${!isHost || fixed ? "disabled" : ""} aria-pressed="${chosen === id}"><i class="so-mark" aria-hidden="true"></i><span>컴퓨터</span></button>${isHost && !fixed ? `<button type="button" class="so-x net-kind" data-seat="${i}" data-kind="open" aria-label="컴퓨터 빼기">×</button>` : ""}</li>`);
           } else rows.push(`<li class="so-empty">${isHost && !fixed && seat.kinds.includes("computer") ? `<button type="button" class="so-add net-kind" data-seat="${i}" data-kind="computer" aria-label="빈자리에 컴퓨터 넣기">+ 컴퓨터</button>` : "<span>빈자리</span>"}</li>`);
         });
-      const name = team === null ? "관전 · 대기" : c.names[team],
-        cls = team === null ? "wait" : `t${team}`;
-      return `<section class="so-camp ${cls}"><button type="button" class="so-camp-head" data-camp="${team === null ? "wait" : team}" ${fixed ? "disabled" : ""}>${name}${team === null ? "" : ` <small>${count}/${cap}</small>`}</button><ul class="so-list" aria-label="${name}">${rows.join("") || (team === null ? `<li class="so-none">없음</li>` : "")}</ul></section>`;
+      const name = c.names[team];
+      return `<section class="so-camp t${team}"><button type="button" class="so-camp-head" data-camp="${team}" ${fixed ? "disabled" : ""}>${name} <small>${count}/${cap}</small></button><ul class="so-list" aria-label="${name}">${rows.join("")}</ul></section>`;
     };
     const why = !fixed && isHost ? (c.problem?.(seats) ?? null) : null;
-    return `<div class="so-room net-camps"><div class="so-room-top"><div class="so-room-title"><b>${escape(o.title)} 대기실</b><small>${escape(c.label?.(seats) ?? "")}</small></div></div><div class="so-camps">${column(0)}${column(null)}${column(1)}</div><p class="so-room-note">${fixed ? "경기 중입니다." : escape(why ?? (isHost ? "이름을 누른 뒤 레드·관전·블루 머리를 누르면 그쪽으로 옮깁니다. 빈자리에는 컴퓨터를 넣을 수 있습니다." : "레드나 블루 머리를 누르면 그 팀에 들어갑니다. 관전을 누르면 구경만 합니다."))}</p></div>`;
+    return `<div class="so-room net-camps"><div class="so-room-top"><div class="so-room-title"><b>${escape(o.title)} 대기실</b><small>${escape(c.label?.(seats) ?? "")}</small></div></div><div class="so-camps">${column(0)}${column(1)}</div><p class="so-room-note">${fixed ? "경기 중입니다." : escape(why ?? (isHost ? "선수를 누른 뒤 옮길 팀 이름을 누르세요." : "레드나 블루를 누르면 빈자리가 있는 팀으로 옮깁니다."))}</p></div>`;
   };
-  /** A camp's head pressed: me (or the host's picked row) into that team, or to the watchers. */
-  function toCamp(to: 0 | 1 | null) {
+  /** A camp's head pressed: me (or the host's picked row) into that team. */
+  function toCamp(to: 0 | 1) {
     const c = o.camps!,
       r = room!,
       h = host(),
@@ -194,11 +188,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     if (id.startsWith("cpu:")) {
       const from = Number(id.slice(4));
       if (!h || r.seats[from]?.kind !== "computer") return;
-      if (to === null) {
-        h.setKind(from, "open");
-        picked = null;
-        return;
-      }
       if (c.teamOf(from) === to) return;
       const target = free(to);
       if (target < 0) return;
@@ -208,12 +197,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
       return;
     }
     const at = r.seatOf(id);
-    if (to === null) {
-      if (at === null) return;
-      if (h) h.sit(null, id);
-      else (r as GuestRoom<S>).sit(null);
-      return;
-    }
     if (at !== null && c.teamOf(at) === to) return;
     const target = free(to);
     if (target < 0) return note(`${c.names[to]} 팀에 빈자리가 없습니다.`);
@@ -316,7 +299,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
           render();
         }),
     );
-    body.querySelectorAll<HTMLButtonElement>(".so-camp-head").forEach((b) => (b.onclick = () => toCamp(b.dataset.camp === "wait" ? null : (Number(b.dataset.camp) as 0 | 1))));
+    body.querySelectorAll<HTMLButtonElement>(".so-camp-head").forEach((b) => (b.onclick = () => toCamp(Number(b.dataset.camp) as 0 | 1)));
   }
   function note(text: string) {
     const line = body.querySelector(".so-room-note");
@@ -344,7 +327,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
     // Entering online mode creates one room. Reopening it during play keeps the same host and code.
     const h = new HostRoom({
       game: o.game, title: o.title, name: cleanName(getPlayerName()),
-      variant: o.variant, options: o.options, seats: o.seats,
+      variant: o.variant, options: o.options, seats: o.seats, requireSeat: !!o.camps,
     }, o.rules);
     room = h;
     o.opened(h);

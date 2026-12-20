@@ -27,9 +27,9 @@ test("the collection plays one jazz loop that pauses from game entry until retur
   });
 
   await page.goto("/");
-  await expect(page.locator(".collection-heading h2")).toContainText("106 / 106");
+  await expect(page.locator(".grid-genres span")).toContainText("107");
   const ids = await page.locator(".game-entry").evaluateAll(entries => entries.map(e => e.getAttribute("data-game")));
-  expect(ids).toHaveLength(106);
+  expect(ids).toHaveLength(107);
   for (const id of ["seotda", "seven-poker", "texas-holdem", "go-stop", "blackjack", "roulette", "slot-machine"]) {
     expect(ids).not.toContain(id);
   }

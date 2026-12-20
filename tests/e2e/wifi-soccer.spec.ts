@@ -6,7 +6,7 @@ import { selectGame, leaveTable } from "./library";
 /*
  * 온라인 멀티 on the soccer pitch: two pages of one browser, each its own device, joined by WebRTC with the pairing
  * codes pasted. The host's device runs the one match; the guest sends its hand and draws what the host tells it. The
- * real clock is kept (no `fastClock`): the stream is timed by it. The match is to one goal.
+ * real clock is kept (no `fastClock`): the stream is timed by it. The match is to three goals.
  */
 test.setTimeout(300000);
 
@@ -35,9 +35,8 @@ async function device(browser: Browser, info: TestInfo) {
 /** The waiting room with a mode and a score limit, then its Wi-Fi room's window with my name. */
 async function lobby(page: Page, name: string, mode: "flat" | "gravity", goals: string) {
   await profile(page, name);
-  await selectGame(page, "축구", "net");
+  await selectGame(page, mode === "gravity" ? "중력축구" : "평면축구", "net");
   const dialog = page.locator("dialog[open]");
-  await dialog.locator(`#so-mode + .choice-group .choice[data-value="${mode}"]`).click();
   await dialog.locator(`#so-goals + .choice-group .choice[data-value="${goals}"]`).click();
   await dialog.locator("#so-start").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
@@ -60,19 +59,17 @@ test("soccer on two devices: the camps of the room, the guest's hand moving its 
     b = await device(browser, info),
     host = a.page,
     guest = b.page;
-  await lobby(host, "방장", "flat", "1");
-  await expect(host.locator(".net-camps .so-camp-head")).toHaveText([/레드/, /관전/, /블루/]);
-  await expect(host.locator(".net-camps .so-room-title small")).toContainText("평면 축구 · 한 팀 최대 3명");
+  await lobby(host, "방장", "flat", "3");
+  await expect(host.locator(".net-camps .so-camp-head")).toHaveText([/레드/, /블루/]);
+  await expect(host.locator(".net-camps .so-room-title small")).toContainText("평면축구 · 한 팀 최대 3명");
   await pair(host, guest, "민수");
   // The host in red, the guest in blue (people fill the teams in turn); each sees itself as 나.
   expect(await rows(host, "t0")).toEqual(["나 방장"]);
   expect(await rows(host, "t1")).toEqual(["민수"]);
   expect(await rows(guest, "t1")).toEqual(["나"]);
-  // The guest goes to watch, then back to blue by the heads of the camps.
-  await guest.locator('.net-camps .so-camp-head[data-camp="wait"]').click();
-  await expect(host.locator(".net-camps .so-camp.wait .so-row")).toHaveText(["민수"]);
-  await expect(host.locator(".net-camps .so-room-note")).toContainText("블루 팀에 한 명 이상");
-  await expect(host.locator("#net-start")).toBeDisabled();
+  await expect(host.locator(".net-camps .so-camp.wait")).toHaveCount(0);
+  await guest.locator('.net-camps .so-camp-head[data-camp="0"]').click();
+  await expect(host.locator(".net-camps .so-camp.t0 .so-row")).toHaveCount(2);
   await guest.locator('.net-camps .so-camp-head[data-camp="1"]').click();
   await expect(host.locator(".net-camps .so-camp.t1 .so-row")).toHaveText(["민수"]);
   // The host puts a computer beside the guest in blue.
@@ -106,12 +103,12 @@ test("soccer on two devices: the camps of the room, the guest's hand moving its 
   await host.keyboard.press("p");
   for (const page of [host, guest]) await expect(page.locator("#board")).toHaveAttribute("data-paused", "false", { timeout: 10000 });
 
-  // Nobody kicks off: the kickoff opens after its wait and blue's computer scores the one goal. Blue wins on both.
+  // Nobody kicks off: the kickoff opens after its wait and blue's computer scores the three goals. Blue wins on both.
   for (const page of [host, guest]) await expect(page.locator(".board-finale")).toBeVisible({ timeout: 200000 });
   await expect(guest.locator(".board-finale")).toContainText("승리");
   await expect(host.locator(".board-finale")).toContainText("패배");
-  await expect(host.locator("#pg-final")).toContainText("블루 팀이 1 대 0으로 이겼습니다.");
-  await expect(guest.locator("#pg-final")).toContainText("이겼습니다! 블루 팀이 1 대 0으로 이겼습니다.");
+  await expect(host.locator("#pg-final")).toContainText("블루 팀이 3 대 0으로 이겼습니다.");
+  await expect(guest.locator("#pg-final")).toContainText("이겼습니다! 블루 팀이 3 대 0으로 이겼습니다.");
 
   // The host leaves: the room is gone for the guest too.
   await leaveTable(host);

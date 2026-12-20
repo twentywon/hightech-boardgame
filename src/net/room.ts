@@ -138,6 +138,8 @@ abstract class Room<S> {
 }
 
 export interface HostSetup {
+  /** Team rooms admit players only while there is an available spot. */
+  requireSeat?: boolean;
   game: string;
   title: string;
   name: string;
@@ -176,11 +178,13 @@ export class HostRoom<S> extends Room<S> {
     this.events.changed?.();
     this.onstate?.();
   }
+  private readonly requireSeat: boolean;
   constructor(setup: HostSetup, rules: NetRules<S>, me = personId()) {
     super(me, rules);
     this.game = setup.game;
     this.title = setup.title;
     this.variant = setup.variant;
+    this.requireSeat = !!setup.requireSeat;
     this.options = setup.options;
     this.seats = setup.seats.map((s) => ({ ...s }));
     this.people = [{ id: me, name: cleanName(setup.name), host: true, connected: true }];
@@ -307,6 +311,7 @@ export class HostRoom<S> extends Room<S> {
     }
     const back = !!who;
     if (!who) {
+      if (this.requireSeat && (this.match || !this.seats.some(s => s.kind === "open"))) return this.refuse(link, "팀에 빈자리가 없습니다.");
       if (this.people.length >= MOST_PEOPLE) return this.refuse(link, `방이 가득 찼습니다(${MOST_PEOPLE}명).`);
       let unique = name,
         n = 2;
@@ -411,6 +416,7 @@ export class HostRoom<S> extends Room<S> {
   sit(seat: number | null, id = this.me) {
     if (this.match) return;
     const target = seat === null ? null : this.seats[seat];
+    if (this.requireSeat && !target) return;
     if (target && target.kind === "person" && target.person !== id) return;
     if (target && target.kind !== "open" && target.kind !== "person" && id !== this.me) return;
     const was = this.seatOf(id);
@@ -422,7 +428,7 @@ export class HostRoom<S> extends Room<S> {
   /** The host makes a seat open, a computer's or closed (as the game allows). */
   setKind(seat: number, kind: SeatKind) {
     const s = this.seats[seat];
-    if (this.match || !s || (kind !== "open" && !s.kinds.includes(kind))) return;
+    if (this.match || !s || (this.requireSeat && s.kind === "person") || (kind !== "open" && !s.kinds.includes(kind))) return;
     this.seats[seat] = { ...s, kind, person: null };
     this.broadcast(this.seatsMessage());
     this.changed();

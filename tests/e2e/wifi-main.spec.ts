@@ -76,7 +76,7 @@ async function keyed(page: Page, keys: string[], count: number) {
   }).toPass({ timeout: 30000 });
 }
 
-for (const [id, game] of [["ttt", "틱택토"], ["gomoku", "오목"], ["soccer", "축구"]]) {
+for (const [id, game] of [["ttt", "틱택토"], ["gomoku", "오목"], ["soccer", "평면축구"]]) {
   test(`waiting lobby returns to main after host exit and accepts a new invitation - ${id}`, async ({ browser }, info) => {
     const a = await device(browser, info), b = await device(browser, info);
     const host = a.page, guest = b.page;
@@ -94,8 +94,8 @@ for (const [id, game] of [["ttt", "틱택토"], ["gomoku", "오목"], ["soccer",
         } else await guest.locator("#net-pin").fill(pin);
         await expect(host.locator(".net-request, [data-accept], [data-refuse]")).toHaveCount(0);
         await expect(guest.locator(".net-lobby h2")).toHaveText(game, { timeout: 15000 });
-        await expect(guest.locator(game === "축구" ? ".net-camps .so-row.me" : ".net-seat").filter({ hasText: "나" })).toBeVisible();
-        await expect(host.locator(game === "축구" ? ".net-camps .so-row" : ".net-people li").filter({ hasText: "민수" })).toBeVisible();
+        await expect(guest.locator(game === "평면축구" ? ".net-camps .so-row.me" : ".net-seat").filter({ hasText: "나" })).toBeVisible();
+        await expect(host.locator(game === "평면축구" ? ".net-camps .so-row" : ".net-people li").filter({ hasText: "민수" })).toBeVisible();
         await expect(guest.locator("#net-pin, #net-join, #net-host, #net-start")).toHaveCount(0);
         await capture(round === 1 ? "waiting" : "rejoined");
 

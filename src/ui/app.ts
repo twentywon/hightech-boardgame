@@ -99,7 +99,7 @@ import { shootingConfig } from "../games/shooting/config";
 import { marblePushConfig } from "../games/push/config";
 import { hexConquestConfig } from "../games/hexconquest/config";
 import { slotCarConfig } from "../games/slotcar/config";
-import { soccerConfig } from "../games/soccer/config";
+import { soccerConfig, gravitySoccerConfig } from "../games/soccer/config";
 import { goldRaidConfig } from "../games/goldraid/config";
 import { rRouletteConfig } from "../games/rroulette/config";
 import { bowDuelConfig } from "../games/bowduel/config";
@@ -272,6 +272,7 @@ const pointGames: Record<string, { config: PointConfig<any>; options: PointOptio
   // 슬롯 카: the course is the variant; laps, computers and people are its settings.
   "slot-car": { config: slotCarConfig, options: { mode: "ai", variant: "eight", level: "normal" } },
   // 축구: the variant is the pitch (flat or gravity); the waiting room's teams and the limits are its settings.
+  "gravity-soccer": { config: gravitySoccerConfig, options: { mode: "ai", variant: "gravity", level: "normal" } },
   soccer: { config: soccerConfig, options: { mode: "ai", variant: "flat", level: "normal" } },
   // 금화 쟁탈전: the variant is the castle's size (60, 100 or 150 gold) or three minutes on the clock.
   "gold-raid": { config: goldRaidConfig, options: { mode: "ai", variant: "100", level: "normal" } },
@@ -493,6 +494,7 @@ type GameSelection =
   | "marble-push"
   | "slot-car"
   | "soccer"
+  | "gravity-soccer"
   | "gold-raid"
   | "russian-roulette"
   | "archer-duel"
@@ -548,7 +550,7 @@ function pickGame(id: GameId) {
   const config = pointGames[id]?.config;
   if (config?.solo || id === "spider" || id === "klondike" || id === "freecell") return moveMenu("setup", () => enter(id));
   const modes: Play[] = ["ai"];
-  if (!config?.computerOnly && !(id === "soccer" && handheld())) modes.push("local");
+  if (!config?.computerOnly && !((id === "soccer" || id === "gravity-soccer") && handheld())) modes.push("local");
   if (!config || config.net) modes.push("net");
   chooseMode(app, id, modes, play => enter(id, modes.length > 1 ? play : undefined));
 }
@@ -563,7 +565,7 @@ function enter(id: GameId, play?: Play) {
   const panel = document.getElementById("game-detail"),
     game = games.find((g) => g.en.toLowerCase().replaceAll(" ", "-") === id);
   if (!panel || !game) return;
-  if (play && id !== "soccer") {
+  if (play && id !== "soccer" && id !== "gravity-soccer") {
     const radio = panel.querySelector<HTMLInputElement>(`.mode-select input[value="${play}"]`);
     if (radio && !radio.checked) radio.click();
   }
@@ -575,10 +577,7 @@ function enter(id: GameId, play?: Play) {
   // The window offers the game's own 게임 방법 too (the user asked), over it, and back to it when closed.
   const rules = id === "gomoku" ? showRules : (tableController ?? spider ?? patience)?.rules;
   app.innerHTML = `<main class="entry-backdrop" aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
-  const dialog = entryDialog(game.name, `${game.name} 대국 설정`, [panel], () => {
-    leave();
-    if (play) pickGame(id);
-  }, rules);
+  const dialog = entryDialog(game.name, `${game.name} 대국 설정`, [panel], leave, rules);
   if (play) setPlayLabel(dialog, play);
 }
 /** Open the host’s online room directly from the collection. */
@@ -602,8 +601,6 @@ function leave() {
     join?.focus({ preventScroll: true });
     return;
   }
-  const centered = app.querySelector<HTMLButtonElement>('.library[data-view=shelf] .shelf-game[data-current]');
-  if (centered) return centered.focus({ preventScroll: true });
   const entry = id ? document.querySelector<HTMLElement>(`.game-entry[data-game="${CSS.escape(id)}"]`) : null;
   if (!entry) return;
   entry.querySelector<HTMLButtonElement>(".game-card")?.focus({ preventScroll: true });

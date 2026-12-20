@@ -233,7 +233,7 @@ export const games = [
     available: true,
   },
   {
-    name: "타일 러미",
+    name: "루미큐브",
     en: "TILE RUMMY",
     category: "보드게임",
     players: "2인용",
@@ -785,8 +785,16 @@ export const games = [
     available: true,
   },
   {
-    name: "축구",
+    name: "평면축구",
     en: "SOCCER",
+    category: "아케이드게임",
+    players: "2인용",
+    icon: "⚽",
+    available: true,
+  },
+  {
+    name: "중력축구",
+    en: "GRAVITY SOCCER",
     category: "아케이드게임",
     players: "2인용",
     icon: "⚽",

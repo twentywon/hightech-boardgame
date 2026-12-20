@@ -78,8 +78,7 @@ test("Reversi actual WebGL mouse/touch flips, pause menu, new game and game sele
   await open(page);
   await expect(page.getByRole("button", { name: /이어하기/ })).toHaveCount(0);
   // The window leads back to the collection, and another game is entered from there.
-  await page.getByRole("button", { name: "← 방식 선택" }).click();
-  await page.locator(".mode-head button").click();
+  await page.getByRole("button", { name: "나가기" }).click();
   await expect(page.getByRole("button", { name: "오목 살펴보기", exact: true })).toBeVisible();
   await selectGame(page);
   await page.getByRole("button", { name: "시작" }).click();

@@ -171,7 +171,7 @@ test("tile rummy: drawing ends my turn, the computer plays its own, and the rack
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "타일 러미");
+  await selectGame(page, "루미큐브");
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });

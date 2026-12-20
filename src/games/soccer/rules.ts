@@ -3,9 +3,7 @@ import type { Effect, GameOptions, Move, PointGame, Winner } from "../points/typ
 import { MODE_NAMES, TEAM_NAMES, homeTeam, modeOf, readRoster, rosterProblem, seatLabel, slotOfSeat, teamOfSeat, type Mode, type Team, type Who } from "./roster";
 
 /**
- * A match of 축구: the pitch itself is played in real time by the view (`sim.ts`); what is a move is what the match
- * reports: a goal for a team (`GOAL + team`) and the clock run out (`TIME`). A goal ends the match at the score limit,
- * or in golden-goal overtime; the clock's end ends it with the score as it stands, or, at a tie, begins that overtime.
+ * Both pitches play to a target score with an unlimited clock.
  *
  * Side 0 of the screen is the home team: the one 나 plays in (red when nobody at the screen plays), so that 승리 and
  * 패배 are told for the person at the screen; over Wi-Fi every device keeps red as side 0 and each seat hears its own
@@ -13,10 +11,9 @@ import { MODE_NAMES, TEAM_NAMES, homeTeam, modeOf, readRoster, rosterProblem, se
  */
 export const GOAL = 0,
   TIME = 10;
-export const GOAL_CHOICES = [1, 3, 5, 7, 0];
-export const MINUTE_CHOICES = [1, 3, 5, 0];
-export const DEFAULT_GOALS = 3,
-  DEFAULT_MINUTES = 3;
+export const GOAL_CHOICES = [3, 5, 7];
+export const DEFAULT_GOALS = 3;
+export const targetGoals = (value: unknown) => GOAL_CHOICES.includes(Number(value)) ? Number(value) : DEFAULT_GOALS;
 export interface Player {
   team: Team;
   /** Who plays it at one screen (나, 2P, the computer); over Wi-Fi "seat": the room's `seat` says. */
@@ -43,23 +40,14 @@ export interface State {
   net?: boolean;
   ply: number;
 }
-const choice = (value: unknown, choices: number[], fallback: number) => {
-  const n = Number(value);
-  return choices.includes(n) ? n : fallback;
-};
-/** The limits as the setup has them: never both open-ended (a match must be able to end). */
-function limits(options: GameOptions) {
-  const goals = choice(options.goals, GOAL_CHOICES, DEFAULT_GOALS),
-    minutes = choice(options.minutes, MINUTE_CHOICES, DEFAULT_MINUTES);
-  return { goals: goals || minutes ? goals : DEFAULT_GOALS, minutes };
-}
 export const NET_LEVEL = ONLINE_AI;
 export const levelOf = playingLevel;
 const base = (mode: Mode, players: Player[], options: GameOptions, home: Team): State => ({
   mode,
   players,
   score: [0, 0],
-  ...limits(options),
+  goals: targetGoals(options.goals),
+  minutes: 0,
   level: levelOf(options.level),
   overtime: false,
   home,
@@ -106,26 +94,18 @@ export const teamOfSide = (state: State, side: number): Team => (side === 0 ? st
 const tool = (to: number): Move => ({ from: -1, to, extra: -1 });
 export function moves(state: State): Move[] {
   if (state.champion !== null) return [];
-  return [tool(GOAL), tool(GOAL + 1), ...(state.minutes && !state.overtime ? [tool(TIME)] : [])];
+  return [tool(GOAL), tool(GOAL + 1)];
 }
 export function play(state: State, move: Move): State | null {
   if (state.champion !== null || move.from !== -1 || move.extra !== -1) return null;
-  if (move.to === TIME) {
-    if (!state.minutes || state.overtime) return null;
-    const [a, b] = state.score;
-    return a === b ? { ...state, overtime: true, ply: state.ply + 1 } : { ...state, champion: a > b ? 0 : 1, ply: state.ply + 1 };
-  }
   if (move.to !== GOAL && move.to !== GOAL + 1) return null;
   const team = (move.to - GOAL) as Team,
     score: [number, number] = [state.score[0], state.score[1]];
   score[team]++;
-  const over = state.overtime || (state.goals > 0 && score[team] >= state.goals);
+  const over = score[team] >= state.goals;
   return { ...state, score, last: team, champion: over ? team : null, ply: state.ply + 1 };
 }
-/** The limits in words: 3골 먼저 · 3분. */
-export function limitText(state: Pick<State, "goals" | "minutes">) {
-  return [state.goals ? `${state.goals}골 먼저` : "", state.minutes ? `${state.minutes}분` : ""].filter(Boolean).join(" · ");
-}
+export const limitText = (state: Pick<State, "goals">) => `${state.goals}골 먼저`;
 /** How many play on each team: 3 대 2. */
 export const lineup = (state: State) => `${state.players.filter((p) => p.team === 0).length} 대 ${state.players.filter((p) => p.team === 1).length}`;
 const effect = (): Effect | null => null;
@@ -143,7 +123,7 @@ export const soccer: PointGame<State> = {
     const team = teamOfSide(s, player);
     return s.score[team] - s.score[1 - team];
   },
-  hint: (s) => `레드 ${s.score[0]} 대 ${s.score[1]} 블루${s.overtime ? " · 연장 골든골" : ""}. 공에 다가가 차기를 눌러 상대 골문에 넣으세요.`,
+  hint: (s) => `레드 ${s.score[0]} 대 ${s.score[1]} 블루. 공에 다가가 차기를 눌러 상대 골문에 넣으세요.`,
   tally: (s) => [0, 1].map((side) => {
     const team = teamOfSide(s, side);
     return `${TEAM_NAMES[team]} ${s.score[team]}골`;
@@ -153,6 +133,6 @@ export const soccer: PointGame<State> = {
     const c = s.champion ?? 0,
       won = s.score[c],
       lost = s.score[1 - c];
-    return `${TEAM_NAMES[c]} 팀이 ${won} 대 ${lost}${/[036]$/.test(String(lost)) ? "으로" : "로"} 이겼습니다. ${MODE_NAMES[s.mode]} ${lineup(s)}${s.overtime ? ", 연장 골든골" : ""} · ${limitText(s)} · 컴퓨터 ${difficultyLabels[s.level]}.`;
+    return `${TEAM_NAMES[c]} 팀이 ${won} 대 ${lost}${/[036]$/.test(String(lost)) ? "으로" : "로"} 이겼습니다. ${MODE_NAMES[s.mode]} ${lineup(s)} · ${limitText(s)} · 컴퓨터 ${difficultyLabels[s.level]}.`;
   },
 };

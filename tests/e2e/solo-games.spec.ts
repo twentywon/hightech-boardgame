@@ -86,7 +86,7 @@ test("peg solitaire: the stage is chosen from pictures in the window it is enter
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".setup-note, .feature-copy > p")).toHaveCount(0);
   await expect(dialog.locator(".dialog-actions").getByRole("button", { name: /판 앞에 앉기/ })).toBeVisible();
-  await expect(dialog.locator(".dialog-actions").getByRole("button", { name: "← 다른 게임" })).toBeVisible();
+  await expect(dialog.locator(".dialog-actions").getByRole("button", { name: "나가기" })).toBeVisible();
   // A card for each stage, with its picture, name and number of marbles.
   await expect(dialog.locator(".stage-card")).toHaveCount(6);
   await expect(dialog.locator(".stage-card svg")).toHaveCount(6);

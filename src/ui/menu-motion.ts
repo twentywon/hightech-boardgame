@@ -1,5 +1,5 @@
 /** Keep the old menu visible while its replacement (including native dialogs) is laid out. */
-type MenuStep = "grid" | "shelf" | "setup" | "back" | "dismiss";
+type MenuStep = "setup" | "back" | "dismiss";
 let current: ViewTransition | undefined;
 let capturing = false;
 
@@ -12,7 +12,7 @@ export function moveMenu(step: MenuStep, update: () => void) {
     // Older WebViews can still animate the incoming surface without cloning forms or image data.
     update();
     const incoming = step === "setup" ? "dialog.entry[open]" : "main.library";
-    if (step !== "back" || !document.querySelector("dialog.mode-sheet[open]")) {
+    if (step !== "dismiss") {
       document.querySelector(incoming)?.animate?.(
         [{ opacity: .55, translate: "0 8px" }, { opacity: 1, translate: "0 0" }],
         { duration: 185, easing: "ease-out" },

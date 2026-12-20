@@ -3,7 +3,7 @@ import type { Move, PointGame } from "../points/types";
 import { MELD_BASE, REBUILD, chooseStep, createGame, play, tileRummy, type State } from "./rules";
 
 /**
- * 타일 러미 over one Wi-Fi (와이파이 여럿이, the user asked): two devices, one rack each; 선공 (the host's seat) plays
+ * 루미큐브 over one Wi-Fi (와이파이 여럿이, the user asked): two devices, one rack each; 선공 (the host's seat) plays
  * first. Every tap of a turn (a tile picked up, a set laid, the turn reset or ended) is a move of the room, so the
  * other device sees the table change as it is worked on, as one sees the computer's. The deal comes from the room's
  * shared seed (the "honest devices" of `src/net/hidden.ts`); each device is shown its own seat's view: its rack as

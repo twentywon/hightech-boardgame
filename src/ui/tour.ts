@@ -1,3 +1,4 @@
+import { dropdown } from "./dropdown";
 import { ONLINE_AI, playingLevel, type AILevel } from "../core/ai";
 import { levelField } from "./ai-level";
 import { getPlayerName } from "../core/storage";
@@ -496,11 +497,11 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     let to = ahead[0];
     modal(
       "우주여행 — 어디로 갈까요?",
-      `<p>앞으로 어느 칸이든 갈 수 있습니다. 출발을 지나면 월급을 받습니다. ${fareNote(state)}</p><label class="setting">도착할 칸<select id="tour-dest">${ahead.map((i) => `<option value="${i}">${placeLine(state, i)}</option>`).join("")}</select></label>`,
+      `<p>앞으로 어느 칸이든 갈 수 있습니다. 출발을 지나면 월급을 받습니다. ${fareNote(state)}</p><div id="tour-dest" class="setting" data-label="도착할 칸">도착할 칸<button type="button"><span></span>⌄</button></div>`,
       [{ text: "떠나기", action: () => act((s) => travel(s, to), tourMove("travel", to)) }],
     );
-    const select = document.getElementById("tour-dest") as HTMLSelectElement | null;
-    if (select) select.onchange = () => (to = Number(select.value));
+    const field = document.getElementById("tour-dest");
+    if (field) dropdown(field, ahead.map(i => placeLine(state, i)), 0, index => { to = ahead[index]; });
   }
   /** 으로 after a final consonant, 로 after a vowel or ㄹ (서울로, 런던으로). */
   function toward(word: string) {

@@ -67,18 +67,22 @@ describe("soccer rules", () => {
     // No time limit: the clock's end is no move.
     expect(soccer.play(s, { from: -1, to: TIME, extra: -1 })).toBeNull();
   });
-  test("the clock's end: the leader wins, a tie goes to golden goal; both limits open-ended is not allowed", () => {
-    const s = createGame("gravity", { roster: "M|C", goals: "0", minutes: "1" });
-    const lead = soccer.play(soccer.play(s, { from: -1, to: GOAL + 1, extra: -1 })!, { from: -1, to: TIME, extra: -1 })!;
-    expect(lead.champion).toBe(1);
-    expect(soccer.winner(lead)).toBe(1);
-    const tie = soccer.play(s, { from: -1, to: TIME, extra: -1 })!;
-    expect([tie.overtime, tie.champion]).toEqual([true, null]);
-    expect(soccer.play(tie, { from: -1, to: TIME, extra: -1 })).toBeNull();
-    const golden = soccer.play(tie, { from: -1, to: GOAL, extra: -1 })!;
-    expect(golden.champion).toBe(0);
-    expect(soccer.reason(golden)).toContain("연장 골든골");
-    expect(createGame("flat", { goals: "0", minutes: "0" }).goals).toBe(3);
+  test("both pitches always use 3, 5 or 7 goals, never a time limit", () => {
+    for (const mode of ["flat", "gravity"]) {
+      for (const goals of [0, 1, 2, 3, 5, 7]) {
+        const expected = [3, 5, 7].includes(goals) ? goals : 3;
+        const options = { goals: String(goals), minutes: "1" };
+        for (const start of [createGame(mode, options), createNet(mode, options, [true, true])]) {
+          expect([start.goals, start.minutes]).toEqual([expected, 0]);
+          expect(soccer.play(start, { from: -1, to: TIME, extra: -1 })).toBeNull();
+          let game = start;
+          for (let i=1; i<=expected; i++) {
+            game = soccer.play(game, { from: -1, to: GOAL, extra: -1 })!;
+            expect(game.champion).toBe(i === expected ? 0 : null);
+          }
+        }
+      }
+    }
     // A team left empty gets a computer.
     expect(createGame("flat", { roster: "M|" }).players.map((p) => p.who)).toEqual(["me", "cpu"]);
   });

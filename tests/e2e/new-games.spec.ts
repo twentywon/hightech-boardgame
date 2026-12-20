@@ -147,7 +147,7 @@ test("battleship: I lay my fleet, a shot lands in the other waters, the computer
   expect(errors).toEqual([]);
 });
 
-test("hare and hounds as the hare: the computer's hounds move first, then the hare is mine", async ({ page }) => {
+test("hare and hounds as the hare: the computer's hounds move first, then the hare is mine", async ({ page }, info) => {
   await page.goto("/");
   await selectGame(page, "토끼와 사냥개");
   await page.getByLabel("내 말 (AI 대전)").selectOption("hare");
@@ -158,6 +158,7 @@ test("hare and hounds as the hare: the computer's hounds move first, then the ha
   await expect(count(page)).toHaveText("1수", { timeout: 20000 });
   await expect(page.locator("#turn")).toContainText("토끼를 고른 뒤 갈 곳을 고르세요", { timeout: 20000 });
   await page.locator("canvas").focus();
+  await page.screenshot({path:info.outputPath("hare.png")});
   // The far end: walk the cursor to the hare and step it one column in.
   await keys(page, ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter"]);
   await expect(page.locator("#turn")).toContainText("갈 곳을 고르세요");

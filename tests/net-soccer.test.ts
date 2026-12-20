@@ -18,7 +18,7 @@ const net = soccerConfig.net!;
 async function soccerRoom(variant: string, guests: number, kinds: Record<number, "computer" | "open"> = {}, options: Record<string, string> = { goals: "1", minutes: "0", level: "normal" }) {
   const rules = pointRules(soccer, net),
     seats: SeatInfo[] = net.seats!(variant).map((s) => ({ ...s, kind: "open", person: null }));
-  const host = new HostRoom<State>({ game: "soccer", title: "축구", name: "방장", variant, options, seats, quiet: true }, rules);
+  const host = new HostRoom<State>({ game: "soccer", title: "축구", name: "방장", variant, options, seats, requireSeat: true, quiet: true }, rules);
   const joined: { room: GuestRoom<State>; link: ReturnType<typeof memoryLinks> }[] = [];
   for (let k = 0; k < guests; k++) {
     const room = new GuestRoom<State>({ game: "soccer", title: "축구", name: `손님${k + 1}`, quiet: true }, rules),
@@ -114,20 +114,22 @@ describe("soccer over Wi-Fi", () => {
     const { host, guests } = await soccerRoom("gravity", 2);
     expect(host.seats.map((s) => s.kind)).toEqual(["person", "person", "person", "open"]);
     expect(guests[0].room.mySeat).toBe(1);
-    expect(net.camps!.label!(host.seats)).toContain("중력 축구");
+    expect(net.camps!.label!(host.seats)).toContain("중력축구");
     expect(net.camps!.problem!(host.seats)).toBeNull();
-    // Blue's only player moved to the watchers: blue is empty and the start is refused by the camps.
+    // Nobody can vacate a player seat without leaving the team room.
     host.sit(null, guests[0].room.me);
-    expect(net.camps!.problem!(host.seats)).toContain("블루");
+    host.setKind(1, "open");
+    expect(host.seatOf(guests[0].room.me)).toBe(1);
+    expect(net.camps!.problem!(host.seats.map((s,i) => i===1 ? {...s, kind:"open"} : s))).toContain("블루");
     host.setKind(3, "computer");
     expect(net.camps!.problem!(host.seats)).toBeNull();
     host.begin();
     await settle();
     const state = host.match!.state;
-    // The left-out seat 1 is closed; the gravity pitch and the host's limits are the room's on every device.
-    expect(host.seats.map((s) => s.kind)).toEqual(["person", "closed", "person", "computer"]);
-    expect(state.players.map((p) => [p.team, p.seat])).toEqual([[0, 0], [0, 2], [1, 3]]);
-    expect([state.mode, state.goals, state.minutes, state.net]).toEqual(["gravity", 1, 0, true]);
+    // The gravity pitch and the host's limits are the room's on every device.
+    expect(host.seats.map((s) => s.kind)).toEqual(["person", "person", "person", "computer"]);
+    expect(state.players.map((p) => [p.team, p.seat])).toEqual([[0, 0], [0, 2], [1, 1], [1, 3]]);
+    expect([state.mode, state.goals, state.minutes, state.net]).toEqual(["gravity", 3, 0, true]);
     for (const g of guests) expect(g.room.match!.state).toEqual(state);
     expect(host.rules.toMove(state)).toBe(HOST_ONLY);
     expect(net.hint!(state, 2)).toContain("레드 팀");
@@ -142,20 +144,20 @@ describe("soccer over Wi-Fi", () => {
     const run = match(host, guests, (world, k) => (k >= 0 && world.men[k].team === 1 ? IDLE : IDLE));
     expect(run.table.control(1)).toBe("remote");
     expect(run.table.control(3)).toBe("computer");
-    await run.frames(60 * 150, () => host.match!.state.champion !== null);
+    await run.frames(60 * 420, () => host.match!.state.champion !== null);
     await run.frames(20);
     const state = host.match!.state;
     expect(run.refused).toEqual([]);
     expect(state.champion).toBe(1);
-    expect(state.score).toEqual([0, 1]);
+    expect(state.score).toEqual([0, 3]);
     for (const [i, g] of guests.entries()) {
       expect(g.room.match!.state).toEqual(state);
-      expect(run.drawn[i].counts.goals).toBe(1);
+      expect(run.drawn[i].counts.goals).toBe(3);
     }
     expect(net.outcome!(state, 1)).toBe("win");
     expect(net.outcome!(state, 0)).toBe("lose");
     expect(net.outcome!(state, 2)).toBe("lose");
-    expect(net.reason!(state)).toMatch(/^블루 팀이 1 대 0으로 이겼습니다/);
+    expect(net.reason!(state)).toMatch(/^블루 팀이 3 대 0으로 이겼습니다/);
   });
 
   test("a guest's hand moves its own player on the host; a dropped guest is played by the computer and gets its seat back", async () => {

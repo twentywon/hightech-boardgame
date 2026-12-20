@@ -1,14 +1,14 @@
 /**
  * The two-camp waiting room of 축구 (양 진영 대기실, the user asked), free of the page: who stands in the red team, who in
  * the blue, and who waits in the middle without playing. At one screen a row is 나, 2P (a second person at the same
- * keyboard) or 컴퓨터; a person not on a team waits. Each team holds up to `CAP` (3 in 평면 축구, 2 in 중력 축구); the
+ * keyboard) or 컴퓨터; a person not on a team waits. Each team holds up to `CAP` (3 in 평면축구, 2 in 중력축구); the
  * teams may be uneven, but each needs someone. Over Wi-Fi the room's seats play this part (`teamOfSeat`).
  */
 export type Mode = "flat" | "gravity";
 export type Team = 0 | 1;
 export type Who = "me" | "p2" | "cpu";
 export const MODES: Mode[] = ["flat", "gravity"];
-export const MODE_NAMES: Record<Mode, string> = { flat: "평면 축구", gravity: "중력 축구" };
+export const MODE_NAMES: Record<Mode, string> = { flat: "평면축구", gravity: "중력축구" };
 /** The most players a team holds, by mode (the user asked: 3 대 3 and 2 대 2). */
 export const CAP: Record<Mode, number> = { flat: 3, gravity: 2 };
 export const TEAM_NAMES = ["레드", "블루"] as const;

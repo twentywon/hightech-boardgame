@@ -4,7 +4,7 @@ import { selectGame } from "./library";
 const games = [
   ["체커", "pg-level"], ["오목", "ai-difficulty"], ["리버시", "rv-difficulty"],
   ["장기", "jg-difficulty"], ["요트 다이스", "yd-difficulty"], ["윷놀이", "yut-difficulty"],
-  ["세계마블", "tour-difficulty"], ["주사위 대륙 쟁탈전", "cq-difficulty"], ["축구", "so-difficulty"],
+  ["세계마블", "tour-difficulty"], ["주사위 대륙 쟁탈전", "cq-difficulty"], ["평면축구", "so-difficulty"],
 ];
 
 test("profile: three levels remain local and setup no longer edits names", async ({ page }, info) => {
@@ -32,7 +32,7 @@ test("profile: three levels remain local and setup no longer edits names", async
     }
     await capture(id);
     await selectGame(page, game, "net");
-    if (game === "축구") {
+    if (game === "평면축구") {
       await page.locator("#so-start").click();
       await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
       await expect(page.locator("dialog.net-lobby")).not.toContainText("AI 난이도");

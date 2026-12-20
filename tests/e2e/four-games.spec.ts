@@ -46,6 +46,7 @@ test("fox and geese: a goose steps forward and the computer's fox answers", asyn
   const mobile = info.project.name === "mobile",
     errors = await sit(page, "여우와 거위", "ai", "geese");
   await ready(page);
+  await page.screenshot({path:info.outputPath("fox.png")});
   const go = async (point: number) => {
     await tap(page, FOX_SUBJECT, pointAt(point).x, pointAt(point).z, mobile, 0.3);
     await page.waitForTimeout(150);

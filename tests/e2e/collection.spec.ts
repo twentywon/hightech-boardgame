@@ -37,8 +37,7 @@ test("a tile offers modes and asks game settings in a window, without navigation
   await expect(page.locator("canvas")).toHaveCount(0);
   await expect(page.locator("main.entry-backdrop")).toHaveCount(1);
   await page.screenshot({ path: `test-results/${info.project.name}-entry-reversi.png` });
-  await window.getByRole("button", { name: "← 방식 선택" }).click();
-  await page.getByRole("button", { name: "닫기", exact: true }).click();
+  await window.getByRole("button", { name: "나가기" }).click();
   await expect(page.locator("main.library")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "리버시 살펴보기" })).toBeFocused();
 
@@ -72,19 +71,23 @@ test("collection keeps its filters, supports keyboard/touch, and leaving a table
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.locator(".grid-page").first().locator(".game-entry")).toHaveCount(12);
   await expect(page.locator(".grid-genres [aria-pressed=true]")).toHaveAttribute("data-category", "보드게임");
-  const people = page.locator(".grid-party select");
+  const people = page.locator(".grid-party [role=combobox]");
+  const filter = async (label: string) => {
+    await people.click();
+    await page.getByRole("option", { name: label, exact:true }).click();
+  };
   await page.getByRole("button", { name: "전체", exact: true }).click();
   // Games for one and games for two can be told apart, and looked at separately.
-  await people.selectOption("1인용");
+  await filter("1인용");
   await expect(page.getByRole("button", { name: "스파이더 살펴보기" })).toBeVisible();
   await expect(page.getByRole("button", { name: "오목 살펴보기", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "퍼즐게임", exact: true }).click();
   await expect(page.getByRole("button", { name: "스파이더 살펴보기" })).toBeHidden();
   await expect(page.getByRole("button", { name: "2048 살펴보기" })).toBeVisible();
-  await people.selectOption("2인용");
+  await filter("2인용");
   await expect(page.locator(".game-entry:not([hidden])")).toHaveCount(0);
   await page.getByRole("button", { name: "전체", exact: true }).click();
-  await people.selectOption("전체");
+  await filter("인원 전체");
   await expect(page.getByRole("button", { name: "오목 살펴보기", exact: true })).toHaveAttribute("aria-description", /2인용/);
   // A tap on a tile enters its game too.
   if (info.project.name === "mobile") {
@@ -115,95 +118,6 @@ test("inline game selections keep independent preferences when storage writes ar
   await expect(page.getByLabel("AI 난이도")).toHaveValue("easy");
 });
 
-test("tabletop swipes, single steps, view memory, shared filters and the two-step Back path", async ({ page }, info) => {
-  const errors: string[] = [];
-  page.on("pageerror", e => errors.push(e.message));
-  await page.goto("/");
-  await expect(page.locator("#select-game-0 img")).toBeInViewport({ ratio: .95 });
-  await page.screenshot({ path: info.outputPath("grid.png") });
-  await page.getByRole("button", { name: "넘겨 보기" }).click();
-  const centered = page.locator(".shelf-game[data-current]");
-  const current = page.locator(".preview-heading strong");
-  const track = page.locator(".shelf-track");
-  const count = page.locator(".shelf-pager output");
-  const shot = async (name: string) => {
-    await page.locator(".shelf-game img,.game-preview img").evaluateAll(imgs =>
-      Promise.all(imgs.map(img => (img as HTMLImageElement).decode())));
-    await page.screenshot({ path: info.outputPath(name + ".png") });
-  };
-  await shot("shelf");
-  await expect(centered).toHaveText("오목");
-  await expect(page.locator("#game-rail")).toBeHidden();
-  await expect(page.locator(".game-preview")).toBeInViewport({ ratio: .99 });
-  await expect(page.locator("#next-game")).toBeInViewport({ ratio: .99 });
-  await page.locator("#next-game").click();
-  await expect(count).toHaveText("02 / 106");
-  await expect(current).toHaveText("리버시");
-  await page.keyboard.press("ArrowRight");
-  await expect(count).toHaveText("03 / 106");
-  await expect(current).toHaveText("체스");
-  await shot("chess");
-  await page.locator("#prev-game").click();
-  await expect(count).toHaveText("02 / 106");
-  const rect = (await track.boundingBox())!;
-  const y = rect.y + rect.height * .5;
-  const x = (f: number) => rect.x + rect.width * f;
-  if (info.project.name === "mobile") {
-    const session = await page.context().newCDPSession(page);
-    for (let i = 0; i <= 6; i++)
-      await session.send("Input.dispatchTouchEvent", { type: i === 0 ? "touchStart" : "touchMove", touchPoints: [{ x: x(.82 - i * .11), y }] });
-    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await session.detach();
-  } else {
-    await page.mouse.move(x(.82), y);
-    await page.mouse.down();
-    await page.mouse.move(x(.16), y, { steps: 6 });
-    await page.mouse.up();
-  }
-  await expect(count).not.toHaveText("02 / 106");
-  expect(parseInt((await count.innerText()).split("/")[0])).toBeGreaterThanOrEqual(6);
-  await expect(page.locator("dialog[open]")).toHaveCount(0);
-  expect(Math.abs((await centered.boundingBox())!.x + (await centered.boundingBox())!.width / 2 - x(.5))).toBeLessThan(2);
-  await page.reload();
-  await expect(centered).toHaveText("오목");
-  if (info.project.name === "mobile") await centered.tap();
-  else await centered.click();
-  const sheet = page.locator("dialog.mode-sheet[open]");
-  await expect(sheet.locator(".mode-choices button")).toHaveText(["AI 대전", "로컬 멀티", "온라인 방 만들기"]);
-  await sheet.evaluate(d => Promise.all(d.getAnimations().map(a => a.finished)));
-  await shot("modes");
-  await sheet.getByRole("button", { name: "AI 대전" }).click();
-  await expect(page.locator(".entry[data-play=ai] #ai-options")).toBeVisible();
-  await page.getByRole("button", { name: "어려움" }).click();
-  await expect(page.locator("#ai-difficulty")).toHaveValue("hard");
-  await expect(page.locator("#allow-33")).toBeInViewport({ ratio: .98 });
-  await page.screenshot({ path: info.outputPath("details.png"), animations: "disabled" });
-  await page.goBack();
-  await expect(sheet).toBeVisible();
-  await page.goBack();
-  await expect(sheet).toHaveCount(0);
-  await expect(centered).toHaveText("오목");
-  const genre = page.getByRole("combobox", { name: "게임 카테고리" });
-  const people = page.getByRole("combobox", { name: "인원" });
-  await genre.selectOption("퍼즐게임");
-  await people.selectOption("2인용");
-  await expect(page.locator(".empty-games")).toBeVisible();
-  await people.selectOption("1인용");
-  await expect(page.locator(".preview-meta")).toContainText("퍼즐게임");
-  await page.locator("#random-game").click();
-  await expect(count).not.toHaveText(/^01 /);
-  await page.getByRole("button", { name: "격자 보기" }).click();
-  await expect(page.locator(".grid-genres [aria-pressed=true]")).toHaveAttribute("data-category", "퍼즐게임");
-  await expect(page.locator(".grid-party select")).toHaveValue("1인용");
-  await expect(page.locator(".game-entry:not([hidden]):not([data-category=퍼즐게임])")).toHaveCount(0);
-  await page.getByRole("button", { name: "2048 살펴보기" }).click();
-  await expect(page.locator("dialog.entry[open]")).toBeVisible();
-  await expect(sheet).toHaveCount(0);
-  await page.locator("#setup-cancel").click();
-  await expect(page.locator(".grid-party select")).toHaveValue("1인용");
-  expect(errors).toEqual([]);
-});
-
 test("the sheet offers only supported modes, applies them to settings and starts the chosen game", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -216,19 +130,20 @@ test("the sheet offers only supported modes, applies them to settings and starts
   await expect(dialog.locator("input[name=pg-mode]:checked")).toHaveValue("net");
   await expect(dialog.locator("#pg-level-field")).toBeHidden();
   await expect(dialog.getByRole("button", { name: "시작" })).toBeVisible();
-  await selectGame(page, "축구", "net");
+  await selectGame(page, "중력축구", "net");
   await expect(dialog.locator("#so-wifi")).toBeHidden();
   await expect(dialog.locator("#so-camps")).toBeHidden();
   await expect(dialog.locator("#so-level-field")).toBeHidden();
   await dialog.locator("#setup-cancel").click();
-  await expect(sheet.locator(".mode-choices button")).toHaveCount(info.project.name === "mobile" ? 2 : 3);
+  await expect(page.locator("main.library")).toBeVisible();
+  await expect(sheet).toHaveCount(0);
   await selectGame(page, "세계마블", "local");
   await expect(dialog.locator("#tour-human-field")).toBeVisible();
   await dialog.locator("#tour-human-field").getByRole("button", { name: "3명" }).click();
   await expect(dialog.locator("#tour-humans")).toHaveValue("3");
   await page.screenshot({ path: info.outputPath("local.png"), animations: "disabled" });
   await dialog.locator("#setup-cancel").click();
-  await sheet.getByRole("button", { name: "AI 대전" }).click();
+  await selectGame(page, "세계마블", "ai");
   await expect(dialog.locator("#tour-human-field")).toBeHidden();
   await expect(dialog.locator("#tour-here")).toBeVisible();
   await selectGame(page, "오목", "local");
@@ -239,7 +154,7 @@ test("the sheet offers only supported modes, applies them to settings and starts
   expect(errors).toEqual([]);
 });
 
-test("miniature pages fit all 106 titles and support gestures, dots, keys and returning from setup", async ({ page }, info) => {
+test("miniature pages fit all 107 titles and support gestures, dots, keys and returning from setup", async ({ page }, info) => {
   test.setTimeout(100000);
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -317,7 +232,7 @@ test("miniature pages fit all 106 titles and support gestures, dots, keys and re
   await ready(1);
   await selectGame(page, "세계마블", "local");
   await page.locator("#setup-cancel").click();
-  await page.locator("dialog.mode-sheet .mode-head button").click();
+  await expect(page.locator("dialog.mode-sheet")).toHaveCount(0);
   await ready(1);
   await expect(page.locator("#select-game-15")).toBeFocused();
   await page.keyboard.press("Home");
