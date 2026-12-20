@@ -7,8 +7,8 @@ it("keeps the complete catalog available and every game ID unique", () => {
   expect(new Set(games.map((g) => g.en)).size).toBe(games.length);
   const titles = games.map((game) => game.name);
   expect(titles).toHaveLength(107);
-  expect(titles).toEqual(expect.arrayContaining(["평면축구", "중력축구", "루미큐브", "오목", "리버시", "러시안 룰렛", "인디언 포커", "훌라", "슬롯 카", "인형뽑기"]));
-  for (const gone of ["축구", "타일 러미", "블랙잭", "섯다", "세븐 포커", "텍사스 홀덤", "고스톱", "룰렛", "슬롯머신"]) {
+  expect(titles).toEqual(expect.arrayContaining(["테트리스", "수박게임", "스네이크 게임", "평면축구", "중력축구", "루미큐브", "오목", "리버시", "러시안 룰렛", "인디언 포커", "훌라", "슬롯 카", "인형뽑기"]));
+  for (const gone of ["스네이크", "과일 게임", "블록 내리기", "축구", "타일 러미", "블랙잭", "섯다", "세븐 포커", "텍사스 홀덤", "고스톱", "룰렛", "슬롯머신"]) {
     expect(titles).not.toContain(gone);
   }
 });

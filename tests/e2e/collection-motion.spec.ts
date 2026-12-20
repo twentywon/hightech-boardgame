@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { gameGuides } from "../../src/ui/game-guides";
 
 test("anchored player list, illustrated mode preview and direct return to the grid", async ({ page, isMobile }, info) => {
-  test.setTimeout(110000);
+  test.setTimeout(150000);
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem("wtg.collection.view.v1","shelf"));
@@ -43,7 +43,7 @@ test("anchored player list, illustrated mode preview and direct return to the gr
   await expect(menu).toBeHidden();
 
   for (const [title, id, mode] of [
-    ["요트 다이스","yacht-dice","ai"],["오목","gomoku","ai"],["세계마블","world-tour","local"],
+    ["택틱스코어","tactical-battle","ai"],["요트 다이스","yacht-dice","ai"],["오목","gomoku","ai"],["세계마블","world-tour","local"],
     ["평면축구","soccer","net"],["중력축구","gravity-soccer","net"],["루미큐브","tile-rummy","ai"],
   ]) {
     const card = button(title+" 살펴보기");
@@ -53,6 +53,13 @@ test("anchored player list, illustrated mode preview and direct return to the gr
     await expect(sheet.locator("#choose-goal")).toHaveText(gameGuides[id].goal);
     await sheet.locator("img").evaluate(img => (img as HTMLImageElement).decode());
     await capture("preview-"+id);
+    const bubble = (await sheet.locator(".mode-head").boundingBox())!;
+    const modes = (await sheet.locator(".mode-choices").boundingBox())!;
+    const photo = (await sheet.locator("img").boundingBox())!;
+    expect(bubble.width).toBeGreaterThan(page.viewportSize()!.width * .68);
+    expect(photo.width / photo.height).toBeCloseTo(4 / 3, 1);
+    expect(modes.y - bubble.y - bubble.height).toBeGreaterThan(14);
+    expect(await sheet.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
     for (const element of await sheet.locator("img, p, button").all())
       await expect.soft(element).toBeInViewport({ratio:.98});
     await sheet.locator('button[data-play="'+mode+'"]').click();
@@ -68,6 +75,17 @@ test("anchored player list, illustrated mode preview and direct return to the gr
     await expect(sheet).toHaveCount(0);
     await expect(card).toBeFocused();
     await expect(card).toBeInViewport({ratio:.98});
+    await settle();
+  }
+  if (isMobile) {
+    await page.setViewportSize({width:640,height:320});
+    await button("토끼와 사냥개 살펴보기").click();
+    await expect(sheet).toBeVisible();
+    await capture("preview-small");
+    for (const element of await sheet.locator("img, p, button").all())
+      await expect.soft(element).toBeInViewport({ratio:.98});
+    await button("닫기").click();
+    await expect(sheet).toHaveCount(0);
     await settle();
   }
   await page.emulateMedia({reducedMotion:"reduce"});

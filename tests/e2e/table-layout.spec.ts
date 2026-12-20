@@ -71,7 +71,7 @@ async function inset(el: Locator, side: "left" | "right", edge: "top" | "bottom"
   expect(y).toBeGreaterThanOrEqual(edge === "top" ? 13 : 17);
 }
 
-for (const [id, name] of [["arrows", "블록 내리기"], ["claw", "인형뽑기"], ["soccer", "축구"]]) {
+for (const [id, name] of [["arrows", "테트리스"], ["claw", "인형뽑기"], ["soccer", "축구"]]) {
   test(`controls: ${name} input, pause and return`, async ({ page }, info) => {
     const errors: string[] = [];
     page.on("pageerror", e => errors.push(e.message));

@@ -30,8 +30,33 @@ import {
   standing,
   type State,
 } from "../src/games/hexconquest/rules";
-import { CANNON_AT, TANK_AT, menFor, pieceFor } from "../src/games/hexconquest/layout";
+import { PerspectiveCamera, Vector3 } from "three";
+import { FOV, cameraDistance } from "../src/engine/camera";
+import { CANNON_AT, TANK_AT, LAND_TOP, hexAt, hexSubject, mapFrame, menFor, pieceFor } from "../src/games/hexconquest/layout";
 import { hexConquestConfig } from "../src/games/hexconquest/config";
+
+test.each([
+  [640, 320, 225, 114],
+  [832, 348, 229, 114],
+  [915, 412, 249, 122],
+  [1440, 1000, 292, 152],
+])("all hexes are clear of the controls at %i × %i", (width, height, left, right) => {
+  const aspect = width / height;
+  const { half, shift } = mapFrame(width, left, right);
+  const subject = hexSubject(aspect, half);
+  const distance = cameraDistance(aspect, false, subject);
+  const camera = new PerspectiveCamera(FOV, aspect, .1, 120);
+  camera.position.set(-shift, Math.sin(subject.tilt) * distance, Math.cos(subject.tilt) * distance);
+  camera.lookAt(-shift, subject.lookY, 0);
+  camera.updateMatrixWorld();
+  for (let h = 0; h < HEXES; h++) {
+    const { x, z } = hexAt(h);
+    const position = new Vector3(x, LAND_TOP, z).project(camera);
+    const px = (position.x + 1) * width / 2;
+    expect(px).toBeGreaterThan(left);
+    expect(px).toBeLessThan(width - right);
+  }
+});
 
 type Spec = {
   land?: (h: number) => boolean;

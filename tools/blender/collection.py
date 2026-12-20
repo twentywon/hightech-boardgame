@@ -9,197 +9,20 @@ import sys
 from pathlib import Path
 from mathutils import Vector
 
-pi = math.pi
-cos, sin = math.cos, math.sin
 root = Path(__file__).resolve().parents[2]
 out = root / "src/assets/miniatures"
 out.mkdir(exist_ok=True)
 games = [s.lower().replace(" ", "-") for s in re.findall(r'en: "([^"]+)"', (root / "src/core/catalog.ts").read_text())]
-white, ink, red, amber, orange = "fff7dd", "1c2838", "e9423b", "ffb931", "fa6c2a"
-green, blue, teal, pink, purple, ice = "58b562", "3479e3", "15a895", "ed6488", "864fc7", "7adef7"
-wood, maple, walnut, gold, grey, silver = "aa5426", "eba956", "572921", "e6a544", "667282", "bfced7"
-team = [red, amber, green, blue, purple, teal, orange]
-metal = {silver, gold, grey}
-bpy.ops.wm.read_factory_settings(use_empty=True)
-scene = bpy.context.scene
-scene.render.engine = "CYCLES"
-scene.cycles.samples = 16
-scene.cycles.max_bounces = 4
-scene.cycles.use_denoising = False
-scene.render.resolution_x = scene.render.resolution_y = 384
-scene.render.resolution_percentage = 100
-scene.render.film_transparent = True
-scene.render.image_settings.file_format = 'WEBP'
-scene.render.image_settings.color_mode = 'RGBA'
-scene.render.image_settings.quality = 91
-scene.view_settings.view_transform = 'Khronos PBR Neutral'
-scene.world = bpy.data.worlds.new("Softbox")
-scene.world.color = (0.65, 0.68, 0.74)
-bpy.ops.object.camera_add(location=(3, -8.5, 5.6))
-cam = scene.camera = bpy.context.object
-cam.data.type = "ORTHO"
-cam.rotation_euler = (-cam.location).to_track_quat("-Z", "Y").to_euler()
-for pos, power, size in [((-4, -5, 7), 660, 4), ((4, 2, 6), 780, 3), ((0, -4, 0), 48, 3)]:
-    bpy.ops.object.light_add(type="AREA", location=pos)
-    lamp = bpy.context.object
-    lamp.data.shape = "DISK"
-    lamp.data.size = size
-    lamp.data.energy = power
-    lamp.rotation_euler = (-lamp.location).to_track_quat("-Z", "Y").to_euler()
-font = bpy.data.fonts.load('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')
-mats = {}
-parts = []
+# Blender executes -P as a script, so add the sibling modules to its search path.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from miniature_kit import (
+    amber, ball, blue, board, box, cam, cos, dice, disc, gold, green, grey, hangul, ice,
+    ink, maple, orange, paint, parts, pawn, pi, pink, polygon, purple, red, ring, scene,
+    segment, silver, sin, stick, teal, team, text, tiles, walnut, white, wood,
+)
+from collection_scenes import SCENES
 
-
-def paint(c, bevel=0, smooth=False):
-    o = bpy.context.object
-    parts.append(o)
-    if c not in mats:
-        m = mats[c] = bpy.data.materials.new(c)
-        m.use_nodes = True
-        m.use_fake_user = True
-        bs = m.node_tree.nodes.get("Principled BSDF").inputs
-        bs["Base Color"].default_value = [pow(int(c[i:i+2], 16)/255, 2.2) for i in [0, 2, 4]] + [1]
-        bs["Roughness"].default_value = .27 if c not in (wood, maple, white) else .41
-        bs["Metallic"].default_value = .69 if c in metal else .06
-    o.data.materials.append(mats[c])
-    if smooth:
-        for f in o.data.polygons:
-            f.use_smooth = True
-    if bevel:
-        mod = o.modifiers.new("Round", "BEVEL")
-        mod.width = bevel
-        mod.segments = 4
-        o.modifiers.new("Normals", "WEIGHTED_NORMAL")
-    return o
-
-
-def box(c, x, y, z, a, b, h, r=.04, yaw=0):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z))
-    o = bpy.context.object
-    o.scale = (a, b, h)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    o.rotation_euler.z = yaw
-    return paint(c, min(r, a*.48, b*.48, h*.48))
-
-
-def ball(c, x, y, z, r, ry=None, rz=None):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=36, ring_count=20, location=(x, y, z))
-    obj = paint(c, smooth=True)
-    obj.scale = (r, ry or r, rz or r)
-    return obj
-
-
-def disc(c, x, y, z, r, h, bevel=.035, n=48):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=n, radius=r, depth=h, location=(x, y, z))
-    return paint(c, min(r*.5, h*.42, bevel))
-
-
-def ring(c, x, y, z, r, t=.03, angle=0):
-    bpy.ops.mesh.primitive_torus_add(location=(x, y, z), major_radius=r, minor_radius=t, major_segments=48)
-    obj = paint(c, smooth=True)
-    obj.rotation_euler.x = angle
-    return obj
-
-
-def stick(c, a, b, radius):
-    a, b = Vector(a), Vector(b)
-    obj = disc(c, *((a+b)*.5), radius, (b-a).length, .012, 16)
-    obj.rotation_euler = (b-a).to_track_quat("Z", "Y").to_euler()
-    return obj
-
-
-def text(s, c, x, y, z, size, front=False, yaw=0):
-    bpy.ops.object.text_add(location=(x, y, z))
-    o = paint(c)
-    o.data.font = font
-    o.data.align_x = o.data.align_y = 'CENTER'
-    o.data.size, o.data.body, o.data.extrude = size, s, .009
-    o.rotation_euler = (pi/2 if front else 0, 0, yaw)
-    return o
-
-
-def pawn(c, x, y, h=1, queen=False):
-    base = len(parts)
-    disc(c, 0, 0, .11, .48, .22, .08)
-    disc(c, 0, 0, .26, .405, .16)
-    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=.36, radius2=.19, depth=.6, location=(0, 0, .61))
-    paint(c, .045)
-    disc(c, 0, 0, .94, .34, .12)
-    if queen:
-        ring(gold, 0, 0, .95, .33)
-        bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=.23, radius2=.39, depth=.4, location=(0, 0, 1.18))
-        paint(c, .04)
-        for i in range(8):
-            ball(gold, .33*cos(i*pi/4), .33*sin(i*pi/4), 1.39, .072)
-        ball(c, 0, 0, 1.39, .24)
-        ball(gold, 0, 0, 1.67, .085)
-    else:
-        ball(c, 0, 0, 1.25, .315)
-    for o in parts[base:]:
-        o.location = o.location*h + Vector((x, y, 0))
-        o.scale *= h
-
-
-def dice(x, y, z, c, size=1, number=5):
-    box(c, x, y, z, size, size, size, .14*size)
-    pip = ink if c == white else white
-    for face, count in enumerate([number, 3, 2]):
-        for i in {1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8]}[count]:
-            a, b = (i%3-1)*size*.263, (i//3-1)*size*.263
-            k = size*.491
-            v = [(a, b, k), (a, -k, b), (k, a, b)][face]
-            ball(red if count == 1 else pip, x+v[0], y+v[1], z+v[2], size*(.147 if count == 1 else .08))
-
-
-def tiles(n, cols, text0="", side=1.85, base=walnut):
-    box(base, 0, 0, .1, side+.19, side+.19, .24, .09)
-    step = side/n
-    for i in range(n*n):
-        c = cols[i%len(cols)]
-        if c == "-":
-            continue
-        x, y = ((i%n-(n-1)*.5)*step, ((n-1)*.5-i//n)*step)
-        box(c, x, y, .27, step*.965, step*.965, .16, .035)
-        if text0 and text0[i] != " ":
-            text(text0[i], white if c != white else ink, x, y, .361, step*.66)
-
-
-def cards(rank, symbol, c):
-    for i, (angle, col, face) in enumerate([(.48, ink, "K"), (.08, red, "7"), (-.33, c, rank)]):
-        o = len(parts)
-        box(white, 0, 0, .91, 1.15, .092, 1.68, .044)
-        text(face, col, -.34, -.051, 1.49, .36, True)
-        text(symbol if i == 2 else "♦", col, 0, -.052, .91, 1.06, True)
-        text(face, col, .34, -.051, .3, .34, True)
-        for obj in parts[o:]:
-            obj.location.rotate(__import__('mathutils').Euler((0, -angle, 0)))
-            obj.location += Vector(((i-1)*.35, -i*.134, .1))
-            obj.rotation_euler.y = -angle
-
-
-def board(c=maple, count=5):
-    box(wood, 0, 0, .12, 2.1, 2.1, .26, .105)
-    box(c, 0, 0, .24, 2.03, 2.03, .11, .047)
-    for i in range(count):
-        u = (i/(count-1)-.5)*1.72
-        box(walnut, u, 0, .298, .015, 1.74, .009, 0)
-        box(walnut, 0, u, .298, 1.74, .015, .009, 0)
-
-
-def segment(c, pts, radius):
-    for a, b in zip(pts, pts[1:]):
-        stick(c, a, b, radius)
-    for point in pts[1:-1]:
-        ball(c, *point, radius)
-
-def soccer_ball(x, y, z, r):
-    ball("fffdf2", x, y, z, r)
-    for i in range(10):
-        axis = Vector((cos(i*pi/5), sin(i*pi/5), (-1)**i*.57)).normalized()
-        o = disc(ink, *(axis*r*.94 + Vector((x,y,z))), .33*r,.16*r,.022,5)
-        o.rotation_euler = axis.to_track_quat("Z","Y").to_euler()
-    disc(ink,x,y,z+.94*r,.34*r,.165*r,.025,5)
 
 def collision(carrom):
     # A heavy striker and a smaller target at the instant of contact.
@@ -374,13 +197,6 @@ def designs(g):
         for c,r in [("ed0019",.065),("ffcab6",.023)]:
             segment(c,[(-.88,-.88,.721+r*.01),(-.88,.83,.721),(.31,.83,.721),(.31,-.3,.721),(1.27,-.3,.721)],r)
         ball(red,1.27,-.3,.721,.125)
-    elif g=="gravity-soccer":
-        soccer_ball(0,0,1.65,.727)
-        disc(green,0,0,.063,1.11,.136)
-        ring(white,0,0,.136,.85,.04)
-        for i in [-1,1]:
-            segment(orange,[(.28*i,-.91,.98),(.28*i,-.91,.48),(.11*i,-.91,.706)],.06)
-            stick(orange,(.28*i,-.91,.48),(.469*i,-.91,.69),.06)
     else:
         return False
     return True
@@ -411,12 +227,6 @@ def model(g):
         else:
             pawn(ink if g=="chess" else purple,-.43,.1,1.24,True)
             pawn(white,.53,-.16,.87,g != "chess")
-    elif g in ("yacht-dice","snakes-and-ladders","continent-conquest","backgammon"):
-        dice(-.54,.04,.55,white,1.1,5)
-        dice(.52,-.33,.5,red if g != "backgammon" else ink,1,1)
-        dice(.37,.61,.64,blue if g != "snakes-and-ladders" else green,1,4)
-        if g == "continent-conquest":
-            dice(-.54,.04,1.5,teal,.8,6)
     elif g == "four-in-a-row":
         box(blue, 0, 0, .9, 2.49, .28, 1.78, .09)
         for x in (-1.12, 1.12):
@@ -477,9 +287,6 @@ def model(g):
                 disc(walnut,x,y,.412,.281,.034)
                 for k in range(3):
                     ball(team[(i*3+j+k)%7],x+cos(k*2.1)*.119,y+sin(k*2.1)*.119,.5,.116)
-    elif g in ("spider","old-maid","one-card","indian-poker","hula","klondike","freecell"):
-        ranks = {"spider":("A","♠",ink),"freecell":("K","♣",teal),"klondike":("Q","♥",red),"indian-poker":("9","♠",ink),"hula":("7","♦",red),"one-card":("2","♥",red),"old-maid":("J","★",purple)}
-        cards(*ranks[g])
     elif g=="world-tour":
         disc(walnut,0,0,.1,.69,.2,.08)
         disc(gold,0,0,.215,.55,.05)
@@ -490,39 +297,24 @@ def model(g):
             v = Vector((sin(math.radians(lon))*cos(math.radians(lat)), -cos(math.radians(lon))*cos(math.radians(lat)), sin(math.radians(lat))))
             o=ball("75bf56",*(v*.89+Vector((0,0,1.6))),a,b,.128)
             o.rotation_euler=v.to_track_quat("Z","Y").to_euler()
-    elif g in ("battleship","river-crossing"):
-        navy=g=="battleship"
-        ball(blue if navy else ice,0,0,0,1.52,.78,.14)
-        for i,c in enumerate([ink,grey,silver] if navy else [walnut,wood,maple]):
+    elif g=="battleship":
+        ball(blue,0,0,0,1.52,.78,.14)
+        for i,c in enumerate([ink,grey,silver]):
             box(c,0,0,.2+i*.12,2+i*.22,.77+i*.08,.2,.09)
-        if navy:
-            for i in range(3):
-                box([grey,ice,ink][i],-.17,0,.58+i*.2,.85-i*.17,.58-i*.09,.21)
-            for d in (-1,1):
-                disc(grey,.83*d,0,.59,.2,.23)
-                stick(ink,(.83*d,0,.67),(1.38*d,0,.92),.066)
-        else:
-            stick(wood,(-.5,0,.5),(.37,-.86,.06),.045)
-            box(wood,.32,-.82,.1,.52,.2,.07,.04,-.78)
-            pawn(green,.56,0,.69)
+        for i in range(3):
+            box([grey,ice,ink][i],-.17,0,.58+i*.2,.85-i*.17,.58-i*.09,.21)
+        for d in (-1,1):
+            disc(grey,.83*d,0,.59,.2,.23)
+            stick(ink,(.83*d,0,.67),(1.38*d,0,.92),.066)
         stick(wood,(-.45,0,.5),(-.45,0,1.73),.035)
         box(red,-.17,0,1.55,.56,.05,.33)
-    elif g in ("whack-a-mole","trap-the-cat","frog-hop","snake","claw-machine"):
-        c={"trap-the-cat":ink,"whack-a-mole":wood,"claw-machine":maple}.get(g,green)
-        if g=="whack-a-mole":
-            disc(ink,0,0,.1,1.06,.2)
-            ring(amber,0,0,.22,1.02,.13)
-        if g=="snake":
-            for i in range(5):
-                ball(teal if i%2 else green,-.57+i*.29,.45*cos(i*1.2),.0,.37)
+    elif g in ("trap-the-cat","frog-hop"):
+        c=ink if g=="trap-the-cat" else green
         ball(c,0,0,.79,.91,.8,.84)
         for i in (-1,1):
             if g=="trap-the-cat":
                 bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=.48,radius2=.04,depth=.81,location=(i*.56,0,1.52))
                 paint(c,.04)
-            if g in ("whack-a-mole","claw-machine"):
-                ball(c,.74*i,0,1.24,.32)
-                ball(pink,.74*i,-.16,1.24,.20)
             h=1.4 if g=="frog-hop" else 1.05
             ball(white,i*.38,-.6,h,.245)
             ball(ink,i*.38,-.781,h,.137)
@@ -530,22 +322,15 @@ def model(g):
             ball(white if g!="frog-hop" else amber,i*.21,-.729,.72,.32,.17,.23)
             ball(c,i*.76,-.48,.4,.242,.31,.23)
         ball(pink if c==wood else ink,0,-.9,.79,.13,.1,.101)
-        if g=="claw-machine":
-            for i in (-1,1):
-                stick(silver,(0,0,1.94),(i,0,1.63),.097)
-                stick(grey,(i,0,1.63),(i*.94,0,.87),.071)
-            disc(red,0,0,2.03,.24,.44)
-    elif g in ("pocket-ball","carom-billiards","marble-shot","marble-push"):
-        colors={"pocket-ball":[red,amber,ink],"carom-billiards":[red,white,amber],"marble-shot":[ice,pink,green],"marble-push":[ink,ink,white]}[g]
+    elif g in ("pocket-ball","carom-billiards"):
+        colors=[red,amber,ink] if g=="pocket-ball" else [red,white,amber]
         for i,(x,y) in enumerate([(-.63,.2),(.51,.4),(.14,-.69)]):
             ball(colors[i],x,y,.57,.57)
             if g=="pocket-ball":
                 disc(white,x,y,.57*1.948,.22,.044)
                 text("138"[i],ink,x,y,1.14,.32)
-            if g=="marble-shot":
-                ring([blue,red,teal][i],x,y,.57,.54,.043,1-i*.4)
-    elif g in ("number-baseball","soccer","basketball","bowling"):
-        c={"number-baseball":white,"soccer":white,"basketball":orange,"bowling":purple}[g]
+    elif g in ("number-baseball","basketball","bowling"):
+        c={"number-baseball":white,"basketball":orange,"bowling":purple}[g]
         ball(c,0,0,1,1)
         if g=="basketball":
             ring(ink,0,0,1,1,.027)
@@ -553,11 +338,6 @@ def model(g):
         if g in ("basketball","number-baseball"):
             for i in (-1,1):
                 ring(ink if c==orange else red,i*.62,0,1,.781,.028,pi/2).rotation_euler.z=pi/2
-        if g=="soccer":
-            for j in range(10):
-                v=Vector((cos(j*pi/5),sin(j*pi/5),(-1)**j*.57)).normalized()
-                disc(ink,*(v*.937+Vector((0,0,1))),.322,.161,.03,5).rotation_euler=v.to_track_quat("Z","Y").to_euler()
-            disc(ink,0,0,1.94,.336,.161,.03,5)
         if g=="bowling":
             for x,y in [(.1,-.4),(-.27,-.14),(.21,.02)]:
                 ball(ink,x,y,1+math.sqrt(1-x*x-y*y),.123)
@@ -591,14 +371,14 @@ def model(g):
             disc(red,-.33,.19,.612,.585,.183,.084)
             box(red,-.42,.19,.85,.255,.211,.501)
             box(red,-.13,.19,1.07,.889,.211,.14)
-    elif g in ("darts","archery","shooting","archer-duel"):
-        colors={"darts":[ink,green,ink,white,red],"shooting":[grey,white,ink,white,red],"archery":[blue,white,blue,red,amber],"archer-duel":[wood,maple,red,white,red]}[g]
+    elif g in ("darts","archery","shooting"):
+        colors={"darts":[ink,green,ink,white,red],"shooting":[grey,white,ink,white,red],"archery":[blue,white,blue,red,amber]}[g]
         for i,c in enumerate(colors):
             disc(c,0,-i*.057,1,1-i*.204,.112).rotation_euler.x=pi/2
         stick(wood,(0,-.26,1),(.72,-1.53,1.559),.044)
         for a in [0,1.57]:
             box(red if g!="darts" else blue,.72,-1.53,1.559,.11,.491,.25).rotation_euler=(.0,a,.5)
-    elif g in ("mini-golf","peg-solitaire","territory"):
+    elif g in ("mini-golf","peg-solitaire"):
         if g=="mini-golf":
             disc(green,0,0,.08,1.06,.16)
             disc(ink,-.38,.11,.163,.19,.03)
@@ -609,11 +389,11 @@ def model(g):
             board(wood,5)
             for i in range(5):
                 for j in range(5):
-                    if g=="peg-solitaire" and (i in (0,4) and j in (0,4) or i==j==2):
+                    if (i in (0,4) and j in (0,4) or i==j==2):
                         continue
-                    ball((ice if g=="peg-solitaire" else team[(i+j)%3]),(i-2)*.39,(j-2)*.39,.296,.161)
-    elif g in ("parking-escape","slot-car","valet-parking","train-tracks","tactical-battle"):
-        c={"parking-escape":red,"slot-car":blue,"valet-parking":amber,"train-tracks":green,"tactical-battle":teal}[g]
+                    ball(ice,(i-2)*.39,(j-2)*.39,.296,.161)
+    elif g in ("parking-escape","slot-car","train-tracks"):
+        c={"parking-escape":red,"slot-car":blue,"train-tracks":green}[g]
         box(c,0,0,.55,2.6,1.25,.71,.21)
         box(ink,-.24,0,1.07,1.34,1.11,.698,.22)
         box(c,-.24,0,1.374,1.29,1.096,.185,.09)
@@ -625,8 +405,6 @@ def model(g):
         if g=="train-tracks":
             disc(ink,.79,0,1.35,.238,.96)
             disc(gold,.79,0,1.81,.31,.113)
-        if g=="tactical-battle":
-            stick(grey,(0,0,1.22),(1.82,0,1.28),.091)
         if g=="slot-car":
             box(red,-1.28,0,1.13,.27,1.56,.129)
     elif g=="table-soccer":
@@ -709,37 +487,23 @@ def model(g):
             disc(silver,0,0,1.37,.924,.104)
             for i in range(6):
                 disc(gold if i==4 else ink,.6*cos(i*pi/3),.6*sin(i*pi/3),1.43,.23,.045)
-    elif g in ("fruit-merge","meat-grill","fishing"):
-        if g=="fruit-merge":
-            for i,(x,y) in enumerate([(-.47,0),(.493,.029),(.127,-.604)]):
-                r=[.522,.443,.371][i]
-                ball([red,amber,green][i],x,y,r,r)
-                stick(wood,(x,y,r*2),(x+.04,y,r*2+.136),.033)
-                ball(teal,x-.131,y,2*r+.065,.17,.07,.061).rotation_euler.y=.406
-        elif g=="fishing":
-            ball(orange,0,0,.61,.888,.411,.579)
-            ball(red,-.853,0,.61,.278,.141,.452)
-            for x in (-.41,.05):
-                ball(white,x,0,.61,.104,.423,.583)
-            ball(ink,.53,-.342,.73,.084)
-        else:
-            disc(red,0,0,.28,1.05,.514)
-            disc(ink,0,0,.565,1,.11)
-            for j in range(-5,6):
-                box(silver,0,j*.162,.655,1.98*math.sqrt(1-(j*.162)**2),.045,.055)
-            for x,y in [(-.37,.157),(.29,-.18)]:
-                box(pink,x,y,.755,.532,1.02,.142,.068,-.185)
-                for j in range(3):
-                    box(white,x,y+(j-1)*.237,.832,.49,.064,.021,.01,-.198)
-    elif g in ("gold-raid","balance-quiz","hashi"):
+    elif g=="meat-grill":
+        disc(red,0,0,.28,1.05,.514)
+        disc(ink,0,0,.565,1,.11)
+        for j in range(-5,6):
+            box(silver,0,j*.162,.655,1.98*math.sqrt(1-(j*.162)**2),.045,.055)
+        for x,y in [(-.37,.157),(.29,-.18)]:
+            box(pink,x,y,.755,.532,1.02,.142,.068,-.185)
+            for j in range(3):
+                box(white,x,y+(j-1)*.237,.832,.49,.064,.021,.01,-.198)
+    elif g in ("balance-quiz","hashi"):
         if g=="balance-quiz":
             disc(wood,0,0,.121,.519,.223)
             stick(gold,(0,0,0),(0,0,1.644),.062)
             stick(wood,(-.83,0,1.46),(.83,0,1.46),.079)
         for i in (-1,1):
             h=0 if g!="balance-quiz" else .5
-            for k in range((5+i*2) if g=="gold-raid" else 1):
-                disc(gold if g!="hashi" else blue,i*.73,0,h+.07+k*.121,.5,.135)
+            disc(gold if g!="hashi" else blue,i*.73,0,h+.07,.5,.135)
             if g=="balance-quiz":
                 for d in (-1,1):
                     stick(ink,(i*.73,0,1.46),(i*.73,d*.46,h+.074),.023)
@@ -748,30 +512,20 @@ def model(g):
         if g=="hashi":
             for i in (-1,1):
                 stick(wood,(-.25,.13*i,.074),(.25,.13*i,.074),.036)
-    elif g in ("building-puzzle","falling-blocks","brick-breaker","glide-cube","hex-conquest","tents"):
+    elif g in ("glide-cube","tents"):
         for i in range(3):
-            for j in range([2,3,1][i]):
-                c=team[(len(g)+i+j)%7]
-                if g=="hex-conquest":
-                    disc(c,(i-1)*.66,0,j*.266+.157,.375,.255,.021,6)
-                elif g=="tents":
-                    if j==0:
-                        bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=.597,radius2=.03,depth=.98,location=((i-1)*.772,.39 if i==1 else -.21,.5))
-                        paint(c,.035)
-                else:
-                    box(c,(i-1)*.599,0,.336+j*.595,.586,.588,.586,.065)
-        if g=="brick-breaker":
-            ball(white,.73,0,1.39,.24)
-    elif g in ("2048","sliding-puzzle","tic-tac-toe","star-battle","royal-game-of-ur","knight-tour","turning-maze","haunted-mirrors"):
+            if g=="tents":
+                bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=.597,radius2=.03,depth=.98,location=((i-1)*.772,.39 if i==1 else -.21,.5))
+                paint(team[(len(g)+i)%7],.035)
+            else:
+                for j in range([2,3,1][i]):
+                    box(team[(len(g)+i+j)%7],(i-1)*.599,0,.336+j*.595,.586,.588,.586,.065)
+    elif g in ("sliding-puzzle","tic-tac-toe","star-battle"):
         colors,marks={
-            "2048":([amber,orange,red,purple],"2484"),
             "sliding-puzzle":([blue,teal,blue,teal,blue,teal,blue,teal,"-"],"12345678 "),
             "tic-tac-toe":([red,teal,red,teal,red,teal,white,teal,red],"XOXOXO OX"),
             "star-battle":([ink,blue,blue,purple],"★  ★"),
-            "royal-game-of-ur":([white,wood,blue],"✿●✿●✿●✿●✿"),
-            "knight-tour":([white,walnut],"♞  ♞"),
-            "turning-maze":([blue,teal,amber],"┌┐┐└┘│ ─┘"),
-            "haunted-mirrors":([purple,ink,teal],"◉╱ ╱ ◉◉╲ ")}[g]
+        }[g]
         tiles(int(math.sqrt(len(marks))),colors,marks)
 
     else:
@@ -788,8 +542,13 @@ def render(g):
              "hare-and-hounds":.32, "fox-and-geese":.33, "laser-chess":.81, "gonu":.81,
              "alkkagi":.41, "carrom":.44, "nim":.37, "game-of-the-amazons":.36}.get(g)
     axis = Vector((3,-8.5,5.6)) if angle is None else Vector((.24,-1,math.tan(angle)))
+    if g in SCENES:
+        tilt, yaw = SCENES[g][0]
+        axis = Vector((sin(yaw), -cos(yaw), math.tan(tilt)))
     cam.rotation_euler = (-axis).to_track_quat("-Z", "Y").to_euler()
-    if not model(g):
+    if g in SCENES:
+        SCENES[g][1]()
+    elif not model(g):
         raise ValueError(f"Missing miniature for {g}")
     bpy.context.view_layer.update()
     rotation = cam.rotation_euler.to_matrix()
@@ -801,8 +560,5 @@ def render(g):
     bpy.ops.render.render(write_still=True)
 
 
-hangul = bpy.data.fonts.load("/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc")
-for f in [font,hangul]:
-    f.use_fake_user = True
 for name in (sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else games):
     render(name)

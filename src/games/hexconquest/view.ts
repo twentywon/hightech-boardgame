@@ -3,7 +3,7 @@ import { block, capable, glossy, hop, planks, stuff, wood } from "../../engine/s
 import type { Marks } from "../points/view";
 import { TableView, type Spot, type TableSubject } from "../table/view";
 import { HEXES, NEIGHBOURS } from "./board";
-import { ARMY_FORWARD, LAND_TOP, MAP_HALF, MAP_HALF_Z, SEA_TOP, SIZE, hexAt, hexSubject, menFor, pieceFor, viewShift, type Piece } from "./layout";
+import { ARMY_FORWARD, LAND_TOP, MAP_HALF, MAP_HALF_Z, SEA_TOP, SIZE, hexAt, hexSubject, menFor, pieceFor, mapFrame, type Piece } from "./layout";
 /** How far toward the eye an army's plate hangs below its piece, in the army's own units. */
 const PLATE_FORWARD = 0.2;
 import { CAPITAL, CITY, COLORS, NONE, PORT, VILLAGE, allied, destinations, human, type Army, type HexMap, type State } from "./rules";
@@ -222,16 +222,21 @@ export class HexConquestView extends TableView<State> {
       this.idle = requestAnimationFrame(tick);
     }
   }
+  private frame = mapFrame(0, 0, 0);
   protected subject(aspect: number): TableSubject {
-    return hexSubject(aspect);
+    return hexSubject(aspect, this.frame.half);
   }
-  /** The map stands right of the middle on middling screens, the lettering at its left (`viewShift`). */
   protected resize() {
+    if (this.disposed || !this.host.clientWidth || !this.host.clientHeight) return;
+    const panel = this.host.closest(".table-layout")?.querySelector<HTMLElement>("aside.game-sidebar");
+    const tools = this.host.closest(".board-area")?.querySelector<HTMLElement>(".board-controls");
+    const width = this.host.clientWidth;
+    const left = panel ? panel.offsetLeft + panel.offsetWidth : 0;
+    const right = tools ? width - tools.offsetLeft : 0;
+    this.frame = mapFrame(width, left, right);
     super.resize();
-    if (this.disposed || !this.host.clientWidth) return;
-    const shift = viewShift(this.camera.aspect);
-    this.camera.position.x -= shift;
-    this.camera.lookAt(-shift, this.subject(this.camera.aspect).lookY, 0);
+    this.camera.position.x -= this.frame.shift;
+    this.camera.lookAt(-this.frame.shift, this.subject(this.camera.aspect).lookY, 0);
     this.camera.updateMatrixWorld();
     this.publish();
   }

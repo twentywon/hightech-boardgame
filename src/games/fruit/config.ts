@@ -16,13 +16,13 @@ export const fruitConfig: PointConfig<State> = {
   // A merge squelches (lower for a larger fruit, higher for each of a combo), a landing plunks, the line rings once as the heap goes over it.
   contact: (sound) => (fruitCue.kind === "merge" ? sound.squish(fruitCue.size, fruitCue.combo) : fruitCue.kind === "danger" ? sound.ding(0.5) : sound.plunk(fruitCue.strength, fruitCue.size)),
   // The user asked for this title (it was 과일 합치기); the id stays fruit-merge.
-  name: "과일 게임",
+  name: "수박게임",
   english: "Fruit Merge",
   number: "NO. 46 — TWO OF A KIND MAKE ONE",
   meta: `1인 · 과일 ${FRUITS.length}가지 · 실시간`,
   art: `<div class="pg-mini"><i></i><i></i><i></i></div><span>TWO OF A KIND MAKE ONE</span>`,
   artClass: "hexa-art",
-  artLabel: "과일 게임 미리보기",
+  artLabel: "수박게임 미리보기",
   tableLabel: "THE GLASS BOX",
   tableNote: () => `과일 ${FRUITS.length}가지`,
   rulesTitle: "같은 과일 둘이 큰 과일 하나",

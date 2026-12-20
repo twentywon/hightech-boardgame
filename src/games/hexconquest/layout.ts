@@ -22,14 +22,15 @@ export function hexAt(h: number) {
 }
 /** An army stands a little toward the near side of a hex with an estate, so that both are seen. */
 export const ARMY_FORWARD = 0.2;
-/**
- * How far the map is moved to the right of the screen, so that the lettering at the table's upper left stands beside
- * the far edge of the map rather than over its corner.
- */
-export const viewShift = (aspect: number) => (aspect >= 1.95 ? 0.6 : aspect >= 1.2 ? 1.1 : 0.3);
-/** What the camera keeps in view: the map with its frame, and the armies and their plates standing on it. */
-export function hexSubject(aspect: number): TableSubject {
-  return { half: MAP_HALF + 0.6 + viewShift(aspect), halfZ: MAP_HALF_Z + 0.3, height: 0.7, lookY: 0, tilt: aspect >= 1.95 ? 1.2 : 1.16 };
+/** Fit the framed board between the standings and the actions without moving it between turns.
+ * The horizontal centre is offset by half the difference between the two margins. */
+export function mapFrame(width: number, left: number, right: number) {
+  const half = MAP_HALF + .78;
+  const available = Math.max(width - left - right, width * .42, 1);
+  return { half: half * Math.max(1, width / available), shift: half * (left - right) / available };
+}
+export function hexSubject(aspect: number, half: number): TableSubject {
+  return { half, halfZ: MAP_HALF_Z + 0.3, height: 0.7, lookY: 0, tilt: aspect >= 1.95 ? 1.2 : 1.16 };
 }
 /** An army on land is drawn by its count: tin soldiers under 40 men, a cannon under 70, a tank from 70 on. */
 export const CANNON_AT = 40,

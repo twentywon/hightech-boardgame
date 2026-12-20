@@ -313,7 +313,7 @@ export const games = [
     available: true,
   },
   {
-    name: "블록 내리기",
+    name: "테트리스",
     en: "FALLING BLOCKS",
     category: "아케이드게임",
     players: "1인용",
@@ -481,7 +481,7 @@ export const games = [
     available: true,
   },
   {
-    name: "과일 게임",
+    name: "수박게임",
     en: "FRUIT MERGE",
     category: "아케이드게임",
     players: "1인용",
@@ -497,7 +497,7 @@ export const games = [
     available: true,
   },
   {
-    name: "스네이크",
+    name: "스네이크 게임",
     en: "SNAKE",
     category: "아케이드게임",
     players: "1인용",

@@ -21,7 +21,7 @@ async function sit(page: Page, name: string) {
 test("the arcade games have a kind of their own in the collection", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "아케이드게임", exact: true }).click();
-  for (const name of ["스네이크", "두더지 잡기", "인형뽑기", "블록 내리기", "벽돌깨기", "과일 게임", "고기 굽기", "테이블 사커", "에어하키", "농구", "슬롯 카", "평면축구", "낚시", "주차 요원", "금화 쟁탈전", "주몽게임", "땅따먹기"])
+  for (const name of ["스네이크 게임", "두더지 잡기", "인형뽑기", "테트리스", "벽돌깨기", "수박게임", "고기 굽기", "테이블 사커", "에어하키", "농구", "슬롯 카", "평면축구", "낚시", "주차 요원", "금화 쟁탈전", "주몽게임", "땅따먹기"])
     await expect(page.getByRole("button", { name: `${name} 살펴보기`, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "2048 살펴보기", exact: true })).toBeHidden();
   // Games of a real sport are 스포츠게임 now (the user asked), not arcade.
@@ -30,14 +30,14 @@ test("the arcade games have a kind of their own in the collection", async ({ pag
   await page.getByRole("button", { name: "스포츠게임", exact: true }).click();
   for (const name of ["컬링", "포켓볼", "다트", "탁구", "볼링"])
     await expect(page.getByRole("button", { name: `${name} 살펴보기`, exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "스네이크 살펴보기", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "스네이크 게임 살펴보기", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "퍼즐게임", exact: true }).click();
-  await expect(page.getByRole("button", { name: "블록 내리기 살펴보기", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "테트리스 살펴보기", exact: true })).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("snake: the clock moves it on, keys turn it, and a pause stops it", async ({ page }) => {
-  const errors = await sit(page, "스네이크");
+  const errors = await sit(page, "스네이크 게임");
   // It crawls by itself.
   await expect.poll(() => moves(page), { timeout: 10000 }).toBeGreaterThan(3);
   await page.locator("canvas").focus();

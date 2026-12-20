@@ -118,27 +118,68 @@
 
 .library .empty-games { text-align:center; padding:28px; color:var(--ink-soft); }
 .library .empty-games button { display:block; margin:18px auto; color:var(--green); background:var(--surface); border-radius:28px; }
-/* The first step is anchored to the lower edge, keeping the chosen game in view. */
+/* Let the photo and introduction stand apart from the mode buttons.
+   Use the capture's full 4:3 frame. Height limits keep the actions visible on short screens. */
 dialog.mode-sheet {
-  position:fixed; inset:auto 0 max(16px,env(safe-area-inset-bottom)) 0; margin:0 auto;
-  width:min(92vw,616px); padding:18px 22px 22px; border-radius:26px; border:1px solid #fff;
-  background:#fbf9f2; color:#172d26; box-shadow:0 20px 90px #142c2560;
+  --side:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right));
+  --end:max(10px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+  position:fixed; inset:0; margin:auto; width:min(1200px, 100vw - 2 * var(--side));
+  max-width:none; max-height:calc(100dvh - 2 * var(--end));
+  padding:0 0 6px; border:0; border-radius:0; color:#172d26;
+  background:transparent; box-shadow:none; overflow:auto;
 }
-dialog.mode-sheet::backdrop { background:#101e1a6e; backdrop-filter:blur(4px); }
-.mode-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
-.mode-head h2 { font-size:23px; margin:0; }
-.mode-head button { display:grid; place-items:center; width:36px; min-height:36px; padding:0; border-radius:50%; }
-.mode-choices { display:grid; grid-auto-columns:1fr; grid-auto-flow:column; gap:12px; }
+dialog.mode-sheet::backdrop { background:#0c1b19a1; backdrop-filter:blur(6px); }
+.mode-head {
+  position:relative; display:grid; flex:none; align-items:center;
+  grid-template-columns:min(45%,60dvh) minmax(0,1fr) auto;
+  padding:clamp(10px,2.4dvh,25px); gap:clamp(14px,2.5vw,40px);
+  margin-bottom:clamp(24px,4.7dvh,46px); background:#fffefa; border-radius:clamp(18px,4.1dvh,32px);
+}
+.mode-head::after {
+  content:""; position:absolute; bottom:1px; left:50%; transform:translate(-50%,100%);
+  border:clamp(13px,2.65dvh,24px) solid transparent; border-top-color:#fffefa;
+  border-bottom:0;
+}
+.mode-preview { width:100%; display:block; aspect-ratio:4/3; object-fit:contain; border-radius:clamp(10px,2.2dvh,18px); }
+.mode-head h2 { font-size:clamp(22px,min(4vw,6.7dvh),48px); line-height:1.22; margin:0; text-align:left; word-break:keep-all; }
+.mode-head p {
+  margin:clamp(7px,1.9dvh,22px) 0 0; color:#42564e;
+  font:500 clamp(15px,min(2.45vw,4.8dvh),26px)/1.55 var(--sans);
+  text-align:left; word-break:keep-all; text-wrap:pretty;
+}
+.mode-head button {
+  align-self:start; display:grid; place-items:center; width:clamp(38px,7dvh,48px);
+  aspect-ratio:1; padding:0; min-height:0; border-radius:50%; color:#193c31;
+}
+.mode-choices {
+  flex:none; display:grid; grid-auto-columns:1fr; grid-auto-flow:column;
+  align-self:center; width:min(100%,clamp(500px,64vw,730px)); gap:clamp(8px,1.65vw,18px);
+}
 .mode-choices button {
   display:grid; justify-items:center; align-content:center; background:#fffefa;
-  padding:16px 4px; gap:9px; min-width:0; border-radius:17px; border:1px solid #d8dcd1;
-  color:#183d33; font-size:16px; font-weight:740; letter-spacing:-.025em; word-break:keep-all;
-  box-shadow:0 3px 0 #e3e1d6; transition:background .12s,transform .15s;
+  padding:clamp(8px,2dvh,20px) 4px; gap:clamp(4px,1dvh,10px);
+  min-width:0; border-radius:clamp(15px,3.6dvh,20px); border:1px solid #e4e5d9;
+  color:#183d33; font-size:clamp(14px,min(2.2vw,4.35dvh),19px); font-weight:740;
+  letter-spacing:-.025em; word-break:keep-all;
+  box-shadow:0 4px 0 #d8dacd; transition:background .12s,transform .15s;
 }
 .mode-choices button span { display:flex; }
-.mode-choices svg { width:74px; height:58px; }
+.mode-choices svg { height:clamp(40px,13dvh,68px); width:auto; aspect-ratio:74/58; }
 .mode-choices button:hover:not(:disabled),.mode-choices button:focus-visible { background:#e7f3e8; border-color:#437d62; }
 .mode-choices button:active { transform:translateY(2px); box-shadow:none; }
+@media (max-height:350px) {
+  .mode-head { grid-template-columns:min(39%,54dvh) minmax(0,1fr) auto; gap:10px; margin-bottom:19px; }
+  .mode-head h2 { font-size:20px; }
+  .mode-head p { line-height:1.4; font-size:14px; }
+  .mode-choices button { padding:6px 3px; }
+}
+@media (max-width:600px) and (orientation:portrait) {
+  .mode-head { grid-template-columns:1fr auto; gap:14px; }
+  .mode-preview { width:min(100%,51dvh); justify-self:center; grid-column:1/-1; }
+  .mode-copy { padding:4px 0 6px 6px; }
+  .mode-choices button { font-size:13px; }
+  .mode-choices svg { height:44px; }
+}
 dialog.entry[data-play] .mode-select { display:none !important; }
 dialog.entry[data-play] > .eyebrow { color:#1c6854; font:bold 14px var(--sans); letter-spacing:0; }
 /* Only the collection and first setup participate. Keep the game canvas out of snapshots. */
@@ -168,11 +209,6 @@ dialog.entry[data-play] > .eyebrow { color:#1c6854; font:bold 14px var(--sans); 
     font-size:14px; min-width:0; min-height:40px; padding:0 13px; gap:5px;
   }
   .library .hero-actions :is(#personal,#join-room) svg { width:17px; height:17px; }
-  .mode-choices button { padding:10px 4px; gap:5px; font-size:15px; }
-  .mode-choices svg { width:60px; height:48px; }
-  dialog.mode-sheet { width:min(94vw,534px); padding:12px 16px 17px; border-radius:21px; }
-  .mode-head { margin-bottom:9px; }
-  .mode-head h2 { font-size:20px; }
 }
 @media (max-height:540px) {
   dialog.setup-dialog.entry[data-play]:has(.mode-select:not([hidden])) > .eyebrow {
@@ -211,28 +247,4 @@ dialog.entry[data-play] > .eyebrow { color:#1c6854; font:bold 14px var(--sans); 
 @media (prefers-reduced-motion:no-preference) {
   .option-list:not([hidden]) { transform-origin:top; animation:drop-in .16s ease-out; }
   @keyframes drop-in { from { opacity:0; transform:translateY(-6px) scaleY(.94); } }
-}
-dialog.mode-sheet { width:min(93vw,632px); max-height:calc(100dvh - 28px); padding:14px 16px 18px; }
-.mode-head {
-  position:relative; display:grid; grid-template-columns:min(32%,184px) 1fr auto; gap:16px; padding:10px;
-  margin:0 0 19px; background:#fff; border:1px solid #dfdccf; border-radius:17px;
-}
-.mode-head::after {
-  content:""; position:absolute; width:14px; height:14px; background:white; left:calc(50% - 7px);
-  bottom:-8px; transform:rotate(45deg); border:solid #dfdccf; border-width:0 1px 1px 0;
-}
-.mode-preview { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:10px; }
-.mode-head button { align-self:start; }
-.mode-head h2 { line-height:1.25; text-align:left; }
-.mode-head p { margin:6px 0 0; text-align:left; color:#565c57; font-size:15px; line-height:1.45; word-break:keep-all; text-wrap:pretty; }
-@media (max-height:540px),(max-width:650px) {
-  dialog.mode-sheet { width:min(94vw,550px); padding:10px 12px 14px; bottom:max(10px,env(safe-area-inset-bottom)); }
-  .mode-head { grid-template-columns:min(31%,39dvh) 1fr auto; padding:8px; gap:12px; margin-bottom:15px; }
-  .mode-head p { margin-top:3px; font-size:clamp(13px,3.8dvh,15px); line-height:1.4; }
-}
-@media (max-width:590px) {
-  .mode-choices { gap:6px; }
-  .mode-choices button { font-size:13px; }
-  .mode-head { gap:7px; }
-  .mode-head h2 { font-size:17px; }
 }

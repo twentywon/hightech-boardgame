@@ -138,7 +138,7 @@ test("2048: the arrow keys and a swipe slide the tiles", async ({ page }) => {
 });
 
 test("falling blocks: the clock brings the piece down, a key drops it, and an open window stops the clock", async ({ page }) => {
-  const errors = await sit(page, "블록 내리기");
+  const errors = await sit(page, "테트리스");
   await expect(page.locator(".solo-stat")).toHaveCount(2);
   // Nothing is pressed: the piece falls by itself.
   await expect(count(page)).not.toHaveText("0수", { timeout: 10000 });
@@ -649,7 +649,7 @@ test("minesweeper: the first square is safe, a flag guards a mine, and the clear
   expect(errors).toEqual([]);
 });
 test("fruit merge: fruit is dropped, the box can be stopped, and nothing drops while it is", async ({ page }) => {
-  const errors = await sit(page, "과일 게임"),
+  const errors = await sit(page, "수박게임"),
     drops = page.locator("[data-drops]"),
     // The hand needs a moment (of the box's own time, which runs slow on a busy machine) before it holds the next fruit: the key is pressed until it lets go.
     dropTo = (total: number) =>

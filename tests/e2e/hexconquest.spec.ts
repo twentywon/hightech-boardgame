@@ -54,13 +54,14 @@ async function moveOne(page: Page, mobile: boolean) {
 }
 
 test("hex conquest: another map and an empire chosen before the start, an army moved by taps, the turn ended and the computer moving", async ({ page }, info) => {
+  test.setTimeout(155000);
   const mobile = info.project.name === "mobile",
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "헥스 정복전");
   // One computer: two nations on the map.
-  await page.locator("dialog.entry .choice[data-value='1']").click();
+  await page.locator("dialog.entry .choice[data-value='1']:visible").click();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
@@ -94,6 +95,7 @@ test("hex conquest: another map and an empire chosen before the start, an army m
   expect(start.armies).toHaveLength(2);
   expect(start.seat).toBe(1);
   await expect(page.locator("#turn")).toContainText("남은 이동 1/1");
+  await checkStandings(page, 2);
   // My only army moves; with that the turn passes to the computer, which moves, and it comes back to me.
   const first = await moveOne(page, mobile);
   await myTurn(page);
@@ -117,6 +119,7 @@ test("hex conquest: another map and an empire chosen before the start, an army m
 });
 
 test("hex conquest at one screen: two people take capitals in turn, then each moves once", async ({ page }, info) => {
+  test.setTimeout(155000);
   const mobile = info.project.name === "mobile",
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -149,6 +152,7 @@ test("hex conquest at one screen: two people take capitals in turn, then each mo
   expect((await table(page)).seat).toBe(1);
   await expect(page.locator("#turn")).toContainText("청국 차례");
   await expect(page.locator("#turn")).not.toContainText("(나)");
+  await checkStandings(page, 2);
   const moveOf = async (nation: number) => {
     const before = await table(page),
       army = before.armies.find((a) => a.n === nation && !a.moved)!;
@@ -164,10 +168,57 @@ test("hex conquest at one screen: two people take capitals in turn, then each mo
   await moveOf(1);
   await expect(canvas(page)).toHaveAttribute("data-seat", "3");
   await expect(page.locator("#turn")).toContainText("흑국 차례");
+  await checkStandings(page, 2);
+  await page.screenshot({path: info.outputPath("hex-local.png")});
   await moveOf(3);
   await expect(canvas(page)).toHaveAttribute("data-seat", "1");
   await expect(page.locator("#turn")).toContainText("청국 차례");
   await expect(page.locator(".game-layout.hud aside.game-sidebar")).toContainText("흑국 (1번)");
   await expect(page.locator(".game-layout.hud aside.game-sidebar")).toContainText("청국 (2번)");
   expect(errors).toEqual([]);
+});
+
+async function checkStandings(page: Page, countries: number) {
+  const hud = page.locator(".game-layout.hud aside.game-sidebar");
+  await expect(hud.locator(".hc-head > *")).toHaveText(["국가", "병력", "사기", "마을", "도시"]);
+  await expect(hud.locator(".hc-row")).toHaveCount(countries);
+  await expect(hud).toBeInViewport({ratio:.99});
+  const box = (await hud.boundingBox())!;
+  const size = page.viewportSize()!;
+  expect(box.x).toBeLessThan(size.width * .09);
+  expect(box.y + box.height).toBeGreaterThan(size.height * .85);
+  const counter = (await page.locator("#move-count").boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(counter.y - 4);
+  const clipped = await hud.locator(".hc-head > *, .hc-row > *").evaluateAll(cells => {
+    const rect = cells[0].closest("aside")!.getBoundingClientRect();
+    return cells.filter(c => {
+      const b = c.getBoundingClientRect();
+      return b.right > rect.right || b.bottom > rect.bottom || c.scrollWidth > c.clientWidth + 1;
+    }).map(c => c.textContent);
+  });
+  expect(clipped).toEqual([]);
+  const board = (await canvas(page).boundingBox())!;
+  const controls = await page.locator(".board-controls button.pg-tool:not(.sr-only):visible").evaluateAll(
+    buttons => buttons.map(b => b.getBoundingClientRect().toJSON()));
+  const state = await table(page);
+  const hidden = [...state.places, ...state.armies.map(a => a.at)].filter(([x, y]) =>
+    [box, ...controls].some(rect => x + board.x >= rect.x && x + board.x <= rect.x + rect.width &&
+      y + board.y >= rect.y && y + board.y <= rect.y + rect.height));
+  expect(hidden).toEqual([]);
+}
+
+test("hex conquest shows four aligned countries below the pause control, clear of the map", async ({page}, info) => {
+  test.setTimeout(100000);
+  await page.goto("/");
+  await selectGame(page, "헥스 정복전");
+  await page.locator(".game-stage button.primary").click();
+  await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 45000 });
+  await settled(page);
+  await checkStandings(page, 4);
+  await page.screenshot({path:info.outputPath("hex-setup.png")});
+  await page.getByRole("button", {name:"시작", exact:true}).click();
+  await expect(canvas(page)).toHaveAttribute("data-phase", "play", {timeout:30000});
+  await settled(page);
+  await checkStandings(page, 4);
+  await page.screenshot({path:info.outputPath("hex-play.png")});
 });

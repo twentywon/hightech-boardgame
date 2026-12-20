@@ -48,15 +48,17 @@ function allyTag(s: State, nation: number) {
   if (!friends.length) return "";
   return `<span class="hc-ally" title="동맹"><em>동맹</em>${friends.map((n) => `<i class="hc-dot" style="background:${COLORS[n]}"></i>`).join("")}</span>`;
 }
-/** A nation's line in the lettering over the table: its colour, its name, its men, its morale, its estates and allies. */
+/** One shared header keeps all four public statistics legible in a small space. */
+const headings = `<span class="hc-head"><b>국가</b><span>병력</span><span>사기</span><span>마을</span><span>도시</span></span>`;
 function row(s: State, nation: number) {
-  const n = s.nations[nation],
-    who = s.people ? `${NAMES[nation]} (${player(s, nation)}번)` : nation === s.me ? `${NAMES[nation]} (나)` : NAMES[nation],
-    turn = s.winner === null && s.phase !== "setup" && s.seat === nation ? " hc-now" : "";
-  if (!n.alive) return `<span class="hc-row hc-out"><i class="hc-dot" style="background:${COLORS[nation]}"></i><b>${who}</b> 멸망</span>`;
-  const st = standing(s, nation),
-    speech = s.speaking === nation ? ' <span class="hc-speech">연설</span>' : "";
-  return `<span class="hc-row${turn}"><i class="hc-dot" style="background:${COLORS[nation]}"></i><b>${who}</b> 병력 ${st.men} · 사기 ${st.morale}<span class="hc-estates"> · 마을 ${st.villages} · 도시 ${st.cities}</span>${speech}${allyTag(s, nation)}</span>`;
+  const n = s.nations[nation];
+  const who = s.people ? `${NAMES[nation]} (${player(s, nation)}번)` : nation === s.me ? `${NAMES[nation]} (나)` : NAMES[nation];
+  const label = `<b><i class="hc-dot" style="background:${COLORS[nation]}"></i>${who}</b>`;
+  if (!n.alive) return `<span class="hc-row hc-out">${label}<span>멸망</span></span>`;
+  const st = standing(s, nation);
+  const turn = s.winner === null && s.phase !== "setup" && s.seat === nation;
+  const tags = (s.speaking === nation ? '<span class="hc-speech">연설</span>' : "") + allyTag(s, nation);
+  return `<span class="hc-row${turn ? " hc-now" : ""}">${label}<span>${st.men}</span><span>${st.morale}</span><span>${st.villages}</span><span>${st.cities}</span>${tags ? `<span class="hc-tags">${tags}</span>` : ""}</span>`;
 }
 const others = (s: State) => [0, 1, 2, 3].filter((n) => n !== s.me && s.nations[n].present);
 /** The number of the player at one screen who holds `nation` (from 1). */
@@ -118,9 +120,10 @@ export const hexConquestConfig: PointConfig<State> = {
       options: Array.from({ length: PEOPLE_MAX - PEOPLE_MIN + 1 }, (_, i) => ({ value: String(PEOPLE_MIN + i), label: `${PEOPLE_MIN + i}명` })),
     },
   ],
-  // Every nation's line over the table: mine under my name, the computers' under theirs (all of it is public); at one
-  // screen every nation's in the order of play.
-  tallyHtml: (s) => (s.people ? [[1, 0, 2, 3].filter((n) => s.nations[n].present).map((n) => row(s, n)).join(""), ""] : [row(s, s.me), others(s).map((n) => row(s, n)).join("")]),
+  tallyHtml: (s) => {
+    const first = s.people ? ORDER.filter(n => s.nations[n].present) : [s.me];
+    return [headings + first.map(n => row(s, n)).join(""), s.people ? "" : others(s).map(n => row(s, n)).join("")];
+  },
   thinkingText: (s) => `${NAMES[s.seat]} 차례 — 남은 이동 ${s.left}/${s.budget}`,
   movingText: "군대가 움직이는 중…",
   // The keyboard walks every hex of the map; it starts on an army that may move, or on my capital.

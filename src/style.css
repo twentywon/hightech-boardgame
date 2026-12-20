@@ -3278,29 +3278,61 @@ canvas.tx-quake { animation:tx-quake .45s linear both; }
 @keyframes tx-quake { 0%,100% { translate:0 0; } 15% { translate:-5px 3px; } 30% { translate:4px -4px; } 45% { translate:-3px -2px; } 60% { translate:3px 3px; } 80% { translate:-1px 1px; } }
 @media (prefers-reduced-motion: reduce) { .tx-flash, .tx-holy, canvas.tx-quake { animation:none;opacity:0; } }
 
-/* 헥스 정복전 (hex-conquest): every nation's line over the table, its colour, name, men, morale and towns, the one to move at full strength. */
-/* The map reaches the table's lower left (my corner), so the lines stand at its upper left, beside the far edge of the map. */
-html[data-game="hex-conquest"] .game-layout.hud .table-layout > aside.game-sidebar:not(#_) { top:58px !important;bottom:auto !important; }
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li > :is(.yut-dot, b) { display:none !important; }
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li { opacity:1 !important; }
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li > span[id^="pg-count-"]:not(#_) { display:grid !important;gap:4px;font-size:14px !important;font-weight:600 !important; }
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .hc-row { display:flex !important;align-items:center;gap:7px;white-space:nowrap;opacity:.72; }
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .hc-row.hc-now { opacity:1;font-weight:700; }
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .hc-row.hc-out { opacity:.5;text-decoration:line-through; }
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .hc-row b { font-weight:800; }
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .hc-dot { flex:none;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px #fff9, 0 1px 3px #0008; }
-/* A nation's allies (동맹 and their colours) and a speech in force (연설), as small tags after its line. */
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar :is(.hc-ally, .hc-speech) { display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:.86em;font-weight:800;background:#0006;box-shadow:0 0 0 1px #fff5; }
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .hc-speech { background:#a87a12d0;color:#fff; }
-html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .hc-ally em { font-style:normal; }
-@media (orientation: landscape) and (max-height: 540px) {
-  html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li > span[id^="pg-count-"]:not(#_) { font-size:10.5px !important;gap:1px; }
-  html[data-game="hex-conquest"] .game-layout.hud .table-layout > aside.game-sidebar:not(#_) { left:8px;gap:2px;top:44px !important; }
-  html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .hc-row { gap:5px; }
-  html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .hc-dot { width:8px;height:8px; }
-  /* On a phone the estates and the word 동맹 are left to readers, so that the lines keep clear of the map. */
-  html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar :is(.hc-estates, .hc-ally em) { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
-  html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar :is(.hc-ally, .hc-speech) { padding:0 4px;gap:2px; }
+/* Hex conquest uses a single, compact table for both the human and computer seats. */
+html[data-game="hex-conquest"] .game-layout.hud .table-layout > aside.game-sidebar {
+  --hc-size:clamp(11px,1.35vw,14px);
+  top:auto !important; bottom:calc(var(--control-bottom) + 22px); left:var(--score-left);
+  font-size:var(--hc-size); width:18.8em !important; max-width:calc(100vw - 2 * var(--score-left));
+  gap:0; padding:.68em .85em !important; font-variant-numeric:tabular-nums;
+}
+html[data-game="hex-conquest"] .game-layout.hud .board-bottom {
+  bottom:var(--control-bottom); left:var(--score-left); line-height:14px;
+}
+html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides {
+  width:100%; gap:0 !important;
+}
+html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li {
+  width:100%; display:block; opacity:1 !important;
+}
+html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li > :is(.yut-dot,b),
+html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li:has(> span:empty) { display:none !important; }
+html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li span {
+  display:block; font:600 var(--hc-size)/1.5 var(--sans) !important;
+  font-variant-numeric:tabular-nums !important;
+}
+html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li :is(.hc-row,.hc-head) {
+  display:grid; grid-template-columns:6.15em 3.15em repeat(3,1fr); align-items:center;
+  white-space:nowrap; text-align:right; padding:.05em 0; opacity:.87;
+}
+html[data-game="hex-conquest"] :is(.hc-row,.hc-head) > span { grid-column:auto; }
+html[data-game="hex-conquest"] .hc-head { margin-bottom:.16em; }
+html[data-game="hex-conquest"] .yut-sides :is(.hc-row,.hc-head) b {
+  display:flex; align-items:center; gap:.47em; text-align:left; font-size:var(--hc-size);
+}
+html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li .hc-now {
+  color:#fff4c0 !important; opacity:1;
+}
+html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li .hc-out { opacity:.59; }
+html[data-game="hex-conquest"] .hc-row.hc-out > span { grid-column:2/-1; }
+html[data-game="hex-conquest"] .hc-dot { flex:none; width:.79em; height:.79em; border-radius:50%; box-shadow:0 0 0 1px #fffb; }
+html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li :is(.hc-tags,.hc-ally) {
+  display:flex; justify-content:flex-end; align-items:center; gap:.5em;
+}
+html[data-game="hex-conquest"] .hc-row > .hc-tags { grid-column:1/-1; }
+html[data-game="hex-conquest"] .hc-ally em { font-style:normal; }
+@media (max-height:540px) {
+  html[data-game="hex-conquest"] .game-layout.hud .table-layout > aside.game-sidebar {
+    --hc-size:clamp(11px,3.15dvh,12px); padding:.46em .72em !important;
+  }
+  html[data-game="hex-conquest"] .game-layout.hud aside.game-sidebar .yut-sides li span { line-height:1.32 !important; }
+}
+/* The right edge stays fixed when setup actions change into the turn and diplomacy controls. */
+html[data-game="hex-conquest"] .game-layout .board-area .board-controls {
+  width:clamp(92px,11vw,130px); flex-flow:column nowrap;
+  align-items:stretch; bottom:var(--control-bottom); right:var(--control-right);
+}
+html[data-game="hex-conquest"] .game-layout .board-controls button.pg-tool:not(.sr-only) {
+  flex:none !important; width:100% !important; max-width:none !important; padding-inline:4px;
 }
 /* 헥스 정복전: the empires' setup tools are pixels (a capital is tapped instead); kept at the cluster's corner, clear of 시작. */
 html[data-game="hex-conquest"] .board-area .board-controls .pg-tool.sr-only { position:absolute !important;top:0;left:0;width:1px !important;height:1px !important;min-height:0 !important;max-width:none !important;padding:0 !important;flex:none !important; }
