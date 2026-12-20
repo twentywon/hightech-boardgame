@@ -1,3 +1,4 @@
+import { bindGrid } from "./collection-grid";
 import { moveMenu } from "./menu-motion";
 import { games } from "../core/catalog";
 import { modeIcon } from "./choice-icons";
@@ -9,7 +10,7 @@ const titles = games.map((game, index) => {
   const id = game.en.toLowerCase().replaceAll(" ", "-");
   return { ...game, id, index, model: models[`../assets/miniatures/${id}.webp`] };
 });
-type Title = typeof titles[number];
+export type Title = typeof titles[number];
 const key = "wtg.collection.view.v1";
 let shelf = false;
 try { shelf = localStorage.getItem(key) === "shelf"; } catch { /* File viewers may block storage. */ }
@@ -23,12 +24,7 @@ const railIcon = icon('<rect x="7" y="4" width="10" height="16" rx="2"/><path d=
 const arrow = icon('<path d="m9 5 7 7-7 7"/>');
 const shuffle = icon('<path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3"/>');
 
-function filters(type: "category" | "players", values: string[]) {
-  const players = type === "players";
-  return `<div class="filters${players ? " people" : ""}" role="group" aria-label="${players ? "인원" : "게임 카테고리"}">
-    ${values.map(x => `<button class="filter" data-${type}="${x}" aria-label="${players ? "인원 " : ""}${x}">${players && x === "전체" ? "인원 전체" : x}<span aria-hidden="true">${titles.filter(g => x === "전체" || g[type] === x).length}</span></button>`).join("")}
-  </div>`;
-}
+const peopleIcon = icon('<circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3c3 1 3.5 3.5 3.5 6"/>');
 
 function options(values: string[], all: string) {
   return values.map(x => `<option value="${x}">${x === "전체" ? all : x}</option>`).join("");
@@ -37,16 +33,27 @@ function options(values: string[], all: string) {
 export function collectionMarkup(actions: string) {
   return `<main class="library" data-view="${shelf ? "shelf" : "grid"}">
     <section class="hero">
-      <div class="hero-copy"><div class="eyebrow">The world, at your table</div><h1>World <em>Table</em> Games</h1><p class="intro">오래도록 사랑받은 게임들, 새로운 테이블 위에서.<br>잠깐의 여유를 위한 당신만의 게임 컬렉션.</p></div>
+      <div class="hero-copy"><h1>World <em>Table</em> Games</h1></div>
       <div class="hero-actions">
-        <button id="change-view"></button>${actions}
+        <div class="collection-views" role="group" aria-label="보기 방식">
+          <button data-layout="grid" aria-label="격자 보기" title="격자 보기">${gridIcon}</button>
+          <button data-layout="shelf" aria-label="넘겨 보기" title="넘겨 보기">${railIcon}</button>
+        </div>
+        ${actions}
       </div>
     </section>
-    <div class="collection-heading">
-      <h2>게임 컬렉션 <span></span></h2>
-      ${filters("category", categories)}${filters("players", counts)}
+    <div class="grid-bar">
+      <nav class="grid-genres" aria-label="게임 카테고리">
+        ${categories.map(x => `<button data-category="${x}" aria-label="${x}">${x === "전체" ? '전체<span aria-hidden="true"></span>' : x.replace("게임", "")}</button>`).join("")}
+      </nav>
+      <label class="grid-party">${peopleIcon}<select aria-label="인원">${options(counts, "인원 전체")}</select>${arrow}</label>
     </div>
-    <div class="collection game-list game-grid" id="game-rail"></div>
+    <div class="game-grid" id="game-rail" role="region" aria-label="게임 목록"></div>
+    <nav class="grid-pager" aria-label="게임 페이지">
+      <button class="grid-prev" aria-label="이전 페이지">${arrow}</button>
+      <div class="grid-dots"></div>
+      <button class="grid-next" aria-label="다음 페이지">${arrow}</button>
+    </nav>
     <section class="showcase" aria-label="게임 넘겨 보기">
       <div class="showcase-top">
         <button class="game-preview" aria-haspopup="dialog">
@@ -73,25 +80,16 @@ export function collectionMarkup(actions: string) {
       </div>
     </section>
     <div class="empty-games" hidden>조건에 맞는 게임이 없습니다.<button>전체 게임 보기</button></div>
-    <footer><span>World Table Games</span><span>설치 없이, 함께 즐기는 세계의 게임</span></footer>
   </main>`;
-}
-
-function tile(g: Title) {
-  return `<article class="game-entry" data-game="${g.id}" data-category="${g.category}" data-players="${g.players}">
-    <button class="game-card" id="select-game-${g.index}" ${g.available ? `aria-label="${g.name} 살펴보기" aria-haspopup="dialog"` : `disabled aria-label="${g.name} 개발 예정"`}>
-      <span class="card-index" aria-hidden="true">${number(g.index + 1)}</span>
-      <span class="game-icon icon-${g.index}${thumb(g.id) ? " shot" : ""}" aria-hidden="true">${thumb(g.id) ? '<img alt="" loading="lazy">' : g.icon}</span>
-      <span class="card-copy"><span class="card-title">${g.name}</span><small>${g.en}</small></span>
-      <span class="card-category">${g.available ? `${g.category} · ${g.players}` : "개발 예정"}</span>
-    </button>
-  </article>`;
 }
 
 /** Only the view preference is persisted. A return from setup or play keeps the session's filters and focus. */
 export function bindCollection(root: HTMLElement, pick: (id: string) => void) {
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
-  const grid = find("#game-rail"), toggle = find<HTMLButtonElement>("#change-view");
+  const grid = bindGrid(root, open, game => { selected = game; });
+  const layouts = root.querySelectorAll<HTMLButtonElement>(".collection-views button");
+  const filters = root.querySelectorAll<HTMLButtonElement>(".grid-genres button");
+  const gridParty = find<HTMLSelectElement>(".grid-party select");
   const preview = find<HTMLButtonElement>(".game-preview"), track = find(".shelf-track");
   const genre = find<HTMLSelectElement>(".shelf-filters select:first-child");
   const party = find<HTMLSelectElement>(".shelf-filters select:last-child");
@@ -109,25 +107,6 @@ export function bindCollection(root: HTMLElement, pick: (id: string) => void) {
     selected = g;
     if (shelf) snap(list.indexOf(g));
     pick(g.id);
-  }
-
-  function gridTiles() {
-    if (grid.childElementCount) return;
-    grid.innerHTML = titles.map(tile).join("");
-    Array.from(grid.children).forEach((cell, i) => {
-      const img = cell.querySelector("img");
-      if (img) img.src = thumb(titles[i].id)!;
-      cell.querySelector("button")!.onclick = () => open(titles[i]);
-    });
-    grid.onkeydown = e => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      const all = [...grid.querySelectorAll<HTMLButtonElement>(".game-entry:not([hidden]) .game-card:enabled")];
-      const to = all[all.indexOf(document.activeElement as HTMLButtonElement) + (e.key === "ArrowRight" ? 1 : -1)];
-      if (to) {
-        e.preventDefault();
-        to.focus();
-      }
-    };
   }
 
   function show(g: Title) {
@@ -286,28 +265,24 @@ export function bindCollection(root: HTMLElement, pick: (id: string) => void) {
     list = titles.filter(g => (category === "전체" || category === g.category) && (people === "전체" || people === g.players));
     if (list.length && !list.includes(selected)) selected = list[0];
     root.dataset.view = shelf ? "shelf" : "grid";
-    toggle.innerHTML = shelf ? `${gridIcon}격자 보기` : `${railIcon}넘겨 보기`;
+    for (const b of layouts) b.setAttribute("aria-pressed", String(b.dataset.layout === root.dataset.view));
     genre.value = category;
-    party.value = people;
-    find(".collection-heading h2 span").textContent = `${number(list.length)} / ${titles.length}`;
+    gridParty.value = party.value = people;
+    find(".grid-genres span").textContent = String(titles.filter(g => people === "전체" || g.players === people).length);
     find(".empty-games").hidden = !!list.length;
     root.classList.toggle("no-titles", !list.length);
-    for (const b of root.querySelectorAll<HTMLButtonElement>(".filter")) {
-      const active = b.dataset.category === category || b.dataset.players === people;
-      b.classList.toggle("active", active);
-      b.setAttribute("aria-pressed", String(active));
-    }
+    for (const b of filters) b.setAttribute("aria-pressed", String(b.dataset.category === category));
     if (shelf) {
       prev.disabled = next.disabled = random.disabled = list.length < 2;
       if (list.length) snap(list.indexOf(selected));
     } else {
-      gridTiles();
-      Array.from(grid.children).forEach((cell, i) => cell.toggleAttribute("hidden", !list.includes(titles[i])));
+      grid(list, selected);
     }
   }
-  toggle.onclick = () => {
+  layouts.forEach(button => button.onclick = () => {
+    const next = button.dataset.layout === "shelf" ? "shelf" : "grid";
+    if (next === root.dataset.view) return;
     stop();
-    const next = shelf ? "grid" : "shelf";
     moveMenu(next, () => {
       if (shelf && shown) selected = shown;
       shelf = next === "shelf";
@@ -315,12 +290,9 @@ export function bindCollection(root: HTMLElement, pick: (id: string) => void) {
       refresh();
       window.scrollTo(0, 0);
     });
-  };
-  root.querySelectorAll<HTMLButtonElement>(".filter").forEach(b => b.onclick = () => {
-    category = b.dataset.category ?? category;
-    people = b.dataset.players ?? people;
-    refresh();
   });
+  filters.forEach(b => b.onclick = () => { category = b.dataset.category!; refresh(); });
+  gridParty.onchange = () => { people = gridParty.value; refresh(); };
   genre.onchange = () => { category = genre.value; refresh(); };
   party.onchange = () => { people = party.value; refresh(); };
   find(".empty-games button").onclick = () => { category = people = "전체"; refresh(); };

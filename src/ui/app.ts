@@ -606,7 +606,6 @@ function leave() {
   if (centered) return centered.focus({ preventScroll: true });
   const entry = id ? document.querySelector<HTMLElement>(`.game-entry[data-game="${CSS.escape(id)}"]`) : null;
   if (!entry) return;
-  entry.scrollIntoView({ block: "center", behavior: "auto" });
   entry.querySelector<HTMLButtonElement>(".game-card")?.focus({ preventScroll: true });
 }
 function menu(selected: GameSelection = null, play?: Play) {

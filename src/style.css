@@ -2348,22 +2348,6 @@ dialog .stage-card small { font-size:12px;color:var(--ink-soft, #5c5a55); }
   dialog .stage-card small { font-size:11px; }
 }
 
-/* ── The collection as a grid, row under row; a chosen game opens under its own row ───────── */
-.library .game-list.game-grid { display:grid;grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));grid-auto-flow:row dense;gap:4px 6px;padding:18px 0 26px;overflow:visible;scroll-snap-type:none; }
-.library .game-grid .game-entry { min-width:0;scroll-snap-align:none; }
-.library .game-grid .game-entry.expanded { grid-column:auto; }
-.library .game-grid .game-card { width:100%; }
-.library .game-grid .game-stage { grid-column:1 / -1;margin:2px 0 14px; }
-.library .collection-heading { flex-wrap:wrap;row-gap:10px; }
-.library .filters.people { flex-basis:100%;justify-content:flex-end; }
-@media (max-width: 760px) {
-  .library .game-list.game-grid { grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)); }
-  .library .filters.people { justify-content:flex-start; }
-}
-@media (orientation: landscape) and (max-height: 540px) {
-  .library .game-list.game-grid { grid-template-columns:repeat(auto-fill, minmax(124px, 1fr)); }
-}
-
 /* ── Pause: a round button in the table's upper right corner, two bars (an arrowhead while paused) ─── */
 .board-area .board-pause { position:absolute;right:10px;top:10px;z-index:4; }
 .board-area .pause-icon i { display:block;width:12px;height:14px;border-left:4px solid #16181a;border-right:4px solid #16181a;box-sizing:border-box; }

@@ -44,7 +44,7 @@ test("a tile offers modes and asks game settings in a window, without navigation
 
   // Another game: its start sits down with what was chosen in the window.
   await selectGame(page);
-  await page.locator(".game-stage button.primary").click();
+  await window.getByRole("button", { name: "시작", exact: true }).click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("aria-label", "3D 오목판", { timeout: 20000 });
   await expect(page.locator(".player").filter({ hasText: "컴퓨터" })).toHaveCount(1);
@@ -70,26 +70,22 @@ test("collection keeps its filters, supports keyboard/touch, and leaving a table
   await expect(page.locator("main.library")).toHaveCount(1);
   const reversi = page.getByRole("button", { name: "리버시 살펴보기" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  // The games lie in a grid, row under row, not in one line to be scrolled sideways.
-  const rows = await page.locator(".game-entry:not([hidden])").evaluateAll((tiles) => new Set(tiles.map((t) => Math.round(t.getBoundingClientRect().top))).size);
-  expect(rows).toBeGreaterThan(2);
-  // It is no strip to be scrolled sideways: every tile lies within the width of the page.
-  expect(await page.locator("#game-rail").evaluate((grid) => getComputedStyle(grid).overflowX)).toBe("visible");
-  expect(await page.locator(".game-entry:not([hidden])").evaluateAll((tiles) => tiles.every((t) => t.getBoundingClientRect().left >= 0 && t.getBoundingClientRect().right <= innerWidth + 1))).toBe(true);
-  await expect(page.locator(".filter.active[data-category=보드게임]")).toBeVisible();
+  await expect(page.locator(".grid-page").first().locator(".game-entry")).toHaveCount(12);
+  await expect(page.locator(".grid-genres [aria-pressed=true]")).toHaveAttribute("data-category", "보드게임");
+  const people = page.locator(".grid-party select");
   await page.getByRole("button", { name: "전체", exact: true }).click();
   // Games for one and games for two can be told apart, and looked at separately.
-  await page.getByRole("button", { name: "인원 1인용" }).click();
+  await people.selectOption("1인용");
   await expect(page.getByRole("button", { name: "스파이더 살펴보기" })).toBeVisible();
   await expect(page.getByRole("button", { name: "오목 살펴보기", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "퍼즐게임", exact: true }).click();
   await expect(page.getByRole("button", { name: "스파이더 살펴보기" })).toBeHidden();
   await expect(page.getByRole("button", { name: "2048 살펴보기" })).toBeVisible();
-  await page.getByRole("button", { name: "인원 2인용" }).click();
+  await people.selectOption("2인용");
   await expect(page.locator(".game-entry:not([hidden])")).toHaveCount(0);
   await page.getByRole("button", { name: "전체", exact: true }).click();
-  await page.getByRole("button", { name: "인원 전체" }).click();
-  await expect(page.getByRole("button", { name: "오목 살펴보기", exact: true })).toContainText("2인용");
+  await people.selectOption("전체");
+  await expect(page.getByRole("button", { name: "오목 살펴보기", exact: true })).toHaveAttribute("aria-description", /2인용/);
   // A tap on a tile enters its game too.
   if (info.project.name === "mobile") {
     await reversi.scrollIntoViewIfNeeded();
@@ -197,13 +193,14 @@ test("tabletop swipes, single steps, view memory, shared filters and the two-ste
   await page.locator("#random-game").click();
   await expect(count).not.toHaveText(/^01 /);
   await page.getByRole("button", { name: "격자 보기" }).click();
-  await expect(page.locator(".filter.active")).toHaveCount(2);
+  await expect(page.locator(".grid-genres [aria-pressed=true]")).toHaveAttribute("data-category", "퍼즐게임");
+  await expect(page.locator(".grid-party select")).toHaveValue("1인용");
   await expect(page.locator(".game-entry:not([hidden]):not([data-category=퍼즐게임])")).toHaveCount(0);
   await page.getByRole("button", { name: "2048 살펴보기" }).click();
   await expect(page.locator("dialog.entry[open]")).toBeVisible();
   await expect(sheet).toHaveCount(0);
   await page.locator("#setup-cancel").click();
-  await expect(page.locator(".filter.active[data-players='1인용']")).toBeVisible();
+  await expect(page.locator(".grid-party select")).toHaveValue("1인용");
   expect(errors).toEqual([]);
 });
 
@@ -239,5 +236,102 @@ test("the sheet offers only supported modes, applies them to settings and starts
   await dialog.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("main.game-layout #board canvas")).toBeVisible({ timeout: 20000 });
   await expect(page.locator(".player").filter({ hasText: "플레이어 2" })).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("miniature pages fit all 106 titles and support gestures, dots, keys and returning from setup", async ({ page }, info) => {
+  test.setTimeout(100000);
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto("/");
+  const rail = page.locator("#game-rail");
+  const dots = page.locator(".grid-dots button");
+  const pages = page.locator(".grid-page");
+  const current = (index: number) => expect(dots.nth(index)).toHaveAttribute("aria-current", "true");
+  const ready = async (index: number) => {
+    await current(index);
+    const group = pages.nth(index);
+    await expect(group).toBeInViewport({ ratio: .998 });
+    await group.locator("img").evaluateAll(images => Promise.all(images.map(img => (img as HTMLImageElement).decode())));
+  };
+  const capture = async (name: string) => {
+    await page.screenshot({ path: info.outputPath(name + ".png"), animations: "disabled" });
+  };
+  await expect(dots).toHaveCount(Math.ceil(games.length / 12));
+  await ready(0);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator(".grid-prev")).toBeDisabled();
+  await capture("grid-home");
+  await expect(rail.locator(".mini-title")).toHaveText(games.map(g => g.name));
+  const fit = async () => {
+    const layout = await rail.evaluate(el => {
+      const problems: string[] = [];
+      const entries = [...el.querySelectorAll<HTMLElement>(".game-entry")];
+      for (const entry of entries) {
+        const cell = entry.getBoundingClientRect();
+        const name = entry.querySelector(".mini-title")!.getBoundingClientRect();
+        const img = entry.querySelector("img")!.getBoundingClientRect();
+        if (name.left < cell.left - 1 || name.right > cell.right + 1 || name.bottom > cell.bottom + 1 ||
+            img.height < 30 || img.top < cell.top - 1 || img.bottom > name.top + 1)
+          problems.push(entry.textContent!);
+      }
+      return { problems, count: entries.length, height: document.documentElement.scrollHeight - innerHeight,
+        width: document.documentElement.scrollWidth - innerWidth };
+    });
+    expect.soft(layout).toEqual({ problems: [], count: games.length, height: 0, width: 0 });
+    for (const btn of await page.locator(".grid-genres button, .grid-party, #personal, .grid-pager").all())
+      await expect.soft(btn).toBeInViewport({ ratio: .98 });
+  };
+  await fit();
+  const box = (await rail.boundingBox())!;
+  const x = (n: number) => box.x + box.width * n;
+  const y = box.y + box.height * .3;
+  if (info.project.name === "mobile") {
+    const cdp = await page.context().newCDPSession(page);
+    for (let i = 0; i <= 8; i++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: i ? "touchMove" : "touchStart",
+        touchPoints: [{ x: x(.8 - i * .08), y }] });
+      await page.waitForTimeout(25);
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await cdp.detach();
+  } else {
+    await page.mouse.move(x(.8), y);
+    await page.mouse.down();
+    await page.mouse.move(x(.25), y, { steps: 10 });
+    await page.mouse.up();
+  }
+  await expect(dots.first()).toHaveAttribute("aria-current", "false");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await page.waitForTimeout(650);
+  await dots.first().click();
+  await ready(0);
+  for (let i = 1; i < Math.ceil(games.length / 12); i++) {
+    await page.locator(".grid-next").click();
+    await ready(i);
+    await expect(pages.nth(i).locator(".game-card")).toHaveCount(Math.min(12, games.length - i * 12));
+  }
+  await expect(page.locator(".grid-next")).toBeDisabled();
+  await capture("grid-last");
+  await dots.nth(1).click();
+  await ready(1);
+  await selectGame(page, "세계마블", "local");
+  await page.locator("#setup-cancel").click();
+  await page.locator("dialog.mode-sheet .mode-head button").click();
+  await ready(1);
+  await expect(page.locator("#select-game-15")).toBeFocused();
+  await page.keyboard.press("Home");
+  await ready(0);
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#select-game-6")).toBeFocused();
+  await page.keyboard.press("PageDown");
+  await ready(1);
+  await page.locator(".grid-prev").click();
+  await ready(0);
+  if (info.project.name === "mobile") {
+    await page.setViewportSize({ width: 640, height: 320 });
+    await fit();
+    await capture("small");
+  }
   expect(errors).toEqual([]);
 });

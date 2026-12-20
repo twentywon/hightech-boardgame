@@ -1,12 +1,135 @@
-/* Library controls and the tabletop view. Use the same type and ink as the grid. */
-.library #change-view {
-  display:inline-flex; align-items:center; justify-content:center; white-space:nowrap;
-  gap:8px; min-width:128px; min-height:52px; padding:0 20px; border-radius:30px;
-  border:1px solid #a5b8aa; font-size:16px; font-weight:700; background:#e4eee5; color:#19493e;
+/* Shared view switch. The same header actions stay reachable in either view. */
+.library .collection-views {
+  display:flex; align-items:center; gap:3px; padding-right:clamp(9px,1.7vw,20px);
+  margin-right:clamp(2px,.55vw,8px); position:relative;
 }
-.library #change-view:hover { background:#d4e5da; }
+.collection-views::after { content:""; position:absolute; right:0; height:50%; width:1px; background:#cecec4; }
+.collection-views button {
+  display:grid; place-items:center; width:clamp(36px,4.1vw,48px); aspect-ratio:1;
+  min-height:0; padding:0; border:0; border-radius:12px; color:#6d7069;
+}
+.collection-views button[aria-pressed=true] { color:var(--ink); background:#e5e4da; }
+.collection-views button svg { width:52%; height:52%; }
 .library[data-view=grid] .showcase,
-.library[data-view=shelf] :is(.intro,.eyebrow,.collection-heading,#game-rail,footer) { display:none; }
+.library[data-view=shelf] :is(.grid-bar,#game-rail,.grid-pager) { display:none; }
+
+/* Twelve miniatures per page. Keep the header and the pager still while the rail moves. */
+.library[data-view=grid] {
+  --gutter:max(3.35vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --grid-line:#deddd3;
+  --grid-ink:#1c201f;
+  background:#f7f5ee; color:var(--grid-ink); font-family:"Noto Sans CJK KR",var(--sans);
+  margin:0; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  height:100vh; height:100dvh; width:100%; max-width:none; overflow:hidden;
+  display:grid; grid-template-columns:100%;
+  grid-template-rows:clamp(48px,15.2dvh,90px) clamp(40px,11.7dvh,64px) minmax(0,1fr) clamp(35px,9.4dvh,60px);
+  user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.library[data-view=grid] .hero {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  padding:0 var(--gutter); gap:10px; border:0;
+}
+.library[data-view=grid] .hero h1 {
+  font:800 min(9.8cqi,clamp(20px,2.72vw,40px))/1.35 "Noto Sans CJK KR",var(--sans);
+  white-space:nowrap; letter-spacing:-.05em; margin:0 0 .15em;
+}
+.library[data-view=grid] .hero-actions { justify-self:end; align-self:center; max-width:none; gap:clamp(6px,1vw,14px); flex-wrap:nowrap; }
+.library[data-view=grid] .hero-actions :is(#personal,#join-room) {
+  min-width:0; min-height:clamp(36px,4vw,50px); padding:0 clamp(10px,1.64vw,21px);
+  font-size:clamp(13px,1.52vw,17px); letter-spacing:-.03em; gap:.45em; box-shadow:none;
+}
+.library[data-view=grid] .hero-actions #personal { border:1px solid #bdbeb6; }
+.library[data-view=grid] .hero-actions :is(#personal,#join-room) svg { width:1.2em; height:1.2em; }
+.grid-bar {
+  display:flex; align-items:center; justify-content:space-between; margin:0 var(--gutter);
+  border-block:1px solid var(--grid-line); gap:12px;
+}
+.grid-genres { display:flex; gap:clamp(6px,3.5vw,51px); align-items:stretch; min-width:0; height:100%; }
+.grid-genres button {
+  position:relative; display:flex; gap:.4em; align-items:center; padding:0 4px; border:0;
+  color:#64665f; font-size:clamp(13px,1.6vw,19px); letter-spacing:-.03em; font-weight:500; white-space:nowrap; min-height:0;
+}
+.grid-genres button[aria-pressed=true] { color:var(--grid-ink); font-weight:800; }
+.grid-genres button[aria-pressed=true]::after {
+  content:""; position:absolute; inset:auto 2px -1px; height:3px; background:var(--seal); border-radius:5px;
+}
+.grid-genres button span { font:600 .86em Arial,sans-serif; letter-spacing:0; margin-top:2px; color:#787b71; }
+.grid-genres button[aria-pressed=true] span { color:var(--seal); }
+.grid-party {
+  display:flex; flex:none; align-items:center; position:relative; font-size:clamp(13px,1.5vw,18px); color:#454944;
+}
+.grid-party select {
+  appearance:none; cursor:pointer; border:0; padding:0 2.1em 0 2.45em; min-height:38px; white-space:nowrap;
+  background:none; font:inherit; font-weight:600; letter-spacing:-.03em; color:inherit; text-align:center;
+}
+.grid-party svg { pointer-events:none; position:absolute; left:.55em; width:1.25em; height:1.25em; }
+.grid-party svg:last-child { left:auto; right:.5em; width:.97em; height:.97em; transform:rotate(90deg); }
+.library .game-grid {
+  position:relative; display:flex; overflow-x:auto; overflow-y:hidden; min-height:0;
+  scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain;
+  touch-action:pan-x pinch-zoom; -webkit-touch-callout:none;
+}
+.game-grid::-webkit-scrollbar { display:none; }
+.game-grid.dragging { scroll-snap-type:none; cursor:grabbing; }
+.grid-page {
+  flex:0 0 100%; scroll-snap-align:start; display:grid; padding:clamp(4px,2.2dvh,25px) var(--gutter) 0;
+  grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); row-gap:1.4dvh;
+}
+.library .grid-page .game-entry { container-type:size; min-height:0; scroll-snap-align:none; }
+.library .grid-page .game-card {
+  width:100%; height:100%; min-height:0; padding:0; gap:clamp(1px,.35dvh,6px);
+  display:flex; align-items:center; flex-direction:column; justify-content:center;
+  background:none; border:0; color:inherit; font-size:clamp(13px,1.9vw,28px); outline-offset:-3px;
+}
+.grid-page .game-card > * { pointer-events:none; }
+.grid-page .game-card img {
+  width:min(79cqw,calc(100cqh - 1.85em)); height:min(79cqw,calc(100cqh - 1.85em));
+  object-fit:contain; filter:drop-shadow(0 5px 3px #472d1815);
+}
+.mini-title {
+  color:inherit; font-size:min(1em,15cqw); font-weight:700; letter-spacing:-.038em;
+  white-space:nowrap; line-height:1.4; padding-bottom:.16em;
+}
+.mini-title.long { font-size:min(.865em,11.8cqw); }
+.grid-pager,.grid-dots { display:flex; align-items:center; justify-content:center; }
+.grid-pager button {
+  display:grid; place-items:center; padding:0; border:0; min-height:0;
+  width:clamp(38px,4.3vw,58px); height:clamp(34px,9dvh,54px);
+}
+.grid-pager button:disabled { opacity:.28; }
+.grid-pager svg { width:clamp(14px,1.6vw,22px); }
+.grid-prev svg { transform:rotate(180deg); }
+.grid-dots button { width:clamp(18px,2.2vw,31px); }
+.grid-dots button::after { content:""; width:7px; height:7px; border-radius:8px; background:#cecdc3; }
+.grid-dots button[aria-current=true]::after { width:14px; background:var(--grid-ink); }
+.library[data-view=grid] .empty-games { grid-row:3; align-self:center; }
+.library[data-view=grid].no-titles #game-rail { display:none; }
+@media (hover:hover) {
+  .grid-genres button:hover:not(:disabled),.grid-pager button:hover:not(:disabled) { background:transparent; color:var(--seal); }
+  .grid-dots button:hover::after { background:var(--seal); }
+  .library .grid-page .game-card:hover:not(:disabled) { background:none; color:var(--seal); }
+  .game-grid:not(.dragging) .game-card:hover img { transform:translateY(-3%) scale(1.04); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .grid-page .game-card img { transition:transform .18s ease-out; }
+}
+@media (max-width:740px) {
+  .grid-genres { flex:1; justify-content:space-between; gap:2px; }
+  .grid-genres button { padding:0 2px; }
+  .grid-party select { padding-left:.4em; }
+  .grid-party svg:first-child { display:none; }
+  .library[data-view=grid] .hero-actions :is(#personal,#join-room) { padding:0 9px; }
+}
+@media (max-width:550px), (max-aspect-ratio:1/1) {
+  .library[data-view=grid] { grid-template-rows:100px 48px minmax(0,1fr) 44px; }
+  .library[data-view=grid] .hero { grid-template-columns:1fr; justify-items:center; gap:0; padding-block:5px; }
+  .library[data-view=grid] .hero-actions { justify-self:center; }
+  .library[data-view=grid] .hero h1 { font-size:24px; }
+  .grid-genres { overflow-x:auto; gap:10px; scrollbar-width:none; }
+  .grid-page { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(0,1fr)); }
+}
+
+
 .library .empty-games { text-align:center; padding:28px; color:var(--ink-soft); }
 .library .empty-games button { display:block; margin:18px auto; color:var(--green); background:var(--surface); border-radius:28px; }
 .library[data-view=shelf] {
@@ -179,10 +302,10 @@ dialog.entry[data-play] > .eyebrow { color:#1c6854; font:bold 14px var(--sans); 
 }
 @media (max-width:1040px),(max-height:540px) {
   .library .hero-actions { flex-wrap:nowrap; gap:6px; }
-  .library .hero-actions :is(#personal,#join-room,#change-view) {
+  .library .hero-actions :is(#personal,#join-room) {
     font-size:14px; min-width:0; min-height:40px; padding:0 13px; gap:5px;
   }
-  .library .hero-actions :is(#personal,#join-room,#change-view) svg { width:17px; height:17px; }
+  .library .hero-actions :is(#personal,#join-room) svg { width:17px; height:17px; }
   .library[data-view=shelf] .hero h1 { font-size:min(8.8cqi,5.3dvh,29px); }
   .library .showcase { grid-template-rows:minmax(0,1fr) minmax(0,1.1fr) clamp(48px,13dvh,70px); }
   .shelf-pager,.shelf-filters { gap:4px; }
@@ -208,29 +331,13 @@ dialog.entry[data-play] > .eyebrow { color:#1c6854; font:bold 14px var(--sans); 
   }
 }
 @media (orientation:landscape) and (max-height:540px) and (min-width:590px) {
-  .library[data-view=grid] .hero {
-    grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:9px 0;
-  }
-  .library[data-view=grid] .hero-actions { justify-self:end; max-width:none; }
-  .library[data-view=grid] .hero h1 { margin:0; font-size:min(8.8cqi,28px); }
-  .library[data-view=grid] .hero :is(.eyebrow,.intro) { display:none; }
-  .library[data-view=grid] .collection-heading { display:grid; grid-template-columns:1fr auto; gap:6px; margin:9px 0 0; }
-  .library[data-view=grid] .filters.people { grid-area:1/2; }
-  .library[data-view=grid] .filters:not(.people) { grid-column:1/-1; justify-content:space-between; }
-  .library[data-view=grid] .filter { min-height:34px; padding:0 clamp(6px,1.3vw,16px); gap:5px; font-size:12px; }
-  .library[data-view=grid] .filter span { font-size:10px; }
-  .library[data-view=grid] .game-grid { padding-top:7px; }
-  .library[data-view=grid] .filters { gap:4px; }
   dialog.entry[data-play] #ai-options .choice.with-icon { flex-direction:row; padding:3px; min-height:41px; gap:6px; }
   dialog.entry[data-play] #ai-options .choice-icon svg { height:28px; width:auto; }
   dialog.entry[data-play] #ai-options label { gap:3px; }
   dialog.entry[data-play] .rule-option { margin:7px 0 0; }
 }
-@media (orientation:landscape) and (max-width:725px) {
-  .library[data-view=grid] .filter span { display:none; }
-}
 @media (max-width:740px),(max-height:360px) {
-  .library .hero-actions :is(#personal,#join-room,#change-view) { min-height:36px; padding:0 10px; font-size:13px; }
+  .library .hero-actions :is(#personal,#join-room) { min-height:36px; padding:0 10px; font-size:13px; }
   .library button.game-preview { padding:9px 14px; gap:12px; width:88vw; }
   .preview-copy { gap:4px; }
   .preview-meta { display:none; }
