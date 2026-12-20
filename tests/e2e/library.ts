@@ -10,6 +10,7 @@ export async function selectGame(page: Page, name = "오목", mode: "ai" | "loca
       document.querySelectorAll("dialog").forEach((d) => d.remove());
       document.querySelector<HTMLButtonElement>("main.game-layout #back")?.click();
     });
+  await page.locator("dialog.entry[open]").waitFor({ state: "detached" });
   if (await page.locator("dialog.mode-sheet[open]").count()) await page.locator(".mode-head button").click();
   const card = page.getByRole("button", { name: `${name} 살펴보기`, exact: true });
   await expect(card).toBeVisible();
@@ -19,7 +20,7 @@ export async function selectGame(page: Page, name = "오목", mode: "ai" | "loca
   // The window opens with an animation: what is in it is not to be pressed before it has come to rest.
   await page.waitForFunction(() => {
     const dialog = document.querySelector("dialog[open]");
-    return !!dialog && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState === "finished");
+    return !document.documentElement.dataset.menuMotion && !!dialog && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState === "finished");
   });
 }
 

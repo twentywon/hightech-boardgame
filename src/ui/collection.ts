@@ -1,3 +1,4 @@
+import { moveMenu } from "./menu-motion";
 import { games } from "../core/catalog";
 import { modeIcon } from "./choice-icons";
 import { gameGuides } from "./game-guides";
@@ -305,11 +306,15 @@ export function bindCollection(root: HTMLElement, pick: (id: string) => void) {
     }
   }
   toggle.onclick = () => {
-    if (shelf && shown) selected = shown;
-    shelf = !shelf;
-    try { localStorage.setItem(key, shelf ? "shelf" : "grid"); } catch { /* Keep it in memory. */ }
-    refresh();
-    window.scrollTo(0, 0);
+    stop();
+    const next = shelf ? "grid" : "shelf";
+    moveMenu(next, () => {
+      if (shelf && shown) selected = shown;
+      shelf = next === "shelf";
+      try { localStorage.setItem(key, next); } catch { /* Keep it in memory. */ }
+      refresh();
+      window.scrollTo(0, 0);
+    });
   };
   root.querySelectorAll<HTMLButtonElement>(".filter").forEach(b => b.onclick = () => {
     category = b.dataset.category ?? category;
@@ -326,15 +331,18 @@ const names = { ai: "AI 대전", local: "로컬 멀티", net: "온라인 방 만
 export type Play = keyof typeof names;
 
 export function chooseMode(app: HTMLElement, id: string, modes: Play[], enter: (choice: Play) => void) {
-  if (modes.length === 1) return enter(modes[0]);
+  if (modes.length === 1) return moveMenu("setup", () => enter(modes[0]));
   const game = titles.find(g => g.id === id)!;
   const dialog = document.createElement("dialog");
   dialog.className = "mode-sheet";
+  // A return from setup already animates this sheet as part of the screen transition.
+  if (document.documentElement.dataset.menuMotion !== "back") dialog.classList.add("mode-reveal");
   dialog.setAttribute("aria-labelledby", "choose-title");
   dialog.innerHTML = `<div class="mode-head"><h2 id="choose-title">${game.name}</h2>
     <button aria-label="닫기">${icon('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div>
     <div class="mode-choices">${modes.map(m => `<button data-play="${m}"><span>${modeIcon(m)}</span>${names[m]}</button>`).join("")}</div>`;
-  const close = () => { dialog.close(); dialog.remove(); };
+  const remove = () => { dialog.close(); dialog.remove(); };
+  const close = () => moveMenu("dismiss", remove);
   dialog.oncancel = e => { e.preventDefault(); close(); };
   dialog.onclick = e => {
     if (e.target !== dialog) return;
@@ -343,10 +351,10 @@ export function chooseMode(app: HTMLElement, id: string, modes: Play[], enter: (
   };
   dialog.querySelector<HTMLButtonElement>(".mode-head button")!.onclick = close;
   dialog.querySelectorAll<HTMLButtonElement>("[data-play]").forEach(button => {
-    button.onclick = () => {
-      close();
+    button.onclick = () => moveMenu("setup", () => {
+      remove();
       enter(button.dataset.play as Play);
-    };
+    });
   });
   app.append(dialog);
   dialog.showModal();

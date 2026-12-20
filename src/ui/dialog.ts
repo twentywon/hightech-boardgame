@@ -1,3 +1,4 @@
+import { moveMenu } from "./menu-motion";
 import { games } from "../core/catalog";
 import { choiceIcon, modeIcon } from "./choice-icons";
 import { shownGuide } from "./guide";
@@ -248,12 +249,12 @@ export function entryDialog(title: string, label: string, content: Node[], back:
     },
     true,
   );
-  const leave = () => {
-    if (!d.isConnected) return;
+  const leave = () => moveMenu("back", () => {
+    if (!d.open) return;
     d.close();
     d.remove();
     back();
-  };
+  });
   d.querySelector<HTMLButtonElement>("#setup-cancel")!.onclick = leave;
   d.addEventListener("cancel", (event) => {
     event.preventDefault();

@@ -1,3 +1,4 @@
+import { moveMenu } from "./menu-motion";
 import { bindCollection, chooseMode, collectionMarkup, setPlayLabel, type Play } from "./collection";
 import { handheld } from "./soccer-room";
 import { settingsButton, personalSettings } from "./personal";
@@ -545,7 +546,7 @@ type GameId = NonNullable<GameSelection>;
 
 function pickGame(id: GameId) {
   const config = pointGames[id]?.config;
-  if (config?.solo || id === "spider" || id === "klondike" || id === "freecell") return enter(id);
+  if (config?.solo || id === "spider" || id === "klondike" || id === "freecell") return moveMenu("setup", () => enter(id));
   const modes: Play[] = ["ai"];
   if (!config?.computerOnly && !(id === "soccer" && handheld())) modes.push("local");
   if (!config || config.net) modes.push("net");
