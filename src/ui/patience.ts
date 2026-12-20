@@ -77,8 +77,8 @@ export interface PatienceController {
   dispose(): void;
 }
 /**
- * Mounts a patience game on the screen spider's table taught: the table over the whole width, the figures and the
- * buttons (무르기, 힌트) at its lower left, cards moved only by dragging them, a double tap sending a card on.
+ * Shares Spider's full-width table with scores at the lower left and undo and hint at the lower right.
+ * Drag cards to move them, or double-tap to send a card to its foundation.
  */
 export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, config: PatienceConfig<S, O>, random: Random = cryptoRandom): PatienceController {
   const sound = new Sound();
