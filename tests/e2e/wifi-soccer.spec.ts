@@ -35,11 +35,11 @@ async function device(browser: Browser, info: TestInfo) {
 /** The waiting room with a mode and a score limit, then its Wi-Fi room's window with my name. */
 async function lobby(page: Page, name: string, mode: "flat" | "gravity", goals: string) {
   await profile(page, name);
-  await selectGame(page, "축구");
+  await selectGame(page, "축구", "net");
   const dialog = page.locator("dialog[open]");
   await dialog.locator(`#so-mode + .choice-group .choice[data-value="${mode}"]`).click();
   await dialog.locator(`#so-goals + .choice-group .choice[data-value="${goals}"]`).click();
-  await dialog.locator("#so-wifi").click();
+  await dialog.locator("#so-start").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

@@ -39,11 +39,11 @@ async function tapScoop(page: Page, k: number, mobile: boolean) {
   const eaten = (await number(page, "data-total")) - (await number(page, "data-left"));
   await tapAt(page, await screenAt(page, iceSubject, () => 0, scoopTop(eaten + 1 + k)), mobile);
 }
-async function enter(page: Page) {
+async function enter(page: Page, mode: "ai" | "local" = "ai") {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "님 게임");
+  await selectGame(page, "님 게임", mode);
   return errors;
 }
 async function sitDown(page: Page) {
@@ -122,9 +122,8 @@ test("nim: numbers set in the entry window, then a game won against the computer
 
 test("아이스크림 31: two at one screen eat by taps on the scoops until one eats 31", async ({ page }, info) => {
   const mobile = info.project.name === "mobile",
-    errors = await enter(page),
+    errors = await enter(page, "local"),
     dialog = page.locator("dialog.entry");
-  await dialog.getByLabel("로컬 멀티", { exact: true }).check();
   await dialog.locator(".choice[data-value='31']").click();
   await expect(dialog.locator(".pg-number").first()).toBeHidden();
   await expect(dialog.getByLabel("마지막을 가져가면 진다")).toBeHidden();

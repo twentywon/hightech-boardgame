@@ -48,7 +48,7 @@ test("entry: title and choices without subtitles or puzzle instructions", async 
     const d = await settings(page, name);
     if (id === "peg") await expect(d.locator(".stage-card")).toHaveCount(6);
     if (id === "checkers") {
-      await expect(d.getByText("AI 대전", { exact: true })).toBeVisible();
+      await expect(d.locator(":scope > .eyebrow")).toHaveText("AI 대전");
       await d.locator("#entry-rules").click();
       const guide = page.locator("dialog.game-guide[open]");
       await expect(guide).toBeVisible();

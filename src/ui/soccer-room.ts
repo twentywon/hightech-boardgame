@@ -33,22 +33,26 @@ import type { PointOptions } from "./point-game";
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const WORD: Record<Who, string> = { me: "나", p2: "2P", cpu: "컴퓨터" };
 /** Whether this device is held in the hand (a touch screen alone): one person a device then. */
-const handheld = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+export const handheld = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
 const option = (value: string | number, label: string, chosen: string | number) => `<option value="${value}" ${String(value) === String(chosen) ? "selected" : ""}>${label}</option>`;
 export function soccerSetup(host: HTMLElement, preferences: PointOptions, remember: (p: PointOptions) => void, start: () => void) {
-  const people: Who[] = handheld() ? ["me"] : ["me", "p2"];
+  const play = host.dataset.play;
+  const people: Who[] = handheld() || play === "ai" || play === "net" ? ["me"] : ["me", "p2"];
   let mode: Mode = modeOf(preferences.variant),
     roster: Roster = readRoster(preferences.settings?.roster, mode),
     level: Difficulty = levelOf(preferences.settings?.level),
     goals = GOAL_CHOICES.includes(Number(preferences.settings?.goals)) ? Number(preferences.settings?.goals) : DEFAULT_GOALS,
     minutes = MINUTE_CHOICES.includes(Number(preferences.settings?.minutes)) ? Number(preferences.settings?.minutes) : DEFAULT_MINUTES,
     picked: Place | null = null;
-  // A new entry starts with one person against AI, even after a local or online match.
-  if (!host.closest("dialog") && playMode(roster) !== "ai") roster = readRoster(undefined, mode);
+  if (play === "local") roster = readRoster("M|P", mode);
+  else if (play === "net" || (!host.closest("dialog") && playMode(roster) !== "ai")) roster = readRoster(undefined, mode);
+  if (play === "net") level = "normal";
   // 2P has no place on a phone.
   if (people.length === 1) roster = { teams: [roster.teams[0].filter((w) => w !== "p2"), roster.teams[1].filter((w) => w !== "p2")] };
   host.innerHTML = `<section class="so-entry featured"><div class="feature-copy"><div class="so-room"><div class="so-room-top"><div class="so-room-title"><b>축구 대기실</b><small id="so-room-sub"></small></div><div class="so-room-tools"><button type="button" id="so-wifi" class="so-tool">${modeIcon("net")}온라인 방 만들기</button></div></div><div class="so-camps" id="so-camps"></div><p class="so-room-note" id="so-room-note" role="status"></p></div><div class="ai-options so-settings"><label>경기장<select id="so-mode">${MODES.map((m) => option(m, MODE_NAMES[m], mode)).join("")}</select></label><label>시간 제한<select id="so-minutes">${MINUTE_CHOICES.map((n) => option(n, n ? `${n}분` : "무제한", minutes)).join("")}</select></label><label>점수 제한<select id="so-goals">${GOAL_CHOICES.map((n) => option(n, n ? `${n}골` : "무제한", goals)).join("")}</select></label><label id="so-level-field">AI 난이도<select id="so-difficulty">${aiLevels.map((d) => option(d, difficultyLabels[d], level)).join("")}</select></label></div><p class="session-note so-keys" id="so-keys"></p><button id="so-start" class="primary">킥오프 <span>↗</span></button></div></section>`;
   const $ = <E extends HTMLElement>(id: string) => host.querySelector<E>(`#${id}`)!;
+  if (play) $("so-wifi").hidden = true;
+  if (play === "net") host.querySelector<HTMLElement>(".so-room")!.hidden = true;
   const keep = () => {
     preferences = {
       ...preferences,
@@ -80,8 +84,8 @@ export function soccerSetup(host: HTMLElement, preferences: PointOptions, rememb
     $("so-camps").innerHTML = camp(0) + camp(null) + camp(1);
     $("so-room-sub").textContent = `${MODE_NAMES[mode]} · 한 팀 최대 ${CAP[mode]}명`;
     const problem = rosterProblem(roster, mode),
-      cpu = roster.teams.some((t) => t.includes("cpu"));
-    $("so-room-note").textContent = problem ?? `이름을 누른 뒤 레드 · 관전 · 블루 머리를 누르면 그쪽으로 옮깁니다. 빈자리에는 컴퓨터를 넣을 수 있습니다.${people.length === 1 ? " 휴대폰에서는 한 기기에 한 사람만 뜁니다." : ""}`;
+      cpu = play !== "net" && roster.teams.some((t) => t.includes("cpu"));
+    $("so-room-note").textContent = problem ?? `이름을 누른 뒤 레드 · 관전 · 블루 머리를 누르면 그쪽으로 옮깁니다. 빈자리에는 컴퓨터를 넣을 수 있습니다.${handheld() ? " 휴대폰에서는 한 기기에 한 사람만 뜁니다." : ""}`;
     $("so-room-note").classList.toggle("problem", !!problem);
     $<HTMLButtonElement>("so-start").disabled = !!problem;
     if ($("so-level-field").hidden !== !cpu) $("so-level-field").hidden = !cpu;
@@ -152,7 +156,7 @@ export function soccerSetup(host: HTMLElement, preferences: PointOptions, rememb
     level = levelOf($<HTMLSelectElement>("so-difficulty").value);
     keep();
   };
-  $("so-wifi").onclick = () => {
+  const hostRoom = () => {
     // Online the room's window comes in place of this one; the mode and limits chosen here are the room's.
     preferences = { ...preferences, mode: "net" };
     keep();
@@ -161,7 +165,9 @@ export function soccerSetup(host: HTMLElement, preferences: PointOptions, rememb
     dialog?.remove();
     start();
   };
+  $("so-wifi").onclick = hostRoom;
   $<HTMLButtonElement>("so-start").onclick = () => {
+    if (play === "net") return hostRoom();
     if (rosterProblem(roster, mode)) return;
     preferences = { ...preferences, mode: playMode(roster) };
     keep();

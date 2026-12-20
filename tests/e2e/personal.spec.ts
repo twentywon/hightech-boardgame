@@ -121,12 +121,13 @@ test("personal: available mode icons and guides for a board, two dice games and 
     ["oldmaid", "도둑잡기", [all[0], all[2]], false],
   ];
   for (const [id, name, modes, controls] of cases) {
-    await selectGame(page, name);
+    await page.getByRole("button", { name: `${name} 살펴보기`, exact: true }).click();
     const entry = page.locator("dialog.entry[open]");
-    const buttons = entry.locator(".mode-select label:visible");
+    const buttons = page.locator(".mode-choices button");
     await expect(buttons).toHaveText(modes);
-    await expect(buttons.locator(".choice-icon svg")).toHaveCount(modes.length);
+    await expect(buttons.locator("svg")).toHaveCount(modes.length);
     expect(await buttons.evaluateAll(items => items.every(i => i.scrollWidth <= i.clientWidth + 2))).toBe(true);
+    if (modes.length) await buttons.first().click();
     if (id === "checkers" || id === "tour") {
       const choices = entry.locator(id === "tour" ? "#tour-here .choice:visible" : "#pg-level-field .choice");
       await expect(choices.first()).toBeVisible();
@@ -138,5 +139,6 @@ test("personal: available mode icons and guides for a board, two dice games and 
     if (id === "checkers" || id === "pour") await capture(page, info, id + "-help");
     await page.locator(".game-guide .dialog-actions button").first().click();
     await page.locator("#setup-cancel").click();
+    if (modes.length) await page.locator(".mode-head button").click();
   }
 });

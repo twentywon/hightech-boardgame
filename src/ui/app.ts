@@ -1,3 +1,5 @@
+import { bindCollection, chooseMode, collectionMarkup, setPlayLabel, type Play } from "./collection";
+import { handheld } from "./soccer-room";
 import { settingsButton, personalSettings } from "./personal";
 import { autoQuality } from "../engine/quality";
 import { mirrorStatus } from "./banner";
@@ -539,25 +541,31 @@ function fillGomokuSetup(host: HTMLElement) {
   host.innerHTML = gomokuSetup();
   bindGomokuSetup();
 }
-/**
- * Leaves a table for the collection and brings the game that was played back into view, its tile in the middle of
- * the screen and in focus (the user asked: not the top of the page).
- */
-/**
- * A tile pressed enters its game at once (the user asked): the setup is laid where the panel used to be (unseen),
- * the page behind becomes the game's own table (its picture), and the setup is carried into the entry window over
- * it. Nothing is played until its start is pressed, so a game begins once, with what was chosen.
- */
-function enter(id: Exclude<GameSelection, null>, category: string, people: string) {
-  // A fresh entry starts with AI. In-game rematches keep the table's current mode.
+type GameId = NonNullable<GameSelection>;
+
+function pickGame(id: GameId) {
+  const config = pointGames[id]?.config;
+  if (config?.solo || id === "spider" || id === "klondike" || id === "freecell") return enter(id);
+  const modes: Play[] = ["ai"];
+  if (!config?.computerOnly && !(id === "soccer" && handheld())) modes.push("local");
+  if (!config || config.net) modes.push("net");
+  chooseMode(app, id, modes, play => enter(id, modes.length > 1 ? play : undefined));
+}
+
+/** Apply the chosen mode through each game's own form before showing its remaining options. */
+function enter(id: GameId, play?: Play) {
   if (id === "gomoku") {
     mode = "ai";
     wantWifi = false;
   }
-  menu(id, category, people);
+  menu(id, play);
   const panel = document.getElementById("game-detail"),
     game = games.find((g) => g.en.toLowerCase().replaceAll(" ", "-") === id);
   if (!panel || !game) return;
+  if (play && id !== "soccer") {
+    const radio = panel.querySelector<HTMLInputElement>(`.mode-select input[value="${play}"]`);
+    if (radio && !radio.checked) radio.click();
+  }
   const shot = thumb(id);
   // The panel itself goes into the window, so that a setup that draws itself again (the tour's seat counts, a game whose
   // choices change its form) draws there; the window's body is now the region its name was given to.
@@ -566,7 +574,11 @@ function enter(id: Exclude<GameSelection, null>, category: string, people: strin
   // The window offers the game's own 게임 방법 too (the user asked), over it, and back to it when closed.
   const rules = id === "gomoku" ? showRules : (tableController ?? spider ?? patience)?.rules;
   app.innerHTML = `<main class="entry-backdrop" aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
-  entryDialog(game.name, `${game.name} 대국 설정`, [panel], leave, rules);
+  const dialog = entryDialog(game.name, `${game.name} 대국 설정`, [panel], () => {
+    leave();
+    if (play) pickGame(id);
+  }, rules);
+  if (play) setPlayLabel(dialog, play);
 }
 /** Open the host’s online room directly from the collection. */
 function joinRoom(plan: OnlineJoin) {
@@ -589,12 +601,14 @@ function leave() {
     join?.focus({ preventScroll: true });
     return;
   }
+  const centered = app.querySelector<HTMLButtonElement>('.library[data-view=shelf] .shelf-game[data-current]');
+  if (centered) return centered.focus({ preventScroll: true });
   const entry = id ? document.querySelector<HTMLElement>(`.game-entry[data-game="${CSS.escape(id)}"]`) : null;
   if (!entry) return;
   entry.scrollIntoView({ block: "center", behavior: "auto" });
   entry.querySelector<HTMLButtonElement>(".game-card")?.focus({ preventScroll: true });
 }
-function menu(selected: GameSelection = null, category = "전체", people = "전체") {
+function menu(selected: GameSelection = null, play?: Play) {
   if (selected) {
     // The table sat down at knows which game it is (its information is laid over the table for some).
     document.documentElement.dataset.game = selected;
@@ -603,48 +617,21 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
   gomokuRoom.leave();
   wifi = false;
   clear();
-  app.innerHTML = header() +
-    `<main class="library"><section class="hero"><div class="hero-copy"><div class="eyebrow">The world, at your table</div><h1>World <em>Table</em> Games</h1><p class="intro">오래도록 사랑받은 게임들, 새로운 테이블 위에서.<br>잠깐의 여유를 위한 당신만의 게임 컬렉션.</p></div><div class="hero-actions">${canJoin() ? `<button id="join-room" class="hero-join" aria-haspopup="dialog">${joinLabel()}</button>` : ""}${settingsButton}</div></section><div class="collection-heading"><h2>게임 컬렉션 <span>${String(games.filter(g => g.available).length).padStart(2,"0")} / ${String(games.length).padStart(2,"0")}</span></h2><div class="filters" role="group" aria-label="게임 카테고리">${["전체", "보드게임", "카드게임", "주사위게임", "퍼즐게임", "아케이드게임", "스포츠게임"].map((x) => `<button class="filter ${x === category ? "active" : ""}" data-category="${x}" aria-label="${x}" aria-pressed="${x === category}">${x}<span aria-hidden="true">${x === "전체" ? games.length : games.filter((g) => g.category === x).length}</span></button>`).join("")}</div><div class="filters people" role="group" aria-label="인원">${["전체", "1인용", "2인용"].map((x) => `<button class="filter ${x === people ? "active" : ""}" data-players="${x}" aria-label="인원 ${x}" aria-pressed="${x === people}">${x === "전체" ? "인원 전체" : x}<span aria-hidden="true">${x === "전체" ? games.length : games.filter((g) => g.players === x).length}</span></button>`).join("")}</div></div><div class="collection game-list game-grid" id="game-rail">${games.map((g, i) => {
-      const id = g.en.toLowerCase().replaceAll(" ", "-"), expanded = selected === id;
-      const out = (category !== "전체" && category !== g.category) || (people !== "전체" && people !== g.players);
-      return `<article class="game-entry ${expanded ? "expanded" : ""}" data-game="${id}" data-category="${g.category}" data-players="${g.players}" ${out ? "hidden" : ""}><button class="game-card" id="select-game-${i}" ${g.available ? `aria-label="${g.name} 살펴보기" aria-haspopup="dialog"` : `disabled aria-label="${g.name} 개발 예정"`}><span class="card-index" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><span class="game-icon icon-${i}${thumb(id) ? " shot" : ""}" aria-hidden="true">${thumb(id) ? `<img src="${thumb(id)}" alt="" loading="lazy">` : g.icon}</span><span class="card-copy"><span class="card-title">${g.name}</span><small>${g.en}</small></span><span class="card-category">${g.available ? `${g.category} · ${g.players}` : "개발 예정"}</span></button></article>${
-        // The chosen game's setup is laid in a panel that is never shown: it is carried into the window the game is
-        // entered through (`enter`).
-        expanded ? `<div class="game-stage" data-category="${g.category}" data-players="${g.players}" hidden><div id="game-detail" class="game-detail" role="region" aria-label="${g.name} 대국 설정">${selected === "gomoku" ? gomokuSetup() : ""}</div></div>` : ""
-      }`;
-    }).join("")}</div><footer><span>World Table Games</span><span>설치 없이, 함께 즐기는 세계의 게임</span></footer></main>`;
+  if (!selected) {
+    delete document.documentElement.dataset.game;
+    const joinButton = canJoin() ? `<button id="join-room" class="hero-join" aria-haspopup="dialog">${joinLabel()}</button>` : "";
+    app.innerHTML = header() + collectionMarkup(joinButton + settingsButton);
+    bindHeader();
+    bindCollection(app.querySelector<HTMLElement>(".library")!, id => pickGame(id as GameId));
+    const join = document.getElementById("join-room");
+    if (join) join.onclick = () => openJoin(onlineGames(id => !!pointGames[id]?.config.net), joinRoom);
+    $("personal").onclick = () => personalSettings(updateLog);
+    return;
+  }
+  // Mount just the selected setup. Some controllers bind their inputs via document before entryDialog takes it.
+  app.innerHTML = header() + `<div class="game-stage" hidden><div id="game-detail" class="game-detail">${selected === "gomoku" ? gomokuSetup() : ""}</div></div>`;
+  if (play) $("game-detail").dataset.play = play;
   bindHeader();
-  // 참가하기 (the user asked): whatever game the host chose, its invitation opens that game's room here.
-  const join = document.getElementById("join-room");
-  if (join) join.onclick = () => openJoin(onlineGames((id) => !!pointGames[id]?.config.net), joinRoom);
-  $("personal").onclick = () => personalSettings(updateLog);
-  const rail = $("game-rail"),
-    tiles = () => [...rail.querySelectorAll<HTMLButtonElement>(".game-entry:not([hidden]) .game-card")];
-  /** Points the setup panel's notch at the chosen tile. */
-  const trim = () => {
-    // The observer may still fire once after the collection has been left.
-    if (!rail.isConnected) return;
-    const stage = rail.querySelector<HTMLElement>(".game-stage"),
-      chosen = rail.querySelector<HTMLElement>(".game-entry.expanded");
-    if (stage && chosen) {
-      const x = chosen.getBoundingClientRect().left + chosen.offsetWidth / 2 - stage.getBoundingClientRect().left;
-      stage.style.setProperty("--notch", `${Math.max(28, Math.min(stage.clientWidth - 28, x))}px`);
-    }
-  };
-  new ResizeObserver(trim).observe(rail);
-  trim();
-  // The arrow keys walk the tiles in reading order.
-  rail.onkeydown = (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    const all = tiles(),
-      next = all[all.indexOf(document.activeElement as HTMLButtonElement) + (e.key === "ArrowRight" ? 1 : -1)];
-    if (!next) return;
-    e.preventDefault();
-    next.focus();
-  };
-  document.querySelectorAll<HTMLButtonElement>(".game-card:not(:disabled)").forEach((button) => {
-    button.onclick = () => enter(button.closest<HTMLElement>(".game-entry")!.dataset.game as Exclude<GameSelection, null>, category, people);
-  });
   if (selected === "reversi") {
     tableController = mountReversi(app, {
       header, bindHeader, back: leave,
@@ -722,28 +709,6 @@ function menu(selected: GameSelection = null, category = "전체", people = "전
     });
   }
   if (selected === "gomoku") bindGomokuSetup();
-  // The setup panel shows the game's own table in place of drawn art.
-  const art = document.querySelector<HTMLElement>(".game-stage .feature-art"),
-    shot = selected && thumb(selected);
-  if (art && shot) {
-    art.classList.add("shot");
-    art.innerHTML = `<img src="${shot}" alt="">`;
-  }
-  // Two rows of filters, by kind and by how many play; a tile shows when it passes both.
-  document.querySelectorAll<HTMLButtonElement>(".filter").forEach((button) =>
-    (button.onclick = () => {
-      if (button.dataset.players) people = button.dataset.players;
-      else category = button.dataset.category!;
-      button.parentElement!.querySelectorAll(".filter").forEach((x) => {
-        x.classList.toggle("active", x === button);
-        x.setAttribute("aria-pressed", String(x === button));
-      });
-      document.querySelectorAll<HTMLElement>(".game-entry, .game-stage").forEach(
-        (entry) => (entry.hidden = (category !== "전체" && entry.dataset.category !== category) || (people !== "전체" && entry.dataset.players !== people)),
-      );
-      trim();
-    }),
-  );
 }
 function game() {
   clear();

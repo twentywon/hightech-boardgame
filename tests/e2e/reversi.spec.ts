@@ -35,8 +35,7 @@ test("Reversi actual WebGL mouse/touch flips, pause menu, new game and game sele
   await expect(
     page.getByRole("button", { name: "리버시 살펴보기", exact: true }),
   ).toBeVisible();
-  await open(page);
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "리버시", "local");
   await page.getByRole("button", { name: "시작", exact: false }).click();
   await expect(page.locator("#black-count")).toHaveText("2");
   await expect(page.locator("#white-count")).toHaveText("2");
@@ -79,7 +78,8 @@ test("Reversi actual WebGL mouse/touch flips, pause menu, new game and game sele
   await open(page);
   await expect(page.getByRole("button", { name: /이어하기/ })).toHaveCount(0);
   // The window leads back to the collection, and another game is entered from there.
-  await page.getByRole("button", { name: "← 다른 게임" }).click();
+  await page.getByRole("button", { name: "← 방식 선택" }).click();
+  await page.locator(".mode-head button").click();
   await expect(page.getByRole("button", { name: "오목 살펴보기", exact: true })).toBeVisible();
   await selectGame(page);
   await page.getByRole("button", { name: "시작" }).click();
@@ -159,8 +159,7 @@ test("actual Workers stay responsive and are cancelled when switching both games
   await provoke(page, "오목");
   await gWorker;
   await leaveTable(page);
-  await open(page);
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "리버시", "local");
   await page.getByRole("button", { name: "시작" }).click();
   await page.waitForTimeout(3400);
   await expect(page.locator("#move-count")).toHaveText("0수");
@@ -192,8 +191,7 @@ test("actual Workers stay responsive and are cancelled when switching both games
   expect(ticks.count).toBeGreaterThan(5);
   expect(ticks.max).toBeLessThan(1000);
   await leaveTable(page);
-  await selectGame(page);
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "오목", "local");
   await page.getByRole("button", { name: "시작" }).click();
   await page.waitForTimeout(3400);
   await expect(page.locator("#move-count")).toHaveText("0수");

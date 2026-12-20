@@ -13,8 +13,7 @@ async function sit(page: Page, mode: "ai" | "local", level = "easy", variant = "
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "금화 쟁탈전");
-  await page.locator(`dialog[open] input[name=pg-mode][value=${mode}]`).check();
+  await selectGame(page, "금화 쟁탈전", mode);
   await page.locator("#pg-variant").selectOption(variant);
   if (mode === "ai") await page.locator("#pg-level").selectOption(level);
   await page.locator(".game-stage button.primary").click();

@@ -121,8 +121,7 @@ test("hex conquest at one screen: two people take capitals in turn, then each mo
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "헥스 정복전");
-  await page.locator("dialog.entry").getByLabel("로컬 멀티", { exact: true }).check({ force: true });
+  await selectGame(page, "헥스 정복전", "local");
   await page.locator("dialog.entry .choice[data-value='2']:visible").click();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);

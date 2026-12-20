@@ -11,8 +11,7 @@ test("world tour for several people: one device profile is used, and each takes 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await profile(page, "철수");
-  await selectGame(page, "세계마블");
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "세계마블", "local");
   await page.locator("#tour-humans").selectOption("2");
   await expect(page.locator(".tour-name")).toHaveCount(0);
   // Two people may play without a computer.
@@ -48,8 +47,7 @@ test("world tour on one screen: the second person sells their own deed in their 
   await loadShuffles(page, die(1, 2, 1, 2));
   await page.goto("/");
   await profile(page, "철수");
-  await selectGame(page, "세계마블");
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "세계마블", "local");
   await page.locator("#tour-humans").selectOption("2");
   await page.locator("#tour-opponents").selectOption("0");
   await page.locator("#tour-start").click();

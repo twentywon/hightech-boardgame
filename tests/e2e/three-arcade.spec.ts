@@ -9,11 +9,11 @@ import { selectGame } from "./library";
 
 const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#move-count").innerText())?.[1] ?? 0);
 /** Sits down at a game, with the setup chosen first. */
-async function sit(page: Page, name: string, setup: (page: Page) => Promise<void> = async () => {}) {
+async function sit(page: Page, name: string, mode: "ai" | "local" = "ai", setup: (page: Page) => Promise<void> = async () => {}) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, name);
+  await selectGame(page, name, mode);
   await setup(page);
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
@@ -42,8 +42,7 @@ async function tap(page: Page, mode: Mode, cell: number) {
 }
 
 test("tic-tac-toe: a tap marks a square and the computer answers", async ({ page }) => {
-  const errors = await sit(page, "틱택토", async (p) => {
-    await p.getByLabel("AI 대전", { exact: true }).check();
+  const errors = await sit(page, "틱택토", "ai", async (p) => {
     await p.locator("#pg-variant").selectOption("classic");
   });
   await tap(page, "classic", 4);
@@ -52,8 +51,7 @@ test("tic-tac-toe: a tap marks a square and the computer answers", async ({ page
 });
 
 test("tic-tac-toe: four down through the layers of the cube wins for two at one screen", async ({ page }) => {
-  const errors = await sit(page, "틱택토", async (p) => {
-    await p.getByLabel("로컬 멀티", { exact: true }).check();
+  const errors = await sit(page, "틱택토", "local", async (p) => {
     await p.locator("#pg-variant").selectOption("cube");
   });
   for (const cell of [5, 0, 21, 1, 37, 2, 53]) await tap(page, "cube", cell);
@@ -62,9 +60,7 @@ test("tic-tac-toe: four down through the layers of the cube wins for two at one 
 });
 
 test("air hockey: my mallet follows the hand, the puck moves, and a pause holds the table", async ({ page }) => {
-  const errors = await sit(page, "에어하키", async (p) => {
-    await p.getByLabel("AI 대전", { exact: true }).check();
-  });
+  const errors = await sit(page, "에어하키", "ai");
   await expect(page.locator("canvas")).toHaveAttribute("data-players", "1");
   const canvas = page.locator("canvas"),
     box = (await canvas.boundingBox())!;
@@ -89,8 +85,7 @@ test("air hockey: my mallet follows the hand, the puck moves, and a pause holds 
 });
 
 test("air hockey for two: two fingers on the table at once drive both mallets, and W A S D and the arrows drive one each", async ({ page, context }) => {
-  const errors = await sit(page, "에어하키", async (p) => {
-    await p.getByLabel("로컬 멀티", { exact: true }).check();
+  const errors = await sit(page, "에어하키", "local", async (p) => {
     // The computer's level is offered only against the computer.
     await expect(p.locator("#pg-level-field")).toBeHidden();
   });

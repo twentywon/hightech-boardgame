@@ -954,6 +954,8 @@ for (const game of games) {
   // software drawing, which `data-capture` set after sitting down comes too late to ask for).
   await page.goto(`http://localhost:${process.env.THUMB_PORT || 4175}/${process.env.THUMB_QUERY ?? ""}`);
   await page.getByRole("button", { name: `${game.name} 살펴보기`, exact: true }).click();
+  const ai = page.locator('.mode-choices [data-play="ai"]');
+  if (await ai.count()) await ai.click();
   await page.locator("dialog.entry[open]").waitFor();
   await wait(800);
   // A puzzle entered through its stage window sits down in its own step (`stage`).

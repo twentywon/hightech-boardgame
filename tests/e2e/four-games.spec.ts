@@ -15,8 +15,7 @@ async function sit(page: Page, game: string, mode: "local" | "ai", variant?: str
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, game);
-  if (await page.locator(`input[name=pg-mode][value=${mode}]`).count()) await page.locator(`input[name=pg-mode][value=${mode}]`).check();
+  await selectGame(page, game, mode);
   if (variant) await page.locator("#pg-variant").selectOption(variant);
   // A puzzle for one is entered through its stage window: the test picks its card there.
   if (await page.locator("dialog[open] .stage-entry").count()) return errors;

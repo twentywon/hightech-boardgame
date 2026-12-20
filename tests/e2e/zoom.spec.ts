@@ -4,8 +4,7 @@ import { selectGame } from "./library";
 /** Starts a game of gomoku and waits for its table to be drawn. */
 async function gomoku(page: Page) {
   await page.goto("/");
-  await selectGame(page);
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "오목", "local");
   await page.getByRole("button", { name: "시작" }).click();
   const canvas = page.locator("canvas");
   await expect(canvas).toBeVisible();

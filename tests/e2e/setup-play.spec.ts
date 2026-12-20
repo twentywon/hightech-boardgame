@@ -36,13 +36,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("world marble separates AI and local seats, caps four and keeps room settings separate", async ({ page }, info) => {
+  await selectGame(page, "세계마블", "net");
+  await expect(page.locator("#tour-here")).toBeHidden();
   await entry(page, "세계마블");
   const people = page.locator("#tour-humans"), ai = page.locator("#tour-opponents");
   await expect(page.locator("#tour-human-field")).toBeHidden();
   await expect(ai.locator("option")).toHaveText(["1명", "2명", "3명"]);
   await page.locator('#tour-opponents + .choice-group button[data-value="3"]').click();
   await capture(page, info, "marble-ai");
-  await mode(page, "local").check();
+  await selectGame(page, "세계마블", "local");
   await expect(people).toHaveValue("2");
   await expect(ai.locator("option")).toHaveText(["0명", "1명", "2명"]);
   await ai.selectOption("2");
@@ -51,11 +53,6 @@ test("world marble separates AI and local seats, caps four and keeps room settin
   await expect(page.locator("#tour-difficulty-field")).toBeHidden();
   await people.selectOption("3");
   await expect(ai).toHaveValue("1");
-  await mode(page, "net").check();
-  await expect(page.locator("#tour-here")).toBeHidden();
-  await mode(page, "ai").check();
-  await expect(ai).toHaveValue("3");
-  await mode(page, "local").check();
   await expect(people).toHaveValue("3");
   await expect(start(page)).toBeVisible();
   await capture(page, info, "marble-local");
@@ -75,7 +72,7 @@ test("world marble separates AI and local seats, caps four and keeps room settin
 
 test("battleship hides both boards for each handoff, keeps hits and changes sides on misses", async ({ page }, info) => {
   await entry(page, "배틀십");
-  await mode(page, "local").check();
+  await selectGame(page, "배틀십", "local");
   await start(page).click();
   const canvas = page.locator("#board canvas").first(), cover = page.locator(".turn-cover");
   const shown = (counts: string) => expect(canvas).toHaveAttribute("data-shown", counts, { timeout: 20000 });
@@ -127,7 +124,7 @@ test("battleship hides both boards for each handoff, keeps hits and changes side
 
 test("twist previews both players' marbles before turning", async ({ page }, info) => {
   await entry(page, "돌림 오목");
-  await mode(page, "local").check();
+  await selectGame(page, "돌림 오목", "local");
   await start(page).click();
   await ready(page);
   await page.locator("#board canvas").first().focus();
@@ -150,7 +147,7 @@ test("first settings use AI and one start label, including stage pickers", async
     if (name === "요트 다이스") await expect(dialog.locator(".mode-select label")).toHaveText(["AI 대전", "로컬 멀티", "온라인 방 만들기"]);
     if (["장기","오목","요트 다이스","주사위 대륙 쟁탈전"].includes(name)) await capture(page, info, name);
     if (name === "오목") {
-      await mode(page, "local").check();
+      await selectGame(page, "오목", "local");
       await page.locator("#setup-cancel").click();
       await entry(page, name);
     }

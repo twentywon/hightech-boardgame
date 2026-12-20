@@ -99,9 +99,8 @@ test("tactical battle: my unit walks to a blue tile and waits, the queue moves o
 test("tactical battle: two at one screen, the keyboard's commands and a choice cancelled by a tap off the tiles", async ({ page }, info) => {
   const mobile = info.project.name === "mobile";
   await page.goto("/");
-  await selectGame(page, "택틱스코어");
+  await selectGame(page, "택틱스코어", "local");
   const dialog = page.locator("dialog.entry");
-  await dialog.getByLabel("로컬 멀티", { exact: true }).check();
   await dialog.locator(".choice[data-label='강가 다리']").click();
   await page.locator(".game-stage button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
@@ -133,8 +132,7 @@ test("tactical battle: the dungeon is the default, the active unit's card is alw
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "택틱스코어");
-  await page.locator("dialog.entry").getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "택틱스코어", "local");
   await page.locator(".game-stage button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);

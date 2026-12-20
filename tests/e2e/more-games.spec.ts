@@ -17,8 +17,7 @@ const moves = (page: Page) => page.locator("#move-count");
 const die = (...faces: number[]) => faces.map((f) => (f - 0.5) / 6);
 async function sit(page: Page, game: string, mode: "local" | "ai", variant?: string) {
   await page.goto("/");
-  await selectGame(page, game);
-  await page.locator(`input[name=pg-mode][value=${mode}]`).check();
+  await selectGame(page, game, mode);
   if (variant) await page.locator("#pg-variant").selectOption(variant);
   await page.getByRole("button", { name: /앉기|펴기/ }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });

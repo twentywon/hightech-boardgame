@@ -30,9 +30,8 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, name: string) {
   await profile(page, name);
-  await selectGame(page, "러시안 룰렛");
+  await selectGame(page, "러시안 룰렛", "net");
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
-  await page.getByLabel("온라인 방 만들기", { exact: true }).check();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);

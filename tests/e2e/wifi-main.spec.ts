@@ -32,12 +32,8 @@ async function device(browser: Browser, info: TestInfo) {
 /** The host opens a room of `game` from its setup, as before. */
 async function hostRoom(page: Page, game: string, capture?: TestInfo) {
   await profile(page, "방장");
-  await selectGame(page, game);
-  if (game === "축구") await page.locator("#so-wifi").click();
-  else {
-    await page.getByLabel("온라인 방 만들기", { exact: true }).check();
-    await page.locator(".game-stage button.primary").click();
-  }
+  await selectGame(page, game, "net");
+  await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "참가하기" })).toHaveCount(0);
@@ -196,8 +192,7 @@ test("online four-digit invitation, immediate entry, direct play and automatic r
   const b = await device(browser, info);
   const host = a.page, guest = b.page;
   await profile(host, "방장");
-  await selectGame(host, "틱택토");
-  await host.getByLabel("온라인 방 만들기", { exact: true }).check();
+  await selectGame(host, "틱택토", "net");
   await host.locator(".game-stage button.primary").click();
   await expect(host.locator("[data-net], .net-transport, .net-qr, #net-invite")).toHaveCount(0);
   await expect(host.locator("dialog.net-lobby")).not.toContainText("와이파이");
@@ -264,8 +259,7 @@ test("online four-digit invitation, immediate entry, direct play and automatic r
 test("local pair still plays on one screen without a signalling socket", async ({ page }) => {
   await page.goto("/");
   await server.attach(page);
-  await selectGame(page, "틱택토");
-  await page.locator('.mode-select input[value="local"]').check();
+  await selectGame(page, "틱택토", "local");
   await page.locator(".game-stage button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   await tap(page, 4);
@@ -344,7 +338,7 @@ test("profile: names from settings, code-only invitation and normal stand-in aft
     await selectGame(host, "체스");
     await host.getByLabel("AI 대전", { exact: true }).check();
     await host.locator("#chess-difficulty").selectOption("hard");
-    await host.getByLabel("온라인 방 만들기", { exact: true }).check();
+    await selectGame(host, "체스", "net");
     await expect(host.locator("#chess-options")).toBeHidden();
     await host.locator("#chess-start").click();
     await expect(host.locator("#net-name")).toHaveCount(0);

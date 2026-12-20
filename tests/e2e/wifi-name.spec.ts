@@ -31,18 +31,18 @@ test("profile: three levels remain local and setup no longer edits names", async
       for (const b of await buttons.all()) await expect(b).toBeInViewport({ ratio: 0.95 });
     }
     await capture(id);
+    await selectGame(page, game, "net");
     if (game === "축구") {
-      await page.locator("#so-wifi").click();
+      await page.locator("#so-start").click();
       await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
       await expect(page.locator("dialog.net-lobby")).not.toContainText("AI 난이도");
       break;
     }
-    await entry.getByLabel("온라인 방 만들기", { exact: true }).check();
     await expect(choices).toBeHidden();
     await expect(entry.locator("label:visible").filter({ hasText: "AI 난이도" })).toHaveCount(0);
     await capture(id + "-online");
     if (await ai.count()) {
-      await ai.check();
+      await selectGame(page, game);
       await expect(choices).toBeVisible();
       await expect(entry.locator(`#${id}`)).toHaveValue("hard");
     }

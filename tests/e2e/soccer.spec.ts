@@ -10,11 +10,11 @@ const choose = (page: Page, select: string, value: string) => dialog(page).locat
 async function men(page: Page) {
   return ((await canvas(page).getAttribute("data-men")) ?? "").split(";").map((p) => p.split(",").map(Number));
 }
-async function enter(page: Page) {
+async function enter(page: Page, play: "ai" | "local" = "ai") {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "축구");
+  await selectGame(page, "축구", play);
   return errors;
 }
 
@@ -23,10 +23,10 @@ test("soccer: the two-camp waiting room moves people and computers between red, 
   const phone = info.project.name === "mobile";
   await expect(dialog(page).locator(".so-camp")).toHaveCount(3);
   await expect(dialog(page).locator(".so-camp-head")).toHaveText([/레드/, /관전/, /블루/]);
-  // The usual start: me in red against one computer in blue; 2P waits (not on a phone: one person a device there).
+  // The AI sheet has only the user and the computer, including on desktop.
   expect(await camp(page, 0)).toEqual(["나"]);
   expect(await camp(page, 1)).toEqual(["컴퓨터"]);
-  expect(await camp(page, "wait")).toEqual(phone ? [] : ["2P"]);
+  expect(await camp(page, "wait")).toEqual([]);
   await expect(dialog(page).locator(".so-camp.t0 .so-camp-head")).toContainText("1/3");
   // A computer into red's empty place, one more into blue.
   await dialog(page).locator(".so-camp.t0 .so-add").first().click();
@@ -37,13 +37,6 @@ test("soccer: the two-camp waiting room moves people and computers between red, 
   await dialog(page).locator(".so-camp.t1 .so-row").first().click();
   await dialog(page).locator('.so-camp-head[data-camp="wait"]').click();
   expect(await camp(page, 1)).toEqual(["컴퓨터"]);
-  if (!phone) {
-    // 2P picked and sent to blue.
-    await dialog(page).locator(".so-camp.wait .so-row").click();
-    await dialog(page).locator('.so-camp-head[data-camp="1"]').click();
-    expect(await camp(page, 1)).toEqual(["컴퓨터", "2P"]);
-    await expect(dialog(page).locator("#so-keys")).toContainText("2P: 방향키");
-  }
   // Me to the watchers: red keeps its computer, so the match can still begin.
   await dialog(page).locator(".so-camp.t0 .so-row", { hasText: "나" }).click();
   await dialog(page).locator('.so-camp-head[data-camp="wait"]').click();
@@ -108,9 +101,12 @@ test("soccer: against the computer, a match to one goal ends with the result", a
 test("soccer: two people at one keyboard, W A S D for me and the arrows for 2P, on both pitches", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "A phone has one person a device.");
   test.setTimeout(180000);
-  const errors = await enter(page);
-  // 2P into blue in the computer's place.
-  await dialog(page).locator(".so-camp.t1 .so-x").click();
+  const errors = await enter(page, "local");
+  expect(await camp(page, 1)).toEqual(["2P"]);
+  await expect(dialog(page).locator("#so-keys")).toContainText("2P: 방향키");
+  await dialog(page).locator(".so-camp.t1 .so-row").click();
+  await dialog(page).locator('.so-camp-head[data-camp="wait"]').click();
+  expect(await camp(page, "wait")).toEqual(["2P"]);
   await dialog(page).locator(".so-camp.wait .so-row").click();
   await dialog(page).locator('.so-camp-head[data-camp="1"]').click();
   await choose(page, "so-minutes", "5");

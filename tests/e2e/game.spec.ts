@@ -17,8 +17,7 @@ test("menu, actual WebGL moves, pause and the new-game dialog", async ({
     path: `test-results/${info.project.name}-menu.png`,
     fullPage: true,
   });
-  await selectGame(page);
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "오목", "local");
   await page.getByRole("button", { name: "시작" }).click();
   const canvas = page.locator("canvas");
   await expect(canvas).toBeVisible();
@@ -193,8 +192,7 @@ test("expert Worker keeps animation frames alive; menu and a new game discard ol
   await provoke(page);
   await tableAction(page, "back");
   await expect(page.locator("main.library")).toBeVisible();
-  await selectGame(page);
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "오목", "local");
   await page.getByRole("button", { name: "시작" }).click();
   await page.waitForTimeout(3400);
   await expect(page.locator("#move-count")).toHaveText("0수");
@@ -218,9 +216,8 @@ test("random color is resolved once for the game", async ({ page }) => {
 
 test("with the double three refused, the meeting point of two open threes cannot be played", async ({ page }) => {
   await page.goto("/");
-  await selectGame(page);
+  await selectGame(page, "오목", "local");
   await page.getByLabel("삼삼(3-3) 허용").uncheck();
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
   await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator(".side-mode")).toContainText("삼삼 금지");
   await page.locator("canvas").focus();

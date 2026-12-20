@@ -41,8 +41,7 @@ async function sit(page: Page, variant: "four" | "three") {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "당구");
-  await page.getByLabel("로컬 멀티", { exact: true }).check({ force: true });
+  await selectGame(page, "당구", "local");
   await page.locator("#pg-variant").selectOption(variant);
   await page.locator(".game-stage button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });

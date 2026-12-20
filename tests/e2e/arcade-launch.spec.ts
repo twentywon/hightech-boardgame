@@ -26,8 +26,8 @@ for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주
     await photo("setup");
     if (game !== "주사위 대륙 쟁탈전") {
       const modes = game === "요트 다이스";
-      const cards = dialog.locator(modes ? ".mode-select > label" : ".stage-grid .stage-card");
-      await expect(cards).toHaveCount(modes ? 4 : 3);
+      const cards = dialog.locator(modes ? "#yd-ai .choice" : ".stage-grid .stage-card");
+      await expect(cards).toHaveCount(3);
       const geometry = await cards.evaluateAll((nodes) => {
         const row = nodes.map(n => n.getBoundingClientRect());
         const first = row[0], last = row[row.length - 1];

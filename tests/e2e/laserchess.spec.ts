@@ -47,8 +47,7 @@ async function sitDown(page: Page, mode: "local" | "ai") {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "레이저 체스");
-  await page.locator("dialog.entry").getByLabel(mode === "ai" ? "AI 대전" : "로컬 멀티", { exact: true }).check();
+  await selectGame(page, "레이저 체스", mode);
   await page.locator("dialog.entry .choice[data-value='classic']").click();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);

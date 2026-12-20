@@ -29,8 +29,7 @@ const die = (page: Page, i: number) => page.locator(`#yd-die-${i}`);
 const turn = (page: Page) => page.locator("#turn");
 async function sit(page: Page, mode: "로컬 멀티" | "AI 대전" = "로컬 멀티") {
   await page.goto("/");
-  await selectGame(page, "요트 다이스");
-  await page.getByLabel(mode, { exact: true }).check();
+  await selectGame(page, "요트 다이스", mode === "AI 대전" ? "ai" : "local");
   await button(page, /시작/).click();
   await expect(page.locator("canvas")).toBeVisible();
   await settled(page);
@@ -61,10 +60,10 @@ test("yacht dice opens inline; roll, keep, score, and a whole local game", async
   await expect(page.getByRole("button", { name: "개발 예정" })).toHaveCount(0);
   const url = page.url();
   await card.click();
+  await page.locator('.mode-choices [data-play="local"]').click();
   await expect(page.getByRole("region", { name: "요트 다이스 대국 설정" })).toBeVisible();
   await expect(page.getByLabel("혼자 하기", { exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeChecked();
   await expect(page.locator("#yd-ai")).toBeHidden();
   expect(page.url()).toBe(url);
   await page.screenshot({ path: `test-results/${info.project.name}-yacht-setup.png`, fullPage: true });
@@ -196,9 +195,8 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
   // The mode chosen earlier is remembered for this page; the game is new.
-  await selectGame(page, "요트 다이스");
-  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "요트 다이스", "local");
+  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeChecked();
   await button(page, /시작/).click();
   await settled(page);
   await expect(page.locator("#yd-total-0")).toHaveText("0");

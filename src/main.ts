@@ -1,5 +1,6 @@
 import "./style.css";
 import "./ui/personal.css";
+import "./ui/collection.css";
 import { Sound } from "./engine/sound";
 import { appBack, firstNickname } from "./ui/personal";
 import { playIntro } from "./ui/intro";
@@ -45,7 +46,7 @@ document.getElementById("rotate-go")?.addEventListener("click", async () => {
 
 // Keep one history entry for the table so Back can open the pause menu without leaving play.
 // The window a game is entered through counts as the table: its page behind is the game's own.
-const atTable = () => !!root.querySelector(":scope > main.game-layout, :scope > main.entry-backdrop");
+const atTable = () => !!root.querySelector(":scope > main.game-layout, :scope > main.entry-backdrop, :scope > dialog.mode-sheet[open]");
 // The page puts the collection where it belongs itself (at the game just left): the browser must not scroll it back
 // to where the page stood when the table's history entry was made.
 try {
@@ -73,7 +74,11 @@ window.addEventListener("popstate", () => {
   if (!atTable() || history.state?.table) return;
   // The topmost window first: the 게임 방법 opened over the window a game is entered through is closed before it.
   const open = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].pop();
-  // Back from the window a game is entered through is back to the collection.
+  if (open?.classList.contains("mode-sheet")) {
+    appBack();
+    return;
+  }
+  // Each Back press moves one step towards the collection.
   if (open?.classList.contains("entry")) {
     open.querySelector<HTMLButtonElement>("#setup-cancel")?.click();
     return;

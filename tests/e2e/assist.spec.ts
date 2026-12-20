@@ -6,8 +6,7 @@ import { leaveTable, selectGame } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 async function sit(page: Page, ai = false) {
-  await selectGame(page);
-  await page.getByLabel(ai ? "AI 대전" : "로컬 멀티", { exact: true }).check();
+  await selectGame(page, "오목", ai ? "ai" : "local");
   await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("canvas")).toBeVisible();
   await page.locator("canvas").focus();
@@ -93,8 +92,7 @@ test("Reversi undo restores flipped discs, also against the computer", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "리버시");
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "리버시", "local");
   await page.getByRole("button", { name: "시작" }).click();
   await page.locator("canvas").focus();
   const undo = page.getByRole("button", { name: "무르기", exact: true });
@@ -139,8 +137,7 @@ test("Chess undo: take back a move, alone and against the computer", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "체스");
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "체스", "local");
   await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", {
     timeout: 20000,
@@ -208,8 +205,7 @@ test("local chess and janggi turn to the player to move; gomoku and reversi stay
   await enter(page, "2수");
   // Chess: after White's move the board faces Black.
   await leaveTable(page);
-  await selectGame(page, "체스");
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "체스", "local");
   await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(board).toHaveAttribute("data-facing", "w");
@@ -226,8 +222,7 @@ test("local chess and janggi turn to the player to move; gomoku and reversi stay
   await calm();
   // Janggi: after Cho's move the board faces Han.
   await leaveTable(page);
-  await selectGame(page, "장기");
-  await page.getByLabel("로컬 멀티", { exact: true }).check();
+  await selectGame(page, "장기", "local");
   await page.getByRole("button", { name: /시작/ }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(board).toHaveAttribute("data-facing", "cho");

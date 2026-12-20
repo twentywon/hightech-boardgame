@@ -104,8 +104,7 @@ test("pocket ball: after the white ball goes down the next player sets it where 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "포켓볼");
-  await page.getByLabel("로컬 멀티", { exact: true }).check({ force: true });
+  await selectGame(page, "포켓볼", "local");
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await rest(page);

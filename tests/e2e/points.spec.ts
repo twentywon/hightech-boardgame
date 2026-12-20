@@ -14,8 +14,7 @@ const turn = (page: Page) => page.locator("#turn");
 const moves = (page: Page) => page.locator("#move-count");
 async function sit(page: Page, game: string, mode: "local" | "ai", variant?: string, level?: string) {
   await page.goto("/");
-  await selectGame(page, game);
-  await page.locator(`input[name=pg-mode][value=${mode}]`).check();
+  await selectGame(page, game, mode);
   // The difficulty belongs to the computer: it is offered only against it.
   await expect(page.getByLabel("AI 난이도")).toBeVisible({ visible: mode === "ai" });
   if (level) await page.getByLabel("AI 난이도").selectOption(level);

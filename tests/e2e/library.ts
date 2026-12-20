@@ -1,12 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
-/**
- * Enters a game from the collection (the user asked: a tile enters its game at once, and its settings come up in a
- * window over its table) and waits for that window to come to rest. Nothing is played until its start is pressed;
- * its panel carries the class `game-stage`, so `.game-stage button.primary` is that start, as it was in the
- * collection's panel. At a table or in another game's window already, it goes back to the collection first.
- */
-export async function selectGame(page: Page, name: string = "오목") {
+/** Open the game and choose a supported mode before touching its detail settings. */
+export async function selectGame(page: Page, name = "오목", mode: "ai" | "local" | "net" = "ai") {
   if (await page.locator("main.game-layout, main.entry-backdrop").count())
     await page.evaluate(() => {
       const leave = document.querySelector<HTMLButtonElement>("dialog.entry[open] #setup-cancel");
@@ -15,9 +10,11 @@ export async function selectGame(page: Page, name: string = "오목") {
       document.querySelectorAll("dialog").forEach((d) => d.remove());
       document.querySelector<HTMLButtonElement>("main.game-layout #back")?.click();
     });
+  if (await page.locator("dialog.mode-sheet[open]").count()) await page.locator(".mode-head button").click();
   const card = page.getByRole("button", { name: `${name} 살펴보기`, exact: true });
   await expect(card).toBeVisible();
   await card.click();
+  if (await page.locator("dialog.mode-sheet[open]").count()) await page.locator(`.mode-choices [data-play="${mode}"]`).click();
   await expect(page.locator("dialog.entry[open]")).toBeVisible();
   // The window opens with an animation: what is in it is not to be pressed before it has come to rest.
   await page.waitForFunction(() => {

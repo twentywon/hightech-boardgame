@@ -36,11 +36,11 @@ async function tapArrow(page: Page, group: [number, number][], dir: number, mobi
 const group = async (page: Page) => (await canvas(page).getAttribute("data-group")) ?? "";
 const cells = async (page: Page) => (await canvas(page).getAttribute("data-cells")) ?? "";
 const at = (q: number, r: number) => cellOf(q, r);
-async function enter(page: Page) {
+async function enter(page: Page, mode: "ai" | "local" = "ai") {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "아발론");
+  await selectGame(page, "아발론", mode);
   return errors;
 }
 async function sitDown(page: Page) {
@@ -52,9 +52,8 @@ async function sitDown(page: Page) {
 
 test("marble push: a group chosen by taps moves in line, a refusal is told, and undo takes it back", async ({ page }, info) => {
   const mobile = info.project.name === "mobile",
-    errors = await enter(page),
+    errors = await enter(page, "local"),
     dialog = page.locator("dialog.entry");
-  await dialog.getByLabel("로컬 멀티", { exact: true }).check();
   await dialog.locator(".choice[data-value='standard']").click();
   await sitDown(page);
   await expect(page.locator("#turn")).toContainText("호박 (플레이어 1) 차례");

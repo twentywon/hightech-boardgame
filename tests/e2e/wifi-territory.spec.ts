@@ -36,8 +36,7 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, name: string, variant: string) {
   await profile(page, name);
-  await selectGame(page, "땅따먹기");
-  await page.getByLabel("온라인 방 만들기", { exact: true }).check();
+  await selectGame(page, "땅따먹기", "net");
   await page.locator("dialog[open] #pg-variant").selectOption(variant);
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
