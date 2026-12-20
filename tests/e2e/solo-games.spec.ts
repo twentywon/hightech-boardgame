@@ -70,7 +70,7 @@ test("peg solitaire: a marble jumps into the middle, and the jump is taken back"
   await expect(count(page)).toHaveText("1수", { timeout: 20000 });
   await rest(page);
   await expect(page.locator("#turn")).toContainText("구슬 31개");
-  await page.locator(".board-controls").getByRole("button", { name: "무르기", exact: true }).click();
+  await page.locator(".board-assists").getByRole("button", { name: "무르기", exact: true }).click();
   await expect(count(page)).toHaveText("0수");
   await expect(page.locator("#turn")).toContainText("구슬 32개");
   expect(errors).toEqual([]);
@@ -264,7 +264,7 @@ test("marble shooting: the difficulty is asked on sitting down, and the panel hi
   await expect(panel.locator("#pz-stage")).toHaveText("아주 쉬움 · 스테이지 1");
   await expect(panel.locator(".puzzle-level")).toHaveCount(5);
   await expect(panel.locator('.puzzle-level[aria-pressed="true"]')).toContainText("아주 쉬움");
-  await expect(panel.getByRole("button", { name: "다른 퍼즐" })).toBeVisible();
+  await expect(page.locator(".board-assists").getByRole("button", { name: "다른 퍼즐" })).toBeVisible();
   for (const name of ["힌트", "무르기", "처음부터"]) await expect(page.locator(".board-assists").getByRole("button", { name, exact: true })).toBeVisible();
   await expect(panel.locator("#pz-next")).toBeHidden();
   // A tray was laid as the screen was set up; the card pressed in the window lays the second, the one chosen.
@@ -322,7 +322,7 @@ test("marble shooting: the difficulty is asked on sitting down, and the panel hi
   await expect(page.locator("#turn")).toContainText("구슬 4개", { timeout: 20000 });
   await expect(panel.locator("#pz-next")).toBeHidden();
   // Another tray of the same stage, and another difficulty from the panel.
-  await panel.getByRole("button", { name: "다른 퍼즐", exact: true }).click();
+  await page.locator(".board-assists").getByRole("button", { name: "다른 퍼즐", exact: true }).click();
   await expect(panel.locator("#pz-stage")).toHaveText("아주 쉬움 · 스테이지 2");
   await panel.locator(".puzzle-level").filter({ hasText: "어려움" }).first().click();
   await expect(page.locator("#turn")).toContainText("구슬 10개", { timeout: 20000 });

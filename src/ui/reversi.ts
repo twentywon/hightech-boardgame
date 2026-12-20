@@ -182,7 +182,7 @@ export function mountReversi(
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup, [".assist"]);
+    dress(setup);
     if (wifi) net.dress();
     $("undo").onclick = takeBack;
     try {

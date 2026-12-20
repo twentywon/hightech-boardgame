@@ -574,7 +574,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     if (net) dressNet();
     $("back").onclick = nav.back;
     $("rules").onclick = () => guideDialog(config.rulesTitle, config.rules);
-    // A puzzle keeps its buttons in the panel; any other game has them moved onto the table.
+    // The puzzle level picker stays in the panel. Shared actions move to the bottom toolbar.
     dress(setup, config.puzzle ? [] : ["#pg-action", "#pg-undo"], (on) => {
       if (config.pausable && on !== paused) togglePause();
       if (!on) update();

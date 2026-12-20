@@ -719,7 +719,7 @@ function game() {
   bindHeader();
   $("back").onclick = leave;
   $("rules").onclick = showRules;
-  dress(fillGomokuSetup, [".assist"]);
+  dress(fillGomokuSetup);
   if (wifi) gomokuRoom.dress();
   $("undo").onclick = takeBack;
   try {

@@ -57,3 +57,23 @@ export async function tableAction(page: Page, id: "rules" | "restart" | "back") 
   await page.locator("#pg-pause").click();
   await page.locator(`dialog.pause-menu #${id}`).click();
 }
+
+/** The shared row sits inside the screen margin and must not cover a HUD or another action. */
+export async function expectAssists(page: Page, ids: string[]) {
+  const group = page.getByRole("group", { name: "보조 조작" });
+  for (const id of ids) await expect(group.locator("#" + id)).toBeInViewport({ ratio: .99 });
+  const metrics = await group.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    const obstacles = document.querySelectorAll(".game-sidebar, .board-controls button:not(.sr-only), #move-count");
+    const overlap = [...obstacles].filter(item => {
+      const b = item.getBoundingClientRect();
+      return b.width && b.height && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top;
+    }).map(item => item.id || item.className);
+    return { right: innerWidth - r.right, bottom: innerHeight - r.bottom, overlap };
+  });
+  expect.soft(metrics.right).toBeGreaterThanOrEqual(14);
+  expect.soft(metrics.right).toBeLessThan(45);
+  expect.soft(metrics.bottom).toBeGreaterThan(8);
+  expect.soft(metrics.bottom).toBeLessThan(40);
+  expect.soft(metrics.overlap).toEqual([]);
+}

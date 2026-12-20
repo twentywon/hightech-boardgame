@@ -240,7 +240,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): TableController
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup, [".assist"]);
+    dress(setup);
     if (wifi) net.dress();
     $("confirm").onclick = confirm;
     $("jg-clear").onclick = clearSelection;

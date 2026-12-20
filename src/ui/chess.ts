@@ -293,7 +293,7 @@ export function mountChess(
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup, [".assist", "#chess-claim"]);
+    dress(setup);
     if (wifi) net.dress();
     $("confirm").onclick = confirm;
     $("chess-claim").onclick = claim;

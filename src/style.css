@@ -881,7 +881,6 @@ dialog h2 {
 .chess-captured > div { display:flex;align-items:center;gap:10px;min-height:32px; }
 .chess-captured small { font:10px Arial,sans-serif;color:#77715f;white-space:nowrap; }
 .chess-captured span { font-family:Georgia,serif;overflow-wrap:anywhere; }
-.chess-game #chess-claim { width:100%;font-size:12px; }
 @media(max-width:760px) {
   .chess-mini { width:220px;height:220px;border-width:12px; }
   .chess-mini i { font-size:26px; }
@@ -2037,9 +2036,6 @@ dialog .deed-list button:hover { background: var(--ink); color: var(--paper); }
 /* The status line over the table stands clear of the buttons in the corner. */
 .board-area > .board-hint { bottom: 56px; }
 .game-sidebar .side-setup [hidden] { display: none !important; }
-/* The spider's stock lies in the lower right corner of its table: its buttons stand in the left one. */
-.spider-game .board-area .board-controls { right:auto; left:var(--control-left); bottom: 36px; justify-content: flex-start; }
-
 /* The corner buttons, laid as a block -------------------------------------
    Several buttons are set two (or three) abreast with equal widths, so that
    they make a rectangle; the groups a screen wraps them in dissolve. */
@@ -4174,11 +4170,16 @@ html[data-game="battleship"] .board-area .board-controls { width:min(396px, 45vw
 html[data-game="battleship"] .board-area .board-controls button { flex:0 1 33% !important; max-width:33%; padding-inline:4px; }
 html[data-game="battleship"] .game-layout.hud aside.game-sidebar .fleet .ship.waiting svg { opacity:.58; }
 
-/* Use the same hand for undo, hints and resets. Other actions keep their game-specific layout. */
+/* Auxiliary actions stay at the right edge, even when the table has a side panel. */
 .game-layout { --assist-size:46px; }
+.game-layout .table-layout { position:relative; }
+.game-layout :is(.assist, .puzzle-actions):empty { display:none; }
 .game-layout .board-assists {
-  position:absolute; left:var(--control-left); bottom:var(--control-bottom); z-index:6;
-  display:flex; align-items:center; gap:7px; pointer-events:none;
+  position:absolute; right:var(--control-right); bottom:var(--control-bottom); z-index:6;
+  display:flex; justify-content:flex-end; align-items:center; gap:7px; pointer-events:none;
+}
+.game-layout.janggi-game .board-assists {
+  display:grid; grid-template-columns:repeat(2, 1fr);
 }
 .game-layout .board-assists button {
   pointer-events:auto; display:inline-flex; align-items:center; justify-content:center; flex:none;
@@ -4193,8 +4194,16 @@ html[data-game="battleship"] .game-layout.hud aside.game-sidebar .fleet .ship.wa
   content:""; width:1.2em; height:1.2em; margin-right:.26em; background:currentColor;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17C9 14 5 14 5 9a7 7 0 0 1 14 0c0 5-4 5-4 8zM10 21h4'/%3E%3C/svg%3E") center/contain no-repeat;
 }
+/* Other live actions, such as placement and auto-deploy, sit just above undo. */
+#app .board-area:has(> .board-assists button:not([hidden])) > .board-controls {
+  top:auto; bottom:calc(var(--control-bottom) + var(--assist-size) + 7px);
+}
 #app .game-layout.hud:has(.board-assists button:not([hidden])) .table-layout > aside.game-sidebar {
-  bottom:calc(var(--control-bottom) + var(--assist-size) + 9px);
+  bottom:var(--control-bottom);
+}
+#app .game-layout .table-layout:has(> .board-assists button:not([hidden])) > aside.game-sidebar {
+  max-height:calc(100dvh - var(--control-bottom) - var(--assist-size) - 10px);
+  min-height:0; height:auto; align-self:stretch;
 }
 #app .board-controls #yd-roll {
   white-space:nowrap; max-width:none; flex:0 0 auto !important; min-width:124px;
@@ -4207,26 +4216,24 @@ html[data-game="battleship"] .game-layout.hud aside.game-sidebar .fleet .ship.wa
   #app .board-controls #yd-roll { min-width:106px; min-height:44px !important; font-size:16px; }
 }
 /* Keep the small move counter off the buttons and remove the decorative text behind them. */
-.board-area:has(.board-assists button:not([hidden])) .board-bottom {
+.table-layout:has(.board-assists button:not([hidden])) .board-bottom {
   bottom:calc(3px + env(safe-area-inset-bottom, 0px)); left:var(--control-left); line-height:12px;
   letter-spacing:.04em; font-size:10px; color:white; text-shadow:0 1px 2px #000, 0 0 4px #000;
 }
-.board-area:has(.board-assists button:not([hidden])) .board-bottom > span:first-child { display:none; }
+.table-layout:has(.board-assists button:not([hidden])) .board-bottom > span:first-child { display:none; }
 
-/* The puzzle camera and input mapping both follow the actual remaining canvas height.
-   Even a beaker or tile on the bottom row stays wholly above the toolbar. */
-#app .game-layout:has(.puzzle-panel) .board-area {
+/* The puzzle and spider cameras follow the actual canvas height, so the bottom
+   tiles, beakers and the stock pile all stay clear of the button row. */
+#app .game-layout:is(:has(.puzzle-panel), .spider-game) {
   --control-bottom:calc(10px + env(safe-area-inset-bottom, 0px));
-  --puzzle-bar:calc(var(--control-bottom) + var(--assist-size) + 10px);
-  background:#f4f0e7;
+  --action-bar:calc(var(--control-bottom) + var(--assist-size) + 10px);
 }
-#app .game-layout:has(.puzzle-panel) #board { height:calc(100dvh - var(--puzzle-bar)) !important; }
+#app .game-layout:has(.puzzle-panel) .board-area { background:#f4f0e7; }
+#app .game-layout.spider-game .board-area { background:#192f2a; }
+#app .game-layout:is(:has(.puzzle-panel), .spider-game) #board { height:calc(100dvh - var(--action-bar)) !important; }
 #app .game-layout:has(.puzzle-panel) .board-bottom {
-  left:auto; bottom:calc(var(--control-bottom) + var(--assist-size) / 2 - 7px);
-  right:var(--control-right); color:#3e5149; font-size:13px; font-weight:700; text-shadow:none;
-}
-#app .game-layout:has(.puzzle-panel) .board-area:has(.board-controls button:not([hidden], .sr-only)) .board-bottom {
-  bottom:calc(var(--puzzle-bar) + 6px); color:#fff; text-shadow:0 1px 3px #000;
+  left:var(--control-left); bottom:calc(var(--control-bottom) + var(--assist-size) / 2 - 7px);
+  right:auto; color:#3e5149; font-size:13px; font-weight:700; text-shadow:none;
 }
 .game-layout:has(.puzzle-panel) .board-assists button {
   border-color:#d1cabd; box-shadow:0 2px 3px #302c2112;
@@ -4235,7 +4242,10 @@ html[data-game="battleship"] .game-layout.hud aside.game-sidebar .fleet .ship.wa
 @media (max-width:740px) {
   .game-layout:has(.puzzle-panel) .board-assists button { min-width:58px; padding-inline:7px; }
 }
-html[data-capture] #app .game-layout:has(.puzzle-panel) #board { height:100dvh !important; }
+@media (max-width:640px) {
+  .game-layout:has(.puzzle-panel) .board-assists button { min-width:0; padding-inline:6px; font-size:12px; }
+}
+html[data-capture] #app .game-layout:is(:has(.puzzle-panel), .spider-game) #board { height:100dvh !important; }
 /* During touch deployment, give the full height to the active chart. */
 html[data-game="battleship"] .board-area .board-controls:has(#sea-confirm:not([hidden])) {
   flex-direction:column; width:clamp(94px, 16vw, 148px); gap:8px;
@@ -4261,14 +4271,7 @@ html[data-game="battleship"] .game-layout.hud:has(#sea-confirm:not([hidden])) as
     grid-template-columns:repeat(2, auto);
   }
 }
-/* Keep both battle charts clear by setting the fleet strip beside undo. */
-#app .game-layout.hud:has(#sea-confirm[hidden]) .table-layout > aside.game-sidebar {
-  left:calc(var(--control-left) + 112px); bottom:var(--control-bottom);
-}
 @media (max-height:540px), (max-width:900px) {
-  #app .game-layout.hud:has(#sea-confirm[hidden]) .table-layout > aside.game-sidebar {
-    left:calc(var(--control-left) + 91px);
-  }
   html[data-game="battleship"] .game-layout.hud aside.game-sidebar .fleet .ship svg { width:calc(var(--cells) * 1.52vw); }
 }
 

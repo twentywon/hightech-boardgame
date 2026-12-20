@@ -95,10 +95,21 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
   assists.className = "board-assists";
   assists.setAttribute("role", "group");
   assists.setAttribute("aria-label", "보조 조작");
-  for (const selector of ["#undo, #pg-undo, #pc-undo, #sp-undo, .pg-assist", "#hint, #pc-hint, #sp-hint, #pz-hint", "#pz-restart"]) {
+  const puzzle = !!side.querySelector(".puzzle-panel");
+  // Keep a stable order even if the game's buttons came from different parts of the panel.
+  if (puzzle) box.querySelectorAll(".pg-tool:not(.sr-only)").forEach(button => assists.append(button));
+  for (const selector of [
+    "#undo, #pg-undo, #pc-undo, #sp-undo, .pg-assist",
+    "#hint, #pc-hint, #sp-hint, #pz-hint",
+    ".assist button, #chess-claim, #pz-restart, #pz-new",
+  ]) {
     main.querySelectorAll<HTMLButtonElement>(selector).forEach(button => assists.append(button));
   }
-  if (assists.childElementCount) board.append(assists);
+  // A separate sidebar ends at the screen edge. Anchor the row to the whole table in that case.
+  if (assists.childElementCount) {
+    const host = main.matches(".hud, .no-panel") ? board : main.querySelector(".table-layout");
+    (host ?? board).append(assists);
+  }
   pauseMenu(main, board, onPause);
   // No English title and no small print over the table: what the game was set up as is told in the panel.
   const label = board.querySelector(".board-label"),
@@ -114,9 +125,8 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
   }
   // When the game is over its result comes up in a window, with a way to another game. The panel's own
   // result block (shown at that moment) is what is read.
-  const result = side.querySelector<HTMLElement>(".yd-result"),
-    // A puzzle tells its result in its own panel and offers the next stage there (the user asked): no finale.
-    puzzle = !!side.querySelector(".puzzle-panel");
+  // Puzzles offer the next stage in their own panel.
+  const result = side.querySelector<HTMLElement>(".yd-result");
   if (result && !puzzle)
     new MutationObserver(() => {
       if (result.hidden) {

@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { selectGame, tableAction } from "./library";
+import { expectAssists, selectGame, tableAction } from "./library";
 
 const wait = { timeout: 40000 };
 const settled = (page: Page) => expect(page.locator("#board")).toHaveAttribute("data-animating", "false", wait);
@@ -18,25 +18,46 @@ async function enter(page: Page, game: string, local = false) {
   return canvas;
 }
 
-async function assists(page: Page, ids: string[]) {
-  const group = page.locator(".board-assists");
-  for (const id of ids) await expect(group.locator("#" + id)).toBeInViewport({ ratio: .99 });
-  const metrics = await group.evaluate(el => {
-    const r = el.getBoundingClientRect();
-    const hud = document.querySelector(".hud .game-sidebar")?.getBoundingClientRect();
-    return { x: r.x, bottom: innerHeight - r.bottom,
-      clear: !hud || hud.bottom <= r.top || hud.left >= r.right || hud.right <= r.left };
-  });
-  expect.soft(metrics.x).toBeGreaterThanOrEqual(14);
-  expect.soft(metrics.x).toBeLessThan(45);
-  expect.soft(metrics.bottom).toBeGreaterThan(8);
-  expect.soft(metrics.bottom).toBeLessThan(40);
-  expect.soft(metrics.clear).toBe(true);
-}
-
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", error => { throw error; });
   await page.goto("/");
+});
+
+for (const game of ["오목", "장기"]) {
+  test("touch cards: " + game + " 보조 버튼과 무르기", async ({ page }, info) => {
+    const touch = info.project.name === "mobile";
+    if (game === "오목") {
+      await selectGame(page, game, "local");
+      await page.getByRole("button", { name: "시작", exact: true }).click();
+      const canvas = page.locator("#board canvas").first();
+      await expect(canvas).toBeVisible(wait);
+      await page.waitForTimeout(550);
+      if (touch) await canvas.tap();
+      else await canvas.click();
+    } else {
+      await enter(page, game, true);
+      await expectAssists(page, ["undo", "hint", "jg-pass", "jg-clear"]);
+      await page.locator("#jg-pass").click();
+      await settled(page);
+    }
+    await expect(page.locator("#move-count")).toHaveText("1수", wait);
+    await expectAssists(page, ["undo"]);
+    await expect(page.locator("#undo")).toBeEnabled(wait);
+    await photo(page, info, game === "오목" ? "gomoku" : "janggi");
+    if (touch) await page.locator("#undo").tap();
+    else await page.locator("#undo").click();
+    await expect(page.locator("#move-count")).toHaveText("0수", wait);
+  });
+}
+
+test("touch cards: 스파이더 카드 더미와 힌트", async ({ page }, info) => {
+  const canvas = await enter(page, "스파이더");
+  await expectAssists(page, ["sp-undo", "sp-hint"]);
+  const table = (await canvas.boundingBox())!, row = (await page.locator(".board-assists").boundingBox())!;
+  expect(table.y + table.height).toBeLessThanOrEqual(row.y);
+  await page.locator("#sp-hint").click();
+  await expect(page.locator("#turn")).not.toHaveText("");
+  await photo(page, info, "spider");
 });
 
 test("touch cards: precise ship placement, rotation, overlap, undo and handoff", async ({ page }, info) => {
@@ -48,7 +69,7 @@ test("touch cards: precise ship placement, rotation, overlap, undo and handoff",
   const touch = info.project.name === "mobile";
   const tap = (x: number, y: number) => page.touchscreen.tap(box.x + box.width * x, box.y + box.height * y);
   await screen("0,0");
-  await assists(page, ["pg-undo"]);
+  await expectAssists(page, ["pg-undo"]);
   if (touch) {
     await expect(confirm).toBeDisabled();
     await tap(.44, .32);
@@ -106,7 +127,7 @@ test("touch cards: precise ship placement, rotation, overlap, undo and handoff",
   await screen("5,0");
   await expect(confirm).toBeHidden();
   await photo(page, info, "battle");
-  await assists(page, ["pg-undo"]);
+  await expectAssists(page, ["pg-undo"]);
 });
 
 for (const [game, id] of [["프리셀", "freecell"], ["원카드", "onecard"], ["인디언 포커", "indian"], ["물 나누기", "puzzle"], ["슬라이딩 퍼즐", "slide"]]) {
@@ -121,14 +142,14 @@ for (const [game, id] of [["프리셀", "freecell"], ["원카드", "onecard"], [
     await photo(page, info, id);
     if (game === "프리셀") {
       await expect(page.locator(".game-sidebar")).not.toContainText("딜");
-      await assists(page, ["pc-hint", "pc-undo"]);
+      await expectAssists(page, ["pc-hint", "pc-undo"]);
       await page.locator("#pc-hint").click();
       await expect(page.locator("#turn")).not.toHaveText("", wait);
     }
     if (game === "물 나누기" || game === "슬라이딩 퍼즐") {
       const table = (await canvas.boundingBox())!, buttons = (await page.locator(".board-assists").boundingBox())!;
       expect(table.y + table.height).toBeLessThanOrEqual(buttons.y);
-      await assists(page, ["pg-undo", "pz-hint", "pz-restart"]);
+      await expectAssists(page, ["pg-undo", "pz-hint", "pz-restart", "pz-new"]);
       await page.locator("#pz-hint").click();
       await expect(page.locator("#turn")).toContainText("힌트");
     }
@@ -139,7 +160,7 @@ test("touch cards: Reversi and the four pause actions", async ({ page }, info) =
   const canvas = await enter(page, "리버시", true);
   await expect(page.locator("#hints,.hint-toggle")).toHaveCount(0);
   await photo(page, info, "reversi");
-  await assists(page, ["undo"]);
+  await expectAssists(page, ["undo"]);
   await canvas.press("Enter");
   await expect(page.locator("#move-count")).toHaveText("1수", wait);
   await page.locator("#undo").click();

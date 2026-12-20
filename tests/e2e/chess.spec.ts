@@ -1,7 +1,7 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import type { Square } from "chess.js";
-import { leaveTable, tableAction, selectGame } from "./library";
+import { expectAssists, leaveTable, tableAction, selectGame } from "./library";
 import { games } from "../../src/core/catalog";
 import { toWorld } from "../../src/games/chess/coordinates";
 import { SUBJECTS, cameraDistance } from "../../src/engine/camera";
@@ -281,6 +281,8 @@ test("chess planned-move repetition claim ends the game without executing the de
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await expect(page.locator("#chess-claim-info")).toContainText("예정 수");
+  await expectAssists(page, ["undo", "chess-claim"]);
+  await page.screenshot({ path: info.outputPath("chess.png"), animations: "disabled" });
   await page.getByRole("button", { name: "무승부 청구", exact: true }).click();
   await expect(page.locator("#turn")).toContainText("무승부");
   await expect(page.locator("#move-count")).toHaveText("7수");
