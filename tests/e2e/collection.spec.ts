@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { selectGame } from "./library";
+import { server, roomPin } from "./online-directory";
 import { games } from "../../src/core/catalog";
 
 test("a tile offers modes and asks game settings in a window, without navigation or a game begun", async ({ page }, info) => {
@@ -122,14 +123,16 @@ test("the sheet offers only supported modes, applies them to settings and starts
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto("/");
+  await server.attach(page);
   const sheet = page.locator("dialog.mode-sheet[open]");
   const dialog = page.locator("dialog.entry[open]");
   await page.getByRole("button", { name: "도둑잡기 살펴보기", exact: true }).click();
   await expect(sheet.locator(".mode-choices button")).toHaveText(["AI 대전", "온라인 방 만들기"]);
   await sheet.getByRole("button", { name: "온라인 방 만들기" }).click();
-  await expect(dialog.locator("input[name=pg-mode]:checked")).toHaveValue("net");
-  await expect(dialog.locator("#pg-level-field")).toBeHidden();
-  await expect(dialog.getByRole("button", { name: "시작" })).toBeVisible();
+  await roomPin(page);
+  await expect(dialog).toHaveCount(0);
+  await page.locator("#net-cancel").click();
+  await expect(page.locator("main.library")).toBeVisible();
   await selectGame(page, "중력축구", "net");
   await expect(dialog.locator("#so-wifi")).toBeHidden();
   await expect(dialog.locator("#so-camps")).toBeHidden();
@@ -185,7 +188,9 @@ test("miniature pages fit all 107 titles and support gestures, dots, keys and re
       for (const entry of entries) {
         const cell = entry.getBoundingClientRect();
         const name = entry.querySelector(".mini-title")!.getBoundingClientRect();
-        const img = entry.querySelector("img")!.getBoundingClientRect();
+        const model = entry.querySelector("img")!;
+        if (!getComputedStyle(model).filter.includes("drop-shadow")) problems.push(entry.textContent!);
+        const img = model.getBoundingClientRect();
         if (name.left < cell.left - 1 || name.right > cell.right + 1 || name.bottom > cell.bottom + 1 ||
             img.height < 30 || img.top < cell.top - 1 || img.bottom > name.top + 1)
           problems.push(entry.textContent!);
@@ -224,6 +229,7 @@ test("miniature pages fit all 107 titles and support gestures, dots, keys and re
   for (let i = 1; i < Math.ceil(games.length / 12); i++) {
     await page.locator(".grid-next").click();
     await ready(i);
+    await capture(`grid-${i + 1}`);
     await expect(pages.nth(i).locator(".game-card")).toHaveCount(Math.min(12, games.length - i * 12));
   }
   await expect(page.locator(".grid-next")).toBeDisabled();

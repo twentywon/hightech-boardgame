@@ -3,7 +3,7 @@ import type { NetRules } from "../net/match";
 import type { Camps } from "../net/points";
 import type { SeatInfo, SeatKind } from "../net/protocol";
 import { OnlineHost, onlineAvailable, type OnlineJoin } from "../net/online";
-import { onlineNotice, unavailable } from "./net-pin";
+import { unavailable } from "./net-pin";
 import type { GameOptions } from "../games/points/types";
 import { getPlayerName } from "../core/storage";
 import { modal } from "./dialog";
@@ -78,12 +78,11 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   const d = document.createElement("dialog");
   d.className = "setup-dialog net-lobby";
   d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES · 온라인 멀티</div>
-    <h2></h2><p class="setup-note"></p><div class="dialog-body net-body"></div>
+    <h2></h2><div class="dialog-body net-body"></div>
     <div class="dialog-actions"><button id="net-cancel">← 뒤로</button></div>`;
   d.querySelector("h2")!.textContent = o.title;
   const body = d.querySelector<HTMLElement>(".net-body")!,
     cancel = d.querySelector<HTMLButtonElement>("#net-cancel")!;
-  const hint = d.querySelector<HTMLElement>(".setup-note")!;
   document.body.append(d);
   const started = () => !!room?.match;
   const host = () => (room?.host ? (room as HostRoom<S>) : null);
@@ -212,8 +211,7 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
   const pinCard = () => {
     if (!service || started()) return "";
     const code = service.code;
-    const card = code ? `<span>온라인 코드</span><strong id="net-room-code" data-code="${code}">${code}</strong>
-      <small>코드를 아는 사람은 바로 입장합니다. <b>친구에게만</b> 알려 주세요.</small>`
+    const card = code ? `<span>온라인 코드</span><strong id="net-room-code" data-code="${code}">${code}</strong>`
       : service.issue ? `<p class="net-problem">${escape(service.issue)}</p><button id="net-reopen">다시 연결</button>`
       : "온라인 코드를 만드는 중…";
     return `<section class="net-pin-card" aria-live="polite">${card}</section>`;
@@ -221,8 +219,6 @@ export function openLobby<S>(o: LobbyOptions<S>): Lobby {
 
   function render() {
     if (closed) return;
-    hint.hidden = !room?.host || started();
-    hint.textContent = onlineNotice;
     const actions = cancel.parentElement!;
     actions.querySelector("#net-start")?.remove();
     cancel.textContent = started() ? "닫기" : "← 뒤로";

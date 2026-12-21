@@ -16,8 +16,7 @@ const throws = (page: Page, results: Result[]) =>
   loadShuffles(page, throwValues([...results, ...Array<Result>(300).fill(2)]));
 async function sit(page: Page, mode: "local" | "ai") {
   await page.goto("/");
-  await selectGame(page, "윷놀이", mode);
-  await page.getByRole("button", { name: /마당에 앉기/ }).click();
+  if (await selectGame(page, "윷놀이", mode)) await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
 }

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { server } from "./online-directory";
 import { selectGame } from "./library";
 
 const games = [
@@ -12,6 +13,7 @@ test("profile: three levels remain local and setup no longer edits names", async
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto("/");
+  await server.attach(page);
   const entry = page.locator("dialog.entry[open]");
   const capture = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
   for (const [game, id] of games) {
@@ -31,7 +33,7 @@ test("profile: three levels remain local and setup no longer edits names", async
       for (const b of await buttons.all()) await expect(b).toBeInViewport({ ratio: 0.95 });
     }
     await capture(id);
-    await selectGame(page, game, "net");
+    const hasSetup = await selectGame(page, game, "net");
     if (game === "평면축구") {
       await page.locator("#so-start").click();
       await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
@@ -41,7 +43,8 @@ test("profile: three levels remain local and setup no longer edits names", async
     await expect(choices).toBeHidden();
     await expect(entry.locator("label:visible").filter({ hasText: "AI 난이도" })).toHaveCount(0);
     await capture(id + "-online");
-    if (await ai.count()) {
+    if (!hasSetup) await page.locator("#net-cancel").click();
+    if (!hasSetup || await ai.count()) {
       await selectGame(page, game);
       await expect(choices).toBeVisible();
       await expect(entry.locator(`#${id}`)).toHaveValue("hard");

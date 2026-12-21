@@ -29,8 +29,8 @@ const die = (page: Page, i: number) => page.locator(`#yd-die-${i}`);
 const turn = (page: Page) => page.locator("#turn");
 async function sit(page: Page, mode: "로컬 멀티" | "AI 대전" = "로컬 멀티") {
   await page.goto("/");
-  await selectGame(page, "요트 다이스", mode === "AI 대전" ? "ai" : "local");
-  await button(page, /시작/).click();
+  if (await selectGame(page, "요트 다이스", mode === "AI 대전" ? "ai" : "local"))
+    await button(page, /시작/).click();
   await expect(page.locator("canvas")).toBeVisible();
   await settled(page);
 }
@@ -195,9 +195,7 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
   // The mode chosen earlier is remembered for this page; the game is new.
-  await selectGame(page, "요트 다이스", "local");
-  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeChecked();
-  await button(page, /시작/).click();
+  expect(await selectGame(page, "요트 다이스", "local")).toBe(false);
   await settled(page);
   await expect(page.locator("#yd-total-0")).toHaveText("0");
   await expect(page.locator("#yd-total-1")).toHaveText("0");

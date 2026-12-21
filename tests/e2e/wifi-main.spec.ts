@@ -32,8 +32,7 @@ async function device(browser: Browser, info: TestInfo) {
 /** The host opens a room of `game` from its setup, as before. */
 async function hostRoom(page: Page, game: string, capture?: TestInfo) {
   await profile(page, "방장");
-  await selectGame(page, game, "net");
-  await page.locator(".game-stage button.primary").click();
+  if (await selectGame(page, game, "net")) await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "참가하기" })).toHaveCount(0);
@@ -338,9 +337,8 @@ test("profile: names from settings, code-only invitation and normal stand-in aft
     await selectGame(host, "체스");
     await host.getByLabel("AI 대전", { exact: true }).check();
     await host.locator("#chess-difficulty").selectOption("hard");
-    await selectGame(host, "체스", "net");
-    await expect(host.locator("#chess-options")).toBeHidden();
-    await host.locator("#chess-start").click();
+    expect(await selectGame(host, "체스", "net")).toBe(false);
+    await expect(host.locator("dialog.net-lobby[open]")).toBeVisible();
     await expect(host.locator("#net-name")).toHaveCount(0);
     await host.screenshot({ path: info.outputPath("create.png"), animations: "disabled" });
     await joinWindow(guest, "여름");

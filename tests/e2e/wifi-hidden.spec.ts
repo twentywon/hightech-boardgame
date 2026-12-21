@@ -42,10 +42,10 @@ async function phone(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, game: string, name: string) {
   await profile(page, name);
-  await selectGame(page, game, "net");
+  const hasSetup = await selectGame(page, game, "net");
   // A game against the computer only offers no table for two, but each person has a device over Wi-Fi.
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
-  await page.locator(".game-stage button.primary").click();
+  if (hasSetup) await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

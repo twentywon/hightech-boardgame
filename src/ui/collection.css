@@ -70,7 +70,8 @@
 .grid-page .game-card > * { pointer-events:none; }
 .grid-page .game-card img {
   width:min(79cqw,calc(100cqh - 1.85em)); height:min(79cqw,calc(100cqh - 1.85em));
-  object-fit:contain; filter:drop-shadow(0 5px 3px #472d1815);
+  object-fit:contain;
+  filter:drop-shadow(0 1px 1px #2d21182e) drop-shadow(0 clamp(2px,2.5cqw,5px) clamp(2px,2cqw,4px) #432f1f26);
 }
 .mini-title {
   color:inherit; font-size:min(1em,15cqw); font-weight:700; letter-spacing:-.038em;

@@ -5,14 +5,12 @@ import { PerspectiveCamera, Vector3 } from "three";
 
 async function start(page: Page, game: "gomoku" | "reversi", ai = false) {
   await page.goto("/");
-  await selectGame(page, game === "gomoku" ? "오목" : "리버시", ai ? "ai" : "local");
+  const hasSetup = await selectGame(page, game === "gomoku" ? "오목" : "리버시", ai ? "ai" : "local");
   if (ai) {
     await page.getByLabel("AI 대전", { exact: true }).check();
     await page.getByLabel("플레이어 색상").selectOption("white");
   }
-  await page.getByRole("button", {
-    name: "시작",
-  }).click();
+  if (hasSetup) await page.locator("dialog.entry button.primary").click();
 }
 
 async function opening(page: Page, game: "gomoku" | "reversi") {

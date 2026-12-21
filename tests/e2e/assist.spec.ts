@@ -92,8 +92,7 @@ test("Reversi undo restores flipped discs, also against the computer", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "리버시", "local");
-  await page.getByRole("button", { name: "시작" }).click();
+  expect(await selectGame(page, "리버시", "local")).toBe(false);
   await page.locator("canvas").focus();
   const undo = page.getByRole("button", { name: "무르기", exact: true });
   await expect(undo).toBeDisabled();
@@ -137,8 +136,7 @@ test("Chess undo: take back a move, alone and against the computer", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "체스", "local");
-  await page.getByRole("button", { name: "시작" }).click();
+  expect(await selectGame(page, "체스", "local")).toBe(false);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", {
     timeout: 20000,
   });
@@ -205,8 +203,7 @@ test("local chess and janggi turn to the player to move; gomoku and reversi stay
   await enter(page, "2수");
   // Chess: after White's move the board faces Black.
   await leaveTable(page);
-  await selectGame(page, "체스", "local");
-  await page.getByRole("button", { name: "시작" }).click();
+  expect(await selectGame(page, "체스", "local")).toBe(false);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(board).toHaveAttribute("data-facing", "w");
   await page.locator("canvas").focus();

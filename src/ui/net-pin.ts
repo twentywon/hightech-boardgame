@@ -1,7 +1,6 @@
 import { getPlayerName } from "../core/storage";
 import { joinOnline, onlineAvailable, type OnlineJoin } from "../net/online";
 
-export const onlineNotice = "인터넷으로 직접 연결합니다. 상대와 연결 서비스에 IP 주소가 보일 수 있습니다.";
 export const unavailable = "이 기기는 온라인 연결을 지원하지 않습니다. Chrome 또는 Android 시스템 WebView를 업데이트해 주세요.";
 
 /** Enter a complete code to join. A failed connection can be retried with the same four digits. */

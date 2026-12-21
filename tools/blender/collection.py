@@ -308,27 +308,6 @@ def model(g):
             stick(ink,(.83*d,0,.67),(1.38*d,0,.92),.066)
         stick(wood,(-.45,0,.5),(-.45,0,1.73),.035)
         box(red,-.17,0,1.55,.56,.05,.33)
-    elif g in ("trap-the-cat","frog-hop"):
-        c=ink if g=="trap-the-cat" else green
-        ball(c,0,0,.79,.91,.8,.84)
-        for i in (-1,1):
-            if g=="trap-the-cat":
-                bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=.48,radius2=.04,depth=.81,location=(i*.56,0,1.52))
-                paint(c,.04)
-            h=1.4 if g=="frog-hop" else 1.05
-            ball(white,i*.38,-.6,h,.245)
-            ball(ink,i*.38,-.781,h,.137)
-            ball(white,i*.38+.049,-.88,h+.067,.041)
-            ball(white if g!="frog-hop" else amber,i*.21,-.729,.72,.32,.17,.23)
-            ball(c,i*.76,-.48,.4,.242,.31,.23)
-        ball(pink if c==wood else ink,0,-.9,.79,.13,.1,.101)
-    elif g in ("pocket-ball","carom-billiards"):
-        colors=[red,amber,ink] if g=="pocket-ball" else [red,white,amber]
-        for i,(x,y) in enumerate([(-.63,.2),(.51,.4),(.14,-.69)]):
-            ball(colors[i],x,y,.57,.57)
-            if g=="pocket-ball":
-                disc(white,x,y,.57*1.948,.22,.044)
-                text("138"[i],ink,x,y,1.14,.32)
     elif g in ("number-baseball","basketball","bowling"):
         c={"number-baseball":white,"basketball":orange,"bowling":purple}[g]
         ball(c,0,0,1,1)
@@ -371,13 +350,13 @@ def model(g):
             disc(red,-.33,.19,.612,.585,.183,.084)
             box(red,-.42,.19,.85,.255,.211,.501)
             box(red,-.13,.19,1.07,.889,.211,.14)
-    elif g in ("darts","archery","shooting"):
-        colors={"darts":[ink,green,ink,white,red],"shooting":[grey,white,ink,white,red],"archery":[blue,white,blue,red,amber]}[g]
+    elif g=="archery":
+        colors=[blue,white,blue,red,amber]
         for i,c in enumerate(colors):
             disc(c,0,-i*.057,1,1-i*.204,.112).rotation_euler.x=pi/2
         stick(wood,(0,-.26,1),(.72,-1.53,1.559),.044)
         for a in [0,1.57]:
-            box(red if g!="darts" else blue,.72,-1.53,1.559,.11,.491,.25).rotation_euler=(.0,a,.5)
+            box(red,.72,-1.53,1.559,.11,.491,.25).rotation_euler=(.0,a,.5)
     elif g in ("mini-golf","peg-solitaire"):
         if g=="mini-golf":
             disc(green,0,0,.08,1.06,.16)
@@ -392,8 +371,8 @@ def model(g):
                     if (i in (0,4) and j in (0,4) or i==j==2):
                         continue
                     ball(ice,(i-2)*.39,(j-2)*.39,.296,.161)
-    elif g in ("parking-escape","slot-car","train-tracks"):
-        c={"parking-escape":red,"slot-car":blue,"train-tracks":green}[g]
+    elif g=="slot-car":
+        c=blue
         box(c,0,0,.55,2.6,1.25,.71,.21)
         box(ink,-.24,0,1.07,1.34,1.11,.698,.22)
         box(c,-.24,0,1.374,1.29,1.096,.185,.09)
@@ -402,11 +381,7 @@ def model(g):
                 stick(ink,(i*.77,j*.51,.413),(i*.77,j*.78,.413),.365)
                 stick(silver,(i*.77,j*.78,.413),(i*.77,j*.808,.413),.204)
             stick(white,(1.209,i*.344,.587),(1.321,i*.344,.587),.126)
-        if g=="train-tracks":
-            disc(ink,.79,0,1.35,.238,.96)
-            disc(gold,.79,0,1.81,.31,.113)
-        if g=="slot-car":
-            box(red,-1.28,0,1.13,.27,1.56,.129)
+        box(red,-1.28,0,1.13,.27,1.56,.129)
     elif g=="table-soccer":
         stick(silver,(-1.2,0,.85),(1.2,0,.85),.06)
         for d,c in [(-1,red),(1,blue)]:
@@ -416,11 +391,11 @@ def model(g):
             box(c,d*.57,-.04,.12,.33,.325,.19)
         ball(white,0,-.41,.24,.23)
 
-    elif g in ("dominoes","tile-rummy","number-code","mahjong-solitaire"):
+    elif g in ("dominoes","tile-rummy","number-code"):
         for i in range(3):
             x=(i-1)*.754
             c=ink if g=="number-code" and i%2==0 else white
-            box(green if g=="mahjong-solitaire" else walnut,x,0,.13,.739,1.29,.24,.058)
+            box(walnut,x,0,.13,.739,1.29,.24,.058)
             box(c,x,0,.311,.737,1.3,.306,.073)
             if g=="dominoes":
                 box(ink,x,0,.472,.57,.034,.021)
@@ -428,9 +403,7 @@ def model(g):
                     for k in range(i+2+(j==1)):
                         ball(ink,x+[-.17,.17,0,.17,-.17][k],j*.32+[-.165,.165,0,-.165,.165][k],.467,.063)
             else:
-                o=text(("中發東" if g=="mahjong-solitaire" else "357")[i],white if c==ink else [red,green,blue][i],x,0,.47,.803)
-                if g=="mahjong-solitaire":
-                    o.data.font=hangul
+                text("357"[i],white if c==ink else [red,green,blue][i],x,0,.47,.803)
     elif g in ("water-pouring","tuho"):
         if g=="tuho":
             ball(red,0,0,.556,.625,.625,.73)
@@ -453,27 +426,20 @@ def model(g):
         disc(maple,0,0,1,.103,2)
         for i in range(5):
             disc(team[4-i],0,0,.39+i*.295,.93-i*.15,.29,.102)
-    elif g in ("lights-on","light-cable","bulb-link"):
-        for i in range(1 if g=="lights-on" else 2):
-            x=i*1.352
-            for k in range(4):
-                disc([ink,silver,grey,silver][k],x,0,.147+k*.104,.328,.101)
-            disc(gold,x,0,.568,.36,.361)
-            ball([amber,ice if g=="bulb-link" else green][i],x,0,1.123,.662,.662,.689)
-            for k in range(5):
-                a=k*pi/4
-                stick(orange,(x+.772*cos(a),0,1.12+.772*sin(a)),(x+.973*cos(a),0,1.12+.973*sin(a)),.041)
-    elif g in ("telescope-push","pipes","laser-reflection"):
-        c={"telescope-push":gold,"pipes":green,"laser-reflection":blue}[g]
-        if g == "telescope-push":
-            for x,y in [(-.68,-.3),(-.77,.65),(.555,-.05)]:
-                stick(walnut,(x,y,0),(-.293,0,.84),.074)
-        else:
-            disc(c,-.476,0,.48,.328,.96)
-            disc(ink,-.476,0,.129,.438,.173)
+    elif g=="lights-on":
+        for k in range(4):
+            disc([ink,silver,grey,silver][k],0,0,.147+k*.104,.328,.101)
+        disc(gold,0,0,.568,.36,.361)
+        ball(amber,0,0,1.123,.662,.662,.689)
+        for k in range(5):
+            a=k*pi/4
+            stick(orange,(.772*cos(a),0,1.12+.772*sin(a)),(.973*cos(a),0,1.12+.973*sin(a)),.041)
+    elif g=="telescope-push":
+        for x,y in [(-.68,-.3),(-.77,.65),(.555,-.05)]:
+            stick(walnut,(x,y,0),(-.293,0,.84),.074)
         for i in range(4):
-            stick(c if i%2==0 else ink,(-.88+i*.52,0,.9),(-.342+i*.52,0,.9),.271+i*.041)
-        stick(ice if g!="pipes" else grey,(1.2,0,.9),(1.232,0,.9),.294)
+            stick(gold if i%2==0 else ink,(-.88+i*.52,0,.9),(-.342+i*.52,0,.9),.271+i*.041)
+        stick(ice,(1.2,0,.9),(1.232,0,.9),.294)
     elif g in ("minesweeper","russian-roulette"):
         if g=="minesweeper":
             ball(ink,0,0,.87,.82)
@@ -512,14 +478,6 @@ def model(g):
         if g=="hashi":
             for i in (-1,1):
                 stick(wood,(-.25,.13*i,.074),(.25,.13*i,.074),.036)
-    elif g in ("glide-cube","tents"):
-        for i in range(3):
-            if g=="tents":
-                bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=.597,radius2=.03,depth=.98,location=((i-1)*.772,.39 if i==1 else -.21,.5))
-                paint(team[(len(g)+i)%7],.035)
-            else:
-                for j in range([2,3,1][i]):
-                    box(team[(len(g)+i+j)%7],(i-1)*.599,0,.336+j*.595,.586,.588,.586,.065)
     elif g in ("sliding-puzzle","tic-tac-toe","star-battle"):
         colors,marks={
             "sliding-puzzle":([blue,teal,blue,teal,blue,teal,blue,teal,"-"],"12345678 "),

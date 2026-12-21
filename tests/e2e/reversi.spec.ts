@@ -35,8 +35,7 @@ test("Reversi actual WebGL mouse/touch flips, pause menu, new game and game sele
   await expect(
     page.getByRole("button", { name: "리버시 살펴보기", exact: true }),
   ).toBeVisible();
-  await selectGame(page, "리버시", "local");
-  await page.getByRole("button", { name: "시작", exact: false }).click();
+  expect(await selectGame(page, "리버시", "local")).toBe(false);
   await expect(page.locator("#black-count")).toHaveText("2");
   await expect(page.locator("#white-count")).toHaveText("2");
   await expect(page.locator("canvas")).toHaveAttribute(
@@ -158,8 +157,7 @@ test("actual Workers stay responsive and are cancelled when switching both games
   await provoke(page, "오목");
   await gWorker;
   await leaveTable(page);
-  await selectGame(page, "리버시", "local");
-  await page.getByRole("button", { name: "시작" }).click();
+  expect(await selectGame(page, "리버시", "local")).toBe(false);
   await page.waitForTimeout(3400);
   await expect(page.locator("#move-count")).toHaveText("0수");
   await expect(page.locator("#black-count")).toHaveText("2");

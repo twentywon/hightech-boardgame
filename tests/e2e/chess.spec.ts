@@ -17,8 +17,7 @@ async function ready(page: Page) {
 }
 async function start(page: Page) {
   await page.goto("/");
-  await selectGame(page, "체스", "local");
-  await page.getByRole("button", { name: "시작" }).click();
+  expect(await selectGame(page, "체스", "local")).toBe(false);
   await ready(page);
 }
 async function cell(page: Page, s: Square) {
@@ -66,10 +65,9 @@ test("chess inline setup, actual mouse/touch capture, orientation, restart and o
   await page.goto("/");
   await expect(page.locator(".game-card[aria-haspopup=dialog]")).toHaveCount(games.length);
   await expect(page.getByRole("button", { name: "개발 예정" })).toHaveCount(0);
-  await selectGame(page, "체스", "local");
-  await expect(page.getByRole("region", { name: "체스 대국 설정" })).toBeVisible();
+  expect(await selectGame(page, "체스", "local")).toBe(false);
+  await expect(page.getByRole("region", { name: "체스 대국 설정" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /이어하기/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "시작" }).click();
   await ready(page);
   expect(
     await page.evaluate(

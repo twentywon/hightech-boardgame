@@ -577,8 +577,28 @@ function enter(id: GameId, play?: Play) {
   // The window offers the game's own 게임 방법 too (the user asked), over it, and back to it when closed.
   const rules = id === "gomoku" ? showRules : (tableController ?? spider ?? patience)?.rules;
   app.innerHTML = `<main class="entry-backdrop" aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
+  if (play === "local" || play === "net") {
+    // Detach from the hidden staging area so only the form's own hidden fields are ignored.
+    panel.remove();
+    const start = onlyStart(panel);
+    if (start) {
+      // Some games read the checked radio from document in their existing start handler.
+      panel.hidden = true;
+      app.append(panel);
+      start.click();
+      panel.remove();
+      return;
+    }
+  }
   const dialog = entryDialog(game.name, `${game.name} 대국 설정`, [panel], leave, rules);
   if (play) setPlayLabel(dialog, play);
+}
+
+/** The mode is already set. Only skip a form whose sole available action is Start. */
+function onlyStart(panel: HTMLElement) {
+  const actions = Array.from(panel.querySelectorAll<HTMLElement>("button:enabled, input:enabled, select:enabled, textarea:enabled"))
+    .filter(control => !control.closest(".mode-select, [hidden]") && !control.matches('input[type="hidden"]'));
+  return actions.length === 1 && actions[0].matches("button.primary") ? actions[0] : null;
 }
 /** Open the host’s online room directly from the collection. */
 function joinRoom(plan: OnlineJoin) {

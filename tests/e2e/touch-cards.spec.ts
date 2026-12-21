@@ -7,9 +7,9 @@ const photo = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({ path: info.outputPath(name + ".png"), animations: "disabled" });
 
 async function enter(page: Page, game: string, local = false) {
-  await selectGame(page, game, local ? "local" : "ai");
+  const hasSetup = await selectGame(page, game, local ? "local" : "ai");
   if (game === "물 나누기" || game === "슬라이딩 퍼즐") await page.locator("dialog.entry .stage-card").first().click();
-  else await page.getByRole("button", { name: "시작", exact: true }).click();
+  else if (hasSetup) await page.getByRole("button", { name: "시작", exact: true }).click();
   const canvas = page.locator("#board canvas").first();
   await expect(canvas).toBeVisible(wait);
   if (game !== "리버시" && game !== "요트 다이스") await expect(canvas).toHaveAttribute("data-ready", "true", wait);

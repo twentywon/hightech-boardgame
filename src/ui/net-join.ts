@@ -1,5 +1,5 @@
 import { onlineAvailable, type OnlineJoin } from "../net/online";
-import { bindOnline, onlineNotice, pinForm } from "./net-pin";
+import { bindOnline, pinForm } from "./net-pin";
 import { openQuietly } from "./net-lobby";
 
 export const canJoin = onlineAvailable;
@@ -13,7 +13,7 @@ export function openJoin(games: ReadonlySet<string>, go: (target: OnlineJoin) =>
   const d = document.createElement("dialog");
   d.className = "setup-dialog net-lobby net-join";
   d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES · 온라인 멀티</div>
-    <h2>참가하기</h2><p class="setup-note">${onlineNotice}</p>
+    <h2>참가하기</h2>
     <div class="dialog-body net-body">${pinForm}</div>
     <div class="dialog-actions"><button id="net-cancel">← 뒤로</button></div>`;
   const body = d.querySelector<HTMLElement>(".net-body")!;

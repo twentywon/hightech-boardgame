@@ -5,8 +5,8 @@ const count = (page: Page) => page.locator("#move-count");
 const board = (page: Page) => page.locator("#board");
 async function sit(page: Page, name: string, local = false) {
   await page.goto("/");
-  await selectGame(page, name, local ? "local" : "ai");
-  await page.locator(".game-stage button.primary").click();
+  const hasSetup = await selectGame(page, name, local ? "local" : "ai");
+  if (hasSetup) await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(board(page)).toHaveAttribute("data-animating", "false", { timeout: 15000 });
   await page.locator("canvas").focus();

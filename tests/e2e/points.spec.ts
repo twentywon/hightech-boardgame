@@ -14,12 +14,12 @@ const turn = (page: Page) => page.locator("#turn");
 const moves = (page: Page) => page.locator("#move-count");
 async function sit(page: Page, game: string, mode: "local" | "ai", variant?: string, level?: string) {
   await page.goto("/");
-  await selectGame(page, game, mode);
+  const hasSetup = await selectGame(page, game, mode);
   // The difficulty belongs to the computer: it is offered only against it.
   await expect(page.getByLabel("AI 난이도")).toBeVisible({ visible: mode === "ai" });
   if (level) await page.getByLabel("AI 난이도").selectOption(level);
   if (variant) await page.locator("#pg-variant").selectOption(variant);
-  await page.getByRole("button", { name: /앉기/ }).click();
+  if (hasSetup) await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
   await page.locator("canvas").scrollIntoViewIfNeeded();

@@ -40,8 +40,7 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, game: string, name: string) {
   await profile(page, name);
-  await selectGame(page, game, "net");
-  await page.locator(".game-stage button.primary").click();
+  if (await selectGame(page, game, "net")) await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

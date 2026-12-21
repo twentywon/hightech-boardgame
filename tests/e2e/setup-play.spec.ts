@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { server } from "./online-directory";
 import { selectGame } from "./library";
 
 test.setTimeout(150000);
@@ -36,8 +37,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("world marble separates AI and local seats, caps four and keeps room settings separate", async ({ page }, info) => {
-  await selectGame(page, "세계마블", "net");
-  await expect(page.locator("#tour-here")).toBeHidden();
+  await server.attach(page);
+  expect(await selectGame(page, "세계마블", "net")).toBe(false);
+  await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
+  await page.locator("#net-cancel").click();
   await entry(page, "세계마블");
   const people = page.locator("#tour-humans"), ai = page.locator("#tour-opponents");
   await expect(page.locator("#tour-human-field")).toBeHidden();
@@ -72,8 +75,7 @@ test("world marble separates AI and local seats, caps four and keeps room settin
 
 test("battleship hides both boards for each handoff, keeps hits and changes sides on misses", async ({ page }, info) => {
   await entry(page, "배틀십");
-  await selectGame(page, "배틀십", "local");
-  await start(page).click();
+  expect(await selectGame(page, "배틀십", "local")).toBe(false);
   const canvas = page.locator("#board canvas").first(), cover = page.locator(".turn-cover");
   const shown = (counts: string) => expect(canvas).toHaveAttribute("data-shown", counts, { timeout: 20000 });
   async function hit(...keys: string[]) {
@@ -124,8 +126,7 @@ test("battleship hides both boards for each handoff, keeps hits and changes side
 
 test("twist previews both players' marbles before turning", async ({ page }, info) => {
   await entry(page, "돌림 오목");
-  await selectGame(page, "돌림 오목", "local");
-  await start(page).click();
+  expect(await selectGame(page, "돌림 오목", "local")).toBe(false);
   await ready(page);
   await page.locator("#board canvas").first().focus();
   for (const key of ["ArrowRight", "Enter"]) await page.keyboard.press(key);

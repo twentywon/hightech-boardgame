@@ -1,10 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Open the game and choose a supported mode before touching its detail settings. */
+/** Choose a mode and return whether the game offers additional settings. */
 export async function selectGame(page: Page, name = "오목", mode: "ai" | "local" | "net" = "ai") {
   if (await page.locator("main.game-layout, main.entry-backdrop").count())
     await page.evaluate(() => {
-      const leave = document.querySelector<HTMLButtonElement>("dialog.entry[open] #setup-cancel");
+      const leave = document.querySelector<HTMLButtonElement>("dialog.entry[open] #setup-cancel, dialog.net-lobby[open] #net-cancel");
       if (leave) return leave.click();
       document.querySelector<HTMLButtonElement>("#resume")?.click();
       document.querySelectorAll("dialog").forEach((d) => d.remove());
@@ -16,12 +16,15 @@ export async function selectGame(page: Page, name = "오목", mode: "ai" | "loca
   await expect(card).toBeVisible();
   await card.click();
   if (await page.locator("dialog.mode-sheet[open]").count()) await page.locator(`.mode-choices [data-play="${mode}"]`).click();
-  await expect(page.locator("dialog.entry[open]")).toBeVisible();
-  // The window opens with an animation: what is in it is not to be pressed before it has come to rest.
+  const entry = page.locator("dialog.entry[open]");
+  const next = mode === "net" ? "dialog.net-lobby[open]" : "main.game-layout";
+  await expect(mode === "ai" ? entry : entry.or(page.locator(next))).toBeVisible({ timeout: 20000 });
   await page.waitForFunction(() => {
-    const dialog = document.querySelector("dialog[open]");
-    return !document.documentElement.dataset.menuMotion && !!dialog && dialog.getAnimations({ subtree: true }).every((animation) => animation.playState === "finished");
+    const dialog = document.querySelector("dialog.entry[open]");
+    return !document.documentElement.dataset.menuMotion && (!dialog ||
+      dialog.getAnimations({ subtree: true }).every(animation => animation.playState === "finished"));
   });
+  return entry.isVisible();
 }
 
 /**
