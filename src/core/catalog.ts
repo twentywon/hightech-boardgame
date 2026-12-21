@@ -531,7 +531,7 @@ export const games = [
   {
     name: "에어하키",
     en: "AIR HOCKEY",
-    category: "아케이드게임",
+    category: "스포츠게임",
     players: "2인용",
     icon: "◎",
     available: true,
@@ -539,7 +539,7 @@ export const games = [
   {
     name: "농구",
     en: "BASKETBALL",
-    category: "아케이드게임",
+    category: "스포츠게임",
     players: "1인용",
     icon: "⊕",
     available: true,
@@ -787,7 +787,7 @@ export const games = [
   {
     name: "평면축구",
     en: "SOCCER",
-    category: "아케이드게임",
+    category: "스포츠게임",
     players: "2인용",
     icon: "⚽",
     available: true,
@@ -795,7 +795,7 @@ export const games = [
   {
     name: "중력축구",
     en: "GRAVITY SOCCER",
-    category: "아케이드게임",
+    category: "스포츠게임",
     players: "2인용",
     icon: "⚽",
     available: true,
@@ -803,7 +803,7 @@ export const games = [
   {
     name: "낚시",
     en: "FISHING",
-    category: "아케이드게임",
+    category: "스포츠게임",
     players: "1인용",
     icon: "🎣",
     available: true,

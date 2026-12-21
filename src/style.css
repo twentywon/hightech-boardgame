@@ -3595,9 +3595,9 @@ dialog.net-lobby .net-camps { margin:12px 0 4px; }
   .so-room { padding:8px 8px 6px; }
 }
 @media (orientation:landscape) and (max-height:540px) {
-  .so-entry :is(.so-room-top,.so-keys) { display:none !important; }
+  dialog.anew .so-entry :is(.so-room-top,.so-keys) { display:none !important; }
   .so-entry .so-room-note:not(.problem) { display:none; }
-  .so-entry .feature-copy { display:grid; grid-template-columns:1.24fr 1fr; gap:14px; align-items:center; }
+  dialog.anew .so-entry .feature-copy { display:grid; grid-template-columns:1.24fr 1fr; gap:14px; align-items:center; }
   .so-entry .so-room { margin:0; }
   dialog.setup-dialog .so-settings { grid-template-columns:1fr; gap:6px; margin:0; }
   .so-entry .so-room[hidden] + .so-settings { grid-column:1/-1; }

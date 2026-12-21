@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { tableAction, fastClock, selectGame } from "./library";
+import { tableAction, fastClock, selectGame, leaveTable } from "./library";
 
 const canvas = (page: Page) => page.locator("#board canvas");
 const dialog = (page: Page) => page.locator("dialog[open]");
@@ -33,9 +33,28 @@ for (const [title, mode, cap] of [["평면축구", "flat", 3], ["중력축구", 
     await dialog(page).locator(".so-camp.t0 .so-x").click();
     await choose(page, "so-goals", "5");
     await expect(dialog(page).locator("#so-goals")).toHaveValue("5");
-    await page.screenshot({path:info.outputPath(mode+"-setup.png"),animations:"disabled"});
+    const normal = page.viewportSize()!;
+    const compact = isMobile ? {width:640,height:320} : {width:1280,height:720};
+    for (const [size, suffix] of [[compact,"-compact"],[normal,"-setup"]] as const) {
+      await page.setViewportSize(size);
+      await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+      await page.screenshot({path:info.outputPath(mode+suffix+".png"),animations:"disabled"});
+      if (size.height >= 900) {
+        const bounds = (await dialog(page).boundingBox())!;
+        expect.soft(bounds.height).toBeGreaterThan(600);
+        expect.soft(bounds.height).toBeLessThan(size.height - 40);
+      }
+      const overflow = await dialog(page).evaluate(d =>
+        [d, ...d.querySelectorAll(".setup-host,.entry-panel,.so-settings,.so-room")].map(e =>
+          [e.className, e.scrollHeight-e.clientHeight, e.scrollWidth-e.clientWidth]).filter(([, y, x]) => +y>1 || +x>1)
+      );
+      expect.soft(overflow, `${title} ${size.width}×${size.height}`).toEqual([]);
+      for (const selector of ["#so-start","#setup-cancel",".so-camp-head",".so-add","#so-level-field .choice:last-child"])
+        await expect.soft(dialog(page).locator(selector).last()).toBeInViewport({ratio:.98});
+    }
     await dialog(page).locator("#so-start").click();
     await expect(canvas(page)).toHaveAttribute("data-ready","true",{timeout:45000});
+    await expect(page.locator(".table-reveal")).toHaveCount(0);
     await expect(canvas(page)).toHaveAttribute("data-mode",mode);
     await expect(canvas(page)).toHaveAttribute("data-mine","0");
     await expect(page.locator(".so-board")).toContainText("레드");
@@ -48,6 +67,7 @@ for (const [title, mode, cap] of [["평면축구", "flat", 3], ["중력축구", 
     await page.keyboard.down("KeyD");
     await expect.poll(async () => (await men(page))[0][0], {timeout:15000}).toBeGreaterThan(before[0][0]+.2);
     await page.keyboard.up("KeyD");
+    await leaveTable(page);
     expect(errors).toEqual([]);
   });
 }

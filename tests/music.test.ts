@@ -51,6 +51,7 @@ it("chooses scores across the catalogue with priority for traditional games", ()
   for (const [name, style] of Object.entries({
     오목: "east", 윷놀이: "east", 투호: "east", "마작 솔리테어": "east", 체스: "board", "인디언 포커": "cards",
     "요트 다이스": "dice", 구슬치기: "puzzle", "고기 굽기": "arcade", 배드민턴: "sports",
+    에어하키: "sports", 농구: "sports", 평면축구: "sports", 중력축구: "sports", 낚시: "sports",
   })) expect(styles[games.findIndex(g => g.name === name)]).toBe(style);
 });
 

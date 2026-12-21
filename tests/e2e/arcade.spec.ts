@@ -18,17 +18,23 @@ async function sit(page: Page, name: string) {
   return errors;
 }
 
-test("the arcade games have a kind of their own in the collection", async ({ page }) => {
+test("the arcade games have a kind of their own in the collection", async ({ page }, info) => {
+  const sports = ["에어하키", "농구", "평면축구", "중력축구", "낚시"];
   await page.goto("/");
   await page.getByRole("button", { name: "아케이드게임", exact: true }).click();
-  for (const name of ["스네이크 게임", "두더지 잡기", "인형뽑기", "테트리스", "벽돌깨기", "수박게임", "고기 굽기", "테이블 사커", "에어하키", "농구", "슬롯 카", "평면축구", "중력축구", "낚시", "주차 요원", "금화 쟁탈전", "주몽게임", "땅따먹기"])
+  for (const name of ["스네이크 게임", "두더지 잡기", "인형뽑기", "테트리스", "벽돌깨기", "수박게임", "고기 굽기", "테이블 사커", "슬롯 카", "주차 요원", "금화 쟁탈전", "주몽게임", "땅따먹기"])
     await expect(page.getByRole("button", { name: `${name} 살펴보기`, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "2048 살펴보기", exact: true })).toBeHidden();
-  // Games of a real sport are 스포츠게임 now (the user asked), not arcade.
-  await expect(page.getByRole("button", { name: "볼링 살펴보기", exact: true })).toBeHidden();
-  await expect(page.locator(".game-entry:not([hidden])")).toHaveCount(18);
+  for (const name of ["볼링", ...sports])
+    await expect(page.getByRole("button", { name: `${name} 살펴보기`, exact: true })).toBeHidden();
+  await expect(page.locator(".game-entry:not([hidden])")).toHaveCount(13);
   await page.getByRole("button", { name: "스포츠게임", exact: true }).click();
-  for (const name of ["컬링", "포켓볼", "다트", "탁구", "볼링"])
+  await expect(page.locator(".game-entry:not([hidden])")).toHaveCount(16);
+  await page.screenshot({path: info.outputPath("sports.png"), animations:"disabled"});
+  await page.getByRole("button", { name:"다음 페이지", exact:true }).click();
+  await expect(page.locator(".grid-page").last()).toBeInViewport({ratio:.999});
+  await page.screenshot({path: info.outputPath("sports-next.png"), animations:"disabled"});
+  for (const name of ["컬링", "포켓볼", "다트", "탁구", "볼링", ...sports])
     await expect(page.getByRole("button", { name: `${name} 살펴보기`, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "스네이크 게임 살펴보기", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "퍼즐게임", exact: true }).click();

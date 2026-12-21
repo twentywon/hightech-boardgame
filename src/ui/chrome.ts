@@ -1,3 +1,4 @@
+import { revealTable } from "./menu-motion";
 import { capturing, mirrorStatus } from "./banner";
 import { modal, setupDialog } from "./dialog";
 import winArt from "../assets/result/win.svg?raw";
@@ -101,6 +102,7 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
   if (!main || !board || !side) return;
   // For these games the panel beside the table is gone: what it says is written over the table itself.
   const game = document.documentElement.dataset.game ?? "";
+  revealTable(main, game);
   if (HUD.has(game)) {
     main.classList.add("hud");
     if (INK.has(game)) main.classList.add("hud-ink");

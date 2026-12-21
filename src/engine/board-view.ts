@@ -398,6 +398,7 @@ export class BoardView {
   private waitForInitialGPUFrame() {
     this.cancelReady = afterGPUFrame(this.renderer, () => {
       this.readyFlag = true;
+      this.renderer.domElement.dataset.ready = "true";
     });
   }
 

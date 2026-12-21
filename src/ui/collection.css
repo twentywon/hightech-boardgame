@@ -127,10 +127,13 @@ dialog.play-sheet[open] {
   --action:50px;
   --bar:clamp(74px,10dvh,92px);
   --lift:.36s cubic-bezier(.22,.8,.22,1);
-  display:grid; grid-template-columns:40% minmax(0,1fr); grid-template-rows:minmax(0,1fr);
+  display:grid; grid-template-columns:40% minmax(0,1fr); grid-template-rows:minmax(0,auto);
   position:fixed; inset:0; margin:auto; padding:0;
-  width:min(1200px, 100vw - 2 * var(--side)); height:min(600px, 100dvh - 2 * var(--end), max(520px,49vw));
-  max-width:none; max-height:none; overflow:hidden; border:0; border-radius:clamp(19px,3.6dvh,32px);
+  /* Let tall forms grow the sheet itself before the options pane ever needs to scroll. */
+  --usable-height:calc(100dvh - 2 * var(--end));
+  width:min(1200px, 100vw - 2 * var(--side)); height:fit-content;
+  min-height:min(600px, var(--usable-height), max(520px,49vw));
+  max-width:none; max-height:var(--usable-height); overflow:hidden; border:0; border-radius:clamp(19px,3.6dvh,32px);
   color:#172d26; background:#fffefa; box-shadow:0 22px 72px #071b2033;
 }
 dialog.play-sheet::backdrop { background:#0c1b1996; backdrop-filter:blur(6px); }
@@ -185,7 +188,7 @@ dialog.setup-dialog.entry .entry-rules {
 }
 .entry[data-play] .mode-content { padding-top:calc(var(--pad) + var(--bar)); }
 .entry-panel {
-  flex:1; display:flex; flex-direction:column; position:relative; min-height:0; padding:var(--pad);
+  flex:1 1 auto; display:flex; flex-direction:column; position:relative; min-height:0; padding:var(--pad);
 }
 .entry-panel .setup-host { padding:2px 2px 5px; margin:auto -2px; scrollbar-width:thin; scrollbar-color:#babfb2 transparent; }
 .entry-panel .game-detail { margin:0; }
@@ -256,6 +259,65 @@ dialog.setup-dialog.entry .entry-panel .entry-actions #setup-cancel {
   .mode-choices button { font-size:13px; }
 }
 
+dialog.entry .so-room .so-room-note:not(.problem) { color:#c6cfda; }
+dialog.entry .so-room { box-shadow:inset 0 1px 0 #ffffff12; }
+/* Extra space for team lists. Keep score and difficulty together next to the teams on short displays. */
+@media (orientation:landscape) {
+  dialog.play-sheet[open]:has(.so-entry .so-room:not([hidden])) {
+    --side:max(1.5vw,env(safe-area-inset-left),env(safe-area-inset-right));
+    --end:max(6px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+    width:min(1320px,100vw - 2 * var(--side));
+    grid-template-columns:36% minmax(0,1fr);
+  }
+}
+@media (orientation:landscape) and (max-height:780px) {
+  dialog.entry .so-entry .feature-copy {
+    display:grid; grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);
+    gap:clamp(8px,1.2vw,16px); align-items:center;
+  }
+  dialog.entry .so-entry .so-room { margin:0; }
+  dialog.entry .so-entry .so-keys, dialog.entry .so-entry .so-room-top { display:none !important; }
+  dialog.entry .so-room[hidden] + .so-settings { grid-column:1/-1; }
+  dialog.entry .so-room:not([hidden]) + .so-settings { grid-template-columns:minmax(0,1fr); margin:0; }
+  dialog.entry .so-settings label { min-width:0; }
+  dialog.entry .so-settings .choice { padding-inline:2px; }
+  dialog.entry .so-room .so-row { gap:4px; padding-inline:4px; }
+  dialog.entry .so-room .so-empty { padding-inline:0; }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  dialog.play-sheet[open]:has(.so-entry .so-room:not([hidden])) {
+    --pad:clamp(9px,3dvh,14px); --bar:clamp(48px,15dvh,64px);
+    grid-template-columns:33% minmax(0,1fr);
+  }
+  dialog.entry .so-entry .so-room :is(.so-row,.so-x,.so-add,.so-empty) {
+    height:clamp(26px,8.5dvh,36px); min-height:0;
+  }
+  dialog.entry .so-room .so-row { font-size:12px; }
+  dialog.entry .so-room .so-empty { padding-block:0; }
+  dialog.entry .so-room .so-room-note.problem { margin-top:3px; line-height:1.25; }
+  dialog.entry .so-settings .choice.with-icon { gap:2px; padding:3px 1px; min-height:42px; }
+  dialog.entry .so-settings .choice-text { white-space:nowrap; }
+}
+@media (orientation:landscape) and (max-width:740px) {
+  dialog.entry .so-entry .so-room { padding:4px; }
+  dialog.entry .so-room .so-camps { gap:4px; }
+  dialog.entry .so-room .so-list li { gap:2px; }
+  dialog.entry .so-room .so-row { padding:0 2px; gap:2px; }
+  dialog.entry .so-room .so-mark { width:6px; height:6px; }
+  dialog.entry .so-room .so-camp-head { font-size:12px; padding:0; gap:3px; }
+  dialog.entry .so-room .so-x { width:22px; }
+}
+
+/* Only the decorative cover fades. The board and touch controls stay at their final coordinates. */
+.table-reveal {
+  position:fixed; inset:0; z-index:1000; overflow:hidden; background:#183029;
+  animation:reveal-board .26s 1.6s ease-out both;
+}
+.table-reveal img { width:100%; height:100%; object-fit:cover; filter:blur(12px) brightness(.78); transform:scale(1.08); }
+.game-layout:has(#board canvas[data-ready=true]) .table-reveal { animation-name:ready-board; animation-delay:0s; }
+.game-layout:has(.webgl-error) .table-reveal { display:none; }
+@keyframes reveal-board { to { opacity:0; visibility:hidden; } }
+@keyframes ready-board { to { opacity:0; visibility:hidden; } }
 @media (prefers-reduced-motion:no-preference) {
   dialog.mode-reveal[open] { animation:mode-up .25s cubic-bezier(.19,1,.28,1) both; }
   dialog.mode-reveal[open]::backdrop { animation:menu-fade-in .2s ease-out both; }
@@ -268,7 +330,11 @@ dialog.setup-dialog.entry .entry-panel .entry-actions #setup-cancel {
   .entry[data-play] .entry-panel { animation:mode-up .25s .105s cubic-bezier(.19,1,.28,1) both; }
   :root[data-menu-motion]::view-transition { pointer-events:none; }
   :root[data-menu-motion]::view-transition-group(*) { animation-duration:.17s; }
-  :root[data-menu-motion] dialog.play-sheet[open] { view-transition-name:wtg-setup; }
+  :root[data-menu-motion=launch] :is(.library, .play-sheet) { pointer-events:none; }
+  :root[data-menu-motion=launch]::view-transition-group(root) { animation-duration:.27s; }
+  :root[data-menu-motion=launch]::view-transition-old(root) { animation:launch-out .27s ease-out both; }
+  @keyframes launch-out { to { opacity:0; transform:scale(1.025); } }
+  :root[data-menu-motion=dismiss] dialog.play-sheet[open] { view-transition-name:wtg-setup; }
   ::view-transition-old(wtg-setup) { animation:mode-up .17s ease-in reverse both; }
 }
 @media (max-width:1040px),(max-height:540px) {

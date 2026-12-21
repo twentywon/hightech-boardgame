@@ -1,3 +1,4 @@
+import { canTransition, moveMenu } from "./menu-motion";
 import { games } from "../core/catalog";
 import { choiceIcon, modeIcon } from "./choice-icons";
 import { shownGuide } from "./guide";
@@ -229,20 +230,26 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, rules?: ()
     actions.append(button);
   });
   buttonize(host);
-  // The start (the setup's primary buttons: 테이블에 앉기, 킥오프 and the rest) is shown at the right end of the row of
-  // 다른 게임, which stays put under the setup however far it scrolls (the user asked).
   startInRow(d, host);
-  // The start (any primary button, also one a setup draws anew, as the tour's form when the number of people
-  // changes) closes the window before its own handler runs: a table that starts under an open window holds its
-  // buttons and its computer, as it does under any window. The window stays in the page while the handler runs,
-  // for the choices are read from its form; a game that asks its stage next has already put its own in its place.
-  body.addEventListener(
-    "click",
-    (event) => {
-      if (!(event.target instanceof Element) || !event.target.closest("button.primary") || !d.open) return;
+  // Snapshot the open sheet before a game replaces it. Keep the live form connected:
+  // several games read settings by ID and the online lobby listens on the form itself.
+  body.addEventListener("click", event => {
+    const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>("button.primary, button.stage-card");
+    if (!button || !d.open) return;
+    if (!canTransition()) {
+      // Keep the original tap, even for a programmatic click in an older WebView.
       d.close();
       setTimeout(() => d.isConnected && !d.open && d.remove());
-    },
-    true,
-  );
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    moveMenu(() => {
+      if (!d.open || !button.isConnected) return;
+      d.close();
+      // The closed dialog no longer intercepts the button's own start handler.
+      button.click();
+      d.remove();
+    }, "launch");
+  }, true);
 }

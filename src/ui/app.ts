@@ -1,3 +1,4 @@
+import { moveMenu } from "./menu-motion";
 import { escapeHtml } from "./text";
 import { bindCollection, collectionMarkup, playSheet, type Play } from "./collection";
 import { handheld } from "./soccer-room";
@@ -591,11 +592,14 @@ function enter(id: GameId, sheet?: HTMLDialogElement, play?: Play) {
   }, true);
   const start = onlyStart(panel);
   if (start) {
-    sheet?.close();
-    sheet?.remove();
     panel.hidden = true;
-    start.click();
-    panel.remove();
+    moveMenu(() => {
+      if (!panel.isConnected || (sheet && !sheet.open)) return;
+      sheet?.close();
+      sheet?.remove();
+      start.click();
+      panel.remove();
+    }, "launch");
     return;
   }
   const rules = id === "gomoku" ? showRules : (tableController ?? spider ?? patience)?.rules;

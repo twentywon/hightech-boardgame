@@ -59,6 +59,8 @@ test("entry: title and choices without subtitles or puzzle instructions", async 
     ["peg", "페그 솔리테어"], ["mole", "두더지 잡기"], ["tour", "세계마블"],
   ]) {
     const d = await settings(page, name);
+    if (id === "gomoku" && page.viewportSize()!.height >= 900)
+      expect((await d.boundingBox())!.height).toBeLessThanOrEqual(601);
     if (id === "peg") await expect(d.locator(".stage-card")).toHaveCount(6);
     const start = d.getByRole("button", { name: "시작", exact: true });
     await expect(start).toBeInViewport({ ratio: .99 });
