@@ -761,7 +761,7 @@ export const games = [
     available: true,
   },
   {
-    name: "아발론",
+    name: "구슬 밀어내기",
     en: "MARBLE PUSH",
     category: "보드게임",
     players: "2인용",

@@ -6,7 +6,7 @@ test("pause menu keeps a live timer stopped through rules and restart, then exit
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await expect(page.locator("#settings,.admin-dot,.admin-bar")).toHaveCount(0);
-  for (const name of ["기찻길 퍼즐", "아발론", "다빈치 코드"])
+  for (const name of ["기찻길 퍼즐", "구슬 밀어내기", "다빈치 코드"])
     await expect(page.getByRole("button", { name: name + " 살펴보기" })).toHaveCount(1);
   await expect(page.locator('[data-game="coin-pusher"],[data-game="era-war"]')).toHaveCount(0);
   await selectGame(page, "두더지 잡기");

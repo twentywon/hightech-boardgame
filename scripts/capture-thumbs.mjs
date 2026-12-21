@@ -381,7 +381,7 @@ const play = {
       await wait(8000);
     }
   },
-  // 아발론: three rows of three of mine moved forward against the computer, each chosen by a tap on its two ends
+  // Marble Push: three rows of three of mine moved forward against the computer, each chosen by a tap on its two ends
   // (`data-places`, canvas pixels by cell) and moved by a tap on an arrow (`data-arrow-places`, by direction; north-east
   // or north-west if open, else any open one), the computer answering each, so that the lines have met in the middle.
   "marble-push": async () => {

@@ -56,7 +56,7 @@ function arrowShape(length: number, width: number) {
   return new T.ShapeGeometry(s).rotateX(-Math.PI / 2);
 }
 /**
- * 아발론's table: a turned stone board with 61 cups and a gutter round it, black and white marbles, and a
+ * The Marble Push table: a turned stone board with 61 cups and a gutter round it, black and white marbles, and a
  * bowl at either corner for the marbles pushed off. The view does the choosing itself: a press on one's own marble
  * picks it, a press on another in line (or a drag across them) makes a group of up to three, and a press on a cell
  * or on one of the six arrows round the group makes the move, reported whole through `onMove` (a refused one is told
