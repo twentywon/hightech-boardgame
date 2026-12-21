@@ -2102,12 +2102,12 @@ html { -webkit-tap-highlight-color: transparent; }
 .board-area .board-label { left:106px; }
 /* The status line: at the top, between the corner buttons. */
 .game-layout .board-area > .board-hint {
-  --gutter:calc(138px + var(--control-right));
+  --gutter:max(var(--after-nav), calc(138px + var(--control-right)));
   display:block !important;top:max(10px, env(safe-area-inset-top));bottom:auto;
   left:var(--gutter) !important;right:var(--gutter) !important;
   max-width:min(38em, calc(100% - 2 * var(--gutter)));padding:9px 18px;
 }
-.game-layout.yacht-game .board-area > .board-hint { --gutter:58px; }
+.game-layout.yacht-game .board-area > .board-hint { --gutter:var(--after-nav); }
 .game-layout .board-area:has(.board-finale) > .board-hint,
 .game-layout[data-menu-paused] .board-area > .board-hint,
 .board-area > .board-hint[hidden] { display:none !important; }
@@ -2120,7 +2120,7 @@ html { -webkit-tap-highlight-color: transparent; }
   .board-area .board-icon { width:32px;height:32px;font-size:16px; }
   .board-area .board-nav { left:6px;top:6px; }
   .game-layout .board-area > .board-hint {
-    --gutter:min(calc(112px + var(--control-right)), 24vw);
+    --gutter:max(var(--after-nav), min(calc(112px + var(--control-right)), 24vw));
     top:max(6px, env(safe-area-inset-top));font-size:clamp(13px,1.78vw,15px);
     padding:6px 13px;line-height:1.42;border-radius:10px;
   }
@@ -3956,6 +3956,10 @@ html[data-capture] :is(.ld-hud, .ld-pad) { display:none !important; }
 #app > main.game-layout {
   --available-board-height:100dvh;
   /* Insets belong to the controls. The playfield still covers the whole viewport. */
+  --corner-button:50px;
+  --nav-gap:8px;
+  --nav-left:calc(14px + env(safe-area-inset-left, 0px));
+  --after-nav:calc(var(--nav-left) + 2 * var(--corner-button) + var(--nav-gap) + 10px);
   --control-side:clamp(20px, 2.5vw, 26px);
   --control-left:calc(var(--control-side) + env(safe-area-inset-left, 0px));
   --control-right:calc(var(--control-side) + env(safe-area-inset-right, 0px));
@@ -3976,10 +3980,10 @@ html[data-capture] :is(.ld-hud, .ld-pad) { display:none !important; }
   width:100%; margin:0; padding:0; border:0; border-radius:0; box-shadow:none;
 }
 #app .board-area .board-pause {
-  top:var(--control-top); left:calc(14px + env(safe-area-inset-left, 0px)); right:auto; z-index:12;
+  top:var(--control-top); left:var(--nav-left); gap:var(--nav-gap); right:auto; z-index:12;
 }
-#app .board-pause .pause-icon {
-  --corner-button:50px; background:#101a24bf !important; border:1px solid #fff4;
+#app .board-pause .board-icon {
+  color:white; background:#101a24bf !important; border:1px solid #fff4;
   box-shadow:0 2px 8px #0002 !important; filter:none;
 }
 #app .board-pause .pause-icon i { width:16px; height:20px; border-width:0 6px; }
@@ -4163,11 +4167,11 @@ html:not([data-game="air-hockey"], [data-game="table-tennis"], [data-game="badmi
 .game-layout :is(.ar-wind, .fish-gauge) { right:var(--control-right); }
 html[data-game="carom-billiards"] .game-layout.hud .table-layout > aside.game-sidebar { left:var(--score-left); }
 html[data-game="badminton"] .game-layout.hud .table-layout > aside.game-sidebar, .game-layout .ld-clock {
-  left:calc(76px + env(safe-area-inset-left, 0px)) !important;
+  left:var(--after-nav) !important;
 }
 .game-layout :is(.sc-hud, .so-hud, .gr-hud, .ad-top, .ld-clock, .ld-board) { top:var(--control-top); }
 @media (orientation:landscape) and (max-height:540px) {
-  #app .board-pause .pause-icon { --corner-button:48px; }
+  #app > main.game-layout { --corner-button:48px; }
   .game-layout.hud .table-layout > aside.game-sidebar { max-width:min(220px, 30%); }
   html[data-game="battleship"] .game-layout.hud .table-layout > aside.game-sidebar {
     bottom:var(--control-bottom); max-width:46vw; padding:6px 9px !important; gap:0;

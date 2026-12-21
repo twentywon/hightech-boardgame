@@ -75,8 +75,8 @@ test("janggi opens inline; pointer and keyboard moves, pass, undo, views and res
   await ready(page);
   await expect(count(page)).toHaveText("0수");
   await expect(turn(page)).toContainText("초의 차례");
-  await expect(page.locator("#jg-points-cho")).toHaveText("72점");
-  await expect(page.locator("#jg-points-han")).toHaveText("73.5점");
+  await expect(page.locator(".janggi-game .player")).toHaveCount(2);
+  await expect(page.locator(".janggi-game .player b")).toHaveCount(0);
   await expect(button(page, "무르기")).toBeDisabled();
   // Pointer: Cho's left chariot up one point; Han's centre soldier forward.
   await move(page, sq(1, 10), sq(1, 9), info);

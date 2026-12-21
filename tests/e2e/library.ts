@@ -18,7 +18,7 @@ export async function selectGame(page: Page, name = "오목", mode: "ai" | "loca
   if (await page.locator("dialog.mode-sheet[open]").count()) await page.locator(`.mode-choices [data-play="${mode}"]`).click();
   const entry = page.locator("dialog.entry[open]");
   const next = mode === "net" ? "dialog.net-lobby[open]" : "main.game-layout";
-  await expect(mode === "ai" ? entry : entry.or(page.locator(next))).toBeVisible({ timeout: 20000 });
+  await expect(entry.or(page.locator(next))).toBeVisible({ timeout: 20000 });
   await page.waitForFunction(() => {
     const dialog = document.querySelector("dialog.entry[open]");
     return !document.documentElement.dataset.menuMotion && (!dialog ||

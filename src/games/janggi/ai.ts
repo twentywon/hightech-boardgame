@@ -44,7 +44,7 @@ export interface SearchOptions {
 const WORTH: Record<string, number> = { K: 0, R: 130, C: 70, N: 50, E: 30, A: 30, P: 20 };
 const MATE = 100_000;
 /** Material and a little placement, from `side`'s point of view. */
-function evaluate(cells: readonly string[], side: Side) {
+export function evaluate(cells: readonly string[], side: Side) {
   let score = 0;
   for (let i = 0; i < cells.length; i++) {
     const piece = cells[i];

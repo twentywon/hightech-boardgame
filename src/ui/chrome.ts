@@ -21,17 +21,47 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
   back.removeAttribute("aria-label");
   top.querySelector("h1")?.classList.add("sr-only");
   nav.className = "board-nav board-pause";
-  nav.innerHTML = `<button id="pg-pause" class="board-icon pause-icon" aria-haspopup="dialog" aria-label="일시정지"><i aria-hidden="true"></i></button>`;
+  nav.innerHTML = `<button id="pg-pause" class="board-icon pause-icon" aria-haspopup="dialog" aria-label="일시정지"><i aria-hidden="true"></i></button>
+    <button id="pg-help" class="board-icon" aria-haspopup="dialog" aria-label="게임 방법" title="게임 방법">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round">
+        <path d="M7.1 7.6C7.6 2 17 2 17 7.5c0 4.1-5 3.9-5 7"/>
+        <circle cx="12" cy="19.8" r="1.8" fill="currentColor" stroke="none"/>
+      </svg>
+    </button>`;
   board.append(nav);
-  const pause = nav.querySelector("button")!;
+  const pause = nav.querySelector<HTMLButtonElement>("#pg-pause")!,
+    help = nav.querySelector<HTMLButtonElement>("#pg-help")!;
+  function hold() {
+    if (main.hasAttribute("data-menu-paused")) return;
+    main.toggleAttribute("data-menu-paused", true);
+    onPause?.(true);
+    // Remain paused through rules, room and setup dialogs.
+    let check = 0;
+    const observe = new MutationObserver(() => {
+      // Native clicks run a microtask checkpoint between capture and the action.
+      // Wait for the action to finish opening the next dialog before resuming.
+      clearTimeout(check);
+      check = window.setTimeout(() => {
+        if (main.isConnected && document.querySelector("dialog[open]")) return;
+        observe.disconnect();
+        main.removeAttribute("data-menu-paused");
+        if (main.isConnected) onPause?.(false);
+      }, 0);
+    });
+    for (const root of [document.body, main.parentElement!, main]) observe.observe(root, { childList: true });
+  }
+  help.onclick = () => {
+    if (document.querySelector("dialog[open]")) return;
+    hold();
+    top.querySelector<HTMLButtonElement>("#rules")!.click();
+  };
   pause.onclick = () => {
     if (document.querySelector("dialog[open]")) return;
     const d = document.createElement("dialog");
     d.className = "pause-menu";
     d.setAttribute("aria-labelledby", "pause-title");
     d.innerHTML = `<h2 id="pause-title" tabindex="-1" autofocus>일시정지</h2><button class="primary" id="resume">계속하기</button>`;
-    main.toggleAttribute("data-menu-paused", true);
-    onPause?.(true);
+    hold();
     d.append(top);
     for (const button of d.querySelectorAll("button")) {
       const icon = pauseIcons[button.id];
@@ -44,21 +74,6 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
       if (top.parentNode === d) main.prepend(top);
       d.remove();
     };
-    // Remain paused through rules, room and setup dialogs.
-    let check = 0;
-    const observe = new MutationObserver(() => {
-      // Native clicks run a microtask checkpoint between capture and the action.
-      // Wait for the action to finish opening the next dialog before resuming.
-      clearTimeout(check);
-      check = window.setTimeout(() => {
-        if (main.isConnected && document.querySelector("dialog[open]")) return;
-        observe.disconnect();
-        close();
-        main.removeAttribute("data-menu-paused");
-        if (main.isConnected) onPause?.(false);
-      }, 0);
-    });
-    for (const root of [document.body, main.parentElement!, main]) observe.observe(root, { childList: true });
     d.addEventListener("close", close, { once: true });
     d.addEventListener("click", (e) => {
       if (e.target === d || (e.target instanceof Element && e.target.closest("button"))) close();

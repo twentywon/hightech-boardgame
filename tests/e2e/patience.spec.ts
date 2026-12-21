@@ -44,7 +44,7 @@ async function sit(page: Page, name: string) {
   await selectGame(page, name);
 }
 async function start(page: Page) {
-  await page.locator(".game-stage button.primary").click();
+  if (await page.locator("dialog.entry[open]").count()) await page.locator(".game-stage button.primary").click();
   await expect(page.locator("#board canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
   await page.locator("#board canvas").scrollIntoViewIfNeeded();

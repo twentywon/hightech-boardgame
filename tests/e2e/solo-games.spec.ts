@@ -28,12 +28,12 @@ async function sit(page: Page, name: string) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, name);
+  const hasSetup = await selectGame(page, name);
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await expect(page.locator("#pg-level-field")).toBeHidden();
   // A puzzle for one is entered through its stage window: the test picks its card there.
   if (await page.locator("dialog[open] .stage-entry").count()) return errors;
-  await page.locator(".game-stage button.primary").click();
+  if (hasSetup) await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator("#pg-side-1")).toBeHidden();
   return errors;

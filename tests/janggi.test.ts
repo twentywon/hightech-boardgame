@@ -23,7 +23,6 @@ describe("Janggi setup", () => {
     expect(s.board[sq(2, 8)] + s.board[sq(8, 8)]).toBe("CC");
     expect([1, 3, 5, 7, 9].map((f) => s.board[sq(f, 7)]).join("")).toBe("PPPPP");
     expect(s.turn).toBe("cho");
-    expect(J.points(s.board)).toEqual({ cho: 72, han: 73.5 });
   });
   it("arranges horses and elephants by formation, read from each player's left", () => {
     expect(J.createGame("ENEN").board.slice(81)).toBe("RENA.AENR");
@@ -119,13 +118,22 @@ describe("Janggi rules of play", () => {
     expect(J.legalMoves(mate)).toEqual([]);
     expect(J.play(mate, null)).toBeNull();
   });
-  it("lets a side pass, and counts points when both pass in a row", () => {
-    const s = J.createGame();
+  it("draws when both sides pass in a row, even with unequal material", () => {
+    const s = position("K59 R19 k42");
     const one = J.play(s, null)!;
     expect(one).toMatchObject({ turn: "han", outcome: null });
     expect(one.board).toBe(s.board);
     const two = J.play(one, null)!;
-    expect(two.outcome).toEqual({ winner: "han", reason: "양쪽 한수쉼 — 점수 72 : 73.5" });
+    expect(two.outcome).toEqual({ winner: null, reason: "양쪽 한수쉼" });
+    expect(J.play(two, null)).toBeNull();
+    expect(J.undo(two)).toEqual(one);
+  });
+  it("draws at 200 moves unless the last move gives mate", () => {
+    const last = (s: J.State) => ({ ...s, moves: Array<J.Move>(199).fill({ from: 0, to: 1 }) });
+    const ordinary = J.play(last(position("K59 R19 k42")), { from: sq(1, 9), to: sq(1, 8) })!;
+    expect(ordinary.outcome).toEqual({ winner: null, reason: "200수 도달" });
+    const mate = J.play(last(position("K410 r19 r28 k52", "han")), { from: sq(2, 8), to: sq(2, 10) })!;
+    expect(mate.outcome).toEqual({ winner: "han", reason: "외통" });
   });
   it("draws by 빅장 when facing kings are not broken by the reply", () => {
     const s = position("K59 R19 k42 r11");
@@ -184,7 +192,7 @@ describe("Janggi rules of play", () => {
   });
 });
 
-import { search, profiles } from "../src/games/janggi/ai";
+import { evaluate, search, profiles } from "../src/games/janggi/ai";
 import { difficulties } from "../src/core/ai";
 describe("Janggi computer", () => {
   it("returns a legal move at every level and never changes its input", () => {
@@ -234,10 +242,9 @@ describe("Janggi computer", () => {
           r = search(s, level, { timeMs: 150, seed: 3 });
         s = J.play(s, r.pass ? null : r.move)!;
       }
-      // A win, or at least a clear lead when the move cap stops the game.
-      const p = J.points(s.board),
-        lead = strong === "cho" ? p.cho - p.han : p.han - p.cho;
-      expect(s.outcome?.winner === strong || lead >= 13, `${strong}: ${JSON.stringify(s.outcome)} lead ${lead}`).toBe(true);
+      // At the test's 160-move cutoff, compare the search evaluation with the value of a chariot.
+      const lead = evaluate([...s.board], strong);
+      expect(s.outcome?.winner === strong || lead >= 130, `${strong}: ${JSON.stringify(s.outcome)} lead ${lead}`).toBe(true);
     }
     expect(profiles.expert.depth).toBeGreaterThan(profiles.hard.depth);
   }, 180000);

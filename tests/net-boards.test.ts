@@ -295,6 +295,14 @@ describe("Reversi over a room", () => {
 });
 
 describe("janggi over a room", () => {
+  test("consecutive passes give both devices a draw", async () => {
+    const { host, guest, move, same } = await pair(janggiNet);
+    for (const action of [formationMove("ENEN"), formationMove("NEEN"), janggiMove(null), janggiMove(null)])
+      expect(await move(action)).toBeNull();
+    same();
+    for (const player of [host, guest])
+      expect(janggiNet.result(player.match!.state)).toBe("draw");
+  });
   test("each side's formation is chosen on its own device, then the game goes on in turn; formations are never taken back", async () => {
     const { host, guest, move, same, undo } = await pair(janggiNet);
     expect(choosing(host.match!.state)).toBe(true);

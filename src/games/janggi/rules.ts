@@ -31,9 +31,6 @@ export interface State {
   bikjang: Side | null;
   outcome: Outcome | null;
 }
-export const VALUE: Record<Kind, number> = { K: 0, R: 13, C: 7, N: 5, E: 3, A: 3, P: 2 };
-/** Han moves second and receives this many points at a count. */
-export const HAN_BONUS = 1.5;
 export const MOVE_LIMIT = 200;
 export const other = (side: Side): Side => (side === "cho" ? "han" : "cho");
 export const sideOf = (piece: string): Side | null =>
@@ -212,21 +209,6 @@ export function legalMoves(state: State, from = -1): Move[] {
 export const inCheck = (state: State) => attacked([...state.board], state.turn);
 /** A pass is allowed whenever the side to move is not in check. */
 export const canPass = (state: State) => !state.outcome && !inCheck(state);
-/** Points of the pieces on the board; Han's include its bonus. */
-export function points(board: string) {
-  let cho = 0,
-    han = HAN_BONUS;
-  for (const piece of board)
-    if (piece !== ".") {
-      if (sideOf(piece) === "cho") cho += VALUE[kindOf(piece)];
-      else han += VALUE[kindOf(piece)];
-    }
-  return { cho, han };
-}
-const count = (board: string, reason: string): Outcome => {
-  const p = points(board);
-  return { winner: p.cho > p.han ? "cho" : "han", reason: `${reason} — 점수 ${p.cho} : ${p.han}` };
-};
 /** Plays a move, or a pass for null. Returns null when it is not allowed. */
 export function play(state: State, move: Move | null): State | null {
   if (state.outcome) return null;
@@ -257,8 +239,8 @@ export function play(state: State, move: Move | null): State | null {
     if (keys.filter((k) => k === key).length >= 3)
       next.outcome = { winner: null, reason: "같은 국면 3회 반복" };
     else if (move === null && state.moves.length > 0 && state.moves.at(-1) === null)
-      next.outcome = count(board, "양쪽 한수쉼");
-    else if (moves.length >= MOVE_LIMIT) next.outcome = count(board, `${MOVE_LIMIT}수 도달`);
+      next.outcome = { winner: null, reason: "양쪽 한수쉼" };
+    else if (moves.length >= MOVE_LIMIT) next.outcome = { winner: null, reason: `${MOVE_LIMIT}수 도달` };
   }
   return next;
 }
