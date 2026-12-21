@@ -45,8 +45,8 @@ document.getElementById("rotate-go")?.addEventListener("click", async () => {
 });
 
 // Keep one history entry for the table so Back can open the pause menu without leaving play.
-// The window a game is entered through counts as the table: its page behind is the game's own.
-const atTable = () => !!root.querySelector(":scope > main.game-layout, :scope > main.entry-backdrop, :scope > dialog.mode-sheet[open]");
+// The two collection steps and the game share one Back entry.
+const atTable = () => !!root.querySelector(":scope > main.game-layout, :scope > main.entry-backdrop, :scope > dialog:is(.mode-sheet,.entry)[open]");
 // The page puts the collection where it belongs itself (at the game just left): the browser must not scroll it back
 // to where the page stood when the table's history entry was made.
 try {

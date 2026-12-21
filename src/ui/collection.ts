@@ -112,7 +112,14 @@ export function chooseMode(app: HTMLElement, id: string, modes: Play[], enter: (
   dialog.showModal();
 }
 
-export function setPlayLabel(dialog: HTMLDialogElement, choice: Play) {
-  dialog.dataset.play = choice;
-  dialog.querySelector<HTMLElement>(".eyebrow")!.textContent = names[choice];
+/** The compact header repeats the selected game and the mode tile, in the same order. */
+export function setupHeading(id: string, choice?: Play) {
+  const game = titles.find(g => g.id === id)!;
+  const head = document.createElement("div");
+  head.className = "mode-head setup-head";
+  head.innerHTML = `<img alt="" class="mode-preview">
+    <div class="mode-copy"><h2 id="setup-title">${game.name}</h2>
+      ${choice ? `<span class="picked-mode">${modeIcon(choice)}${names[choice]}</span>` : ""}</div>`;
+  head.querySelector("img")!.src = thumb(id) ?? game.model;
+  return head;
 }

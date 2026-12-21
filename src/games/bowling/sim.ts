@@ -4,17 +4,16 @@
  * slices (`DT`), so the same throw at the same pins always ends the same way.
  *
  * Distances are in metres along a lane of the real size, seen from above: `x` across it (to the bowler's right),
- * `d` down it from the foul line. Heights are left out but for the tilt of a pin, which is what makes a pin fall:
+ * `d` down it from the foul line and `y` above the deck.
  *
- * - The ball is a disc that skids through the oil of the front of the lane and hooks when it reaches the dry back
+ * - The ball is a sphere that skids through the oil of the front of the lane and hooks when it reaches the dry back
  *   end, as far as its spin lasts, then rolls on. Past the edge of the lane it drops into the gutter and touches
  *   nothing more.
- * - A pin standing is a disc on its base. Struck, it is pushed and tipped: a light touch only rocks it, and it
- *   settles upright again; past the tipping angle it falls, its outline on the deck growing into a capsule as it
- *   goes down; fallen, it is a capsule that slides and spins until it rests. Tipping and fallen pins strike the
- *   others as they sweep across the deck, which is how one pin takes out the ones behind it. A hard knock throws a
- *   pin up off the deck (its height is kept for that alone) and it bounces when it comes down; pins are a little
- *   lighter than the rule book's and give back much of their speed when they meet, so that they scatter lively.
+ * - The pin has a round foot, belly, shoulder, neck and head. Contacts are tested at their actual heights so
+ *   that a head can swing over the ball, or a flying pin clear one on its side. The shock changes the slide
+ *   of its foot and its lean, according to the height of contact. A light graze just rocks it on its base.
+ * - Past the tipping point gravity pulls the head down. On landing it bounces and slides, spinning about its
+ *   middle with the twist from glancing blows. Its head can still sweep the feet from under a standing pin.
  * - Pins bounce off the kickbacks at the sides of the deck and drop into the pit behind it. A pin pushed off the
  *   deck into a gutter cannot stand there.
  */
@@ -45,11 +44,16 @@ export const LANE_HALF = 0.527,
 /** How far a pin may lean and still come back upright. */
 export const TIP = 0.18;
 /** The leaning at which a falling pin is lying on the deck. */
-const LIE = Math.PI / 2 - 0.09;
+const LIE = Math.PI / 2 + 0.12;
+/** Centres and radii sampled along the same profile as the turned pin mesh in alley.ts. */
+const PROFILE = [
+  [0.03, 0.035], [0.071, 0.052], [0.114, PIN_R], [0.159, 0.055], [0.197, 0.038],
+  [0.232, 0.024], [0.265, 0.023], [0.299, 0.029], [0.347, 0.032],
+];
 /** How fast gravity takes a leaning pin down (3g/2h for a rod pivoting on its foot). */
 const FALL = (3 * 9.81) / (2 * PIN_H);
 /** How much a pin leans for each metre a second it is pushed. */
-const KNOCK = 2.6;
+const KNOCK = { ball: 1.28, pin: 2.6 };
 /** A fallen pin's turning inertia about its middle, and a falling one's about its foot, over its mass. */
 const LYING_I = (PIN_H * PIN_H) / 12,
   FOOT_I = (PIN_H * PIN_H) / 3;
@@ -135,6 +139,10 @@ export interface Pin {
   vy: number;
   /** It has been touched by something. */
   hit: boolean;
+  /** A leaning pin can rest only if something supports it this step. */
+  held?: boolean;
+  /** At the lip of the pit, keep the last orientation and time for the flight beyond it. */
+  exit?: { at: number; lying: boolean };
 }
 export interface World {
   ball: Ball;
@@ -223,29 +231,15 @@ function moveBall(b: Ball, world: World) {
   // Past the deck it drops into the pit and is gone a little after.
   if (b.d > DECK_END + 0.6) b.gone = true;
 }
-/** The pin's outline on the deck for this slice: a segment from `a` to `b`, and its thickness. */
-interface Shape {
-  ax: number;
-  ad: number;
-  bx: number;
-  bd: number;
-  r: number;
-}
 const tilt = (p: Pin) => Math.hypot(p.tx, p.td);
-function shapeOf(p: Pin): Shape {
-  if (p.mode === LYING) {
-    const h = PIN_H / 2;
-    return { ax: p.x - p.tx * h, ad: p.d - p.td * h, bx: p.x + p.tx * h, bd: p.d + p.td * h, r: 0.05 };
-  }
-  if (p.mode === FALLING) {
-    const theta = tilt(p),
-      reach = (PIN_H * Math.sin(theta)) / Math.max(1e-9, theta);
-    return { ax: p.x, ad: p.d, bx: p.x + p.tx * reach, bd: p.d + p.td * reach, r: 0.054 };
-  }
-  return { ax: p.x, ad: p.d, bx: p.x, bd: p.d, r: PIN_R };
+/** Elevation of the foot while rolling from its rim onto the pin's belly, then the crown. */
+function support(theta: number) {
+  const c = Math.cos(theta);
+  return Math.max(0.026 * Math.sin(theta), PIN_R - 0.114 * c, 0.032 - 0.347 * c);
 }
 /** The pin's lean, gravity and the deck for one slice. */
-function movePin(p: Pin) {
+function movePin(p: Pin, time: number) {
+  p.held = false;
   if (p.mode === OUT) return;
   if (p.mode === UP) {
     const theta = tilt(p);
@@ -279,10 +273,10 @@ function movePin(p: Pin) {
       theta = Math.max(0, theta);
     }
     if (theta >= LIE) {
-      // Down on the deck: from now on a capsule about its middle.
+      // Shift the pivot from the foot to the middle without moving the pin.
       p.mode = LYING;
-      p.x += ux * PIN_H * 0.5;
-      p.d += ud * PIN_H * 0.5;
+      p.x += ux * PIN_H * 0.5 * Math.sin(LIE);
+      p.d += ud * PIN_H * 0.5 * Math.sin(LIE);
       p.tx = ux;
       p.td = ud;
       p.wx = 0;
@@ -325,181 +319,227 @@ function movePin(p: Pin) {
     }
   }
   // Pushed off the deck into a gutter, a pin cannot stand: it falls outward.
-  if ((p.mode === UP || p.mode === FALLING) && Math.abs(p.x) > LANE_HALF) {
+  if (p.mode === UP && Math.abs(p.x) > LANE_HALF) {
     const out = Math.sign(p.x);
-    if (p.mode === UP) {
-      p.mode = FALLING;
-      p.tx = out * (TIP + 0.01);
-      p.td = 0;
-      p.wx = out * 3;
-      p.wd = 0;
-    }
+    p.mode = FALLING;
+    p.tx = out * (TIP + 0.01);
+    p.td = 0;
+    p.wx = out * 3;
+    p.wd = 0;
   }
-  // The kickbacks at the sides of the deck.
-  const shape = shapeOf(p),
-    widest = Math.max(Math.abs(shape.ax), Math.abs(shape.bx)) + shape.r;
-  if (p.d > HEAD - 0.7 && widest > KICK) {
-    const side = Math.sign(Math.abs(shape.ax) > Math.abs(shape.bx) ? shape.ax : shape.bx);
-    p.x -= side * (widest - KICK);
-    if (p.vx * side > 0) p.vx = -p.vx * BOUNCE.wall;
-    if (p.mode === LYING) p.wx *= -0.5;
+  if (p.d > DECK_END + 0.03) {
+    p.exit = { at: time + DT, lying: p.mode === LYING };
+    p.mode = OUT;
   }
-  // Over the edge of the deck into the pit.
-  if (p.d > DECK_END + 0.03) p.mode = OUT;
 }
-/** The closest points of two segments (from Ericson's Real-Time Collision Detection), as parameters along each. */
-function closest(a: Shape, b: Shape) {
-  const d1x = a.bx - a.ax,
-    d1d = a.bd - a.ad,
-    d2x = b.bx - b.ax,
-    d2d = b.bd - b.ad,
-    rx = a.ax - b.ax,
-    rd = a.ad - b.ad,
-    aa = d1x * d1x + d1d * d1d,
-    ee = d2x * d2x + d2d * d2d,
-    f = d2x * rx + d2d * rd;
-  let s = 0,
-    t = 0;
-  if (aa <= 1e-12 && ee <= 1e-12) return { s, t };
-  if (aa <= 1e-12) t = clamp(f / ee, 0, 1);
-  else {
-    const c = d1x * rx + d1d * rd;
-    if (ee <= 1e-12) s = clamp(-c / aa, 0, 1);
-    else {
-      const bb = d1x * d2x + d1d * d2d,
-        denom = aa * ee - bb * bb;
-      s = denom > 1e-12 ? clamp((bb * f - c * ee) / denom, 0, 1) : 0;
-      t = (bb * s + f) / ee;
-      if (t < 0) {
-        t = 0;
-        s = clamp(-c / aa, 0, 1);
-      } else if (t > 1) {
-        t = 1;
-        s = clamp((bb - c) / aa, 0, 1);
-      }
-    }
-  }
-  return { s, t };
+/** Foot and axis shared by the contact solver and the rendered pin. */
+export function pinPose(p: Pin) {
+  const down = p.mode === LYING || p.exit?.lying,
+    lean = down ? LIE : tilt(p),
+    ux = down ? p.tx : lean ? p.tx / lean : 0,
+    ud = down ? p.td : lean ? p.td / lean : 1,
+    offset = down ? PIN_H * 0.5 * Math.sin(lean) : 0;
+  return { id: p.id, mode: p.mode, x: p.x - ux * offset, d: p.d - ud * offset, y: p.y + support(lean), ux, ud, lean };
 }
-/** Something that can be struck: the ball, or a pin. */
+/** Each body is a union of round lobes. A short horizontal bounding box rejects distant pairs. */
+interface Lobe {
+  x: number;
+  d: number;
+  y: number;
+  r: number;
+}
 interface Body {
   ball?: Ball;
   pin?: Pin;
-  shape: Shape;
+  lobes: Lobe[];
+  left: number;
+  right: number;
+  near: number;
+  far: number;
 }
-/** How fast the body's point `px, pd` moves. */
-function pointVelocity(body: Body, px: number, pd: number): [number, number] {
-  if (body.ball) return [body.ball.vx, body.ball.vd];
-  const p = body.pin!;
-  if (p.mode === LYING) return [p.vx - p.wx * (pd - p.d), p.vd + p.wx * (px - p.x)];
-  if (p.mode === FALLING) {
-    const theta = tilt(p),
-      ux = p.tx / theta,
-      ud = p.td / theta,
-      omega = p.wx * ux + p.wd * ud,
-      top = arm(p, px, pd) * omega;
-    return [p.vx + ux * top, p.vd + ud * top];
+function ballBody(ball: Ball): Body {
+  const { x, d } = ball;
+  return { ball, lobes: [{ x, d, y: BALL_R, r: BALL_R }], left: x - BALL_R, right: x + BALL_R, near: d - BALL_R, far: d + BALL_R };
+}
+function pinBody(p: Pin): Body {
+  const pose = pinPose(p),
+    dx = pose.ux * Math.sin(pose.lean),
+    dd = pose.ud * Math.sin(pose.lean),
+    dy = Math.cos(pose.lean);
+  const body: Body = { pin: p, lobes: [], left: Infinity, right: -Infinity, near: Infinity, far: -Infinity };
+  for (const [h, r] of PROFILE) {
+    const x = pose.x + h * dx,
+      d = pose.d + h * dd;
+    body.lobes.push({ x, d, y: pose.y + h * dy, r });
+    body.left = Math.min(body.left, x - r);
+    body.right = Math.max(body.right, x + r);
+    body.near = Math.min(body.near, d - r);
+    body.far = Math.max(body.far, d + r);
   }
-  return [p.vx, p.vd];
+  return body;
 }
-/** How far up a falling pin, as seen across the deck, the point `px, pd` is: the arm its fall turns about the foot. */
-function arm(p: Pin, px: number, pd: number) {
-  return Math.hypot(px - p.x, pd - p.d) / Math.max(0.05, Math.tan(tilt(p)));
-}
-/** How hard the body is to push along `n` at that point (its inverse mass, and its turning for a falling or lying pin). */
-function give(body: Body, px: number, pd: number, nx: number, nd: number) {
-  if (body.ball) return 1 / BALL_M;
-  const p = body.pin!;
-  if (p.mode === FALLING) {
-    const theta = tilt(p),
-      lever = arm(p, px, pd) * ((p.tx / theta) * nx + (p.td / theta) * nd);
-    return 1 / p.m + (lever * lever) / (p.m * FOOT_I);
+function move(body: Body, dx: number, dd: number) {
+  const target = body.ball ?? body.pin!;
+  target.x += dx;
+  target.d += dd;
+  for (const l of body.lobes) {
+    l.x += dx;
+    l.d += dd;
   }
-  if (p.mode !== LYING) return 1 / p.m;
-  const cross = (px - p.x) * nd - (pd - p.d) * nx;
-  return 1 / p.m + (cross * cross) / (p.m * LYING_I);
+  body.left += dx;
+  body.right += dx;
+  body.near += dd;
+  body.far += dd;
 }
-function push(body: Body, px: number, pd: number, jx: number, jd: number, world: World) {
+/** Resolve the deepest overlap only, so one blow to a pin never counts as a blow to every lobe. */
+function contact(a: Body, b: Body) {
+  if (a.left >= b.right || b.left >= a.right || a.far <= b.near || b.far <= a.near) return;
+  let overlap = 0,
+    first: Lobe | undefined,
+    second: Lobe | undefined;
+  for (const l of a.lobes) {
+    for (const r of b.lobes) {
+      const reach = l.r + r.r,
+        y = l.y - r.y,
+        x = l.x - r.x,
+        d = l.d - r.d,
+        dist2 = x * x + d * d + y * y;
+      if (dist2 >= (reach - overlap) ** 2) continue;
+      overlap = reach - Math.sqrt(dist2);
+      first = l;
+      second = r;
+    }
+  }
+  if (first && second) return { first, second, overlap };
+}
+/** A falling pin pivots at its foot. A horizontal pin spins about its middle. */
+function lever(p: Pin, l: Lobe, nx: number, nd: number) {
+  if (p.mode === LYING) return (l.x - p.x) * nd - (l.d - p.d) * nx;
+  const theta = tilt(p);
+  return ((l.y - p.y - support(theta)) * (nx * p.tx + nd * p.td)) / theta;
+}
+function normal(body: Body, l: Lobe, nx: number, nd: number) {
+  const v = body.ball ?? body.pin!,
+    speed = v.vx * nx + v.vd * nd;
+  if (!body.pin) return { speed, give: 1 / BALL_M, torque: 0 };
+  const p = body.pin;
+  if (p.mode === UP) return { speed, give: 1 / p.m, torque: 0 };
+  const arm = lever(p, l, nx, nd),
+    inertia = p.mode === LYING ? LYING_I : FOOT_I,
+    omega = p.mode === LYING ? p.wx : (p.wx * p.tx + p.wd * p.td) / tilt(p);
+  return { speed: speed + arm * omega, give: (1 + arm * arm / inertia) / p.m, torque: arm / inertia };
+}
+function push(body: Body, l: Lobe, nx: number, nd: number, impulse: number, torque: number, world: World, ball = false) {
   if (body.ball) {
-    body.ball.vx += jx / BALL_M;
-    body.ball.vd += jd / BALL_M;
+    body.ball.vx += (nx * impulse) / BALL_M;
+    body.ball.vd += (nd * impulse) / BALL_M;
     return;
   }
   const p = body.pin!,
-    dvx = jx / p.m,
-    dvd = jd / p.m,
-    dv = Math.hypot(dvx, dvd);
+    dv = impulse / p.m;
   p.hit = true;
-  p.vx += dvx;
-  p.vd += dvd;
+  p.vx += nx * dv;
+  p.vd += nd * dv;
   if (p.mode === UP) {
-    // Pushed at its belly, it leans the way it is pushed.
-    p.wx += dvx * KNOCK;
-    p.wd += dvd * KNOCK;
+    // A heavy ball drives the pin across the deck. A pin clipping it higher up tips it more.
+    const turn = dv * (ball ? KNOCK.ball : KNOCK.pin) * clamp((l.y - p.y) / 0.114, 0.5, 2);
+    p.wx += nx * turn;
+    p.wd += nd * turn;
   } else if (p.mode === FALLING) {
-    // Struck up its body, its fall about the foot quickens or is checked.
+    const turn = (torque * dv) / tilt(p);
+    p.wx += p.tx * turn;
+    p.wd += p.td * turn;
+  } else p.wx = clamp(p.wx + torque * dv, -40, 40);
+  const strength = Math.abs(dv);
+  if (strength > FLY.from && p.y <= 0) p.vy = Math.max(p.vy, Math.min(FLY.most, strength * FLY.lift));
+  if (strength > 0.6) world.knocks++;
+  world.force = Math.max(world.force, strength);
+}
+/** Vertical contacts are special: separating crossing shafts in the horizontal plane makes
+ * a falling pin pass through one on its side. Let the upper pin tip back or bounce off. */
+function landOn(top: Body, lower: Body, at: Lobe, overlap: number, nx: number, nd: number, vn: number) {
+  const p = top.pin;
+  if (!p) return false;
+  if (p.mode === FALLING && lower.pin?.mode === LYING) {
     const theta = tilt(p),
       ux = p.tx / theta,
       ud = p.td / theta,
-      turn = (arm(p, px, pd) * (jx * ux + jd * ud)) / (p.m * FOOT_I);
-    p.wx += ux * turn;
-    p.wd += ud * turn;
-  } else if (p.mode === LYING) {
-    const cross = (px - p.x) * jd - (pd - p.d) * jx;
-    p.wx = clamp(p.wx + cross / (p.m * LYING_I), -40, 40);
+      arm = (at.x - p.x) * ux + (at.d - p.d) * ud,
+      omega = ux * p.wx + ud * p.wd;
+    if (arm > 0.08 && omega > 0) {
+      const lift = Math.min(theta - TIP * 0.5, overlap / arm);
+      p.tx -= ux * lift;
+      p.td -= ud * lift;
+      p.wx *= -BOUNCE.deck;
+      p.wd *= -BOUNCE.deck;
+      Object.assign(top, pinBody(p));
+      return true;
+    }
   }
-  // A hard knock sends it flying.
-  if (dv > FLY.from && p.y <= 0) p.vy = Math.max(p.vy, Math.min(FLY.most, dv * FLY.lift));
-  if (dv > 0.6) world.knocks++;
-  world.force = Math.max(world.force, dv);
+  // An airborne pin rebounds and slips off. Close to the deck, let friction bring it to rest.
+  if (p.y <= 0.006) return false;
+  if (p.vy < 0) {
+    p.vy = p.vy < -0.45 ? -p.vy * BOUNCE.deck : 0;
+    const slip = clamp(0.35 - vn, 0, 1.5);
+    p.vx += nx * slip;
+    p.vd += nd * slip;
+  }
+  p.y += overlap;
+  for (const l of top.lobes) l.y += overlap;
+  return true;
 }
 function collide(a: Body, b: Body, world: World) {
-  const { s, t } = closest(a.shape, b.shape),
-    sa = a.shape,
-    sb = b.shape,
-    px = sa.ax + (sa.bx - sa.ax) * s,
-    pd = sa.ad + (sa.bd - sa.ad) * s,
-    qx = sb.ax + (sb.bx - sb.ax) * t,
-    qd = sb.ad + (sb.bd - sb.ad) * t,
-    dx = px - qx,
-    dd = pd - qd,
-    reach = sa.r + sb.r,
-    dist2 = dx * dx + dd * dd;
-  if (dist2 >= reach * reach) return;
-  const dist = Math.sqrt(dist2),
+  const hit = contact(a, b);
+  if (!hit) return;
+  if (a.pin) a.pin.held = true;
+  if (b.pin) b.pin.held = true;
+  const { first, second, overlap } = hit,
+    dx = first.x - second.x,
+    dd = first.d - second.d,
+    dist = Math.hypot(dx, dd),
     nx = dist > 1e-9 ? dx / dist : 1,
     nd = dist > 1e-9 ? dd / dist : 0,
-    // The point of contact: between the two outlines.
-    cx = qx + nx * sb.r,
-    cd = qd + nd * sb.r,
-    [avx, avd] = pointVelocity(a, cx, cd),
-    [bvx, bvd] = pointVelocity(b, cx, cd),
-    vn = (avx - bvx) * nx + (avd - bvd) * nd,
-    ka = give(a, cx, cd, nx, nd),
-    kb = give(b, cx, cd, nx, nd);
+    va = normal(a, first, nx, nd),
+    vb = normal(b, second, nx, nd),
+    vn = va.speed - vb.speed,
+    give = va.give + vb.give;
+  if (Math.abs(first.y - second.y) > dist) {
+    const landed = first.y > second.y
+      ? landOn(a, b, first, overlap, nx, nd, vn)
+      : landOn(b, a, second, overlap, -nx, -nd, vn);
+    if (landed) return;
+  }
   if (vn < 0) {
     const lying = a.pin?.mode === LYING || b.pin?.mode === LYING,
       bounce = a.ball || b.ball ? BOUNCE.ball : lying ? BOUNCE.lying : BOUNCE.pins,
-      j = (-(1 + bounce) * vn) / (ka + kb);
-    push(a, cx, cd, nx * j, nd * j, world);
-    push(b, cx, cd, -nx * j, -nd * j, world);
+      j = (-(1 + bounce) * vn) / give;
+    push(a, first, nx, nd, j, va.torque, world, !!b.ball);
+    push(b, second, nx, nd, -j, vb.torque, world, !!a.ball);
     if ((a.ball || b.ball) && world.struck < 0) world.struck = world.time;
   }
-  // Never left inside each other: both are moved apart, the lighter more.
-  const overlap = reach - dist,
-    share = ka / (ka + kb);
+  const share = va.give / give;
   move(a, nx * overlap * share, nd * overlap * share);
   move(b, -nx * overlap * (1 - share), -nd * overlap * (1 - share));
 }
-function move(body: Body, dx: number, dd: number) {
-  const thing = body.ball ?? body.pin!;
-  thing.x += dx;
-  thing.d += dd;
-  const s = body.shape;
-  s.ax += dx;
-  s.bx += dx;
-  s.ad += dd;
-  s.bd += dd;
+/** Off-centre kickback contact applies the same twist as striking another pin. */
+function wall(body: Body, world: World) {
+  const p = body.pin!;
+  if (p.d < HEAD - 0.7) return;
+  const side = body.left < -KICK ? -1 : body.right > KICK ? 1 : 0;
+  if (!side) return;
+  p.held = true;
+  const edge = side === 1 ? body.right : -body.left;
+  const l = body.lobes.reduce((a, b) => (side * a.x + a.r >= side * b.x + b.r ? a : b));
+  const { speed, give, torque } = normal(body, l, side, 0);
+  if (speed > 0) push(body, l, side, 0, (-(1 + BOUNCE.wall) * speed) / give, torque, world);
+  move(body, side * (KICK - edge), 0);
+}
+function bodiesOf(world: World) {
+  const bodies: Body[] = [],
+    b = world.ball;
+  if (!b.gone && !b.gutter && b.d < DECK_END) bodies.push(ballBody(b));
+  for (const p of world.pins) if (p.mode !== OUT) bodies.push(pinBody(p));
+  return bodies;
 }
 /**
  * Whether anything on the deck may still strike something. A pin caught leaning on another or on a kickback (a
@@ -507,30 +547,27 @@ function move(body: Body, dx: number, dd: number) {
  */
 const stirring = (p: Pin) =>
   Math.hypot(p.vx, p.vd) > 0.02 ||
+  p.vy > 0 ||
   p.y > 0 ||
-  (p.mode === FALLING && Math.hypot(p.wx, p.wd) > 0.3) ||
+  (p.mode === FALLING && (!p.held || Math.hypot(p.wx, p.wd) > 0.3)) ||
   (p.mode === UP && Math.hypot(p.wx, p.wd) > 0.02) ||
   (p.mode === LYING && Math.abs(p.wx) > 0.2);
 /** Advances the world by one slice. */
 export function step(world: World) {
   const { ball, pins } = world;
   moveBall(ball, world);
-  for (const p of pins) movePin(p);
+  for (const p of pins) if (p.hit) movePin(p, world.time);
   // Until the ball nears the rack and while nothing there moves, there is nothing to strike.
   const near = !ball.gone && !ball.gutter && ball.d > HEAD - 0.5;
-  if (near || pins.some(stirring)) {
-    const bodies: Body[] = [];
-    if (!ball.gone && !ball.gutter && ball.d < DECK_END) bodies.push({ ball, shape: { ax: ball.x, ad: ball.d, bx: ball.x, bd: ball.d, r: BALL_R } });
-    for (const p of pins) if (p.mode !== OUT) bodies.push({ pin: p, shape: shapeOf(p) });
-    for (let pass = 0; pass < 2; pass++)
-      for (let i = 0; i < bodies.length; i++)
-        for (let j = i + 1; j < bodies.length; j++) {
-          const a = bodies[i],
-            b = bodies[j];
-          // Two pins at rest cannot strike each other.
-          if (a.pin && b.pin && !stirring(a.pin) && !stirring(b.pin)) continue;
-          collide(a, b, world);
-        }
+  if (near || pins.some((p) => p.mode !== OUT && stirring(p))) {
+    const bodies = bodiesOf(world);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < bodies.length; i++) {
+        const a = bodies[i];
+        if (a.pin) wall(a, world);
+        for (let j = i + 1; j < bodies.length; j++) collide(a, bodies[j], world);
+      }
+    }
   }
   world.time += DT;
   world.steps++;
@@ -547,20 +584,12 @@ export function settled(world: World) {
  * test reads to be sure that nothing passes through anything.
  */
 export function deepest(world: World) {
-  const bodies: Shape[] = [];
-  const { ball } = world;
-  if (!ball.gone && !ball.gutter && ball.d < DECK_END) bodies.push({ ax: ball.x, ad: ball.d, bx: ball.x, bd: ball.d, r: BALL_R });
-  for (const p of world.pins) if (p.mode !== OUT) bodies.push(shapeOf(p));
+  const bodies = bodiesOf(world);
   let worst = 0;
   for (let i = 0; i < bodies.length; i++)
     for (let j = i + 1; j < bodies.length; j++) {
-      const a = bodies[i],
-        b = bodies[j],
-        { s, t } = closest(a, b),
-        dx = a.ax + (a.bx - a.ax) * s - (b.ax + (b.bx - b.ax) * t),
-        dd = a.ad + (a.bd - a.ad) * s - (b.ad + (b.bd - b.ad) * t),
-        reach = a.r + b.r;
-      worst = Math.max(worst, (reach - Math.hypot(dx, dd)) / reach);
+      const hit = contact(bodies[i], bodies[j]);
+      if (hit) worst = Math.max(worst, hit.overlap / (hit.first.r + hit.second.r));
     }
   return worst;
 }

@@ -17,7 +17,7 @@ games = [s.lower().replace(" ", "-") for s in re.findall(r'en: "([^"]+)"', (root
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from miniature_kit import (
-    amber, ball, blue, board, box, cam, cos, dice, disc, gold, green, grey, hangul, ice,
+    amber, ball, blue, board, box, cam, cos, disc, gold, green, grey, hangul, ice,
     ink, maple, orange, paint, parts, pawn, pi, pink, polygon, purple, red, ring, scene,
     segment, silver, sin, stick, teal, team, text, tiles, walnut, white, wood,
 )
@@ -215,18 +215,9 @@ def model(g):
             x=(i%4-1.5)*.462
             y=(i//4-1.5)*.462
             disc(ink if i in (5,7,10,14) else white, x,y,.405,.197,.101)
-    elif g in ("chess","queens-on-the-board","ludo","wall-race"):
-        if g in ("ludo","wall-race"):
-            pawn(blue,-.54,.28,.9)
-            pawn(red,.37,.3,1.06)
-            pawn(amber,.02,-.52,.7)
-            if g == "wall-race":
-                box(wood,.2,-.1,.43,1.75,.1,.82)
-            elif g == "ludo":
-                dice(.75,-.62,.27,white,.54)
-        else:
-            pawn(ink if g=="chess" else purple,-.43,.1,1.24,True)
-            pawn(white,.53,-.16,.87,g != "chess")
+    elif g in ("chess","queens-on-the-board"):
+        pawn(ink if g=="chess" else purple,-.43,.1,1.24,True)
+        pawn(white,.53,-.16,.87,g != "chess")
     elif g == "four-in-a-row":
         box(blue, 0, 0, .9, 2.49, .28, 1.78, .09)
         for x in (-1.12, 1.12):
@@ -247,11 +238,6 @@ def model(g):
                     .031 if j else .66, .66 if j else .031, .022)
         for i,(x,y) in enumerate([(-3,-3),(3,0),(0,-2),(-2,2),(1,1),(3,3),(-2,0)]):
             disc(ink if i%2 == 0 else white, x*.31, y*.31, .303, .169, .129)
-    elif g == "checkers":
-        for i,(x,y,h) in enumerate([(-.53,.32,3),(.5,.4,2),(.16,-.54,1)]):
-            for k in range(h):
-                disc(blue if not i else red,x,y,.127+k*.249,.489,.235,.04)
-            ring(gold if i==0 else walnut,x,y,h*.249,.35,.019)
     elif g=="yut-nori":
         for i in range(4):
             x=(i-1.5)*.425
@@ -268,25 +254,6 @@ def model(g):
             x,y=(.69*cos(a),.69*sin(a)) if i<6 else (0,0)
             disc(ice if i%2 else red,x,y,.21,.39,.25,.025,6)
             ball(blue if i%2 else orange,x,y,.33,.234,rz=.155)
-    elif g=="dots-and-boxes":
-        tiles(3,[white,ice,white,pink,white,pink,white,ice,white],base=blue)
-        for x in range(4):
-            for y in range(4):
-                ball(ink,(x-1.5)*.62,(y-1.5)*.62,.35,.054)
-        stick(amber,(.75,-1,.38),(1.15,.8,.89),.097)
-        stick(pink,(1.15,.8,.89),(1.19,.98,.94),.1)
-    elif g=="hex":
-        for x in range(4):
-            for y in range(4):
-                disc(red if (x+y*2)%3==0 else (blue if (x*2-y)%3==1 else white), (x-1.5)*.48+(y-1.5)*.24,(y-1.5)*.427,.19,.27,.2,.019,6)
-    elif g=="mancala":
-        box(wood,0,0,.19,2.74,1.58,.43,.19)
-        for i in range(4):
-            for j in range(2):
-                x,y=(i-1.5)*.633,(j-.5)*.699
-                disc(walnut,x,y,.412,.281,.034)
-                for k in range(3):
-                    ball(team[(i*3+j+k)%7],x+cos(k*2.1)*.119,y+sin(k*2.1)*.119,.5,.116)
     elif g=="world-tour":
         disc(walnut,0,0,.1,.69,.2,.08)
         disc(gold,0,0,.215,.55,.05)
@@ -324,16 +291,6 @@ def model(g):
                 ball(white,x,.79,.68,.352,.352,.68)
                 disc(red,x,.79,1.36,.18,.8)
                 ball(white,x,.79,1.77,.245,.245,.35)
-    elif g=="badminton":
-        ball(white,0,0,.37,.353)
-        disc(green,0,0,.505,.37,.19)
-        for i in range(16):
-            a=i*pi/8
-            o=ball("fffef6",.541*cos(a),.541*sin(a),1.197,.058,.173,.699)
-            o.rotation_euler=(0,.36,a)
-            stick(white,(.26*cos(a),.26*sin(a),.61),(.72*cos(a),.72*sin(a),1.72),.031)
-        ring(teal,0,0,.95,.44,.035)
-        ring(amber,0,0,1.15,.52,.032)
     elif g=="table-tennis":
         for i,c in enumerate([ink,maple,red]):
             disc(c,0,.23,.15+i*.089,.82,.095)
@@ -391,19 +348,13 @@ def model(g):
             box(c,d*.57,-.04,.12,.33,.325,.19)
         ball(white,0,-.41,.24,.23)
 
-    elif g in ("dominoes","tile-rummy","number-code"):
+    elif g in ("tile-rummy","number-code"):
         for i in range(3):
             x=(i-1)*.754
             c=ink if g=="number-code" and i%2==0 else white
             box(walnut,x,0,.13,.739,1.29,.24,.058)
             box(c,x,0,.311,.737,1.3,.306,.073)
-            if g=="dominoes":
-                box(ink,x,0,.472,.57,.034,.021)
-                for j in (-1,1):
-                    for k in range(i+2+(j==1)):
-                        ball(ink,x+[-.17,.17,0,.17,-.17][k],j*.32+[-.165,.165,0,-.165,.165][k],.467,.063)
-            else:
-                text("357"[i],white if c==ink else [red,green,blue][i],x,0,.47,.803)
+            text("357"[i],white if c==ink else [red,green,blue][i],x,0,.47,.803)
     elif g in ("water-pouring","tuho"):
         if g=="tuho":
             ball(red,0,0,.556,.625,.625,.73)

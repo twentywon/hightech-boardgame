@@ -285,7 +285,12 @@ describe("the other games of dice over Wi-Fi", () => {
     expect(guest.match!.moves).toEqual(host.match!.moves);
   });
 
-  test("an undo through the room: asked, accepted, and both rebuilt to the same state from the salted list", async () => {
+  test("an undo through the room: asked, accepted, and both rebuilt to the same state from the salted list", async ({ onTestFinished }) => {
+    // A ladder can finish a random game before the nine rolls used for undo.
+    // Keep the host's draws repeatable, with a fresh salt for each roll.
+    const random = streamFor(24, 1);
+    const seeds = vi.spyOn(netRandom, "newSeed").mockImplementation(() => Math.floor(random() * 0x100000000));
+    onTestFinished(() => seeds.mockRestore());
     const rules = rulesOf(snakesConfig);
     const { host, guests } = await room(rules, seatsOf(snakesConfig), ["민수"], "snakes-and-ladders");
     host.begin();

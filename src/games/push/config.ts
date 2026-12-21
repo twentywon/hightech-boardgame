@@ -3,7 +3,7 @@ import type { PointConfig } from "../../ui/point-game";
 import { CELLS, LAYOUTS, QUIET, REPEATS, TO_WIN, marblePush, refusal, type State } from "./rules";
 import { chooseMove, evaluate } from "./ai";
 import { cellAt } from "./layout";
-import { PUSH_COLORS } from "./marbles";
+import { PUSH_COLORS } from "./art";
 import { PushView } from "./view";
 
 const labelOf = (variant: string) => LAYOUTS.find((l) => l.value === variant)?.label ?? LAYOUTS[0].label;
@@ -53,13 +53,13 @@ export const marblePushConfig: PointConfig<State> = {
   artClass: "starhop-art",
   artLabel: "아발론 판 미리보기",
   tableLabel: "THE GARDEN ROOM",
-  tableNote: (variant) => `${labelOf(variant)} · 호박 선공`,
+  tableNote: (variant) => `${labelOf(variant)} · 흑 선공`,
   rulesTitle: "한 줄로 밀어 판 밖으로",
   rules:
     part(
       "기본 규칙",
       steps(
-        "한 변에 다섯 칸, 모두 61칸인 육각형 판에서 두 사람이 구슬 14개씩을 놓고 시작합니다. <b>호박(가까운 쪽)이 먼저</b> 두고 번갈아 둡니다.",
+        "한 변에 다섯 칸, 모두 61칸인 육각형 판에서 두 사람이 구슬 14개씩을 놓고 시작합니다. <b>검은 구슬을 가진 쪽이 먼저</b> 두고 번갈아 둡니다.",
         "차례마다 <b>내 구슬 1~3개</b>를 골라 여섯 방향 가운데 한쪽으로 <b>한 칸</b> 옮깁니다. 둘이나 셋은 한 줄로 붙어 있어야 합니다.",
         "구슬이 늘어선 줄 방향으로 옮기면(<b>줄 이동</b>) 바로 앞의 상대 구슬을 밀 수 있습니다. 줄과 다른 방향으로 옮기면(<b>옆 이동</b>) 들어갈 칸이 모두 비어 있어야 합니다.",
         `밀려서 판 밖으로 떨어진 구슬은 홈을 따라 굴러 민 쪽의 그릇에 들어갑니다. 상대 구슬 <b>${TO_WIN}개</b>를 먼저 밀어내면 이깁니다.`,
@@ -96,7 +96,7 @@ export const marblePushConfig: PointConfig<State> = {
       table(
         ["고르기", "내 구슬을 누르면 들려 오르고 금색 고리가 생깁니다. 한 줄로 이어진 내 구슬을 더 누르거나 손가락으로 쓸어 셋까지 묶습니다. 묶을 수 있는 구슬에는 흰 고리가 뜹니다. 고른 구슬을 다시 누르면 내려놓습니다."],
         ["화살표", "묶음 둘레 여섯 화살표 가운데 하나나 갈 칸을 누르면 옮깁니다. 금색은 옮기기, 주황은 밀기, 빨강은 밀어내기, 회색은 갈 수 없는 쪽입니다."],
-        ["그릇", "오른쪽 그릇에는 호박이 밀어낸 청금석 구슬이, 왼쪽 그릇에는 청금석이 밀어낸 호박 구슬이 놓입니다."],
+        ["그릇", "밀려난 흰 구슬은 오른쪽 그릇에, 검은 구슬은 왼쪽 그릇에 모입니다."],
         ["키보드", "방향키로 칸을 고르고 Enter로 누릅니다. W·E·A·D·Z·X로 묶음을 왼쪽 위·오른쪽 위·왼쪽·오른쪽·왼쪽 아래·오른쪽 아래로 옮깁니다."],
       ),
     ) +
@@ -108,6 +108,6 @@ export const marblePushConfig: PointConfig<State> = {
         "가장자리에 선 내 구슬 뒤로 상대 구슬이 더 길게 줄지어 서면 다음 차례에 밀려납니다. 미리 비키거나 내 구슬을 덧대세요.",
       ),
     ),
-  sides: ["호박", "청금석"],
+  sides: ["흑", "백"],
   startWord: "테이블에 앉기",
 };

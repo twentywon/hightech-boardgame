@@ -1,6 +1,6 @@
 import { escapeHtml } from "./text";
 import { moveMenu } from "./menu-motion";
-import { bindCollection, chooseMode, collectionMarkup, setPlayLabel, type Play } from "./collection";
+import { bindCollection, chooseMode, collectionMarkup, setupHeading, type Play } from "./collection";
 import { handheld } from "./soccer-room";
 import { settingsButton, personalSettings } from "./personal";
 import { autoQuality } from "../engine/quality";
@@ -117,7 +117,6 @@ import { mountJanggi, type JanggiOptions } from "./janggi";
 import { mountReversi } from "./reversi";
 import { getOptions as getReversiOptions, setOptions as setReversiOptions } from "../games/reversi/storage";
 import { entryDialog, guideDialog, modal, setupDialog } from "./dialog";
-import { games } from "../core/catalog";
 import { UPDATES } from "../core/updates";
 import {
   type Mode,
@@ -563,34 +562,43 @@ function enter(id: GameId, play?: Play) {
     wantWifi = false;
   }
   menu(id, play);
-  const panel = document.getElementById("game-detail"),
-    game = games.find((g) => g.en.toLowerCase().replaceAll(" ", "-") === id);
-  if (!panel || !game) return;
+  const panel = $("game-detail");
   if (play && id !== "soccer" && id !== "gravity-soccer") {
     const radio = panel.querySelector<HTMLInputElement>(`.mode-select input[value="${play}"]`);
     if (radio && !radio.checked) radio.click();
   }
-  const shot = thumb(id);
-  // The panel itself goes into the window, so that a setup that draws itself again (the tour's seat counts, a game whose
-  // choices change its form) draws there; the window's body is now the region its name was given to.
-  panel.removeAttribute("role");
-  panel.removeAttribute("aria-label");
-  // The window offers the game's own 게임 방법 too (the user asked), over it, and back to it when closed.
-  const rules = id === "gomoku" ? showRules : (tableController ?? spider ?? patience)?.rules;
-  app.innerHTML = `<main class="entry-backdrop" aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
-  // Inspect the actual form after its chosen mode has hidden inapplicable options.
-  panel.remove();
+  // Keep the live grid, its focus, and the menu music until Start. Only the actual
+  // online room uses the table backdrop. The game's form must stay connected
+  // while reading the final choices, including forms rebuilt as seats change.
+  panel.hidden = false;
+  if (play === "net") panel.addEventListener("click", event => {
+    if (event.target instanceof Element && event.target.closest("button.primary")) {
+      const shot = thumb(id);
+      app.querySelector("main.library")?.replaceWith(roomBackdrop(shot));
+    }
+  }, true);
   const start = onlyStart(panel);
   if (start) {
-    // Some games read the checked radio from document in their existing start handler.
     panel.hidden = true;
-    app.append(panel);
     start.click();
     panel.remove();
     return;
   }
-  const dialog = entryDialog(game.name, `${game.name} 대국 설정`, [panel], leave, rules);
-  if (play) setPlayLabel(dialog, play);
+  const rules = id === "gomoku" ? showRules : (tableController ?? spider ?? patience)?.rules;
+  entryDialog(app, setupHeading(id, play), panel, leave, rules);
+}
+
+function roomBackdrop(shot?: string) {
+  const backdrop = document.createElement("main");
+  backdrop.className = "entry-backdrop";
+  backdrop.setAttribute("aria-hidden", "true");
+  if (shot) {
+    const img = new Image();
+    img.alt = "";
+    img.src = shot;
+    backdrop.append(img);
+  }
+  return backdrop;
 }
 
 /** Skip a form only when Start is its sole available action, including for single-player games. */
@@ -602,8 +610,9 @@ function onlyStart(panel: HTMLElement) {
 /** Open the host’s online room directly from the collection. */
 function joinRoom(plan: OnlineJoin) {
   menu(plan.game as Exclude<GameSelection, null>);
-  const shot = thumb(plan.game);
-  app.innerHTML = `<main class="entry-backdrop" data-invitation aria-hidden="true">${shot ? `<img src="${shot}" alt="">` : ""}</main>`;
+  const backdrop = roomBackdrop(thumb(plan.game));
+  backdrop.dataset.invitation = "";
+  app.replaceChildren(backdrop);
   // Admission is already complete. No setup clicks or changes to the guest's local preferences.
   if (plan.game === "gomoku") return gomokuRoom.open(plan);
   if (tableController) return tableController.join(plan);
@@ -635,6 +644,8 @@ function menu(selected: GameSelection = null, play?: Play) {
   clear();
   if (!selected) {
     delete document.documentElement.dataset.game;
+    // Leaving setup can reveal the original collection without rebuilding all 107 cards.
+    if (app.querySelector("main.library")) return;
     const joinButton = canJoin() ? `<button id="join-room" class="hero-join" aria-haspopup="dialog">${joinLabel()}</button>` : "";
     app.innerHTML = header() + collectionMarkup(joinButton + settingsButton);
     bindHeader();
@@ -644,14 +655,17 @@ function menu(selected: GameSelection = null, play?: Play) {
     $("personal").onclick = () => personalSettings(updateLog);
     return;
   }
-  // Mount just the selected setup. Some controllers bind their inputs via document before entryDialog takes it.
-  app.innerHTML = header() + `<div class="game-stage" hidden><div id="game-detail" class="game-detail">${selected === "gomoku" ? gomokuSetup() : ""}</div></div>`;
-  if (play) $("game-detail").dataset.play = play;
-  bindHeader();
+  // Controllers bind their form by ID before it moves into the dialog.
+  const panel = document.createElement("div");
+  panel.hidden = true;
+  panel.id = panel.className = "game-detail";
+  if (play) panel.dataset.play = play;
+  if (selected === "gomoku") panel.innerHTML = gomokuSetup();
+  app.append(panel);
   if (selected === "reversi") {
     tableController = mountReversi(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"),
+      setupHost: panel,
       preferences: reversiOptions,
       remember: (options) => { reversiOptions = options; setReversiOptions(options); },
     });
@@ -659,46 +673,46 @@ function menu(selected: GameSelection = null, play?: Play) {
   if (selected === "chess") {
     tableController = mountChess(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: chessOptions,
+      setupHost: panel, preferences: chessOptions,
       remember: (options) => { chessOptions = options; },
     });
   }
   if (selected === "janggi") {
     tableController = mountJanggi(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: { ...janggiOptions, mode: "ai" },
+      setupHost: panel, preferences: { ...janggiOptions, mode: "ai" },
       remember: (options) => { janggiOptions = options; },
     });
   }
   if (selected === "spider") {
     spider = mountSpider(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: spiderOptions,
+      setupHost: panel, preferences: spiderOptions,
       remember: (options) => { spiderOptions = options; },
     });
   }
   if (selected === "klondike")
     patience = mountPatience(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: klondikeOptions,
+      setupHost: panel, preferences: klondikeOptions,
       remember: (options: KlondikeOptions) => { klondikeOptions = options; },
     }, klondikeConfig);
   if (selected === "freecell")
     patience = mountPatience(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: undefined,
+      setupHost: panel, preferences: undefined,
     }, freecellConfig);
   if (selected === "world-tour") {
     tableController = mountTour(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: { ...tourOptions, humans: 1, wifi: false, opponents: Math.max(1, tourOptions.opponents) },
+      setupHost: panel, preferences: { ...tourOptions, humans: 1, wifi: false, opponents: Math.max(1, tourOptions.opponents) },
       remember: (options) => { tourOptions = options; },
     });
   }
   if (selected === "continent-conquest") {
     tableController = mountConquest(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: { ...conquestOptions, humans: 1, wifi: false, opponents: Math.max(1, conquestOptions.opponents) },
+      setupHost: panel, preferences: { ...conquestOptions, humans: 1, wifi: false, opponents: Math.max(1, conquestOptions.opponents) },
       remember: (options) => { conquestOptions = options; },
     });
   }
@@ -706,21 +720,21 @@ function menu(selected: GameSelection = null, play?: Play) {
     const entry = pointGames[selected];
     tableController = mountPointGame(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: { ...entry.options, mode: "ai" },
+      setupHost: panel, preferences: { ...entry.options, mode: "ai" },
       remember: (options: PointOptions) => { entry.options = options; },
     }, entry.config);
   }
   if (selected === "yut-nori") {
     tableController = mountYut(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: { ...yutOptions, mode: "ai" },
+      setupHost: panel, preferences: { ...yutOptions, mode: "ai" },
       remember: (options) => { yutOptions = options; },
     });
   }
   if (selected === "yacht-dice") {
     tableController = mountYacht(app, {
       header, bindHeader, back: leave,
-      setupHost: $("game-detail"), preferences: { ...yachtOptions, mode: "ai" },
+      setupHost: panel, preferences: { ...yachtOptions, mode: "ai" },
       remember: (options) => { yachtOptions = options; },
     });
   }

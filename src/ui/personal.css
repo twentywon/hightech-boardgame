@@ -118,14 +118,6 @@ dialog.setup-dialog .mode-select .choice-icon { pointer-events:none; }
 
 /* Keep the mode and the next decision together above the fixed footer on phones. */
 @media (orientation:landscape) and (max-height:540px) {
-  dialog.setup-dialog.entry:has(.mode-select:not([hidden])) { width:min(94vw,604px); }
-  dialog.setup-dialog.entry:has(.mode-select:not([hidden])) > .eyebrow { display:none; }
-  dialog.setup-dialog.entry:has(.mode-select:not([hidden])) > h2 {
-    margin:0 100px 8px 0; font-size:22px; line-height:34px; min-height:34px;
-  }
-  dialog.setup-dialog.entry:has(.mode-select:not([hidden])) .entry-rules { top:18px; }
-  dialog.setup-dialog.entry .mode-select { margin:2px 0 0; }
-  dialog.setup-dialog.entry .mode-select label.with-icon { min-height:52px; font-size:13px; }
   dialog.setup-dialog.entry .feature-copy:has(.mode-select:not([hidden])) .ai-options {
     margin:8px 0 0; gap:8px;
   }
@@ -136,9 +128,6 @@ dialog.setup-dialog .mode-select .choice-icon { pointer-events:none; }
   dialog.setup-dialog.entry #tour-here:has(#tour-human-field:not([hidden])) #tour-difficulty-field { grid-column:1 / -1; }
   dialog.setup-dialog.entry #tour-here .choice.with-icon { min-height:41px; flex-direction:row; gap:8px; }
   dialog.setup-dialog.entry #tour-here .choice-icon svg { height:26px; }
-}
-@media (orientation:landscape) and (min-width:625px) and (max-height:540px) {
-  dialog.setup-dialog.entry .mode-select label.with-icon { flex-direction:row; gap:5px; }
 }
 /* The profile belongs to the device. This first visit has a single decision. */
 dialog.first-nickname[open] { width:min(92vw,434px); padding:30px; overflow:auto; }

@@ -1,8 +1,11 @@
 import { CELLS, layout } from "./rules";
 
+/** The side to move first plays black in every layout, including online. */
+export const PUSH_COLORS: [string, string] = ["#191b20", "#fafbfc"];
+
 /**
  * A small picture of a starting set-up for the setup window's choices: the hexagon of cells as dots, the two sides'
- * marbles in their colours (amber and lapis), on a pale stone plate. Plain SVG, nothing fetched.
+ * marbles in their colours (black and white), on a pale stone plate. Plain SVG, nothing fetched.
  */
 export function layoutPicture(variant: string) {
   const cells = layout(variant),
@@ -16,7 +19,7 @@ export function layoutPicture(variant: string) {
         owner = cells[i];
       return owner === null
         ? `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r=".7" fill="#a8977a"/>`
-        : `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.45" fill="${owner === 0 ? "#e08a1e" : "#2a4fa8"}" stroke="${owner === 0 ? "#8a4a0c" : "#152a60"}" stroke-width=".45"/>`;
+        : `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.45" fill="${PUSH_COLORS[owner]}" stroke="${owner === 0 ? "#090b0e" : "#716d68"}" stroke-width=".45"/>`;
     }).join(""),
     corners = Array.from({ length: 6 }, (_, k) => {
       const a = (k * Math.PI) / 3;

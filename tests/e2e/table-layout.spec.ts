@@ -38,7 +38,7 @@ test("intro: wait for a decoded frame before displaying the film", async ({ page
 async function settings(page: Page, name: string) {
   await selectGame(page, name);
   const d = page.locator("dialog.entry[open]");
-  await expect(d.locator(":scope > h2")).toHaveText(name);
+  await expect(d.locator(".setup-head h2")).toHaveText(name);
   await expect(d.locator(":scope > .setup-note, .feature-copy > p:not(.session-note)")).toHaveCount(0);
   await expect(d.locator("#entry-rules")).toBeVisible();
   return d;
@@ -46,14 +46,22 @@ async function settings(page: Page, name: string) {
 
 test("entry: title and choices without subtitles or puzzle instructions", async ({ page }, info) => {
   await page.goto("/");
+  let firstButton: { width: number; height: number; fill: string } | undefined;
   for (const [id, name] of [
     ["checkers", "체커"], ["gomoku", "오목"], ["yacht", "요트 다이스"],
     ["peg", "페그 솔리테어"], ["mole", "두더지 잡기"], ["tour", "세계마블"],
   ]) {
     const d = await settings(page, name);
     if (id === "peg") await expect(d.locator(".stage-card")).toHaveCount(6);
+    const start = d.getByRole("button", { name: "시작", exact: true });
+    await expect(start).toBeInViewport({ ratio: .99 });
+    const button = await start.evaluate((el: HTMLElement) => ({
+      width: el.offsetWidth, height: el.offsetHeight, fill: getComputedStyle(el).backgroundColor,
+    }));
+    firstButton ??= button;
+    expect(button).toEqual(firstButton);
     if (id === "checkers") {
-      await expect(d.locator(":scope > .eyebrow")).toHaveText("AI 대전");
+      await expect(d.locator(".picked-mode")).toHaveText("AI 대전");
       await d.locator("#entry-rules").click();
       const guide = page.locator("dialog.game-guide[open]");
       await expect(guide).toBeVisible();

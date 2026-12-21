@@ -1,6 +1,7 @@
 import * as T from "three";
 import { Grove } from "../../engine/foliage";
 import { block, glossy, stuff, wood } from "../../engine/scene-utils";
+import { PUSH_COLORS } from "./art";
 import { seeded } from "./board";
 
 type Own = <R extends { dispose(): void }>(resource: R) => R;
@@ -70,14 +71,13 @@ export function gardenRoom(scene: T.Scene, own: Own, rich: boolean) {
   add(lathe([[0, 0.01], [0.58, 0.01], [0.66, 0.06], [0.68, 0.9], [0.6, 1.05], [0.5, 1.12], [0.5, 1.2]], 40), glass, 0, 0, 0, false, jar).renderOrder = 6;
   add(lathe([[0, 1.36], [0.46, 1.36], [0.53, 1.3], [0.53, 1.14], [0, 1.14]].reverse() as [number, number][], 28), paint({ color: "#b78a5e", roughness: 0.95 }), 0, 0, 0, true, jar);
   const spare = new T.InstancedMesh(own(new T.SphereGeometry(0.17, rich ? 16 : 10, rich ? 12 : 8)), own(glossy({ color: "#ffffff", roughness: 0.12 }, 0.8)), 22);
-  const rand = seeded(12),
-    tints = ["#e08a1e", "#2a4fa8", "#c8b27a", "#9fc6c0", "#e08a1e", "#2a4fa8"];
+  const rand = seeded(12);
   for (let i = 0; i < 22; i++) {
     const layer = Math.floor(i / 8),
       a = (i % 8) * (Math.PI / 4) + layer * 0.4,
       r = i % 8 === 7 ? 0 : 0.36;
     spare.setMatrixAt(i, new T.Matrix4().makeTranslation(Math.cos(a) * r + (rand() - 0.5) * 0.06, 0.19 + layer * 0.3, Math.sin(a) * r));
-    spare.setColorAt(i, new T.Color(tints[i % tints.length]));
+    spare.setColorAt(i, new T.Color(PUSH_COLORS[i % 2]));
   }
   spare.castShadow = true;
   jar.add(spare);

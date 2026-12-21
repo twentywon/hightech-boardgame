@@ -12,7 +12,7 @@ async function observeEntries(page: Page) {
       for (const change of changes) for (const node of change.addedNodes) {
         if (node instanceof HTMLDialogElement && node.classList.contains("entry")) count++;
       }
-    }).observe(document.body, { childList: true });
+    }).observe(document.body, { childList: true, subtree: true });
     Object.assign(window, { countEntries: () => count });
   });
   return () => page.evaluate(() => (window as Window & typeof globalThis & { countEntries(): number }).countEntries());

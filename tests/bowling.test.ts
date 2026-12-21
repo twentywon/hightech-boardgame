@@ -17,7 +17,7 @@ import {
   total,
   type State,
 } from "../src/games/bowling/rules";
-import { HEAD, OUT, bowl, createWorld, deepest, rack, settled, step } from "../src/games/bowling/sim";
+import { FALLING, HEAD, LYING, OUT, bowl, createWorld, deepest, pinPose, rack, settled, step } from "../src/games/bowling/sim";
 
 /** A small fixed sequence of numbers in [0, 1), so that racks and hands come out the same each run. */
 function seeded(seed: number) {
@@ -202,10 +202,55 @@ describe("bowling physics", () => {
     expect(gutter.knocked).toEqual([]);
     expect(gutter.world.guttered).toBeGreaterThan(0);
   });
+  it("lets an airborne pin clear another pin that the same slide along the deck would strike", () => {
+    function cross(y: number) {
+      const world = createWorld(rack().slice(0, 2), { x: 0, angle: 0, speed: 8, spin: 0 }),
+        [sliding, still] = world.pins;
+      world.ball.gone = true;
+      Object.assign(sliding, { x: -0.31, d: HEAD, hit: true, mode: LYING, tx: 1, y, vx: 2 });
+      Object.assign(still, { x: 0, d: HEAD, mode: LYING, td: 1 });
+      for (let i = 0; i < 60; i++) step(world);
+      return still;
+    }
+    expect(cross(0).vx).toBeGreaterThan(0);
+    expect(cross(0.26).hit).toBe(false);
+  });
+  it("keeps falling after a momentary stop, rebounds across a pin and only then rests on it", () => {
+    const world = createWorld(rack().slice(0, 2), { x: 0, angle: 0, speed: 8, spin: 0 }),
+      [falling, down] = world.pins;
+    world.ball.gone = true;
+    Object.assign(falling, { x: -0.29, d: HEAD, hit: true, mode: FALLING, tx: 1 });
+    Object.assign(down, { x: 0, d: HEAD, mode: LYING, td: 1 });
+    expect(settled(world)).toBe(false);
+    falling.wx = 4;
+    let rebound = false,
+      overlap = 0;
+    while (!settled(world)) {
+      step(world);
+      rebound ||= falling.wx < 0;
+      overlap = Math.max(overlap, deepest(world));
+    }
+    expect(rebound).toBe(true);
+    expect(overlap).toBeLessThan(0.05);
+    expect(world.time).toBeLessThan(1);
+    expect(falling.held).toBe(true);
+    expect(pinPose(falling).lean).toBeLessThan(Math.PI / 2);
+  });
+  it("sweeps away dead pins and starts the spare with just the survivors at their settled spots", () => {
+    const first = bowl(rack(), { x: 0, angle: 0, speed: 8, spin: 0 });
+    const spare = createWorld(first.left, { x: 0, angle: 0, speed: 8, spin: 0 });
+    expect(first.knocked.length).toBeGreaterThan(0);
+    expect(spare.pins.length).toBeGreaterThan(0);
+    expect(spare.pins.map(({ id, x, d, m }) => ({ id, x, d, m }))).toEqual(first.left);
+    for (const p of spare.pins) {
+      expect(first.knocked).not.toContain(p.id);
+      expect(pinPose(p).lean).toBe(0);
+    }
+  });
   it("never lets a pin pass through another pin or the ball", () => {
     const random = seeded(11);
     let worst = 0;
-    for (let k = 0; k < 24; k++) {
+    for (let k = 0; k < 32; k++) {
       const spin = k % 3,
         x = (random() - 0.5) * 0.6,
         target = (random() - 0.5) * 0.4,
@@ -216,7 +261,7 @@ describe("bowling physics", () => {
         if (world.ball.d > HEAD - 1) worst = Math.max(worst, deepest(world));
       }
     }
-    expect(worst).toBeLessThan(0.5);
+    expect(worst).toBeLessThan(0.1);
   });
 });
 

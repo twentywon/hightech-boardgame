@@ -6,7 +6,7 @@ import { TableView, ringMesh, type Spot as TapSpot, type TableSubject } from "..
 import { MASK, RETURN, ROOF, ballSkin, bowlingBall, buildAlley, holeParts, pinParts, type Alley } from "./alley";
 import { BALL_Z, CHASE, START_X, bowlerCamera, swipe, zOf } from "./layout";
 import { FRAMES, SPIN, SPIN_NAMES, START_MIN, marksOf, runningScores, throwMove, throwOf, total, type State } from "./rules";
-import { BALL_R, DECK_END, DT, GUTTER, HEAD, LANE_HALF, LYING, OUT, PIN_H, ROW, START_D, createWorld, path, settled, step, type Pin, type Spot, type World } from "./sim";
+import { BALL_R, DECK_END, DT, GUTTER, HEAD, FALLING, KICK, LANE_HALF, LYING, OUT, PIN_H, PIT_END, ROW, START_D, createWorld, path, pinPose, settled, step, type Pin, type Spot, type World } from "./sim";
 
 export const BOWLING_COLORS: [string, string] = ["#2f6cf0", "#f0702f"];
 /** The swirls of the two sides' balls. */
@@ -25,18 +25,28 @@ const slotOf = (k: number) => ({ x: RETURN.x, y: BALL_R + 0.07, z: RETURN.z + 0.
 const ease = (p: number) => p * p * (3 - 2 * p);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
-/** A pin's pose on the screen: where it stands or lies, how it leans. */
-interface Pose {
-  id: number;
-  mode: number;
-  x: number;
-  d: number;
-  tx: number;
-  td: number;
-  y: number;
+type Pose = ReturnType<typeof pinPose> & { sweptAt?: number };
+const upright = (s: Spot): Pose => ({ id: s.id, mode: 0, x: s.x, d: s.d, ux: 0, ud: 1, lean: 0, y: 0 });
+/** Once a pin clears the lip, carry its velocity into the pit. Always start at the last simulation pose,
+ * even on a slow device where a frame skipped from the rack to the pit. */
+function flyingPose(p: Pin, time: number): Pose {
+  const pose = pinPose(p);
+  if (!p.exit) return pose;
+  const t = time - p.exit.at;
+  if (t >= 0.45) return pose;
+  pose.mode = p.exit.lying ? LYING : FALLING;
+  pose.x = clamp(pose.x + p.vx * t, -KICK + 0.05, KICK - 0.05);
+  pose.d = Math.min(PIT_END - 0.15, pose.d + p.vd * t);
+  pose.y += p.vy * t - 4.905 * t * t;
+  if (p.exit.lying) {
+    const angle = Math.atan2(pose.ud, pose.ux) + p.wx * t;
+    pose.ux = Math.cos(angle);
+    pose.ud = Math.sin(angle);
+  } else {
+    pose.lean += clamp(p.wx * pose.ux + p.wd * pose.ud, -14, 14) * t;
+  }
+  return pose;
 }
-const poseOf = (p: Pin): Pose => ({ id: p.id, mode: p.mode, x: p.x, d: p.d, tx: p.tx, td: p.td, y: p.y });
-const upright = (s: Spot): Pose => ({ id: s.id, mode: 0, x: s.x, d: s.d, tx: 0, td: 0, y: 0 });
 /** What the pinsetter does after a ball: clear the deck and set a full rack, or lift the pins standing, sweep the rest and set them down again. */
 interface Reset {
   start: number;
@@ -74,7 +84,6 @@ export class BowlingView extends TableView<State> {
   private world: World | null = null;
   private rolling = false;
   private restedAt = 0;
-  private outAt = new Map<number, number>();
   private reset: Reset | null = null;
   private shift = 0;
   private ticker = 0;
@@ -525,7 +534,6 @@ export class BowlingView extends TableView<State> {
     this.startX[side] = t.x;
     this.world = createWorld(before.standing, t);
     this.rolling = true;
-    this.outAt.clear();
     this.restedAt = 0;
     this.sounded = { start: false, struck: false, gutter: false, gone: false, knocks: 0, at: 0 };
     this.shift = 0;
@@ -559,8 +567,13 @@ export class BowlingView extends TableView<State> {
   /** The throw, in step with the clock: the ball, the pins, the eye going after the ball, and what is heard. */
   private run(now: number) {
     const world = this.world!,
-      due = Math.floor((now - this.worldStart) / (DT * 1000));
-    while (world.steps < due && !settled(world)) step(world);
+      elapsed = (now - this.worldStart) / 1000;
+    // Briefly slow the impact, then glide back to real time. Only the playback clock changes:
+    // rules, replay and both players still solve exactly the same fixed steps.
+    while (world.struck < 0 && world.time + DT <= elapsed && !settled(world)) step(world);
+    const afterHit = world.struck < 0 ? 0 : clamp(elapsed - world.struck, 0, 0.9),
+      due = elapsed - 0.7 * afterHit * (1 - afterHit / 1.8);
+    while (world.time + DT <= due && !settled(world)) step(world);
     const ball = world.ball,
       mesh = this.balls[this.state?.last?.side ?? 0];
     // What is heard: the roll, the drop into the gutter, the crash of the pins, the knocks after.
@@ -600,7 +613,7 @@ export class BowlingView extends TableView<State> {
     // Past the deck it drops into the pit.
     mesh.position.set(x, y - Math.min(0.35, Math.max(0, ball.d - DECK_END) * 0.9), z);
     mesh.visible = !ball.gone;
-    world.pins.forEach((p) => this.pose(this.pins[p.id - 1], poseOf(p), now));
+    world.pins.forEach((p) => this.pose(this.pins[p.id - 1], flyingPose(p, due)));
     // The eye goes after the ball, as far as before the pins.
     this.shift = Math.max(this.shift, Math.min(CHASE, ball.d - START_D - 1.2));
     this.look();
@@ -609,36 +622,11 @@ export class BowlingView extends TableView<State> {
     if (now - this.restedAt >= HOLD) this.finishRoll(now);
   }
   /** Lays a pin as a pose says: standing on its foot, leaning, or lying on the deck; gone into the pit, it drops out of sight. */
-  private pose(mesh: T.Mesh, p: Pose, now: number) {
-    mesh.visible = true;
-    if (p.mode === OUT) {
-      if (!this.outAt.has(p.id)) this.outAt.set(p.id, now);
-      const fell = (now - this.outAt.get(p.id)!) / 1000;
-      mesh.position.y = Math.max(-0.45, mesh.position.y - fell * fell * 4);
-      mesh.visible = fell < 0.5;
-      return;
-    }
-    let foot: [number, number],
-      lean: number,
-      ux: number,
-      ud: number,
-      height = p.y;
-    if (p.mode === LYING) {
-      ux = p.tx;
-      ud = p.td;
-      foot = [p.x - ux * PIN_H * 0.5, p.d - ud * PIN_H * 0.5];
-      // On its belly and its head, the foot a little off the deck.
-      lean = Math.PI / 2 + 0.12;
-      height += 0.075;
-    } else {
-      lean = Math.hypot(p.tx, p.td);
-      ux = lean > 1e-6 ? p.tx / lean : 1;
-      ud = lean > 1e-6 ? p.td / lean : 0;
-      foot = [p.x, p.d];
-    }
-    mesh.position.set(foot[0], height, zOf(foot[1]));
-    // Turned about the level line across the way it leans: upright goes over toward (ux, 0, −ud).
-    mesh.quaternion.setFromAxisAngle(new T.Vector3(-ud, 0, -ux).normalize(), lean);
+  private pose(mesh: T.Mesh, p: Pose) {
+    mesh.visible = p.mode !== OUT && p.y > -0.45;
+    if (!mesh.visible) return;
+    mesh.position.set(p.x, p.y, zOf(p.d));
+    mesh.quaternion.setFromAxisAngle(new T.Vector3(-p.ud, 0, -p.ux), p.lean);
   }
   /** The pins have rested: the pinsetter takes over, the eye stays a moment, then comes back. */
   private finishRoll(now: number) {
@@ -647,7 +635,7 @@ export class BowlingView extends TableView<State> {
     this.rolling = false;
     this.settleNow();
     // A full rack is set after the frame (or a strike or a spare in the tenth); else the pins standing are set down again.
-    this.reset = { start: now, full: !!state.last?.reset, after: world.pins.map(poseOf), thrown: state.last?.side ?? 0, final: state.winner !== null };
+    this.reset = { start: now, full: !!state.last?.reset, after: world.pins.map(pinPose), thrown: state.last?.side ?? 0, final: state.winner !== null };
     this.world = null;
     this.place(state);
     this.onSettled();
@@ -696,13 +684,13 @@ export class BowlingView extends TableView<State> {
         next = state.standing.find((s) => s.id === id);
       if (keep && next && standing.has(id) && before && before.mode === 0) {
         // Standing: taken up with the table and set down again where it stood.
-        this.pose(mesh, upright(next), now);
+        this.pose(mesh, upright(next));
         mesh.position.y = carried ? setterY - reach : 0;
         return;
       }
       if (!keep && at >= 1.2 && next) {
         // The new rack, hanging under the table as it comes down.
-        this.pose(mesh, upright(next), now);
+        this.pose(mesh, upright(next));
         mesh.position.y = carried ? setterY - reach : 0;
         mesh.visible = setterY - reach < MASK.bottom;
         return;
@@ -712,14 +700,11 @@ export class BowlingView extends TableView<State> {
         return;
       }
       // Dead wood (and, at a frame's end, everything on the deck) is pushed back by the bar and drops into the pit.
-      const p = { ...before },
-        front = p.mode === LYING ? p.d - Math.abs(p.td) * PIN_H * 0.5 : p.d;
-      if (barY < 0.4 && front < barD + 0.05 && sweepOut > 0 && sweepBack === 0) p.d += barD + 0.05 - front;
-      if (p.mode !== OUT && p.d > DECK_END + 0.03) p.mode = OUT;
-      this.pose(mesh, p, now);
-      if (p.mode === OUT && mesh.visible) mesh.position.y = Math.min(mesh.position.y, 0);
-      before.d = p.d;
-      before.mode = p.mode;
+      const front = before.d + Math.min(0, before.ud * PIN_H * Math.sin(before.lean));
+      if (barY < 0.4 && front < barD + 0.05 && sweepOut > 0 && sweepBack === 0) before.d += barD + 0.05 - front;
+      if (before.d > DECK_END + 0.03) before.sweptAt ??= at;
+      const drop = before.sweptAt === undefined ? 0 : at - before.sweptAt;
+      this.pose(mesh, { ...before, y: before.y - 4.905 * drop * drop });
     });
     // The ball comes back up through the return and rolls onto its rails; the next ball is carried to the approach.
     this.returning(at, r.thrown, state);
@@ -772,7 +757,7 @@ export class BowlingView extends TableView<State> {
     this.pins.forEach((mesh, k) => {
       const s = standing.get(k + 1);
       mesh.visible = !!s;
-      if (s) this.pose(mesh, upright(s), performance.now());
+      if (s) this.pose(mesh, upright(s));
     });
     this.sweepBar.position.set(0, SWEEP.up, zOf(SWEEP.d));
     this.setter.position.set(0, SETTER.up, zOf(SETTER.d));

@@ -55,6 +55,7 @@ test("anchored player list, illustrated mode preview and direct return to the gr
     await expect(sheet.locator("#choose-goal")).toHaveText(gameGuides[id].goal);
     await sheet.locator("img").evaluate(img => (img as HTMLImageElement).decode());
     await capture("preview-"+id);
+    const preview = await sheet.locator("img").getAttribute("src");
     const bubble = (await sheet.locator(".mode-head").boundingBox())!;
     const modes = (await sheet.locator(".mode-choices").boundingBox())!;
     const photo = (await sheet.locator("img").boundingBox())!;
@@ -67,6 +68,12 @@ test("anchored player list, illustrated mode preview and direct return to the gr
     await sheet.locator('button[data-play="'+mode+'"]').click();
     await expect(entry).toHaveAttribute("data-play",mode);
     await settle();
+    expect(await firstCard!.evaluate(card => card.isConnected)).toBe(true);
+    await expect(page.locator("main.entry-backdrop, main.game-layout, #board")).toHaveCount(0);
+    await expect(entry.locator(".setup-head h2")).toHaveText(title);
+    expect(await entry.locator(".mode-preview").getAttribute("src")).toBe(preview);
+    await expect(entry.locator(".picked-mode")).toHaveText(mode === "ai" ? "AI 대전" : mode === "local" ? "로컬 멀티" : "온라인 방 만들기");
+    await expect(entry.locator(".setup-head")).toBeInViewport({ratio:.98});
     await expect(entry.locator("#setup-cancel")).toHaveText("나가기");
     await expect(button("시작")).toBeInViewport({ratio:.98});
     if (mode==="net") await expect(entry.locator("#so-camps")).toBeHidden();

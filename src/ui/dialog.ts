@@ -199,21 +199,15 @@ export function setupDialog(fill: (host: HTMLElement) => void) {
   d.showModal();
   return d;
 }
-/**
- * The window a game is entered through from the collection (the user asked: a game is entered at once and its
- * settings come up over it in a window, instead of a panel in the collection). `content` is the game's setup as the
- * collection laid it, carried into the window with its handlers, under the game's `title`; the page behind shows the
- * game's own table. Its start (the setup's own, 테이블에 앉기 and the rest) sits down once, with what was chosen;
- * 다른 게임 (it said 컬렉션으로 before the user asked), Escape or the browser's back go back to the collection through `back`. Its panel carries `game-stage`
- * and the old region name (`label`), so readers and tests find the setup where they did.
- */
-export function entryDialog(title: string, label: string, content: Node[], back: () => void, rules?: () => void) {
-  document.querySelector("dialog")?.remove();
+/** A second step in the collection. Retain the game's live form and its listeners. */
+export function entryDialog(app: HTMLElement, head: HTMLElement, panel: HTMLElement, back: () => void, rules?: () => void) {
   const d = document.createElement("dialog");
   d.className = "setup-dialog entry";
-  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES</div><h2></h2><div class="dialog-body setup-host game-stage" role="region"></div><div class="dialog-actions entry-actions"><button id="setup-cancel">나가기</button></div>`;
-  d.querySelector("h2")!.textContent = title;
-  // The game's 게임 방법 opens over this window and comes back to it when closed (the user asked for it here).
+  if (panel.dataset.play) d.dataset.play = panel.dataset.play;
+  d.setAttribute("aria-labelledby", "setup-title");
+  d.innerHTML = `<div class="entry-panel"><div class="dialog-body setup-host game-stage" role="region"></div>
+    <div class="dialog-actions entry-actions"><button id="setup-cancel">나가기</button></div></div>`;
+  d.prepend(head);
   if (rules) {
     const button = document.createElement("button");
     button.type = "button";
@@ -221,18 +215,18 @@ export function entryDialog(title: string, label: string, content: Node[], back:
     button.className = "entry-rules";
     button.textContent = "게임 방법";
     button.onclick = rules;
-    d.querySelector("h2")!.after(button);
+    head.append(button);
   }
   const host = d.querySelector<HTMLElement>(".setup-host")!;
-  host.setAttribute("aria-label", label);
-  host.append(...content);
+  host.setAttribute("aria-label", `${head.querySelector("h2")!.textContent} 대국 설정`);
+  host.append(panel);
   // Stage grids keep their start button in the fixed action row.
   const actions = d.querySelector<HTMLElement>(".dialog-actions")!;
   host.querySelectorAll("[data-entry-action]").forEach((button) => {
     button.textContent = "시작";
     actions.append(button);
   });
-  document.body.append(d);
+  app.append(d);
   buttonize(host);
   // The start (the setup's primary buttons: 테이블에 앉기, 킥오프 and the rest) is shown at the right end of the row of
   // 다른 게임, which stays put under the setup however far it scrolls (the user asked).

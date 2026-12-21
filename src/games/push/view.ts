@@ -6,7 +6,8 @@ import { TableView, ringMesh, type Spot } from "../table/view";
 import { COMPLAINTS, COUNT, complaint, judge, lineOf, step, type State } from "./rules";
 import { ARROW, DIR_XZ, FRAME_CORNER, GUTTER_Y, MARBLE_R, PICK_Y, PLATEAU, REST_Y, STEP, TOP, arrowAt, bowlSlot, cellAt, gutterAt, pushSubject } from "./layout";
 import { buildBoard } from "./board";
-import { PUSH_COLORS, marbleKit } from "./marbles";
+import { PUSH_COLORS } from "./art";
+import { marbleKit } from "./marbles";
 import { gardenRoom } from "./room";
 
 /** Spots of the direction arrows are numbered from here: `ARROWS + dir`. */
@@ -55,7 +56,7 @@ function arrowShape(length: number, width: number) {
   return new T.ShapeGeometry(s).rotateX(-Math.PI / 2);
 }
 /**
- * 아발론's table: a turned stone board with 61 cups and a gutter round it, amber glass and lapis marbles, and a
+ * 아발론's table: a turned stone board with 61 cups and a gutter round it, black and white marbles, and a
  * bowl at either corner for the marbles pushed off. The view does the choosing itself: a press on one's own marble
  * picks it, a press on another in line (or a drag across them) makes a group of up to three, and a press on a cell
  * or on one of the six arrows round the group makes the move, reported whole through `onMove` (a refused one is told
@@ -223,7 +224,7 @@ export class PushView extends TableView<State> {
     });
     this.trail.count = left.length;
     this.trail.instanceMatrix.needsUpdate = true;
-    (this.trail.material as T.MeshBasicMaterial).color.set(PUSH_COLORS[last.side]).lerp(new T.Color("#ffffff"), 0.35);
+    (this.trail.material as T.MeshBasicMaterial).color.set(PUSH_COLORS[last.side]);
   }
   sync(state: State, animate = true) {
     if (state !== this.state) {
@@ -454,7 +455,7 @@ export class PushView extends TableView<State> {
     });
     this.ghost.count = group.length;
     this.ghost.instanceMatrix.needsUpdate = true;
-    (this.ghost.material as T.MeshBasicMaterial).color.set(PUSH_COLORS[state.turn]).lerp(new T.Color("#ffffff"), 0.4);
+    (this.ghost.material as T.MeshBasicMaterial).color.set(PUSH_COLORS[state.turn]);
   }
   /** The directions in which the chosen group would go to (or push) the marble on `cell`. */
   private directionsTo(cell: number) {

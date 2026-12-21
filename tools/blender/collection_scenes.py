@@ -1,5 +1,7 @@
 
 """Small, individually staged scenes for the collection. Each view uses the same studio."""
+import board_scenes
+import piece_scenes
 from miniature_kit import (
     amber, ball, blue, box, cord, cos, dice, disc, gold, green, grey, ice, ink, maple,
     orange, pi, pink, polygon, pose, purple, red, ring, segment, silver, sin, soccer_ball,
@@ -14,6 +16,10 @@ def scene(name, elevation, azimuth=.19):
         SCENES[name] = ((elevation, azimuth), draw)
         return draw
     return register
+
+
+board_scenes.register(scene)
+piece_scenes.register(scene)
 
 
 def eyes(dx, y, z, r, x=0):
@@ -255,18 +261,23 @@ def conquest():
         dice(0,0,0,white,.999,5,right=1)
 
 
-@scene("marble-push", 1.002, .09)
+@scene("marble-push", .86, .182)
 def abalone():
-    for c,z,r,d in [(walnut,.112,1.571,.247),("974b21",.211,1.517,.177),("d6a067",.291,1.368,.077)]:
-        disc(c,0,0,z,r,d,.044,6).rotation_euler.z=pi/6
-    for j in range(-3,4):
-        for i in range(-3,4):
-            if abs(i+j)>3:
+    # A small cut of the stone playing surface. Three in a row push two towards the rim.
+    for c, z, r, d in [("42322c", .128, 1.68, .247), (gold, .243, 1.666, .049),
+                        ("b98a55", .304, 1.65, .104), ("e1c29c", .36, 1.56, .095)]:
+        disc(c, 0, 0, z, r, d, .048, 6).rotation_euler.z = pi/6
+    for j in range(-2, 3):
+        for i in range(-2, 3):
+            if abs(i + j) > 2:
                 continue
-            x,y=(i+j*.5)*.38,j*.329
-            disc("84502d",x,y,.334,.155,.011,.007,24)
-            if abs(j)>=2 or j==1 and i==0 or j==-1 and i in (0,1) or i==j==0:
-                ball("12379a" if j>0 else "f98c16",x,y,.466,.182)
+            x, y = (i+j*.5)*.588, j*.509
+            disc("95603a", x, y, .411, .24, .014, .006)
+            disc("74472f", x, y, .419, .205, .009, .004)
+            if j == 0 or (j, i) in [(-1, 0), (-1, -1), (-2, 1), (1, 0), (1, 1), (2, 0)]:
+                black = j < 0 or (j == 0 and i <= 0)
+                ball("101119" if black else "fffdfa", x, y, .608, .285)
+
 
 def hero(c, face):
     skin = "ffc188"
@@ -515,15 +526,15 @@ def knight():
     for i,j in [(1.5,-.5),(.5,1.5)]:
         disc(teal,i*.581,j*.581,.273,.123,.051)
     with pose(-.284,-.244,.255):
-        disc(white,0,0,.131,.51,.247,.081)
+        disc("0d1017",0,0,.131,.51,.247,.081)
         disc(gold,0,0,.272,.421,.099)
         with pose(0,.186,.263,pitch=pi/2):
-            polygon(white,[(-.394,0),(.29,0),(.104,.384),(.203,.58),(.443,.429),(.652,.508),
+            polygon("0d1017",[(-.394,0),(.29,0),(.104,.384),(.203,.58),(.443,.429),(.652,.508),
                            (.679,.681),(.326,1.077),(.347,1.392),(.112,1.243),(-.16,1.336),
                            (-.175,1.111),(-.433,.851),(-.513,.583),(-.57,.186)],.456,0,.045)
-            cord("ac602c",[(-.097,1.183,.462),(-.41,.881,.462),(-.58,.36,.462)],.068)
-            disc(ink,.235,.931,.463,.058,.026)
-            disc(walnut,.561,.644,.464,.04,.024)
+            cord("313544",[(-.097,1.183,.462),(-.41,.881,.462),(-.58,.36,.462)],.068)
+            disc(gold,.235,.931,.463,.058,.026)
+            disc(grey,.561,.644,.464,.04,.024)
 
 
 @scene("turning-maze", .889, .184)

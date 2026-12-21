@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 /** Choose a mode and return whether the game offers additional settings. */
 export async function selectGame(page: Page, name = "오목", mode: "ai" | "local" | "net" = "ai") {
-  if (await page.locator("main.game-layout, main.entry-backdrop").count())
+  if (await page.locator("main.game-layout, main.entry-backdrop, dialog.entry[open]").count())
     await page.evaluate(() => {
       const leave = document.querySelector<HTMLButtonElement>("dialog.entry[open] #setup-cancel, dialog.net-lobby[open] #net-cancel");
       if (leave) return leave.click();

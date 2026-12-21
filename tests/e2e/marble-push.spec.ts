@@ -56,7 +56,8 @@ test("marble push: a group chosen by taps moves in line, a refusal is told, and 
     dialog = page.locator("dialog.entry");
   await dialog.locator(".choice[data-value='standard']").click();
   await sitDown(page);
-  await expect(page.locator("#turn")).toContainText("호박 (플레이어 1) 차례");
+  await expect(page.locator("#turn")).toContainText("흑 (플레이어 1) 차례");
+  await page.screenshot({ path: info.outputPath("black-white.png") });
   // A tap on the other side's marble is refused in words.
   await tapCell(page, 0, -2, mobile);
   await expect(page.locator("#turn")).toContainText("상대 구슬은 고를 수 없습니다");
@@ -74,7 +75,7 @@ test("marble push: a group chosen by taps moves in line, a refusal is told, and 
   expect(after[at(-1, 3)]).toBe(".");
   expect(after[at(-1, 1)]).toBe("0");
   expect(after).not.toBe(before);
-  await expect(page.locator("#turn")).toContainText("청금석 (플레이어 2) 차례");
+  await expect(page.locator("#turn")).toContainText("백 (플레이어 2) 차례");
   // Side 1 takes three of its own sideways with the arrow.
   await tapCell(page, 0, -2, mobile);
   await tapCell(page, 2, -2, mobile);
