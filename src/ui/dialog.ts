@@ -1,4 +1,3 @@
-import { moveMenu } from "./menu-motion";
 import { games } from "../core/catalog";
 import { choiceIcon, modeIcon } from "./choice-icons";
 import { shownGuide } from "./guide";
@@ -199,15 +198,18 @@ export function setupDialog(fill: (host: HTMLElement) => void) {
   d.showModal();
   return d;
 }
-/** A second step in the collection. Retain the game's live form and its listeners. */
-export function entryDialog(app: HTMLElement, head: HTMLElement, panel: HTMLElement, back: () => void, rules?: () => void) {
-  const d = document.createElement("dialog");
-  d.className = "setup-dialog entry";
+/** Fill the right pane without replacing the open dialog or the game's live form. */
+export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, rules?: () => void) {
+  d.classList.remove("mode-sheet");
+  d.classList.add("setup-dialog", "entry");
   if (panel.dataset.play) d.dataset.play = panel.dataset.play;
-  d.setAttribute("aria-labelledby", "setup-title");
-  d.innerHTML = `<div class="entry-panel"><div class="dialog-body setup-host game-stage" role="region"></div>
-    <div class="dialog-actions entry-actions"><button id="setup-cancel">나가기</button></div></div>`;
-  d.prepend(head);
+  const body = document.createElement("div");
+  body.className = "entry-panel";
+  body.innerHTML = `<div class="dialog-body setup-host game-stage" role="region"></div>
+    <div class="dialog-actions entry-actions"><button id="setup-cancel">나가기</button></div>`;
+  d.querySelector(".mode-content")!.append(body);
+  const head = d.querySelector(".mode-title")!;
+  head.querySelector("#entry-rules")?.remove();
   if (rules) {
     const button = document.createElement("button");
     button.type = "button";
@@ -226,7 +228,6 @@ export function entryDialog(app: HTMLElement, head: HTMLElement, panel: HTMLElem
     button.textContent = "시작";
     actions.append(button);
   });
-  app.append(d);
   buttonize(host);
   // The start (the setup's primary buttons: 테이블에 앉기, 킥오프 and the rest) is shown at the right end of the row of
   // 다른 게임, which stays put under the setup however far it scrolls (the user asked).
@@ -235,7 +236,7 @@ export function entryDialog(app: HTMLElement, head: HTMLElement, panel: HTMLElem
   // changes) closes the window before its own handler runs: a table that starts under an open window holds its
   // buttons and its computer, as it does under any window. The window stays in the page while the handler runs,
   // for the choices are read from its form; a game that asks its stage next has already put its own in its place.
-  d.addEventListener(
+  body.addEventListener(
     "click",
     (event) => {
       if (!(event.target instanceof Element) || !event.target.closest("button.primary") || !d.open) return;
@@ -244,18 +245,4 @@ export function entryDialog(app: HTMLElement, head: HTMLElement, panel: HTMLElem
     },
     true,
   );
-  const leave = () => moveMenu("back", () => {
-    if (!d.open) return;
-    d.close();
-    d.remove();
-    back();
-  });
-  d.querySelector<HTMLButtonElement>("#setup-cancel")!.onclick = leave;
-  d.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    leave();
-  });
-  d.showModal();
-  return d;
 }
-

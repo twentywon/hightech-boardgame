@@ -79,47 +79,43 @@ export function bindCollection(root: HTMLElement, pick: (id: string) => void) {
 const names = { ai: "AI 대전", local: "로컬 멀티", net: "온라인 방 만들기" };
 export type Play = keyof typeof names;
 
-export function chooseMode(app: HTMLElement, id: string, modes: Play[], enter: (choice: Play) => void) {
-  if (modes.length === 1) return moveMenu("setup", () => enter(modes[0]));
+/** Keep the photo, description and mode buttons mounted while the form changes. */
+export function playSheet(id: string, back: () => void, modes: Play[] = [], select?: (play: Play) => void) {
   const game = titles.find(g => g.id === id)!;
   const dialog = document.createElement("dialog");
-  dialog.className = "mode-sheet mode-reveal";
+  dialog.className = "play-sheet mode-sheet mode-reveal";
   dialog.setAttribute("aria-labelledby", "choose-title");
+  dialog.setAttribute("aria-describedby", "choose-goal");
   dialog.innerHTML = `<div class="mode-head">
     <img alt="" class="mode-preview">
-    <div class="mode-copy"><h2 id="choose-title">${game.name}</h2><p id="choose-goal"></p></div>
-    <button aria-label="닫기">${icon('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div>
-    <div class="mode-choices">${modes.map(m => `<button data-play="${m}"><span>${modeIcon(m)}</span>${names[m]}</button>`).join("")}</div>`;
+    <div class="mode-copy"><div class="mode-title"><h2 id="choose-title">${game.name}</h2></div>
+      <p id="choose-goal"></p></div>
+    <button class="mode-close" aria-label="닫기">${icon('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div>
+    <div class="mode-content">${modes.length ? `<div class="mode-choices" role="group" aria-label="대전 방식">
+      ${modes.map(m => `<button data-play="${m}" aria-pressed="false"><span>${modeIcon(m)}</span>${names[m]}</button>`).join("")}
+    </div>` : ""}</div>`;
   dialog.querySelector("img")!.src = thumb(id) ?? game.model;
   dialog.querySelector("#choose-goal")!.textContent = gameGuides[id]?.goal ?? "";
-  dialog.setAttribute("aria-describedby", "choose-goal");
-  const remove = () => { dialog.close(); dialog.remove(); };
-  const close = () => moveMenu("dismiss", remove);
+  const close = () => moveMenu(() => {
+    if (!dialog.open) return;
+    dialog.close();
+    dialog.remove();
+    if (dialog.classList.contains("entry")) back();
+  });
   dialog.oncancel = e => { e.preventDefault(); close(); };
   dialog.onclick = e => {
+    if (e.target instanceof Element && e.target.closest("#setup-cancel, .mode-close")) return close();
     if (e.target !== dialog) return;
     const box = dialog.getBoundingClientRect();
     if (e.clientY < box.top || e.clientY > box.bottom || e.clientX < box.left || e.clientX > box.right) close();
   };
-  dialog.querySelector<HTMLButtonElement>(".mode-head button")!.onclick = close;
-  dialog.querySelectorAll<HTMLButtonElement>("[data-play]").forEach(button => {
-    button.onclick = () => moveMenu("setup", () => {
-      remove();
-      enter(button.dataset.play as Play);
-    });
+  const buttons = dialog.querySelectorAll<HTMLButtonElement>(".mode-choices button");
+  buttons.forEach(button => {
+    button.onclick = () => {
+      if (!dialog.open || button.getAttribute("aria-pressed") === "true") return;
+      buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      select?.(button.dataset.play as Play);
+    };
   });
-  app.append(dialog);
-  dialog.showModal();
-}
-
-/** The compact header repeats the selected game and the mode tile, in the same order. */
-export function setupHeading(id: string, choice?: Play) {
-  const game = titles.find(g => g.id === id)!;
-  const head = document.createElement("div");
-  head.className = "mode-head setup-head";
-  head.innerHTML = `<img alt="" class="mode-preview">
-    <div class="mode-copy"><h2 id="setup-title">${game.name}</h2>
-      ${choice ? `<span class="picked-mode">${modeIcon(choice)}${names[choice]}</span>` : ""}</div>`;
-  head.querySelector("img")!.src = thumb(id) ?? game.model;
-  return head;
+  return dialog;
 }

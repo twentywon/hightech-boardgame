@@ -272,6 +272,13 @@ export class Sound {
   tap() {
     this.tone("triangle", 780, 160, 0, 0.1, 0.07);
   }
+  /** A soft tap and a rising bell as the game options open. No game samples needed. */
+  menuOpen() {
+    if (!this.enabled) return;
+    this.unlock(false);
+    this.tone("triangle", 460, 392, 0, 0.085, 0.055);
+    this.bell(587.33, 0.042, 0.13, 0.044);
+  }
   /** Plays one recording; false when it is not ready. */
   private recording(name: string, volume: number, rate = 1, at = 0) {
     const c = this.context,

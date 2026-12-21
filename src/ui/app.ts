@@ -1,6 +1,5 @@
 import { escapeHtml } from "./text";
-import { moveMenu } from "./menu-motion";
-import { bindCollection, chooseMode, collectionMarkup, setupHeading, type Play } from "./collection";
+import { bindCollection, collectionMarkup, playSheet, type Play } from "./collection";
 import { handheld } from "./soccer-room";
 import { settingsButton, personalSettings } from "./personal";
 import { autoQuality } from "../engine/quality";
@@ -548,15 +547,28 @@ type GameId = NonNullable<GameSelection>;
 
 function pickGame(id: GameId) {
   const config = pointGames[id]?.config;
-  if (config?.solo || id === "spider" || id === "klondike" || id === "freecell") return moveMenu("setup", () => enter(id));
+  const solo = config?.solo || id === "spider" || id === "klondike" || id === "freecell";
   const modes: Play[] = ["ai"];
   if (!config?.computerOnly && !((id === "soccer" || id === "gravity-soccer") && handheld())) modes.push("local");
   if (!config || config.net) modes.push("net");
-  chooseMode(app, id, modes, play => enter(id, modes.length > 1 ? play : undefined));
+  if (solo || modes.length === 1) return enter(id);
+  const sheet = playSheet(id, leave, modes, play => enter(id, sheet, play));
+  openSheet(sheet);
+}
+
+function openSheet(sheet: HTMLDialogElement, panel?: HTMLElement, rules?: () => void) {
+  // Keep the form connected when its native selects become buttons.
+  if (!sheet.isConnected) app.append(sheet);
+  if (panel) entryDialog(sheet, panel, rules);
+  if (sheet.open) return;
+  sheet.showModal();
+  sound.menuOpen();
 }
 
 /** Apply the chosen mode through each game's own form before showing its remaining options. */
-function enter(id: GameId, play?: Play) {
+function enter(id: GameId, sheet?: HTMLDialogElement, play?: Play) {
+  // Drop the previous form before binding the next one by ID. Keep the mode buttons focused.
+  sheet?.querySelector(".entry-panel")?.remove();
   if (id === "gomoku") {
     mode = "ai";
     wantWifi = false;
@@ -579,13 +591,15 @@ function enter(id: GameId, play?: Play) {
   }, true);
   const start = onlyStart(panel);
   if (start) {
+    sheet?.close();
+    sheet?.remove();
     panel.hidden = true;
     start.click();
     panel.remove();
     return;
   }
   const rules = id === "gomoku" ? showRules : (tableController ?? spider ?? patience)?.rules;
-  entryDialog(app, setupHeading(id, play), panel, leave, rules);
+  openSheet(sheet ?? playSheet(id, leave), panel, rules);
 }
 
 function roomBackdrop(shot?: string) {

@@ -2314,7 +2314,7 @@ dialog .dialog-body:has(.result-art) { overflow-x:hidden; }
 #board[data-paused="true"] canvas { filter: saturate(0.5) brightness(0.68); transition: filter 0.15s; }
 
 /* ── Stages chosen from pictures, in the new-game window ────────────────── */
-dialog.setup-dialog:has(.stage-grid) { width:min(94vw, 640px); }
+dialog.setup-dialog:not(.entry):has(.stage-grid) { width:min(94vw, 640px); }
 /* Equal cards, with a centred last row even when the number of stages is odd. */
 dialog .stage-grid {
   --columns: 3;
@@ -2339,7 +2339,7 @@ dialog .stage-art svg { display:block;width:100%;height:100%; }
 dialog .stage-card b { margin-top:6px;font-size:15px; }
 dialog .stage-card small { font-size:12px;color:var(--ink-soft, #5c5a55); }
 @media (orientation: landscape) and (max-height: 540px) {
-  dialog.setup-dialog:has(.stage-grid) { width:min(96vw, 720px); }
+  dialog.setup-dialog:not(.entry):has(.stage-grid) { width:min(96vw, 720px); }
   dialog .stage-grid { --card-gap: 6px; }
   dialog .stage-grid:has(> :last-child:nth-child(5)) { --columns: 5; }
   dialog .stage-grid:has(> :last-child:nth-child(6)) { --columns: 6; }
@@ -2759,9 +2759,7 @@ dialog.setup-dialog.entry .dialog-actions [data-entry-action] { width:auto;margi
   dialog.setup-dialog.entry .featured .feature-copy .stage-grid { margin-top:4px; }
   dialog.setup-dialog.entry .featured:not(.stage-entry) .feature-copy .stage-art { width:min(100%, 15svh, 64px); }
 }
-/* The window a game is entered through offers the game's 게임 방법 in its upper right corner (the user asked). */
 :is(dialog.setup-dialog.entry, dialog.setup-dialog.anew) { position:fixed; }
-dialog.setup-dialog.entry .entry-rules { position:absolute;top:22px;right:22px;min-height:34px;padding:6px 14px;border:1.5px solid var(--line, #d9d3c4);border-radius:999px;background:#fffdf7;color:var(--ink, #16181a);font:inherit;font-size:13px;font-weight:600;cursor:pointer; }
 dialog.setup-dialog.entry .entry-rules:hover, dialog.setup-dialog.entry .entry-rules:focus-visible { border-color:var(--ink, #16181a); }
 /* Table tennis: the score stands on a lit board of its own at the top of the table, as air hockey's does: the game
    being played over the middle, each side's points in it (mine red, the computer's blue) with a ball by the server's,
@@ -3534,7 +3532,7 @@ html[data-capture] :is(.sc-hud, .sc-pedals) { display:none !important; }
    The two-camp waiting room (양 진영 대기실, the user asked, after a picture they sent): a dark panel, the title at its
    upper left and small buttons at its upper right, two team lists (레드, 블루) whose heads move the picked
    row there, then the settings and the start. The Wi-Fi room's window shows the same panel (`.net-camps`). */
-dialog.setup-dialog.entry:has(.so-room), dialog.setup-dialog:has(.so-entry), dialog.setup-dialog.net-lobby:has(.net-camps) { width:min(96vw, 760px);max-width:none; }
+dialog.setup-dialog:not(.entry):has(.so-entry), dialog.setup-dialog.net-lobby:has(.net-camps) { width:min(96vw, 760px);max-width:none; }
 dialog.setup-dialog .so-entry { display:block; }
 dialog.setup-dialog .so-entry .feature-copy { max-width:none; }
 .so-room { padding:12px 12px 10px;border-radius:14px;background:linear-gradient(#20242c, #15181e);border:1px solid #2e333d;box-shadow:inset 0 1px 0 #ffffff12, 0 8px 22px rgba(0,0,0,.22);color:#e8e6df; }
@@ -3597,7 +3595,6 @@ dialog.net-lobby .net-camps { margin:12px 0 4px; }
   .so-room { padding:8px 8px 6px; }
 }
 @media (orientation:landscape) and (max-height:540px) {
-  dialog.setup-dialog.entry:has(.so-entry) { width:min(94vw,720px); }
   .so-entry :is(.so-room-top,.so-keys) { display:none !important; }
   .so-entry .so-room-note:not(.problem) { display:none; }
   .so-entry .feature-copy { display:grid; grid-template-columns:1.24fr 1fr; gap:14px; align-items:center; }

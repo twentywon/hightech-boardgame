@@ -55,25 +55,40 @@ test("anchored player list, illustrated mode preview and direct return to the gr
     await expect(sheet.locator("#choose-goal")).toHaveText(gameGuides[id].goal);
     await sheet.locator("img").evaluate(img => (img as HTMLImageElement).decode());
     await capture("preview-"+id);
-    const preview = await sheet.locator("img").getAttribute("src");
+    const preview = await sheet.locator("img").elementHandle();
     const bubble = (await sheet.locator(".mode-head").boundingBox())!;
     const modes = (await sheet.locator(".mode-choices").boundingBox())!;
     const photo = (await sheet.locator("img").boundingBox())!;
-    expect(bubble.width).toBeGreaterThan(page.viewportSize()!.width * .68);
+    expect((await sheet.boundingBox())!.width).toBeGreaterThan(page.viewportSize()!.width * .78);
+    expect(bubble.x + bubble.width).toBeLessThan(modes.x);
+    expect((await sheet.locator("#choose-goal").boundingBox())!.y).toBeGreaterThan(photo.y + photo.height);
     expect(photo.width / photo.height).toBeCloseTo(4 / 3, 1);
-    expect(modes.y - bubble.y - bubble.height).toBeGreaterThan(14);
+    expect(modes.y).toBeGreaterThan(bubble.y + bubble.height * .2);
     expect(await sheet.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
     for (const element of await sheet.locator("img, p, button").all())
       await expect.soft(element).toBeInViewport({ratio:.98});
+    if (id === "gomoku") {
+      await sheet.locator(".mode-choices").evaluate(row => {
+        row.addEventListener("transitionrun", event => {
+          if (event.target === row && (event as TransitionEvent).propertyName === "top") row.dataset.raised = "yes";
+        });
+      });
+    }
     await sheet.locator('button[data-play="'+mode+'"]').click();
     await expect(entry).toHaveAttribute("data-play",mode);
     await settle();
     expect(await firstCard!.evaluate(card => card.isConnected)).toBe(true);
     await expect(page.locator("main.entry-backdrop, main.game-layout, #board")).toHaveCount(0);
-    await expect(entry.locator(".setup-head h2")).toHaveText(title);
-    expect(await entry.locator(".mode-preview").getAttribute("src")).toBe(preview);
-    await expect(entry.locator(".picked-mode")).toHaveText(mode === "ai" ? "AI 대전" : mode === "local" ? "로컬 멀티" : "온라인 방 만들기");
-    await expect(entry.locator(".setup-head")).toBeInViewport({ratio:.98});
+    await expect(entry.locator("#choose-title")).toHaveText(title);
+    expect(await entry.locator(".mode-preview").evaluate((img, original) => img === original, preview)).toBe(true);
+    expect(await entry.locator(".mode-preview").boundingBox()).toEqual(photo);
+    if (id === "gomoku") await expect(entry.locator(".mode-choices")).toHaveAttribute("data-raised", "yes");
+    const raised = (await entry.locator(".mode-choices").boundingBox())!;
+    expect(raised.y).toBeLessThan(modes.y - 30);
+    expect((await entry.locator(".setup-host").boundingBox())!.y).toBeGreaterThan(raised.y + raised.height);
+    await expect(entry.locator("#choose-goal")).toHaveText(gameGuides[id].goal);
+    await expect(entry.locator('.mode-choices button[aria-pressed="true"]')).toHaveText(mode === "ai" ? "AI 대전" : mode === "local" ? "로컬 멀티" : "온라인 방 만들기");
+    await expect(entry.locator(".mode-head")).toBeInViewport({ratio:.98});
     await expect(entry.locator("#setup-cancel")).toHaveText("나가기");
     await expect(button("시작")).toBeInViewport({ratio:.98});
     if (mode==="net") await expect(entry.locator("#so-camps")).toBeHidden();

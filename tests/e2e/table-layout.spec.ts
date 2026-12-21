@@ -5,8 +5,9 @@ test.setTimeout(150000);
 const shot = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
 
-test("intro: wait for a decoded frame before displaying the film", async ({ page }, info) => {
+test("intro: wait for a decoded frame before displaying the film", async ({ page, isMobile }, info) => {
   await page.addInitScript(() => {
+    localStorage.removeItem("wtg.intro.v1");
     const observer = new MutationObserver(() => {
       const film = document.querySelector<HTMLVideoElement>("#wtg-intro video");
       if (!film) return;
@@ -18,8 +19,9 @@ test("intro: wait for a decoded frame before displaying the film", async ({ page
     });
     observer.observe(document, { subtree: true, childList: true });
   });
-  await page.goto("/?intro=1", { waitUntil: "domcontentloaded" });
+  await page.goto(isMobile ? "/?intro=1" : "/", { waitUntil: "domcontentloaded" });
   const film = page.locator("#wtg-intro video");
+  await expect(page.locator("#app")).toHaveJSProperty("inert", true);
   await expect(film).toHaveAttribute("data-initial-opacity", "0");
   await expect(film).toHaveJSProperty("controls", false);
   await expect(film).toHaveCSS("pointer-events", "none");
@@ -31,14 +33,19 @@ test("intro: wait for a decoded frame before displaying the film", async ({ page
   // recorded while the movie was on screen, even if the video is now gone.
   await expect(page.locator("html")).toHaveAttribute("data-intro-midpoint", "yes", { timeout: 8000 });
   if (await film.count()) await page.screenshot({ path: info.outputPath("intro.png") });
-  await expect(page.locator(".first-nickname")).toBeVisible({ timeout: 8000 });
-  await expect(film).toHaveCount(0);
+  await expect(film).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator("#app")).toHaveJSProperty("inert", false);
+  if (isMobile) await expect(page.locator(".first-nickname")).toBeVisible();
+  else {
+    await expect(page.locator(".first-nickname")).toHaveCount(0);
+    await expect(page.locator("main.library")).toBeVisible();
+  }
 });
 
 async function settings(page: Page, name: string) {
   await selectGame(page, name);
   const d = page.locator("dialog.entry[open]");
-  await expect(d.locator(".setup-head h2")).toHaveText(name);
+  await expect(d.locator("#choose-title")).toHaveText(name);
   await expect(d.locator(":scope > .setup-note, .feature-copy > p:not(.session-note)")).toHaveCount(0);
   await expect(d.locator("#entry-rules")).toBeVisible();
   return d;
@@ -55,13 +62,18 @@ test("entry: title and choices without subtitles or puzzle instructions", async 
     if (id === "peg") await expect(d.locator(".stage-card")).toHaveCount(6);
     const start = d.getByRole("button", { name: "시작", exact: true });
     await expect(start).toBeInViewport({ ratio: .99 });
+    const exit = (await d.locator("#setup-cancel").boundingBox())!;
+    const box = (await start.boundingBox())!;
+    expect(Math.abs(box.y - exit.y)).toBeLessThan(1);
+    expect(Math.abs(box.height - exit.height)).toBeLessThan(1);
+    expect(box.x).toBeGreaterThan(exit.x + exit.width);
     const button = await start.evaluate((el: HTMLElement) => ({
       width: el.offsetWidth, height: el.offsetHeight, fill: getComputedStyle(el).backgroundColor,
     }));
     firstButton ??= button;
     expect(button).toEqual(firstButton);
     if (id === "checkers") {
-      await expect(d.locator(".picked-mode")).toHaveText("AI 대전");
+      await expect(d.locator('.mode-choices button[aria-pressed="true"]')).toHaveText("AI 대전");
       await d.locator("#entry-rules").click();
       const guide = page.locator("dialog.game-guide[open]");
       await expect(guide).toBeVisible();

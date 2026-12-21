@@ -1,28 +1,16 @@
 /** Keep the old menu visible while its replacement (including native dialogs) is laid out. */
-type MenuStep = "setup" | "back" | "dismiss";
 let current: ViewTransition | undefined;
 let capturing = false;
 
-export function moveMenu(step: MenuStep, update: () => void) {
+export function moveMenu(update: () => void) {
   // A second tap on the outgoing control must not mount another game.
   if (capturing) return;
   if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return update();
 
-  if (typeof document.startViewTransition !== "function") {
-    // Older WebViews can still animate the incoming surface without cloning forms or image data.
-    update();
-    const incoming = step === "setup" ? "dialog.entry[open]" : "main.library";
-    if (step !== "dismiss") {
-      document.querySelector(incoming)?.animate?.(
-        [{ opacity: .55, translate: "0 8px" }, { opacity: 1, translate: "0 0" }],
-        { duration: 185, easing: "ease-out" },
-      );
-    }
-    return;
-  }
+  if (typeof document.startViewTransition !== "function") return update();
 
   const root = document.documentElement;
-  root.dataset.menuMotion = step;
+  root.dataset.menuMotion = "dismiss";
   capturing = true;
   const transition = document.startViewTransition(() => {
     try { update(); }

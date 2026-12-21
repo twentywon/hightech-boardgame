@@ -4,12 +4,22 @@ import "./ui/collection.css";
 import { Sound } from "./engine/sound";
 import { appBack, firstNickname } from "./ui/personal";
 import { playIntro } from "./ui/intro";
+import { handheld } from "./ui/soccer-room";
 import "./ui/app";
 import { attachMusic, musicFor } from "./engine/music";
 
 const root = document.querySelector<HTMLElement>("#app")!;
-const androidApp = location.href.startsWith("file:///android_asset/");
-let opening = androidApp || new URLSearchParams(location.search).get("intro") === "1";
+// ?intro=1 also exercises the Android app's first-run nickname flow.
+const appLaunch = location.href.startsWith("file:///android_asset/") || new URLSearchParams(location.search).get("intro") === "1";
+function desktopIntro() {
+  if (handheld()) return false;
+  try {
+    return localStorage.getItem("wtg.intro.v1") !== "off";
+  } catch {
+    return true; // Offline HTML viewers can disallow storage.
+  }
+}
+let opening = appLaunch || desktopIntro();
 const syncMusic = attachMusic(() => {
   if (opening) return null;
   if (root.querySelector(":scope > main.library")) return "lounge";
@@ -26,7 +36,7 @@ if (opening) playIntro(() => {
     welcome.chime();
     window.setTimeout(() => welcome.dispose(), 1400);
   }
-  firstNickname();
+  if (appLaunch) firstNickname();
 });
 window.addEventListener("wtg-back", () => {
   if (!document.getElementById("wtg-intro") && !atTable()) appBack();
