@@ -69,7 +69,7 @@ test("number baseball: I fix my number, throw, and the computer throws back; its
   expect(errors).toEqual([]);
 });
 
-test("wall race: the pawn steps, a wall is set from the keyboard, and the rules carry no controls section", async ({ page }) => {
+test("wall race: the pawn steps, a wall is set from the keyboard, and controls are explained only where needed", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await sit(page, "길막기");
@@ -93,7 +93,7 @@ test("wall race: the pawn steps, a wall is set from the keyboard, and the rules 
   await page.locator(".game-stage button.primary").click();
   await tableAction(page, "rules");
   const gomoku = await page.locator("dialog h3").allTextContents();
-  expect(gomoku).toContain("조작법");
+  expect(gomoku).toEqual(["기본 규칙"]);
   await expect(page.locator("dialog summary")).toHaveText("삼삼(3-3) 규칙");
   expect(errors).toEqual([]);
 });

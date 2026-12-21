@@ -5,6 +5,7 @@ import {
   pass,
   resolveTurn,
   legalMoves,
+  mobility,
   flipsAt,
   counts,
   outcome,
@@ -30,6 +31,14 @@ function blank(): State {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("Reversi rules", () => {
+  it("counts distinct legal squares for both sides without changing the board", () => {
+    for (const s of [createGame(), playout(4, 31), findPassHistory(), playout(7)]) {
+      const before = s.board.slice();
+      for (const side of [1, 2] as const)
+        expect(mobility(s.board, side)).toBe(legalMoves(s.board, side).length);
+      expect(s.board).toEqual(before);
+    }
+  });
   it("initial arrangement and black legal D3 C4 F5 E6", () => {
     const s = createGame();
     expect(s.turn).toBe(1);

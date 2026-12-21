@@ -12,6 +12,9 @@ test("intro: wait for a decoded frame before displaying the film", async ({ page
       if (!film) return;
       observer.disconnect();
       film.dataset.initialOpacity = getComputedStyle(film).opacity;
+      film.addEventListener("timeupdate", () => {
+        if (film.currentTime >= 2.1) document.documentElement.dataset.introMidpoint = "yes";
+      });
     });
     observer.observe(document, { subtree: true, childList: true });
   });
@@ -24,8 +27,10 @@ test("intro: wait for a decoded frame before displaying the film", async ({ page
   await expect(film).toHaveJSProperty("duration", 5);
   expect(await film.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(2);
   await page.screenshot({ path: info.outputPath("first-frame.png") });
-  await page.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) >= 2.1);
-  await page.screenshot({ path: info.outputPath("intro.png") });
+  // A slow first screenshot may outlast the film. Check the playback event
+  // recorded while the movie was on screen, even if the video is now gone.
+  await expect(page.locator("html")).toHaveAttribute("data-intro-midpoint", "yes", { timeout: 8000 });
+  if (await film.count()) await page.screenshot({ path: info.outputPath("intro.png") });
   await expect(page.locator(".first-nickname")).toBeVisible({ timeout: 8000 });
   await expect(film).toHaveCount(0);
 });
@@ -71,7 +76,7 @@ async function inset(el: Locator, side: "left" | "right", edge: "top" | "bottom"
   expect(y).toBeGreaterThanOrEqual(edge === "top" ? 13 : 17);
 }
 
-for (const [id, name] of [["arrows", "테트리스"], ["claw", "인형뽑기"], ["soccer", "축구"]]) {
+for (const [id, name] of [["arrows", "테트리스"], ["claw", "인형뽑기"], ["soccer", "평면축구"]]) {
   test(`controls: ${name} input, pause and return`, async ({ page }, info) => {
     const errors: string[] = [];
     page.on("pageerror", e => errors.push(e.message));

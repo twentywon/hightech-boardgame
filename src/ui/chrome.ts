@@ -12,7 +12,7 @@ const pauseIcons: Record<string, string> = {
 };
 
 /** Reuse each table's controls, including room and game-specific actions. */
-function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean) => void) {
+function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean, help?: boolean) => void) {
   const top = main.querySelector<HTMLElement>(".game-top")!,
     back = top.querySelector<HTMLButtonElement>("#back")!,
     nav = document.createElement("div");
@@ -31,28 +31,30 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
   board.append(nav);
   const pause = nav.querySelector<HTMLButtonElement>("#pg-pause")!,
     help = nav.querySelector<HTMLButtonElement>("#pg-help")!;
-  function hold() {
+  function hold(helpOnly = false) {
     if (main.hasAttribute("data-menu-paused")) return;
     main.toggleAttribute("data-menu-paused", true);
-    onPause?.(true);
+    onPause?.(true, helpOnly);
     // Remain paused through rules, room and setup dialogs.
     let check = 0;
-    const observe = new MutationObserver(() => {
-      // Native clicks run a microtask checkpoint between capture and the action.
-      // Wait for the action to finish opening the next dialog before resuming.
+    const resume = () => {
+      if (main.isConnected && document.querySelector("dialog[open]")) return;
       clearTimeout(check);
-      check = window.setTimeout(() => {
-        if (main.isConnected && document.querySelector("dialog[open]")) return;
-        observe.disconnect();
-        main.removeAttribute("data-menu-paused");
-        if (main.isConnected) onPause?.(false);
-      }, 0);
+      observe.disconnect();
+      main.removeAttribute("data-menu-paused");
+      if (main.isConnected) onPause?.(false);
+    };
+    const observe = new MutationObserver(() => {
+      // A menu action can open another dialog after the capture phase.
+      clearTimeout(check);
+      check = window.setTimeout(resume, 0);
     });
     for (const root of [document.body, main.parentElement!, main]) observe.observe(root, { childList: true });
+    return resume;
   }
   help.onclick = () => {
     if (document.querySelector("dialog[open]")) return;
-    hold();
+    hold(true);
     top.querySelector<HTMLButtonElement>("#rules")!.click();
   };
   pause.onclick = () => {
@@ -61,7 +63,7 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
     d.className = "pause-menu";
     d.setAttribute("aria-labelledby", "pause-title");
     d.innerHTML = `<h2 id="pause-title" tabindex="-1" autofocus>일시정지</h2><button class="primary" id="resume">계속하기</button>`;
-    hold();
+    const resume = hold();
     d.append(top);
     for (const button of d.querySelectorAll("button")) {
       const icon = pauseIcons[button.id];
@@ -69,26 +71,30 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
         `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`);
     }
     main.append(d);
-    const close = () => {
+    const close = (continueGame = false) => {
+      if (!d.isConnected) return;
       if (d.open) d.close();
       if (top.parentNode === d) main.prepend(top);
       d.remove();
+      // Restore game keyboard input before the next Space can activate Pause again.
+      if (continueGame) resume?.();
     };
-    d.addEventListener("close", close, { once: true });
+    d.addEventListener("close", () => close(true), { once: true });
     d.addEventListener("click", (e) => {
-      if (e.target === d || (e.target instanceof Element && e.target.closest("button"))) close();
+      const button = e.target instanceof Element && e.target.closest("button");
+      if (e.target === d || button) close(!button || button.id === "resume");
     }, true);
     d.onkeydown = (e) => {
       if (!e.repeat && ["p", "P", "ㅔ"].includes(e.key)) {
         e.preventDefault();
-        close();
+        close(true);
       }
     };
     d.showModal();
   };
 }
 
-export function dress(setup: (host: HTMLElement) => void, controls: string[] = [], onPause?: (on: boolean) => void) {
+export function dress(setup: (host: HTMLElement) => void, controls: string[] = [], onPause?: (on: boolean, help?: boolean) => void) {
   const main = document.querySelector<HTMLElement>("main.game-layout"),
     board = main?.querySelector<HTMLElement>(".board-area"),
     side = main?.querySelector<HTMLElement>("aside.game-sidebar");

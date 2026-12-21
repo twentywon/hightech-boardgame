@@ -1,3 +1,4 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
@@ -9,6 +10,8 @@ import { throwerCamera } from "../../src/games/curling/view";
 import { swipeFor as dartSwipe } from "../../src/games/darts/layout";
 import { BALL_Z, START_X, bowlerCamera, swipeFor as laneSwipe } from "../../src/games/bowling/layout";
 import { BALL_R } from "../../src/games/bowling/sim";
+
+const newDevice = deviceContexts();
 
 /*
  * 온라인 멀티 for the shot games: two pages of one browser, each its own device, paired by pasted codes. Each
@@ -22,8 +25,7 @@ const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#mov
 const canvas = (page: Page) => page.locator("main.game-layout canvas");
 
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use,
-    context = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport, deviceScaleFactor: use.deviceScaleFactor, isMobile: use.isMobile, hasTouch: use.hasTouch, userAgent: use.userAgent }),
+  const context = await newDevice(browser, info),
     page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

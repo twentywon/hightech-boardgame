@@ -64,9 +64,10 @@ test("backgammon: the dice are thrown by a tap and a checker moves", async ({ pa
   await tap(page, BG_SUBJECT, DICE_AT.x, DICE_AT.z, mobile, 0.3);
   await expect(moves(page)).toHaveText("1수", { timeout: 20000 });
   await settled(page);
-  // The roll is read from the status line, and a legal first move found for it from the opening position.
-  const hint = await page.locator(".board-hint").innerText(),
-    dice = (hint.match(/(\d), (\d)/) ?? []).slice(1).map(Number),
+  // The visual hint can expire between frames. Read the two dice actually on the board.
+  const board = page.locator("#board canvas");
+  await expect(board).toHaveAttribute("data-dice", /^[1-6],[1-6]$/);
+  const dice = (await board.getAttribute("data-dice"))!.split(",").map(Number),
     start = { ...bgRules.createGame(), phase: "move" as const, dice, left: dice[0] === dice[1] ? [dice[0], dice[0], dice[0], dice[0]] : dice },
     first = bgRules.moves(start)[0];
   for (const p of [first.from, first.to]) {

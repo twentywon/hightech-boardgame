@@ -3,6 +3,8 @@ import {
   canPass,
   kindOf,
   legalMoves,
+  MOVE_LIMIT,
+  play,
   other,
   pseudoMoves,
   sideOf,
@@ -80,6 +82,18 @@ export function search(
     deadline = Date.now() + (options.timeMs ?? profile.timeMs) * 0.9,
     random = seededRandom((options.seed ?? 1) + state.moves.length * 7919);
   let nodes = 0;
+  // The search board has no history. Resolve moves that can end the game
+  // by bikjang, repetition or the move limit once, using the actual rules.
+  const draws = new Set<Move>();
+  if (state.bikjang || state.moves.length + 1 >= MOVE_LIMIT || new Set(state.keys).size < state.keys.length) {
+    for (const move of roots) {
+      const result = play(state, move)!.outcome;
+      if (!result) continue;
+      if (result.winner === state.turn) return { move, pass: false, depth: 1, nodes };
+      draws.add(move);
+    }
+    if (draws.size === roots.length) return { move: roots[0], pass: false, depth: 1, nodes };
+  }
   const ordered = (side: Side, capturesOnly: boolean) => {
     const moves = pseudoMoves(cells, side);
     const scored: { move: Move; gain: number }[] = [];
@@ -136,6 +150,11 @@ export function search(
       const round: typeof scores = [];
       let alpha = -Infinity;
       for (const { move } of scores) {
+        if (draws.has(move)) {
+          round.push({ move, value: 0 });
+          alpha = Math.max(alpha, 0);
+          continue;
+        }
         const taken = cells[move.to],
           piece = cells[move.from];
         cells[move.to] = piece;

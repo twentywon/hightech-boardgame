@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
-import { leaveTable, tableAction, selectGame } from "./library";
+import { fastClock, leaveTable, tableAction, selectGame } from "./library";
+import { PerspectiveCamera } from "three";
+import { FOV } from "../../src/engine/camera";
+import { frameTray, keptSpot } from "../../src/games/yacht/layout";
 import { rollValues } from "../yacht-fixtures";
 
 /**
@@ -41,7 +44,7 @@ async function rollOnce(page: Page) {
 const faces = async (page: Page) =>
   Promise.all([0, 1, 2, 3, 4].map(async (i) => (await die(page, i).getAttribute("aria-label"))!.match(/: (\d)/)?.[1] ?? "-"));
 
-test("yacht dice opens inline; roll, keep, score, and a whole local game", async ({ page }, info) => {
+test("yacht dice opens directly for local play; roll, keep, score, and a whole local game", async ({ page }, info) => {
   test.setTimeout(150000);
   const errors: string[] = [],
     foreign: string[] = [];
@@ -49,9 +52,12 @@ test("yacht dice opens inline; roll, keep, score, and a whole local game", async
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
+  const origin = new URL(info.project.use.baseURL!).origin;
   page.on("request", (r) => {
-    if (!/^(http:\/\/127\.0\.0\.1:4174|data:|blob:)/.test(r.url())) foreign.push(r.url());
+    const url = new URL(r.url());
+    if (url.origin !== origin && !["data:", "blob:"].includes(url.protocol)) foreign.push(r.url());
   });
+  await fastClock(page);
   // First roll 3 3 4 5 6; the first die is thrown again and shows 2.
   await loadDice(page, [3, 3, 4, 5, 6, 2]);
   await page.goto("/");
@@ -60,15 +66,14 @@ test("yacht dice opens inline; roll, keep, score, and a whole local game", async
   await expect(page.getByRole("button", { name: "개발 예정" })).toHaveCount(0);
   const url = page.url();
   await card.click();
-  await page.locator('.mode-choices [data-play="local"]').click();
-  await expect(page.getByRole("region", { name: "요트 다이스 대국 설정" })).toBeVisible();
-  await expect(page.getByLabel("혼자 하기", { exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeChecked();
-  await expect(page.locator("#yd-ai")).toBeHidden();
-  expect(page.url()).toBe(url);
+  const modes = page.locator(".mode-choices");
+  await expect(modes.getByRole("button")).toHaveText(["AI 대전", "로컬 멀티", "온라인 방 만들기"]);
   await page.screenshot({ path: `test-results/${info.project.name}-yacht-setup.png`, fullPage: true });
-  await button(page, /시작/).click();
+  await modes.getByRole("button", { name: "로컬 멀티" }).click();
   await settled(page);
+  await expect(page.locator("dialog.entry, #yd-ai")).toHaveCount(0);
+  await expect(turn(page)).toContainText("플레이어 1 차례");
+  expect(page.url()).toBe(url);
   await expect(page.locator("#move-count")).toHaveText("1 / 12 라운드");
   await expect(turn(page)).toContainText("주사위를 굴리세요");
   // Nothing can be kept or scored before the first roll.
@@ -84,16 +89,26 @@ test("yacht dice opens inline; roll, keep, score, and a whole local game", async
   await expect(button(page, "라지 스트레이트에 0점 기록")).toBeVisible();
   await expect(button(page, "초이스에 21점 기록")).toBeVisible();
   await expect(button(page, "트레이에 6점 기록")).toBeVisible();
-  // Keep four with the keyboard and the pointer, release and keep again.
-  await die(page, 1).focus();
-  await page.keyboard.press("Enter");
-  await expect(die(page, 1)).toHaveAttribute("aria-pressed", "true");
+  // The numbered buttons are keyboard controls. On the tray a pointer picks the die itself.
+  for (const i of [1, 2, 3, 4]) {
+    await die(page, i).press("Enter");
+    await settled(page);
+    await expect(die(page, i)).toHaveAttribute("aria-pressed", "true");
+  }
   await expect(die(page, 1)).toHaveAttribute("aria-label", "주사위 2: 3, 보관 중");
-  for (const i of [2, 3, 4]) await die(page, i).click();
-  await die(page, 4).click();
-  await expect(die(page, 4)).toHaveAttribute("aria-pressed", "false");
-  await die(page, 4).click();
+  const box = (await page.locator("#board canvas").boundingBox())!,
+    camera = new PerspectiveCamera(FOV, box.width / box.height, 0.1, 80);
+  frameTray(camera);
+  const spot = keptSpot(3).project(camera),
+    x = box.x + (1 + spot.x) * box.width / 2,
+    y = box.y + (1 - spot.y) * box.height / 2;
+  if (info.project.name === "mobile") await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
   await settled(page);
+  await expect(die(page, 4)).toHaveAttribute("aria-pressed", "false");
+  await die(page, 4).press("Enter");
+  await settled(page);
+  await expect(die(page, 4)).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: `test-results/${info.project.name}-yacht-keep.png`, fullPage: true });
   await rollOnce(page);
   expect(await faces(page)).toEqual(["2", "3", "4", "5", "6"]);
@@ -132,7 +147,7 @@ test("yacht dice opens inline; roll, keep, score, and a whole local game", async
     await secondTurn();
   }
   // With no window at the end, the status line tells the result itself.
-  await expect(turn(page)).toContainText("게임이 끝났습니다.");
+  await expect(turn(page)).toHaveText("170 : 140 — 플레이어 1 승리!");
   // All sixes: sixes 30, choice 30, four of a kind 30; no bonus at 30 upper points.
   await expect(page.locator("#yd-upper-0")).toHaveText("30 / 63");
   await expect(page.locator("#yd-bonus-0")).toHaveText("0");
@@ -142,7 +157,7 @@ test("yacht dice opens inline; roll, keep, score, and a whole local game", async
   await page.screenshot({ path: `test-results/${info.project.name}-yacht-over.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   // No window comes up: the status line tells the result, and 새 게임 over the table leads to the setup.
-  await expect(page.locator("#turn")).toContainText("게임이 끝났습니다.", { timeout: 10000 });
+  await expect(page.locator(".board-finale.win .finale-word")).toHaveText("승리", { timeout: 10000 });
   await page.waitForTimeout(1200);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await tableAction(page, "restart");
@@ -167,7 +182,7 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await loadDice(page, [1, 1, 1, 1, 1, 2, 3, 4, 6, 6]);
   await page.goto("/");
   await selectGame(page, "요트 다이스");
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await button(page, /시작/).click();
   await settled(page);
   await expect(page.locator(".yd-sheet thead")).toContainText("컴퓨터");
@@ -194,7 +209,7 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await button(page, /시작/).click();
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
-  // The mode chosen earlier is remembered for this page; the game is new.
+  // Switching to local play opens a fresh game directly.
   expect(await selectGame(page, "요트 다이스", "local")).toBe(false);
   await settled(page);
   await expect(page.locator("#yd-total-0")).toHaveText("0");

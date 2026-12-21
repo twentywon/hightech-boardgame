@@ -276,7 +276,16 @@ test("gold raid: a blow protects the other through the throw and landing", async
   await page.clock.install();
   const errors = await sit(page, "local");
   await page.clock.pauseAt(Date.now() + 3000);
-  const tick = (ms: number) => page.clock.runFor(ms);
+  // Each frame advances the fixed-step simulation by up to 250 ms. Draw once per
+  // walking interval, keeping every simulation step and the finer timing around blows.
+  const tick = async (ms: number) => {
+    if (ms < 50) return page.clock.runFor(ms);
+    while (ms > 200) {
+      await page.clock.fastForward(200);
+      ms -= 200;
+    }
+    await page.clock.fastForward(ms);
+  };
   const state = () => page.evaluate(() => {
     const d = document.querySelector<HTMLCanvasElement>("#board canvas")!.dataset;
     return { men: (d.men ?? "").split(";").map((p) => p.split(",").map(Number)), flung: (d.flung ?? "").split(",").map(Number), stun: d.stun, swings: (d.swings ?? "").split(",").map(Number) };

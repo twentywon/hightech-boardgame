@@ -53,6 +53,7 @@ test("mahjong solitaire: entered through its stage window, a small layout is cle
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   await rest(page);
   expect((await list(canvas, "present")).length).toBe(STAGES[0].slots.length);
+  await page.screenshot({ path: info.outputPath("mahjong.png"), animations: "disabled" });
   // A tap on a tile that cannot be chosen (blocked, or with no free partner) is refused with words; nothing is played.
   const pickable = await list(canvas, "pickable"),
     seen = await places(canvas),

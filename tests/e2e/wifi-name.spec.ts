@@ -20,8 +20,7 @@ test("profile: three levels remain local and setup no longer edits names", async
     await selectGame(page, game);
     await expect(entry).not.toContainText("설정을 고른 뒤 시작하세요");
     await expect(entry.locator("input[maxlength]")).toHaveCount(0);
-    const ai = entry.getByLabel("AI 대전", { exact: true });
-    if (await ai.count()) await ai.check();
+    await expect(entry).toHaveAttribute("data-play", "ai");
     const choices = entry.locator(`#${id} + .choice-group`);
     await expect(choices).toBeVisible();
     const buttons = choices.locator("button");
@@ -43,12 +42,15 @@ test("profile: three levels remain local and setup no longer edits names", async
     await expect(choices).toBeHidden();
     await expect(entry.locator("label:visible").filter({ hasText: "AI 난이도" })).toHaveCount(0);
     await capture(id + "-online");
-    if (!hasSetup) await page.locator("#net-cancel").click();
-    if (!hasSetup || await ai.count()) {
-      await selectGame(page, game);
-      await expect(choices).toBeVisible();
-      await expect(entry.locator(`#${id}`)).toHaveValue("hard");
+    if (!hasSetup) {
+      const lobby = page.locator("dialog.net-lobby[open]");
+      await expect(lobby).toBeVisible();
+      await expect(lobby).not.toContainText("AI 난이도");
+      await lobby.locator("#net-cancel").click();
     }
+    await selectGame(page, game);
+    await expect(choices).toBeVisible();
+    await expect(entry.locator(`#${id}`)).toHaveValue("hard");
     await entry.locator("#setup-cancel").click();
   }
   expect(errors).toEqual([]);

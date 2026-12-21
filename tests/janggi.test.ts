@@ -100,6 +100,12 @@ describe("Janggi pieces", () => {
 });
 
 describe("Janggi rules of play", () => {
+  it("rejects invalid source indices even if another piece can reach the destination", () => {
+    const s = J.createGame(), before = frozen(s), { to } = J.legalMoves(s)[0];
+    for (const from of [-1, -2, NaN, 0.5, s.board.length])
+      expect(J.play(s, { from, to })).toBeNull();
+    expect(frozen(s)).toBe(before);
+  });
   it("forbids leaving the king attacked and requires answering a check", () => {
     // The guard is pinned on the file by the chariot.
     const pinned = position("K59 A58 r51 k42");
@@ -210,6 +216,19 @@ describe("Janggi computer", () => {
     const s = position("K59 R19 r15 k52 P37");
     for (const d of ["easy", "normal", "hard", "expert"] as const)
       expect(search(s, d, { timeMs: 600 }).move).toEqual({ from: sq(1, 9), to: sq(1, 5) });
+  });
+  it("breaks bikjang rather than capturing into an immediate draw when ahead", () => {
+    const s = J.play(position("K59 R19 k42 p17", "han"), { from: sq(4, 2), to: sq(5, 2) })!;
+    expect(s.bikjang).toBe("han");
+    const next = J.play(s, search(s, "easy").move)!;
+    expect(next.bikjang).toBeNull();
+    expect(next.outcome).toBeNull();
+  });
+  it("takes mate on move 200 rather than searching past the draw limit", () => {
+    const s = position("K410 r19 r28 k52", "han");
+    s.moves = Array<J.Move>(J.MOVE_LIMIT - 1).fill({ from: 0, to: 1 });
+    const next = J.play(s, search(s, "easy").move)!;
+    expect(next.outcome).toEqual({ winner: "han", reason: "외통" });
   });
   it("finds the mating move", () => {
     const s = position("K410 r19 r28 k52", "han");

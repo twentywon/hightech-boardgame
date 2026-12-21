@@ -13,9 +13,9 @@ async function sit(page: Page, name: string, mode: "ai" | "local" = "ai", setup:
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, name, mode);
+  const hasSetup = await selectGame(page, name, mode);
   await setup(page);
-  await page.locator(".game-stage button.primary").click();
+  if (hasSetup) await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   return errors;
 }
@@ -86,7 +86,8 @@ test("air hockey: my mallet follows the hand, the puck moves, and a pause holds 
 
 test("air hockey for two: two fingers on the table at once drive both mallets, and W A S D and the arrows drive one each", async ({ page, context }) => {
   const errors = await sit(page, "에어하키", "local", async (p) => {
-    // The computer's level is offered only against the computer.
+    // No choices remain in local play. The table opens directly.
+    await expect(p.locator("dialog.entry")).toHaveCount(0);
     await expect(p.locator("#pg-level-field")).toBeHidden();
   });
   const canvas = page.locator("canvas"),

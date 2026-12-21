@@ -94,7 +94,7 @@ for (const [id, name] of games.entries())
       case "요트 다이스": {
         const roll = page.locator("#yd-roll");
         await press(roll);
-        await expect(roll).toContainText("2번 남음", longWait);
+        await expect(roll).toContainText("굴리기×2", longWait);
         await rest();
 
         // The numbered controls are for screen readers. Find the middle of a
@@ -147,7 +147,7 @@ for (const [id, name] of games.entries())
         await rest();
         const kept = await die.getAttribute("aria-label");
         await press(roll);
-        await expect(roll).toContainText("1번 남음", longWait);
+        await expect(roll).toContainText("굴리기×1", longWait);
         await rest();
         expect(await die.getAttribute("aria-label")).toEqual(kept);
         await photo();

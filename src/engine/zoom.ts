@@ -137,31 +137,27 @@ export const MOST_PIXELS = 3_500_000;
  * at no more than fits its size (`setSize`); a small screen keeps the density asked for.
  */
 export function capped(renderer: T.WebGLRenderer) {
-  const ask = renderer.setPixelRatio.bind(renderer),
-    size = renderer.setSize.bind(renderer),
+  const size = renderer.setSize.bind(renderer),
     now = new Vector2();
-  let wanted = renderer.getPixelRatio(),
-    busy = false;
-  const fit = () => {
-    if (busy) return;
-    renderer.getSize(now);
-    const most = Math.sqrt(MOST_PIXELS / Math.max(1, now.x * now.y)),
-      ratio = Math.min(wanted, Math.max(1, most));
-    if (Math.abs(ratio - renderer.getPixelRatio()) < 1e-3) return;
-    busy = true;
-    ask(ratio);
-    busy = false;
-  };
+  let wanted = renderer.getPixelRatio();
+  const density = (w: number, h: number) =>
+    Math.min(wanted, Math.max(1, Math.sqrt(MOST_PIXELS / Math.max(1, w * h))));
   renderer.setPixelRatio = (ratio: number) => {
     wanted = ratio;
-    busy = true;
-    ask(ratio);
-    busy = false;
-    fit();
+    renderer.getSize(now);
+    const next = density(now.x, now.y);
+    if (next !== renderer.getPixelRatio()) renderer.setDrawingBufferSize(now.x, now.y, next);
   };
-  renderer.setSize = (width: number, height: number, style?: boolean) => {
-    size(width, height, style);
-    fit();
+  renderer.setSize = (width: number, height: number, style = true) => {
+    const next = density(width, height);
+    if (next === renderer.getPixelRatio()) return size(width, height, style);
+    // Set both at once: setting either the size or the ratio first can briefly allocate
+    // a full-resolution buffer far above the limit, especially on a tablet.
+    renderer.setDrawingBufferSize(width, height, next);
+    if (style) {
+      renderer.domElement.style.width = width + "px";
+      renderer.domElement.style.height = height + "px";
+    }
   };
 }
 /** Lets the table drawn by `renderer` be zoomed into (and holds its drawing buffer to `MOST_PIXELS`). */
@@ -180,24 +176,36 @@ export function zoomable(renderer: T.WebGLRenderer) {
     }
     render(scene, camera);
   };
-  canvas.addEventListener(
-    "wheel",
-    (e) => {
-      if (canvas.dataset.zoom === "off") return;
-      e.preventDefault();
-      const rect = canvas.getBoundingClientRect(),
-        lines = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1,
-        delta = Math.max(-120, Math.min(120, e.deltaY * lines));
-      zoom.back = undefined;
-      about(zoom, zoom.z * Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0022)), (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height, WHEEL_MIN);
-      if (Math.abs(zoom.z - 1) < 0.03) {
-        zoom.z = 1;
-        zoom.x = zoom.y = 0;
-      }
-      tick(canvas);
-    },
-    { passive: false },
-  );
+  const wheel = (e: WheelEvent) => {
+    if (canvas.dataset.zoom === "off") return;
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect(),
+      lines = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1,
+      delta = Math.max(-120, Math.min(120, e.deltaY * lines));
+    zoom.back = undefined;
+    about(zoom, zoom.z * Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0022)), (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height, WHEEL_MIN);
+    if (Math.abs(zoom.z - 1) < 0.03) {
+      zoom.z = 1;
+      zoom.x = zoom.y = 0;
+    }
+    tick(canvas);
+  };
+  canvas.addEventListener("wheel", wheel, { passive: false });
+  const dispose = renderer.dispose.bind(renderer);
+  renderer.dispose = () => {
+    // A table can be replaced while the fingers are still down. Don't keep the
+    // old scene alive or suppress touches on the next table if no pointerup arrives.
+    canvas.removeEventListener("wheel", wheel);
+    moving.delete(canvas);
+    zooms.delete(canvas);
+    if (pinch?.canvas === canvas) pinch = null;
+    for (const [id, finger] of fingers) {
+      if (finger.canvas !== canvas) continue;
+      fingers.delete(id);
+      swallowed.delete(id);
+    }
+    dispose();
+  };
   listen();
   return renderer;
 }
@@ -273,13 +281,14 @@ function listen() {
   window.addEventListener(
     "pointermove",
     (e) => {
-      if (!swallowed.has(e.pointerId)) return;
-      e.stopImmediatePropagation();
+      // The first finger may have moved before the second one touched down.
       const f = fingers.get(e.pointerId);
       if (f) {
         f.x = e.clientX;
         f.y = e.clientY;
       }
+      if (!swallowed.has(e.pointerId)) return;
+      e.stopImmediatePropagation();
       if (!pinch || !pinch.ids.includes(e.pointerId)) return;
       const m = middle(),
         { u, v } = share(pinch.canvas, m.x, m.y),

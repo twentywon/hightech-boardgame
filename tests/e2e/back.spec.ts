@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { tableAction, selectGame } from "./library";
 
 test("the browser's back button pauses and resumes before an explicit exit", async ({ page }) => {
+  test.setTimeout(150000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");

@@ -72,7 +72,7 @@ for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주
       case "요트 다이스": {
         const roll = page.locator("#yd-roll");
         await press(roll);
-        await expect(roll).toContainText("2번 남음", wait);
+        await expect(roll).toHaveText("굴리기×2", wait);
         await rest();
         break;
       }

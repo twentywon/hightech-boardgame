@@ -1,3 +1,4 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
@@ -5,6 +6,8 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
 import { selectGame } from "./library";
+
+const newDevice = deviceContexts();
 
 /*
  * 온라인 멀티: two or three pages of one browser, each its own device, joined by WebRTC with the pairing codes
@@ -16,15 +19,7 @@ const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#mov
 
 /** A page of its own (a device), with the project's screen and the page errors it hears. */
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use;
-  const context = await browser.newContext({
-    baseURL: use.baseURL,
-    viewport: use.viewport,
-    deviceScaleFactor: use.deviceScaleFactor,
-    isMobile: use.isMobile,
-    hasTouch: use.hasTouch,
-    userAgent: use.userAgent,
-  });
+  const context = await newDevice(browser, info);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -145,6 +140,8 @@ test("hex conquest for three on three devices: one nation each, the map and ever
   // Each nation ends its turn from its own device, in the order of play 청국, 홍국, 황국.
   const order = [host, g1, g2];
   for (const [turn, page] of order.entries()) {
+    // The camera may still be moving when the new phase is first drawn.
+    await expect(page.getByRole("button", {name: "턴 종료", exact: true})).toBeEnabled({ timeout: 30000 });
     const before = await moves(host);
     await canvases[turn].focus();
     await page.keyboard.press("e");

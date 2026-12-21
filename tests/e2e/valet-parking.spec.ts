@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { atTheWheel, driver } from "../valet-driver";
-import { tableAction, selectGame } from "./library";
+import { fastClock, tableAction, selectGame } from "./library";
 
 const canvas = (page: Page) => page.locator("#board canvas");
 /** The car in hand: where it is, which way it points, how fast it goes and how far its wheels are turned. */
@@ -259,6 +259,7 @@ test("valet parking: each lot has its own setting: the mart by day, the burger r
 test("valet parking: the lots are labelled 쉬움, 보통, 어려움 in their order, and a car kept waiting in the street sounds its horn, again and again", async ({ page }) => {
   // (The software-drawn page runs the lot's clock slowly: the second customer comes a few real minutes in.)
   test.setTimeout(600000);
+  await fastClock(page);
   const errors = await sit(page);
   // The lot's level on the table's label.
   await expect(page.locator("main.game-layout")).toContainText("마트 주차장 (쉬움)");
@@ -279,6 +280,7 @@ test("valet parking: a whole shift: cars parked, asked for again and driven out 
   // page is drawn fastest.
   test.skip(info.project.name !== "desktop", "one whole shift is enough");
   test.setTimeout(900000);
+  await fastClock(page);
   await page.setViewportSize({ width: 760, height: 480 });
   const errors = await sit(page);
   await page.evaluate(atTheWheel, driver.toString());

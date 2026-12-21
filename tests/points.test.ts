@@ -269,6 +269,25 @@ describe("Gonu", () => {
 });
 
 describe("The shared computer", () => {
+  it("stops between expensive leaf evaluations even on the first pass", () => {
+    const s = M.createGame();
+    let clock = 0;
+    const computer = {
+      ...M.morris,
+      evaluate() {
+        clock += 5;
+        return -clock;
+      },
+    };
+    const result = choose(computer, s, 9, 1, () => clock);
+    expect(clock).toBe(10);
+    expect(result).toEqual(M.moves(s)[1]);
+  });
+  it("falls back to legal moves when pruning leaves no candidates", () => {
+    const s = M.createGame();
+    const computer = { ...M.morris, candidates: () => [] };
+    expect(choose(computer, s, 0, 2, still)).toEqual(choose(M.morris, s, 0, 2, still));
+  });
   it("slips into a random legal move only as often as its level says", () => {
     const s = G.createGame("line"),
       best = choose(G.gonu, s, 0, 2, still);

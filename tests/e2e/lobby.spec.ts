@@ -34,7 +34,8 @@ test("the collection plays one jazz loop that pauses from game entry until retur
     expect(ids).not.toContain(id);
   }
   expect(ids).toEqual(expect.arrayContaining(["russian-roulette", "indian-poker", "hula", "slot-car"]));
-  expect((await music()).count).toBe(0);
+  // The page tries to play immediately. A browser may still require the first gesture.
+  expect((await music()).count).toBe(1);
   await page.getByRole("button", { name: "카드게임", exact: true }).click();
   await expect(page.getByRole("button", { name: "훌라 살펴보기" })).toBeVisible();
   await expect.poll(async () => (await music()).time, { timeout: 15000 }).toBeGreaterThan(0.35);

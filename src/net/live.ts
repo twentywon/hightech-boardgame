@@ -113,6 +113,18 @@ export class LiveHost {
     if (s.person === this.room.me) return "me";
     return this.room.away(seat) ? "computer" : "remote";
   }
+  private waitingSince: number | null = null;
+  private started = false;
+  /** For games that start moving automatically, a guest sends its first controls
+   * after its GPU has presented the field. A stalled phone must not block play. */
+  readyToStart(now = this.clock()) {
+    if (this.started) return true;
+    this.waitingSince ??= now;
+    if (now - this.waitingSince < 12000 &&
+        this.room.seats.some((_, seat) => this.control(seat) === "remote" && !this.latest(seat))) return false;
+    this.started = true;
+    return true;
+  }
   /** The controls of the guest on `seat`, glided between its last two sendings; null before any came. */
   input(seat: number, now = this.clock()): number[] | null {
     const person = this.room.seats[seat]?.person;
@@ -241,3 +253,16 @@ export class LiveGuest {
   }
 }
 export type LiveSession = LiveHost | LiveGuest;
+
+/**
+ * Pause for a local menu. Only an explicit resume may end a pause already in
+ * progress when someone opens the guide. A guest can close the menu before
+ * the host's acknowledgement arrives, so always pair its request with a release.
+ */
+export function pauseForMenu(session: LiveSession, help = false) {
+  if (session.seat === null || (help && session.paused)) return;
+  if (!session.paused) session.pause(true);
+  return () => {
+    if (session.seat !== null) session.pause(false);
+  };
+}

@@ -68,7 +68,7 @@ test("menu, actual WebGL moves, pause and the new-game dialog", async ({
 test("AI responds with default settings", async ({ page }, info) => {
   await page.goto("/");
   await selectGame(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByRole("button", { name: "시작" }).click();
   const canvas = page.locator("canvas");
   await canvas.focus();
@@ -93,7 +93,7 @@ test("three difficulties, white opening, next-game policy and persisted preferen
   await selectGame(page);
   await expect(page.locator("#ai-options")).toBeVisible();
   await selectGame(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await expect(page.getByLabel("AI 난이도").locator("option")).toHaveCount(3);
   await page.getByLabel("AI 난이도").selectOption("hard");
@@ -104,7 +104,7 @@ test("three difficulties, white opening, next-game policy and persisted preferen
   });
   await page.reload();
   await selectGame(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("hard");
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   const openingWorker = page.waitForEvent("worker", { timeout: 15000 });
@@ -130,7 +130,7 @@ test("three difficulties, white opening, next-game policy and persisted preferen
 /** Sits down against the expert as black and plays the centre, so that it starts thinking. */
 async function provoke(page: Page) {
   await selectGame(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("AI 난이도").selectOption("hard");
   await page.getByLabel("플레이어 색상").selectOption("black");
   await page.getByRole("button", { name: "시작" }).click();
@@ -201,7 +201,7 @@ test("expert Worker keeps animation frames alive; menu and a new game discard ol
 test("random color is resolved once for the game", async ({ page }) => {
   await page.goto("/");
   await selectGame(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("플레이어 색상").selectOption("random");
   await page.getByRole("button", { name: "시작" }).click();
   // Do not stub global Math.random: Three.js uses it for resource identifiers.
@@ -260,13 +260,13 @@ test("AI selection remains usable when storage writes are blocked", async ({
   });
   await page.goto("/");
   await selectGame(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("AI 난이도").selectOption("hard");
   await page.getByLabel("플레이어 색상").selectOption("white");
   // Leaving the window and coming back keeps the computer's level and colour (in memory, storage being blocked);
   // the window opens on the mode played last, so the computer is chosen again.
   await selectGame(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("hard");
   await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator(".player").first()).toContainText(

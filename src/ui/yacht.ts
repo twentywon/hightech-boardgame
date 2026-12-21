@@ -1,3 +1,4 @@
+import { escapeHtml } from "./text";
 import { ONLINE_AI, playingLevel, type AILevel } from "../core/ai";
 import { levelField } from "./ai-level";
 import { HIT_MS, LOAD_MS } from "../games/yacht/throw";
@@ -180,7 +181,7 @@ export function mountYacht(
   }
   function screen() {
     stop();
-    const columns = state.cards.map((_, p) => `<th scope="col">${who(p)}</th>`).join("");
+    const columns = state.cards.map((_, p) => `<th scope="col">${escapeHtml(who(p))}</th>`).join("");
     const cells = (id: string) => state.cards.map((_, p) => `<td id="yd-${id}-${p}"></td>`).join("");
     const row = (c: Category) =>
       `<tr data-category="${c}"><th scope="row">${NAMES[c][0]}<small>${NAMES[c][1]}</small></th>${cells(c)}</tr>`;

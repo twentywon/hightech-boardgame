@@ -1,5 +1,5 @@
 import {
-  legalMoves,
+  mobility,
   counts,
   other,
   rays,
@@ -104,12 +104,12 @@ export function evaluate(
   board: Board,
   player: Player,
   advanced: boolean,
+  moveCount = mobility(board, player),
 ): number {
   const opp = other(player),
     c = counts(board),
     diff = player === 1 ? c.black - c.white : c.white - c.black;
-  const mobility =
-    legalMoves(board, player).length - legalMoves(board, opp).length;
+  const mobilityDiff = moveCount - mobility(board, opp);
   const cornersDiff = corners.reduce(
     (n, i) => n + (board[i] === player ? 1 : board[i] === opp ? -1 : 0),
     0,
@@ -133,7 +133,7 @@ export function evaluate(
   let result =
     positional(board, player) * 2 +
     cornersDiff * 350 +
-    mobility * (late ? 6 : 24) +
+    mobilityDiff * (late ? 6 : 24) +
     frontier * (late ? 3 : 12) +
     diff * (late ? 12 : c.empty > 44 ? -1 : 1) +
     edges * 3;

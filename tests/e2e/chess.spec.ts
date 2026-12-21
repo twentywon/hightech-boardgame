@@ -123,7 +123,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   test.setTimeout(120000);
   await page.goto("/");
   await selectGame(page, "체스");
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   await page.getByLabel("AI 난이도").selectOption("hard");
@@ -168,7 +168,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
   await selectGame(page, "체스");
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("AI 난이도").selectOption("easy");
   await page.getByLabel("플레이어 색상").selectOption("white");
   await page.getByRole("button", { name: "시작" }).click();
@@ -249,7 +249,7 @@ test("chess underpromotion can be cancelled; reload has no saved game or prefere
   await page.reload();
   await expect(page.locator(".featured")).toHaveCount(0);
   await selectGame(page, "체스");
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   await expect(page.getByRole("button", { name: /이어하기/ })).toHaveCount(0);

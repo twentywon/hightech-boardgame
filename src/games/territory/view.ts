@@ -580,6 +580,7 @@ export class TerritoryView extends TableView<State> {
     const world = this.world,
       live = this.live;
     if (!world) return;
+    if (live && (!this.firstFrameReady || (live.host && !live.readyToStart(now)))) return;
     if (live && !live.host) this.followHost(now);
     else if (this.running()) {
       this.left += real;

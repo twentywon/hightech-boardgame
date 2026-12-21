@@ -135,7 +135,7 @@ export function skin(own: Own, tone: T.ColorRepresentation, across = 6): T.MeshS
 type Place = "sky" | "saloon";
 const URLS: Record<Place, string> = { sky: skyUrl, saloon: saloonUrl };
 /** Each place's prefiltered light, made once per renderer (PMREM), and dropped with it. */
-const made_ = new WeakMap<T.WebGLRenderer, Map<Place, T.Texture>>();
+const made_ = new WeakMap<T.WebGLRenderer, Map<Place, T.WebGLCubeRenderTarget>>();
 function bytes(url: string) {
   const text = atob(url.slice(url.indexOf(",") + 1)),
     out = new Uint8Array(text.length);
@@ -170,14 +170,14 @@ export function place(renderer: T.WebGLRenderer, scene: T.Scene, where: Place, i
     equirect.flipY = true;
     equirect.needsUpdate = true;
     const pmrem = new T.PMREMGenerator(renderer);
-    env = pmrem.fromEquirectangular(equirect).texture;
+    env = pmrem.fromEquirectangular(equirect);
     pmrem.dispose();
     equirect.dispose();
     mine.set(where, env);
   }
-  scene.environment = env;
+  scene.environment = env.texture;
   scene.environmentIntensity = intensity;
-  if (o.background) scene.background = env;
+  if (o.background) scene.background = env.texture;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = o.exposure ?? 1;
   // Soft shadow edges: three's filtered shadows (PCF, its soft kind folded into it now) blurred by each light's radius.
@@ -190,5 +190,5 @@ export function place(renderer: T.WebGLRenderer, scene: T.Scene, where: Place, i
       }
     });
   }
-  return env;
+  return env.texture;
 }

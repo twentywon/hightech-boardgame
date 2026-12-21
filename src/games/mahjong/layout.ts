@@ -41,7 +41,8 @@ export function extent(slots: readonly Slot[]) {
 export function mahjongSubject(slots: readonly Slot[], aspect: number): TableSubject {
   const e = extent(slots),
     narrow = aspect < 1.2;
-  return { half: e.x + (narrow ? 0.4 : 0.9), halfZ: e.z + 0.7, height: e.top * 0.8, lookY: 0, tilt: 0.96 };
+  // A free tile in the back row must remain reachable behind a stack of up to four layers.
+  return { half: e.x + (narrow ? 0.4 : 0.9), halfZ: e.z + 0.7, height: e.top * 0.8, lookY: 0, tilt: 72 * Math.PI / 180 };
 }
 /** Where the tray of tiles taken stands: at the right of the layout, a little toward the eye. */
 export function trayAt(slots: readonly Slot[]) {

@@ -35,7 +35,7 @@ test("tactical battle: my unit walks to a blue tile and waits, the queue moves o
   await page.goto("/");
   await selectGame(page, "택틱스코어");
   const dialog = page.locator("dialog.entry");
-  await dialog.getByLabel("AI 대전", { exact: true }).check();
+  await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await dialog.locator(".choice[data-label='숲 속 공터']").click();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
@@ -131,6 +131,7 @@ test("tactical battle: the dungeon is the default, the active unit's card is alw
   const mobile = info.project.name === "mobile",
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await page.clock.install();
   await page.goto("/");
   await selectGame(page, "택틱스코어", "local");
   await page.locator(".game-stage button.primary").click();
@@ -170,10 +171,12 @@ test("tactical battle: the dungeon is the default, the active unit's card is alw
   await expect(picked).toContainText("홍군");
   await expect(picked).toBeHidden({ timeout: 6000 });
   await expect(now).toBeVisible();
-  // 상태 pins it until pressed again.
+  // Press 상태 inside the three-second selection window even on a slow touch emulator.
+  await page.clock.pauseAt(Date.now() + 1000);
   await tap(page, at, mobile);
   await expect(picked).toBeVisible();
   await page.locator(".tx-ring [data-cmd=info]").click();
+  await page.clock.resume();
   await page.waitForTimeout(3600);
   await expect(picked).toBeVisible();
   await page.locator(".tx-ring [data-cmd=info]").click();

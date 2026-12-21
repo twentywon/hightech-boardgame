@@ -395,6 +395,8 @@ export class MahjongView extends TableView<State> {
         [0, -0.3],
         [-0.28, 0.3],
         [0.28, 0.3],
+        [-0.28, -0.3],
+        [0.28, -0.3],
       ]) {
         v.set(at.x + du * W, at.top + (i === this.selected ? LIFT : 0), at.z + dv * D).project(this.camera);
         if (Math.abs(v.x) > 0.98 || Math.abs(v.y) > 0.98) continue;

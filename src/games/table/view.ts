@@ -39,6 +39,9 @@ export abstract class TableView<S> implements PointView<S> {
   private observer: ResizeObserver;
   private raf = 0;
   private readyFlag = false;
+  protected get firstFrameReady() {
+    return this.readyFlag;
+  }
   private cancelReady: (() => void) | null = null;
   private owned: { dispose(): void }[] = [];
   private tweens: Tween[] = [];

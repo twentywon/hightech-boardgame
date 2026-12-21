@@ -1,3 +1,4 @@
+import { escapeHtml } from "./text";
 import { ONLINE_AI } from "../core/ai";
 import { recordOnline } from "../core/personal";
 import { autoQuality } from "../engine/quality";
@@ -14,7 +15,7 @@ import { pointRules, type NetSpec } from "../net/points";
 import { digest } from "../net/settled";
 import type { SeatInfo, SeatKind } from "../net/protocol";
 import type { GuestRoom, HostRoom } from "../net/room";
-import { LiveGuest, LiveHost, type LiveSession } from "../net/live";
+import { LiveGuest, LiveHost, pauseForMenu, type LiveSession } from "../net/live";
 import type { OnlineJoin } from "../net/online";
 import { openLobby, roomGone, type AnyRoom, type Lobby, type TableController } from "./net-lobby";
 
@@ -566,7 +567,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     handingOver = false;
     paused = false;
     const side = (p: number) =>
-      `<li id="pg-side-${p}"${solo && p ? " hidden" : ""}><i class="yut-dot" style="background:${(spec?.colors ?? config.colorsOf?.(variant) ?? config.colors ?? ["#16181a", "#b9b3a4"])[p]}"></i><b>${who(p)}</b><span id="pg-count-${p}"></span></li>`;
+      `<li id="pg-side-${p}"${solo && p ? " hidden" : ""}><i class="yut-dot" style="background:${(spec?.colors ?? config.colorsOf?.(variant) ?? config.colors ?? ["#16181a", "#b9b3a4"])[p]}"></i><b>${escapeHtml(who(p))}</b><span id="pg-count-${p}"></span></li>`;
     root.innerHTML =
       nav.header() +
       `<main class="game-layout yacht-game point-game${config.shape ? ` board-${config.shape}` : ""}${config.noPanel ? " no-panel" : ""}${solo ? " solo" : ""}${config.toolsLayout ? ` tools-${config.toolsLayout}` : ""}${config.panel ? ` panel-${config.panel}` : ""}"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>${config.name} <small>${config.english.toUpperCase()}</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>${config.tableLabel}</span><span>${config.tableNote(variant, options)}</span></div><div id="board"></div><div class="pg-tools">${(config.tools ?? []).map((tool, i) => `<button id="pg-tool-${i}" class="pg-tool${tool.assist ? " pg-assist" : ""}${tool.onBoard ? " sr-only" : ""}"${tool.area ? ` style="grid-area:${tool.area}"` : ""}${tool.name ? ` aria-label="${tool.name}"` : ""} hidden>${tool.label}</button>`).join("")}</div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar yd-sidebar pg-sidebar"><div id="turn" role="status" aria-live="polite"></div><ul class="yut-sides">${side(0)}${side(1)}</ul>${config.puzzle ? `<div class="puzzle-panel"><p class="puzzle-stage" id="pz-stage"></p><div class="puzzle-levels" role="group" aria-label="난이도">${(config.stages ?? []).map((stage) => `<button class="puzzle-level" data-stage="${stage.value}" aria-pressed="${stage.value === variant}"><b>${stage.name}</b><small>${stage.note}</small></button>`).join("")}</div><div class="puzzle-actions"><button id="pz-hint">힌트</button><button id="pg-undo">무르기</button><button id="pz-restart">처음부터</button><button id="pz-new">다른 퍼즐</button></div><button id="pz-next" class="primary" hidden>다음 스테이지 →</button></div>` : ""}<div class="yd-controls">${config.action ? `<button id="pg-action" class="primary">${config.action}</button>` : ""}${config.puzzle ? "" : `<button id="pg-undo" ${config.action || config.noUndo ? "hidden" : ""}>무르기</button>`}<p id="pg-note" class="input-help"></p><p class="input-help">${config.help ?? "마우스·터치: 말을 누른 뒤 갈 곳을 누릅니다<br>키보드: 판을 선택하고 방향키·Enter, Escape로 취소"}</p></div><div id="pg-result" class="yd-result" hidden><p id="pg-final"></p><button id="pg-again" class="primary">다시 플레이</button></div></aside></div></main>`;
@@ -575,8 +576,15 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     $("back").onclick = nav.back;
     $("rules").onclick = () => guideDialog(config.rulesTitle, config.rules);
     // The puzzle level picker stays in the panel. Shared actions move to the bottom toolbar.
-    dress(setup, config.puzzle ? [] : ["#pg-action", "#pg-undo"], (on) => {
-      if (config.pausable && on !== paused) togglePause();
+    let resumeLive: (() => void) | undefined;
+    dress(setup, config.puzzle ? [] : ["#pg-action", "#pg-undo"], (on, help) => {
+      if (config.pausable && live && !over()) {
+        if (on) resumeLive = pauseForMenu(live, help);
+        else {
+          resumeLive?.();
+          resumeLive = undefined;
+        }
+      } else if (config.pausable && on !== paused) togglePause();
       if (!on) update();
     });
     if (config.puzzle) {
@@ -727,13 +735,13 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     update();
   }
   /** The legal moves that agree with the points chosen so far. */
-  const open = () =>
-    game.moves(state).filter(
+  const open = (all: readonly Move[]) =>
+    all.filter(
       (m) => (chosen.from === undefined || m.from === chosen.from) && (chosen.to === undefined || m.to === chosen.to),
     );
   /** What the next tap chooses: a piece, a destination, or a piece to take. */
-  function stage(): { field: "from" | "to" | "extra"; points: number[] } {
-    const moves = open(),
+  function stage(all: readonly Move[]): { field: "from" | "to" | "extra"; points: number[] } {
+    const moves = open(all),
       distinct = (values: number[]) => [...new Set(values)];
     if (chosen.from === undefined && moves.some((m) => m.from >= 0))
       return { field: "from", points: distinct(moves.map((m) => m.from)) };
@@ -746,19 +754,20 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     if (net && !netMine()) return netWarn();
     hinted = null;
     // A move that needs no piece (a tool, a draw) is played from wherever the choice stands.
-    const direct = game.moves(state).filter((m) => m.from === -1 && m.to === point && m.extra === -1);
-    if (direct.length === 1 && stage().field === "from") return commit(direct[0]);
-    const { field, points } = stage();
+    const all = game.moves(state);
+    const { field, points } = stage(all);
+    const direct = all.filter((m) => m.from === -1 && m.to === point && m.extra === -1);
+    if (direct.length === 1 && field === "from") return commit(direct[0]);
     if (!points.includes(point)) {
       // Another of my pieces changes the choice; anything else clears it.
-      const first = game.moves(state).some((m) => m.from === point);
+      const first = all.some((m) => m.from === point);
       chosen = first && point !== chosen.from ? { from: point } : {};
       update();
       return;
     }
     if (field === "from") chosen = { from: point };
     else if (field === "to") chosen = { ...chosen, to: point };
-    const moves = open(),
+    const moves = open(all),
       move: Move | undefined =
         field === "extra"
           ? moves.find((m) => m.extra === point)
@@ -905,7 +914,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       e.preventDefault();
       e.stopPropagation();
       if (!e.repeat) {
-        if (capturing()) togglePause();
+        if (capturing() || (live && paused)) togglePause();
         else $("pg-pause").click();
       }
       return;
@@ -1097,7 +1106,10 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       done = over(s),
       turn = game.turn(s),
       // Online nothing is offered on another seat's turn.
-      next = done || bot || waiting || (net && !netMine(s)) ? null : stage();
+      playable = !done && !bot && !waiting && (!net || netMine(s)),
+      // Only reuse moves within this refresh. A simulation can mutate a state between frames.
+      legalMoves = playable || config.tools?.length ? game.moves(s) : [],
+      next = playable ? stage(legalMoves) : null;
     $("board").dataset.animating = String(!!view?.animating || state !== shown || thinking);
     $("board").dataset.turn = String(turn);
     // A shot game online: a digest of the state shown, the same on every device that shows the same (as data-dice).
@@ -1161,7 +1173,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     // A tool is offered only while the move it stands for is legal.
     (config.tools ?? []).forEach((tool, i) => {
       const button = $<HTMLButtonElement>(`pg-tool-${i}`);
-      const legal = game.moves(s).some((m) => m.to === tool.point);
+      const legal = legalMoves.some((m) => m.to === tool.point);
       const kept = !done && !legal && !!tool.keep?.(s);
       button.hidden = done || !(tool.show ? tool.show(s) : legal || kept);
       button.style.visibility = kept ? "hidden" : "";

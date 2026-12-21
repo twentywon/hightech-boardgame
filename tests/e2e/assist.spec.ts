@@ -66,17 +66,27 @@ test("undo against the computer returns to my turn", async ({
   expect(errors).toEqual([]);
 });
 
-test("the exported single HTML runs its AI Workers when opened from disk", async ({
-  page,
-}) => {
+test("the exported single HTML runs its AI Workers when opened from disk", async ({ page }) => {
   execFileSync(process.execPath, ["scripts/export-html.mjs"], { stdio: "pipe" });
+  await verifyExport(page, pathToFileURL(resolve("dist/world-table-games/index.html")).href);
+});
+
+test("the exported single HTML runs its AI Workers over HTTP without companion files", async ({ page }, info) => {
+  const name = `export-${info.project.name}.html`;
+  execFileSync(process.execPath, ["scripts/export-html.mjs"], {
+    stdio: "pipe", env: { ...process.env, EXPORT_ONE_FILE: "1", EXPORT_NAME: name },
+  });
+  await verifyExport(page, "/" + name);
+});
+
+async function verifyExport(page: Page, url: string) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(pathToFileURL(resolve("dist/world-table-games/index.html")).href);
+  await page.goto(url);
   for (const game of ["오목", "리버시"] as const) {
-    await leaveTable(page);
+    if (game === "리버시") await leaveTable(page);
     await selectGame(page, game);
-    await page.getByLabel("AI 대전", { exact: true }).check();
+    await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
     await page.getByRole("button", { name: "시작" }).click();
     await page.locator("canvas").focus();
     await enter(page, "1수");
@@ -84,7 +94,7 @@ test("the exported single HTML runs its AI Workers when opened from disk", async
     await expect(page.locator("main")).not.toContainText("AI Worker");
   }
   expect(errors).toEqual([]);
-});
+}
 
 test("Reversi undo restores flipped discs, also against the computer", async ({
   page,
@@ -108,7 +118,7 @@ test("Reversi undo restores flipped discs, also against the computer", async ({
 
   await leaveTable(page);
   await selectGame(page, "리버시");
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
   await page.getByRole("button", { name: "시작" }).click();
   await page.locator("canvas").focus();
   await enter(page, "1수");
@@ -117,10 +127,9 @@ test("Reversi undo restores flipped discs, also against the computer", async ({
   await enter(page, "3수");
   await expect(count(page)).toHaveText("4수", { timeout: 20000 });
   await expect(page.locator("#turn")).toContainText("흑돌의 차례", { timeout: 10000 });
-  await expect(async () => {
-    await undo.click({ timeout: 500 });
-    await expect(count(page)).toHaveText("2수", { timeout: 500 });
-  }).toPass({ timeout: 15000 });
+  // Wait for one enabled press. Retrying the click can undo a second pair under load.
+  await undo.click({ timeout: 15000 });
+  await expect(count(page)).toHaveText("2수", { timeout: 15000 });
   await expect(page.locator("#turn")).toContainText("흑돌의 차례");
   const discs = async () =>
     Number(await page.locator("#black-count").textContent()) +
@@ -166,7 +175,7 @@ test("Chess undo: take back a move, alone and against the computer", async ({
   // Against the computer: move, let it reply, then take both back.
   await leaveTable(page);
   await selectGame(page, "체스");
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
   await page.getByRole("button", { name: "시작" }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", {
     timeout: 20000,

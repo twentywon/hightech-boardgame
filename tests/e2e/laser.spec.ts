@@ -161,6 +161,8 @@ test("laser reflection: a refused place, a piece back to the tray, a firing that
   await expect(moves(page)).toHaveText("0수");
   // The piece glides back to the tray (the table takes no press meanwhile).
   await page.waitForTimeout(500);
+  // Wait for the return tween to be rendered, even when software rendering stalls.
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   // A given piece whose turn is fixed says so when tapped.
   const fixed = state.given.find((p, g) => g > 0 && p.locked && p.kind !== "blocker");
   if (fixed) {

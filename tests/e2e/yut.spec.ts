@@ -21,7 +21,11 @@ async function sit(page: Page, mode: "local" | "ai") {
   await settled(page);
 }
 async function toss(page: Page) {
-  await page.locator("#yut-throw").click();
+  // The visible target is the throwing strip. The text button is for keyboard input.
+  await expect(page.locator("#yut-throw")).toBeEnabled();
+  const p = await onYard(page, { x: 0, z: 4.35 });
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await page.touchscreen.tap(p.x, p.y);
+  else await page.mouse.click(p.x, p.y);
   await settled(page);
 }
 /** Screen position of a point on the ground of the yard. */
@@ -60,19 +64,19 @@ test("yut opens inline; throws gather, pieces enter, stack, capture and earn a t
   await expect(page.locator("#yut-throw")).toBeDisabled();
   await expect(page.locator(".yut-chip")).toHaveText(["윷", "걸"]);
   await expect(moves(page)).toHaveText(["윷 새 말 → 바깥 4", "걸 새 말 → 바깥 3"]);
-  await moves(page).nth(1).click();
+  await moves(page).nth(1).press("Enter");
   await settled(page);
   await expect(page.locator("#yut-count-0")).toHaveText("대기 3 · 말판 1 · 난 말 0");
   // The remaining 윷 may bring in a new piece or carry the one on the board.
   await expect(moves(page)).toHaveText(["윷 바깥 3의 말 → 바깥 7", "윷 새 말 → 바깥 4"]);
   await page.screenshot({ path: `test-results/${info.project.name}-yut.png`, fullPage: true });
-  await moves(page).nth(1).click();
+  await moves(page).nth(1).press("Enter");
   await settled(page);
   // Red throws 걸 and takes the blue piece on 3.
   await expect(turn(page)).toContainText("홍 (플레이어 2) 차례");
   await toss(page);
   await expect(moves(page)).toHaveText(["걸 새 말 → 바깥 3 · 잡기"]);
-  await moves(page).first().click();
+  await moves(page).first().press("Enter");
   await settled(page);
   await expect(page.locator("#yut-count-0")).toHaveText("대기 3 · 말판 1 · 난 말 0");
   await expect(turn(page)).toContainText("말을 잡았습니다. 윷가락을 눌러 한 번 더 던지세요.");
@@ -123,18 +127,19 @@ test("yut against the computer plays on to a result, and the screen fits @alone"
   const box = (await page.locator("canvas").boundingBox())!;
   expect(box.width).toBeGreaterThan(info.project.name === "mobile" ? 300 : 600);
   // Throw and take the first offered move until someone has brought four pieces home.
-  await expect(async () => {
-    const toss = page.locator("#yut-throw"),
-      first = moves(page).first();
-    if (await toss.isEnabled()) await toss.click({ timeout: 1000 });
-    else if ((await first.isVisible()) && (await first.isEnabled())) await first.click({ timeout: 1000 });
-    await expect(page.locator("#yut-result")).toBeVisible({ timeout: 150 });
-  }).toPass({ timeout: 390000, intervals: [50] });
+  // Check readiness and activate the same accessible controls in one task.
+  // A device can change turns between separate locator calls on the fast clock.
+  await page.waitForFunction(() => {
+    const result = document.getElementById("yut-result");
+    if (result && !result.hidden) return true;
+    document.querySelector<HTMLButtonElement>("#yut-throw:enabled, #yut-moves button:enabled")?.click();
+    return false;
+  }, null, { polling: 200, timeout: 390000 });
   await expect(page.locator("#yut-final")).toContainText(/이겼습니다|컴퓨터가 먼저/);
   // No window comes up at the end.
   await page.waitForTimeout(1600);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await page.locator("#yut-again").click();
+  await page.locator("#finale-again").click();
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
   await expect(page.locator("#yut-count-0")).toHaveText("대기 4 · 말판 0 · 난 말 0");
   expect(errors).toEqual([]);

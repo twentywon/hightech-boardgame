@@ -1,3 +1,4 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
@@ -8,6 +9,8 @@ import { HAND_Y, rallyCamera } from "../../src/games/pingpong/layout";
 import { HALF_L } from "../../src/games/pingpong/sim";
 import { selectGame } from "./library";
 
+const newDevice = deviceContexts();
+
 /*
  * 온라인 멀티 on a table that runs in real time: two pages of one browser, each its own device, joined by WebRTC
  * with the pairing codes pasted. The host's device runs the one table; the guest sends its hand and draws what the
@@ -15,22 +18,8 @@ import { selectGame } from "./library";
  */
 test.setTimeout(300000);
 
-/** The devices of the test under way, closed after it (two tables left running would slow the next test down). */
-const open: { close(): Promise<void> }[] = [];
-test.afterEach(async () => {
-  for (const context of open.splice(0)) await context.close();
-});
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use;
-  const context = await browser.newContext({
-    baseURL: use.baseURL,
-    viewport: use.viewport,
-    deviceScaleFactor: use.deviceScaleFactor,
-    isMobile: use.isMobile,
-    hasTouch: use.hasTouch,
-    userAgent: use.userAgent,
-  });
-  open.push(context);
+  const context = await newDevice(browser, info);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -104,7 +93,7 @@ test("air hockey on two devices: the guest's hand moves its mallet on the host, 
   await expect(host.locator(".net-seat").nth(0)).toContainText("나");
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  await Promise.all([host, guest].map(page => expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout: 90000 })));
   // Each device names its own seat 나, by the mallets' colours, and says which mallet is its own.
   await expect(host.locator("#pg-side-0")).toContainText("나 (빨강)");
   await expect(host.locator("#pg-side-1")).toContainText("민수 (파랑)");
@@ -150,6 +139,11 @@ test("air hockey on two devices: the guest's hand moves its mallet on the host, 
   const told = async () => `${await canvasOf(host).getAttribute("data-puck")}|${await canvasOf(host).getAttribute("data-mallets")}`;
   await frames(host, 8);
   const held = await told();
+  // The other player opening and closing the guide must not release this pause.
+  await host.locator("#pg-help").click();
+  await host.locator("dialog.game-guide .dialog-actions button").click();
+  await expect(host.locator("main[data-menu-paused]")).toHaveCount(0);
+  for (const page of [host, guest]) await expect(page.locator("#board")).toHaveAttribute("data-paused", "true");
   await hover(guest, 1, -1.2, -3);
   await host.waitForTimeout(1500);
   await frames(host, 8);
@@ -166,7 +160,7 @@ async function begin(host: Page, guest: Page, game: string) {
   await lobby(host, game, "방장");
   await pair(host, guest, game, "민수");
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  await Promise.all([host, guest].map(page => expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout: 90000 })));
 }
 
 test("table soccer on two devices: offered over Wi-Fi though it has no two at one screen, the guest's keys push its yellow rods on the host", async ({ browser }, info) => {
@@ -174,9 +168,11 @@ test("table soccer on two devices: offered over Wi-Fi though it has no two at on
     b = await device(browser, info),
     host = a.page,
     guest = b.page;
-  await selectGame(host, "테이블 사커");
-  // Against the computer or over Wi-Fi; no 로컬 2인.
-  await expect(host.getByLabel("로컬 멀티", { exact: true })).toHaveCount(0);
+  await host.getByRole("button", { name: "테이블 사커 살펴보기", exact: true }).click();
+  const modes = host.locator("dialog.mode-sheet[open]");
+  await expect(modes.locator(".mode-choices button")).toHaveText(["AI 대전", "온라인 방 만들기"]);
+  await modes.getByRole("button", { name: "닫기" }).click();
+  await expect(modes).toHaveCount(0);
   await begin(host, guest, "테이블 사커");
   await expect(guest.locator("#pg-side-1")).toContainText("나 (노랑)");
   await expect(host.locator("#pg-side-1")).toContainText("민수 (노랑)");

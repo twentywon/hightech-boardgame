@@ -1,9 +1,12 @@
+import { deviceContexts } from "./devices";
 import { profile, server, joinWindow, joinWithPin, roomPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
 import { selectGame, leaveTable } from "./library";
+
+const newDevice = deviceContexts();
 
 /** From the collection, enter the host's lobby as soon as the fourth digit is entered. */
 test.setTimeout(300000);
@@ -13,15 +16,7 @@ const canvas = (page: Page) => page.locator("main.game-layout canvas");
 
 /** A device of its own with the project's screen (one browser context per player). */
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use;
-  const context = await browser.newContext({
-    baseURL: use.baseURL,
-    viewport: use.viewport,
-    deviceScaleFactor: use.deviceScaleFactor,
-    isMobile: use.isMobile,
-    hasTouch: use.hasTouch,
-    userAgent: use.userAgent,
-  });
+  const context = await newDevice(browser, info);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -179,7 +174,9 @@ test("in the app: the host leaving ends the room for everyone, and the guest is 
   const gone = guest.locator("dialog[open]", { hasText: "방이 없어졌습니다" });
   await expect(gone).toBeVisible({ timeout: 15000 });
   await expect(gone).toContainText("방장이 방을 나가서 이 방은 끝났습니다");
-  await gone.getByRole("button", { name: "확인" }).click();
+  if (info.project.name === "mobile") await guest.goBack();
+  else await gone.getByRole("button", { name: "확인" }).click();
+  await expect(guest.locator("main.game-layout, dialog[open]")).toHaveCount(0);
   await expect(guest.locator("#join-room")).toBeVisible();
   await expect.poll(() => server.status(host).then((s) => s.active)).toBe(0);
   expect(a.errors).toEqual([]);
@@ -335,8 +332,9 @@ test("profile: names from settings, code-only invitation and normal stand-in aft
   try {
     await profile(host, "다온");
     await selectGame(host, "체스");
-    await host.getByLabel("AI 대전", { exact: true }).check();
-    await host.locator("#chess-difficulty").selectOption("hard");
+    await expect(host.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
+    await host.locator('#chess-difficulty + .choice-group [data-value="hard"]').click();
+    await expect(host.locator("#chess-difficulty")).toHaveValue("hard");
     expect(await selectGame(host, "체스", "net")).toBe(false);
     await expect(host.locator("dialog.net-lobby[open]")).toBeVisible();
     await expect(host.locator("#net-name")).toHaveCount(0);

@@ -71,7 +71,10 @@ export function chances(view: Sight): { tiles: Odds[]; total: number } {
     const els: Element[] = [];
     row.forEach((tile, index) => {
       if (tile.known === JOKER) return;
-      if (tile.known !== null) return els.push({ index, colour: tile.colour, pinned: tileOf(tile.known, tile.colour), allowed: [], joker: false });
+      if (tile.known !== null) {
+        els.push({ index, colour: tile.colour, pinned: tileOf(tile.known, tile.colour), allowed: [], joker: false });
+        return;
+      }
       const allowed = Array.from({ length: 24 }, (_, id) => colourOf(id) === tile.colour && !seen.has(id) && !tile.misses.includes(numberOf(id)));
       els.push({ index, colour: tile.colour, pinned: null, allowed, joker: freeJoker[tile.colour] && !tile.misses.includes(JOKER) });
     });

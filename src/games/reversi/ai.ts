@@ -1,6 +1,7 @@
 import { seededRandom, type Difficulty } from "../../core/ai";
 import {
   legalMoves,
+  mobility,
   make,
   unmake,
   counts,
@@ -87,7 +88,7 @@ export function* searchSteps(
   }
   if (!rootLegal.length) {
     best = -1;
-    const pass = legalMoves(board, other(state.turn)).length > 0;
+    const pass = mobility(board, other(state.turn)) > 0;
     stats.reason = pass ? "pass" : "finished";
     stats.solved = !pass;
     return finish(pass);
@@ -114,7 +115,7 @@ export function* searchSteps(
             ? move.flips.length * 8 + positional(board, player)
             : difficulty === "easy"
               ? positional(board, player) * 3 -
-                legalMoves(board, other(player)).length * 10 +
+                mobility(board, other(player)) * 10 +
                 move.flips.length
               : -evaluate(board, other(player), advanced);
         } finally {
@@ -162,15 +163,16 @@ export function* searchSteps(
       sliceStarted = now();
     }
     stats.nodes++;
-    const moves = legalMoves(board, player);
-    if (!moves.length) {
-      if (passed || !legalMoves(board, other(player)).length) {
+    const moves = depth > 0 ? legalMoves(board, player) : null;
+    const moveCount = moves ? moves.length : mobility(board, player);
+    if (!moveCount) {
+      if (passed || !mobility(board, other(player))) {
         const c = counts(board);
         return (player === 1 ? c.black - c.white : c.white - c.black) * 10000;
       }
       return -(yield* negamax(other(player), depth, -beta, -alpha, true));
     }
-    if (depth <= 0) return evaluate(board, player, advanced);
+    if (!moves) return evaluate(board, player, advanced, moveCount);
     const key = `${h1 >>> 0}:${h2 >>> 0}:${player}:${passed ? 1 : 0}:${exactTarget ? 1 : 0}`,
       entry = useTable ? table.get(key) : undefined;
     if (entry && entry.depth >= depth) {

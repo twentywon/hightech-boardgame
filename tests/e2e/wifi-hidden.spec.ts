@@ -1,7 +1,10 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { selectGame } from "./library";
+
+const newDevice = deviceContexts();
 
 /*
  * 온라인 멀티 for the games with hidden things (`src/net/hidden.ts`): two pages of one browser, each its own device,
@@ -24,20 +27,9 @@ async function open(context: BrowserContext) {
   await server.attach(page);
   return { page, errors };
 }
-function contextOf(browser: Browser, info: TestInfo) {
-  const use = info.project.use;
-  return browser.newContext({
-    baseURL: use.baseURL,
-    viewport: use.viewport,
-    deviceScaleFactor: use.deviceScaleFactor,
-    isMobile: use.isMobile,
-    hasTouch: use.hasTouch,
-    userAgent: use.userAgent,
-  });
-}
-const device = async (browser: Browser, info: TestInfo) => open(await contextOf(browser, info));
+const device = async (browser: Browser, info: TestInfo) => open(await newDevice(browser, info));
 async function phone(browser: Browser, info: TestInfo) {
-  const context = await contextOf(browser, info);
+  const context = await newDevice(browser, info);
   return open(context);
 }
 async function lobby(page: Page, game: string, name: string) {
@@ -106,6 +98,10 @@ async function moveOnce(page: Page, attempt: (tries: number) => Promise<void>) {
   const before = await moves(page);
   for (let tries = 0; tries < 10; tries++) {
     await attempt(tries);
+    // A hit gives the same player another turn. Let the acknowledgement and
+    // animation finish before deciding the previous square was unavailable.
+    await expect(turn(page)).not.toContainText("보내는 중", { timeout: 30000 });
+    await expect(page.locator("#board")).toHaveAttribute("data-animating", "false", { timeout: 30000 });
     const moved = await expect
       .poll(() => moves(page), { timeout: 4000 })
       .toBeGreaterThan(before)
@@ -113,7 +109,10 @@ async function moveOnce(page: Page, attempt: (tries: number) => Promise<void>) {
         () => true,
         () => false,
       );
-    if (moved) return moves(page);
+    if (moved) {
+      expect(await moves(page)).toBe(before + 1);
+      return before + 1;
+    }
   }
   throw new Error("no move was made");
 }

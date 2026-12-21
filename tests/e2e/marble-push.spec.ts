@@ -92,7 +92,7 @@ test("marble push: a group chosen by taps moves in line, a refusal is told, and 
 test("marble push: against the computer a dragged group moves sideways and the computer answers", async ({ page }) => {
   const errors = await enter(page),
     dialog = page.locator("dialog.entry");
-  await dialog.getByLabel("AI 대전", { exact: true }).check();
+  await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await dialog.locator(".choice[data-value='standard']").click();
   await dialog.locator(".choice[data-label='쉬움']").click();
   await sitDown(page);

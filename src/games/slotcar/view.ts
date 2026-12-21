@@ -553,6 +553,7 @@ export class SlotCarView extends TableView<State> {
     this.last = now;
     const world = this.world,
       live = this.live;
+    if (live && (!this.firstFrameReady || (live.host && !live.readyToStart(now)))) return;
     if (live && !live.host) this.follow(now);
     else if (world && this.running()) {
       this.left += real;

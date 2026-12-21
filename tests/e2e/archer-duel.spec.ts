@@ -1,9 +1,12 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { fastClock, selectGame } from "./library";
 import { pullFor } from "../../src/games/bowduel/layout";
 import { powerFor, type Land } from "../../src/games/bowduel/rules";
+
+const newDevice = deviceContexts();
 
 /*
  * 주몽게임: a pull back on the table draws the bow (the angle and draw shown in numbers, no line of flight), letting
@@ -137,8 +140,7 @@ test("archer duel at one screen: each archer draws by its own pull (the right on
 
 /* ── 온라인 멀티: two pages of one browser, each its own device, paired by pasted codes. ── */
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use,
-    context = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport, deviceScaleFactor: use.deviceScaleFactor, isMobile: use.isMobile, hasTouch: use.hasTouch, userAgent: use.userAgent }),
+  const context = await newDevice(browser, info),
     page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -160,7 +162,8 @@ async function begin(host: Page, guest: Page) {
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(host.locator(".net-people li", { hasText: "민수" })).toBeVisible();
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  // Both devices compile a 3D scene at once and each waits for its first completed GPU frame.
+  await Promise.all([host, guest].map((page) => expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 90000 })));
 }
 async function agree(pages: Page[], count: number) {
   for (const page of pages) {

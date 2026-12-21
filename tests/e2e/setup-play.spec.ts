@@ -141,7 +141,7 @@ test("twist previews both players' marbles before turning", async ({ page }, inf
 });
 
 test("first settings use AI and one start label, including stage pickers", async ({ page }, info) => {
-  for (const name of ["오목", "체스", "장기", "리버시", "주사위 대륙 쟁탈전", "요트 다이스", "물 나누기", "두더지 잡기", "축구"]) {
+  for (const name of ["오목", "체스", "장기", "리버시", "주사위 대륙 쟁탈전", "요트 다이스", "물 나누기", "두더지 잡기", "평면축구"]) {
     await entry(page, name);
     const dialog = page.locator("dialog.entry");
     await expect(dialog).not.toContainText(/선택한 설정은|상차림은|꺼면 열린|끄면 열린|전적 ·|혼자 하기/);

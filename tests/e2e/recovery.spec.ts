@@ -7,8 +7,9 @@ async function start(page: Page, game: "gomoku" | "reversi", ai = false) {
   await page.goto("/");
   const hasSetup = await selectGame(page, game === "gomoku" ? "오목" : "리버시", ai ? "ai" : "local");
   if (ai) {
-    await page.getByLabel("AI 대전", { exact: true }).check();
-    await page.getByLabel("플레이어 색상").selectOption("white");
+    const select = game === "gomoku" ? "#ai-color" : "#rv-color";
+    await page.locator(`${select} + .choice-group button[data-value="white"]`).click();
+    await expect(page.locator(select)).toHaveValue("white");
   }
   if (hasSetup) await page.locator("dialog.entry button.primary").click();
 }

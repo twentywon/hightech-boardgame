@@ -1,8 +1,9 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { decode, encode, type SeatInfo, type StartInfo } from "../src/net/protocol";
 import { Match, NOBODY, type NetRules } from "../src/net/match";
 import { GuestRoom, HostRoom, memoryLinks, type Link } from "../src/net/room";
 import { streamFor } from "../src/net/random";
+import * as netRandom from "../src/net/random";
 import { pointRules } from "../src/net/points";
 import type { PointConfig } from "../src/ui/point-game";
 import type { Move } from "../src/games/points/types";
@@ -226,7 +227,12 @@ describe("the other games of dice over Wi-Fi", () => {
     expect(host.match!.toMove).toBe(NOBODY);
   });
 
-  test("backgammon with the doubling cube on two devices: the room's variant lays the cube, a double is answered on the other device", async () => {
+  test("backgammon with the doubling cube on two devices: the room's variant lays the cube, a double is answered on the other device", async ({ onTestFinished }) => {
+    // A random early redouble and drop can legally end the match before 40 plies.
+    // Choose a repeatable long game, with a different salt on each move.
+    const random = streamFor(91, 1);
+    const seeds = vi.spyOn(netRandom, "newSeed").mockImplementation(() => Math.floor(random() * 0x100000000));
+    onTestFinished(() => { seeds.mockRestore(); });
     const { host, guests } = await room(rulesOf(backgammonConfig), seatsOf(backgammonConfig), ["민수"], "backgammon", "cube");
     host.begin();
     await settle();

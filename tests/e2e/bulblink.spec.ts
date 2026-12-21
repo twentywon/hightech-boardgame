@@ -107,6 +107,7 @@ test("bulb link: entered through its stage window, a seeded board is lit by foll
 });
 
 test("bulb link: quick taps given while a wire is laid are kept and played in order; a refused one drops the rest", async ({ page }, info) => {
+  await page.clock.install();
   const mobile = info.project.name === "mobile",
     random = await seeded(page, 307),
     errors: string[] = [];
@@ -134,9 +135,12 @@ test("bulb link: quick taps given while a wire is laid are kept and played in or
     empty = state.cells.findIndex((kind, i) => kind === rules.EMPTY && (i + n >= n * n || state.cells[i + n] === rules.EMPTY));
   // (By the mouse on both screens: on the emulated phone a touch waits for frames and is too slow to land while the
   // wire before it still runs, and this part tests the queue, not the touch.)
+  // Keep the three presses within one animation even on a slow GPU.
+  await page.clock.pauseAt(Date.now() + 1000);
   await tapCell(page, state, way[5], false);
   await tapCell(page, state, empty, false);
   await tapCell(page, state, way[6], false);
+  await page.clock.resume();
   await expect(page.locator("#turn")).toContainText("빈 소켓입니다.", { timeout: 20000 });
   await rest(page);
   await expect(moves(page)).toHaveText("6수");

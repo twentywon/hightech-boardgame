@@ -148,6 +148,100 @@ describe("a room", () => {
     expect(g.match!.state).toEqual(host.match!.state);
   });
 
+  test("the host simulates each accepted move only once, even when it came from a guest", async () => {
+    let plays = 0;
+    const rules: NetRules<T> = { ...tttRules, play(...args) { plays++; return tttRules.play(...args); } };
+    const { host, guests } = await room(rules, SEATS, ["민수"]);
+    host.begin();
+    await settle();
+    expect(host.play(at(4), 0)).toBeNull();
+    expect(plays).toBe(1);
+    await settle();
+    expect(plays).toBe(2); // Guest replay.
+    const guest = guests[0].room;
+    expect(guest.play(at(0))).toBeNull();
+    await settle();
+    expect(plays).toBe(5); // Guest preview, host commit, guest replay.
+    expect(guest.match!.state).toEqual(host.match!.state);
+    guest.leave();
+    host.leave();
+  });
+
+  test("a bystander's nickname cannot cancel someone else's pending vote", async () => {
+    const { host, guests } = await room(tttRules, SEATS, ["민수", "취소와거절"]);
+    host.begin();
+    host.request("new");
+    await settle();
+    const guest = guests[0].room;
+    expect(guest.mustAnswer).toBe(true);
+    guests[1].room.leave();
+    await settle();
+    expect(guest.mustAnswer).toBe(true);
+    guest.answer(guest.pending!.id, true);
+    await settle();
+    expect(guest.start?.round).toBe(2);
+    guest.leave();
+    host.leave();
+  });
+
+  test("replacing a slow channel clears its outstanding vote and detaches the old callbacks", async () => {
+    const { host, guests } = await room(tttRules, SEATS, ["민수", "지아"]);
+    host.begin();
+    host.request("new");
+    await settle();
+    const guest = guests[0].room, watcher = guests[1].room;
+    expect(guest.mustAnswer).toBe(true);
+    const [a, b] = memoryLinks();
+    host.connect(a);
+    // The host has not received the old channel's close yet.
+    const replacement = new GuestRoom({ game: guest.game, title: guest.title, name: guest.name, quiet: true }, tttRules, guest.me);
+    replacement.connect(b);
+    await settle();
+    expect(host.pending).toBeNull();
+    expect(watcher.pending).toBeNull();
+    expect(replacement.mySeat).toBe(1);
+    expect(host.request("new")).toBeNull();
+    await settle();
+    expect(replacement.mustAnswer).toBe(true);
+    replacement.leave();
+    await settle();
+    expect(a.onmessage).toBeNull();
+    expect(host.pending).toBeNull();
+    expect(watcher.pending).toBeNull();
+    guest.leave();
+    watcher.leave();
+    host.leave();
+  });
+
+  test("a finished online result cannot be rewritten by a late or new undo", async () => {
+    const { host, guests } = await room(tttRules, SEATS, ["민수"]);
+    const guest = guests[0].room;
+    host.begin();
+    await settle();
+    for (const cell of [0, 3, 1, 4]) {
+      if (cell < 3) host.play(at(cell), 0);
+      else guest.play(at(cell));
+      await settle();
+    }
+    expect(guest.request("undo")).toBeNull();
+    await settle();
+    const id = host.pending!.id;
+    host.play(at(2), 0);
+    await settle();
+    expect(host.match!.toMove).toBe(NOBODY);
+    host.answer(id, true);
+    await settle();
+    for (const player of [host, guest]) {
+      expect(player.match!.ply).toBe(5);
+      expect(player.match!.toMove).toBe(NOBODY);
+      expect(player.request("undo")).not.toBeNull();
+      expect(player.pending).toBeNull();
+    }
+    expect(host.request("new")).toBeNull();
+    guest.leave();
+    host.leave();
+  });
+
   test("an undo is asked, accepted by the other, and every device goes back to the same state", async () => {
     const { host, guests } = await room(tttRules, SEATS, ["민수"]);
     const g = guests[0].room;

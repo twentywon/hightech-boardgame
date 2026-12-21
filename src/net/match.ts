@@ -75,6 +75,13 @@ export class Match<S> {
     const next = this.rules.play(this.state, move, this.stream(salt), seat);
     return next ? { state: next } : { text: "둘 수 없는 수입니다." };
   }
+  /** The host knows the final salt. Keep the checked result instead of simulating the same shot again. */
+  commit(move: Move, seat: number, host: boolean, salt: number): string | null {
+    const tried = this.try(move, seat, host, salt);
+    if ("text" in tried) return tried.text;
+    this.append(tried.state, move, seat, salt);
+    return null;
+  }
   /** The chance of the next move under `salt`. */
   private stream(salt: number) {
     return streamFor(this.start.seed, this.ply + 1, salt);
@@ -88,9 +95,12 @@ export class Match<S> {
     const played = this.rules.play(this.state, move, this.stream(salt), seat),
       next = this.rules.settled && settled !== undefined ? adopt(played, settled, this.state) : played;
     if (!next) return null;
+    this.append(next, move, seat, salt);
+    return next;
+  }
+  private append(next: S, move: Move, seat: number, salt: number) {
     this.states.push(next);
     this.moves.push(salt ? { move, seat, salt } : { move, seat });
-    return next;
   }
   /** Takes the list back to its first `length` moves. */
   truncate(length: number) {
@@ -116,6 +126,8 @@ export class Match<S> {
   }
   /** How long the list is once the last move of `seat`, and everything after it, is taken back; null if it made none. */
   undoFor(seat: number): number | null {
+    // A final result has already been counted. Also reject a vote approved after the last move.
+    if (this.toMove === NOBODY) return null;
     for (let i = this.moves.length - 1; i >= 0; i--) if (this.moves[i].seat === seat) return this.rules.firm?.(this.moves[i].move) ? null : i;
     return null;
   }

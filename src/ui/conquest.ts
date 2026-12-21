@@ -1,3 +1,4 @@
+import { escapeHtml as escape } from "./text";
 import { getPlayerName } from "../core/storage";
 import { ONLINE_AI } from "../core/ai";
 import { autoQuality } from "../engine/quality";
@@ -71,7 +72,6 @@ const josa = (word: string, after: string, otherwise: string) => {
   const code = last.charCodeAt(0) - 0xac00;
   return code >= 0 && code < 11172 && code % 28 ? after : otherwise;
 };
-const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** The pictures of the four kinds of card, drawn in code. */
 const CARD_ART = [
   // 보병: a soldier's cap over a rifle.

@@ -93,16 +93,17 @@ function buttonize(host: HTMLElement) {
           groups.delete(select);
           continue;
         }
-        const options = [...select.options],
-          buttons = [...group.children] as HTMLButtonElement[];
+        const options = [...select.options];
+        let buttons = [...group.children] as HTMLButtonElement[];
         if (buttons.length !== options.length || options.some((o, i) => buttons[i].dataset.value !== o.value || buttons[i].dataset.label !== o.textContent)) {
           rebuild(select, group);
-          return sync();
+          buttons = [...group.children] as HTMLButtonElement[];
         }
         // Only what changes is written: the watch below sees `disabled` and `hidden`, and writing a disabled button's
         // attribute again (even unchanged) is a mutation, which would sync again for ever.
         buttons.forEach((button, i) => {
-          button.setAttribute("aria-pressed", String(options[i].value === select.value));
+          const pressed = String(options[i].value === select.value);
+          if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
           const off = select.disabled || options[i].disabled;
           if (button.disabled !== off) button.disabled = off;
         });

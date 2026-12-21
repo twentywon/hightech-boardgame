@@ -16,13 +16,19 @@ import { hauntSubject, legendAt, squareAt as hauntSquare } from "../../src/games
 import * as field from "../../src/games/mines/rules";
 import * as cityRules from "../../src/games/skyline/rules";
 import { plotAt, skylineSubject, stockAt } from "../../src/games/skyline/view";
-import { tableAction, selectGame } from "./library";
+import { fastClock, tableAction, selectGame } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
-const rest = async (page: Page) => {
+const puzzleSpeed = 6;
+const rest = async (page: Page, speed = 1) => {
   await expect(page.locator("#board")).toHaveAttribute("data-animating", "false", { timeout: 30000 });
-  await page.waitForTimeout(260);
+  await page.waitForTimeout(260 / speed);
 };
+/** The pause button keeps its label while the dialog is open. Wait for keyboard control to return. */
+async function expectResumed(page: Page) {
+  await expect(page.locator("#board")).toHaveAttribute("data-paused", "false");
+  await expect(page.locator("canvas")).toBeFocused();
+}
 /** Sits down at a game for one: there is no other side to choose and no level. */
 async function sit(page: Page, name: string) {
   const errors: string[] = [];
@@ -85,7 +91,7 @@ test("peg solitaire: the stage is chosen from pictures in the window it is enter
   await expect(page.locator("#pg-variant")).toHaveCount(0);
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".setup-note, .feature-copy > p")).toHaveCount(0);
-  await expect(dialog.locator(".dialog-actions").getByRole("button", { name: /판 앞에 앉기/ })).toBeVisible();
+  await expect(dialog.locator(".dialog-actions").getByRole("button", { name: "시작", exact: true })).toBeVisible();
   await expect(dialog.locator(".dialog-actions").getByRole("button", { name: "나가기" })).toBeVisible();
   // A card for each stage, with its picture, name and number of marbles.
   await expect(dialog.locator(".stage-card")).toHaveCount(6);
@@ -221,6 +227,7 @@ test("brick breaker: the ball is sent off and knocks a brick out", async ({ page
   await page.waitForTimeout(2500);
   await expect(count(page)).toHaveText("0수");
   await page.locator("#resume").click();
+  await expectResumed(page);
   await page.keyboard.press(" ");
   await expect.poll(() => score(page), { timeout: 20000 }).toBeGreaterThan(0);
   // 레벨 선택 shows the ten walls; a later one may be begun at once.
@@ -402,6 +409,7 @@ test("water pouring: the level is asked, pours are counted against the fewest, a
 
 
 test("river crossing: a wrong crossing is shown as a failure and taken back, and the company is brought over in the fewest", async ({ page }) => {
+  await fastClock(page, puzzleSpeed);
   // Eleven crossings, each rowed across in full.
   test.setTimeout(120000);
   const errors = await sit(page, "강 건너기");
@@ -409,7 +417,7 @@ test("river crossing: a wrong crossing is shown as a failure and taken back, and
   await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "양과 늑대" }).click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
-  await rest(page);
+  await rest(page, puzzleSpeed);
   // This stage is always the same company: three sheep, three wolves, two to the boat.
   const puzzle = gather(2, Math.random),
     way = ferry(puzzle)!,
@@ -426,8 +434,8 @@ test("river crossing: a wrong crossing is shown as a failure and taken back, and
     cursor = to;
     await page.keyboard.press("Enter");
     // Stepping into the boat takes a moment, and nothing else is heard meanwhile.
-    await page.waitForTimeout(120);
-    await rest(page);
+    await page.waitForTimeout(120 / puzzleSpeed);
+    await rest(page, puzzleSpeed);
   };
   // The company stands in a line for the keyboard: going left to the end is the first of it, wherever the place was.
   const home = async () => {
@@ -442,12 +450,12 @@ test("river crossing: a wrong crossing is shown as a failure and taken back, and
   await launch.click();
   await expect(page.locator("#turn")).toContainText("실패!", { timeout: 20000 });
   await expect(page.locator("#turn")).toContainText("무르기");
-  await rest(page);
+  await rest(page, puzzleSpeed);
   await page.waitForTimeout(1600);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await page.locator(".board-assists #pz-restart").click();
   await expect(count(page)).toHaveText("0수");
-  await rest(page);
+  await rest(page, puzzleSpeed);
   await home();
   for (const [n, crew] of way.entries()) {
     for (const rider of crew) await board(rider);
@@ -455,10 +463,10 @@ test("river crossing: a wrong crossing is shown as a failure and taken back, and
     // The press took the keyboard to the button: give it back to the table.
     await page.locator("canvas").focus();
     await expect(count(page)).toHaveText(`${n + 1}수`, { timeout: 20000 });
-    await rest(page);
+    await rest(page, puzzleSpeed);
   }
   await expect(page.locator("#turn")).toContainText("성공!");
-  await expect(page.locator("#turn")).toContainText("성공!");
+  await expect(count(page)).toHaveText(`${puzzle.best}수`);
   await page.waitForTimeout(1600);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await panel.locator("#pz-next").click();
@@ -674,7 +682,7 @@ test("fruit merge: fruit is dropped, the box can be stopped, and nothing drops w
   }
   await expect(drops).toHaveAttribute("data-drops", "2");
   await page.keyboard.press("p");
-  await expect(page.locator("#pg-pause")).toHaveAttribute("aria-label", "일시정지");
+  await expectResumed(page);
   await dropTo(3);
   // A tap on the box drops too.
   const box = (await page.locator("canvas").boundingBox())!;
@@ -723,12 +731,12 @@ test("meat grill: pieces are laid, turned, eaten and wrapped; nothing happens wh
   await page.waitForTimeout(1500);
   await expect(count(page)).toHaveText(before);
   await page.keyboard.press("p");
-  await expect(page.locator("#pg-pause")).toHaveAttribute("aria-label", "일시정지");
+  await expectResumed(page);
   await expect(count(page)).not.toHaveText(before, { timeout: 20000 });
   // A wrap: a leaf and a relish on the large plate, a piece from the grill onto it, and the plate eaten.
-  // Pressing the pause button took the keyboard off the table, which forgets its place: two steps back from nowhere is the
-  // last place, and two steps on from there is the first plate. Its piece goes to the first place round the edge, six steps on.
-  await keys("ArrowRight", "ArrowRight", "Enter");
+  // The modal kept the paused key presses. From the reset cursor, one step selects the first plate,
+  // six more select the first outer grill slot, and another six reach the wrap plate.
+  await keys("ArrowRight", "Enter");
   for (let i = 0; i < 6; i++) await keys("ArrowRight");
   await keys("l", "2", "s");
   for (let i = 0; i < 6; i++) await keys("ArrowRight");
@@ -920,12 +928,13 @@ test("haunted mirrors: a monster is dragged from the row in front onto a square,
 });
 
 test("building puzzle: each plot is tapped up to its height and the city is finished", async ({ page }) => {
+  await fastClock(page, puzzleSpeed);
   const random = await seeded(page, 71),
     errors = await sit(page, "빌딩 퍼즐");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(5);
   await page.getByRole("dialog").locator(".stage-card").first().click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await rest(page);
+  await rest(page, puzzleSpeed);
   // A puzzle was laid as the screen was set up; the card pressed in the window lays the second, the one chosen.
   cityRules.createGame(1, random);
   const state = cityRules.createGame(1, random),
@@ -939,7 +948,7 @@ test("building puzzle: each plot is tapped up to its height and the city is fini
       await board.go(cell);
       presses++;
       await expect(count(page)).toHaveText(`${presses}수`, { timeout: 20000 });
-      await rest(page);
+      await rest(page, puzzleSpeed);
     }
   }
   await expect(page.locator("#turn")).toContainText("성공!");

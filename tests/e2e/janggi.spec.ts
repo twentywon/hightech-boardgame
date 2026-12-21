@@ -129,7 +129,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "장기");
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await page.getByLabel("AI 난이도").selectOption("easy");
   await expect(page.getByLabel("한(2P) 상차림")).toBeHidden();

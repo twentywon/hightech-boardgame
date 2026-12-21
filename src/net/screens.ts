@@ -176,8 +176,9 @@ export function conquestAction(move: Move): conquest.Action | null {
     }
     case "next":
       return { type };
+    default: // Unrecognised input may arrive from another device.
+      return null;
   }
-  return null;
 }
 /** The options of a room's conquest, read from the host's setup. */
 export function conquestOptions(start: StartInfo, players: number): conquest.Options {

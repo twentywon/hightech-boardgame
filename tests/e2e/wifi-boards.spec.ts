@@ -1,3 +1,4 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
@@ -7,6 +8,8 @@ import { FOV, OVERHEAD, SUBJECTS, TILT, cameraDistance } from "../../src/engine/
 import { toWorld as chessWorld } from "../../src/games/chess/coordinates";
 import { toWorld as janggiWorld } from "../../src/games/janggi/view";
 import { selectGame } from "./library";
+
+const newDevice = deviceContexts();
 
 /*
  * 온라인 멀티 on the four games with their own screens (chess, gomoku, Reversi, janggi): two pages of one
@@ -20,15 +23,7 @@ const canvas = (page: Page) => page.locator("main.game-layout canvas");
 
 /** A page of its own (a device), with the project's screen and the page errors it hears. */
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use;
-  const context = await browser.newContext({
-    baseURL: use.baseURL,
-    viewport: use.viewport,
-    deviceScaleFactor: use.deviceScaleFactor,
-    isMobile: use.isMobile,
-    hasTouch: use.hasTouch,
-    userAgent: use.userAgent,
-  });
+  const context = await newDevice(browser, info);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

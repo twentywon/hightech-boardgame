@@ -18,8 +18,10 @@ test("profile: five seconds of silence, first name, sound preferences and relaun
       effects.push(!!document.getElementById("wtg-intro"));
       start.call(this, when);
     };
-    Object.assign(window, { musicAttempts: media, effects });
+    const duringIntro: boolean[] = [];
+    Object.assign(window, { musicAttempts: media, effects, duringIntro });
     HTMLAudioElement.prototype.play = function () {
+      duringIntro.push(!!document.getElementById("wtg-intro"));
       media.push(this);
       return nativePlay.call(this);
     };
@@ -32,11 +34,14 @@ test("profile: five seconds of silence, first name, sound preferences and relaun
   const chimes = () => page.evaluate(() => (window as unknown as { effects: boolean[] }).effects);
   await page.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > 2.45, null, { timeout: 6000 });
   await expect(film).toHaveJSProperty("duration", 5);
-  await page.screenshot({ path: info.outputPath("intro.png") });
   expect(await attempts()).toBe(0);
   expect(await chimes()).toEqual([]);
+  // Capturing the frame may finish after the movie. Record the actual time
+  // of each play request so the rest of the intro is covered as well.
+  await page.screenshot({ path: info.outputPath("intro.png") });
   await expect(page.locator("#wtg-intro")).toHaveCount(0, { timeout: 6000 });
   await expect.poll(attempts).toBeGreaterThan(0);
+  expect(await page.evaluate(() => (window as unknown as { duringIntro: boolean[] }).duringIntro)).not.toContain(true);
   if (process.env.APP_AUTOPLAY) {
     await expect.poll(sounding).toBe(true);
     await expect.poll(async () => (await chimes()).length).toBeGreaterThan(0);
@@ -139,6 +144,6 @@ test("personal: available mode icons and guides for a board, two dice games and 
     if (id === "checkers" || id === "pour") await capture(page, info, id + "-help");
     await page.locator(".game-guide .dialog-actions button").first().click();
     await page.locator("#setup-cancel").click();
-    if (modes.length) await page.locator(".mode-head button").click();
+    await expect(page.locator("main.library")).toBeVisible();
   }
 });

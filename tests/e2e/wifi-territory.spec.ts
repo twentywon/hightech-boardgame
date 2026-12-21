@@ -1,7 +1,10 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { selectGame, leaveTable } from "./library";
+
+const newDevice = deviceContexts();
 
 /*
  * 온라인 멀티 on the 땅따먹기 field: two pages of one browser, each its own device, joined by WebRTC with the pairing
@@ -12,21 +15,8 @@ import { selectGame, leaveTable } from "./library";
  */
 test.setTimeout(480_000);
 
-const open: { close(): Promise<void> }[] = [];
-test.afterEach(async () => {
-  for (const context of open.splice(0)) await context.close();
-});
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use;
-  const context = await browser.newContext({
-    baseURL: use.baseURL,
-    viewport: use.viewport,
-    deviceScaleFactor: use.deviceScaleFactor,
-    isMobile: use.isMobile,
-    hasTouch: use.hasTouch,
-    userAgent: use.userAgent,
-  });
-  open.push(context);
+  const context = await newDevice(browser, info);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -37,7 +27,7 @@ async function device(browser: Browser, info: TestInfo) {
 async function lobby(page: Page, name: string, variant: string) {
   await profile(page, name);
   await selectGame(page, "땅따먹기", "net");
-  await page.locator("dialog[open] #pg-variant").selectOption(variant);
+  await page.locator(`dialog.entry[open] #pg-variant + .choice-group [data-value="${variant}"]`).click();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);

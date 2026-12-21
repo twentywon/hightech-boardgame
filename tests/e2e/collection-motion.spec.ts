@@ -19,6 +19,7 @@ test("anchored player list, illustrated mode preview and direct return to the gr
   await expect(page.locator("main.library")).toHaveAttribute("data-view","grid");
   await expect(page.locator(".shelf-track,.collection-views,.library select")).toHaveCount(0);
   await capture("home");
+  const firstCard = await page.locator(".game-card").first().elementHandle();
   const people = page.getByRole("combobox",{name:"인원"});
   const menu = page.getByRole("listbox");
   if (isMobile) await people.tap();
@@ -38,6 +39,7 @@ test("anchored player list, illustrated mode preview and direct return to the gr
   await people.press("Home");
   await people.press("Enter");
   await expect(people).toHaveText("인원 전체");
+  expect(await firstCard!.evaluate(card => card.isConnected)).toBe(true);
   await people.click();
   await people.press("Escape");
   await expect(menu).toBeHidden();

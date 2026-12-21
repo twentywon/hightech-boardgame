@@ -1,6 +1,33 @@
 import { describe, expect, it } from "vitest";
 import * as R from "../src/games/mahjong/rules";
-import { extent, tileAt } from "../src/games/mahjong/layout";
+import { D, W, extent, tileAt, mahjongSubject } from "../src/games/mahjong/layout";
+import { Box3, Ray, Vector3 } from "three";
+import { cameraDistance } from "../src/engine/camera";
+
+it("leaves an exposed touch target behind high stacks in every layout", () => {
+  for (const { slots, name } of R.STAGES) {
+    const touch = R.touchOf(slots);
+    const boxes = slots.map(slot => {
+      const { x, y, top, z } = tileAt(slot);
+      return new Box3(new Vector3(x - W / 2, y, z - D / 2), new Vector3(x + W / 2, top, z + D / 2));
+    });
+    for (const aspect of [0.95, 1.45, 1.78, 2.4]) {
+      const subject = mahjongSubject(slots, aspect);
+      const distance = cameraDistance(aspect, false, subject);
+      const eye = new Vector3(0, Math.sin(subject.tilt) * distance, Math.cos(subject.tilt) * distance);
+      slots.forEach((slot, i) => {
+        const { x, top, z } = tileAt(slot);
+        // Direct and indirect covering tiles have to be gone before i is free.
+        // Leave every other high stack in place and check the back of the tile.
+        const exposed = [-0.28, 0, 0.28].some(dx => {
+          const ray = new Ray(eye, new Vector3(x + dx * W, top, z - 0.3 * D).sub(eye).normalize());
+          return boxes.every((b, j) => slots[j].layer <= slot.layer || touch.over[i][j] || !ray.intersectsBox(b));
+        });
+        expect(exposed, `${name} slot ${i}, aspect ${aspect}`).toBe(true);
+      });
+    }
+  }
+});
 
 const pair = (from: number, to: number) => ({ from, to, extra: -1 });
 const SHUFFLE = { from: -1, to: R.SHUFFLE, extra: -1 };

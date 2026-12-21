@@ -1,3 +1,4 @@
+import { escapeHtml as escape } from "./text";
 import { ONLINE_AI, playingLevel, type AILevel } from "../core/ai";
 import { levelField } from "./ai-level";
 import { getPlayerName } from "../core/storage";
@@ -45,7 +46,6 @@ interface Navigation {
   remember: (options: YutOptions) => void;
 }
 const SIDES = ["청", "홍", "녹", "황"];
-const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** A station in words, for the buttons and the status line. */
 function place(station: number) {
   if (station === WAITING) return "대기";

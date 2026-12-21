@@ -94,19 +94,19 @@ test("Reversi difficulty/color persist independently; changes apply next match",
 }) => {
   await page.goto("/");
   await selectGame(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("AI 난이도").selectOption("hard");
   await page.getByLabel("플레이어 색상").selectOption("white");
   await open(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("black");
-  await expect(page.getByLabel("AI 난이도").locator("option")).toHaveCount(5);
+  await expect(page.getByLabel("AI 난이도").locator("option")).toHaveText(["쉬움", "보통", "어려움"]);
   await page.getByLabel("AI 난이도").selectOption("easy");
   await page.getByLabel("플레이어 색상").selectOption("white");
   await page.reload();
   await open(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("easy");
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   const openingWorker = page.waitForEvent("worker", { timeout: 15000 });
@@ -137,7 +137,7 @@ test("Reversi difficulty/color persist independently; changes apply next match",
 /** Sits down against the expert as black and plays a first move, so that it starts thinking. */
 async function provoke(page: Page, game: "오목" | "리버시") {
   await selectGame(page, game);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("AI 난이도").selectOption("hard");
   await page.getByLabel("플레이어 색상").selectOption("black");
   await page.getByRole("button", { name: "시작" }).click();
@@ -202,7 +202,7 @@ test("Reversi random color is resolved once and storage failure is safe", async 
 }) => {
   await page.goto("/");
   await open(page);
-  await page.getByLabel("AI 대전", { exact: true }).check();
+  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("플레이어 색상").selectOption("random");
   await page.getByRole("button", { name: "시작" }).click();
   const human = (await page.locator(".player").first().textContent())!.includes("나") ? 1 : 2;

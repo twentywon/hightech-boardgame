@@ -411,8 +411,8 @@ export function realism(renderer: T.WebGLRenderer, scene: T.Scene, filmic = fals
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const pmrem = new T.PMREMGenerator(renderer),
     room = new RoomEnvironment(),
-    reflected = pmrem.fromScene(room, 0.04).texture;
-  scene.environment = reflected;
+    reflected = pmrem.fromScene(room, 0.04);
+  scene.environment = reflected.texture;
   scene.environmentIntensity = 0.27;
   room.dispose();
   pmrem.dispose();
@@ -433,7 +433,7 @@ export function realism(renderer: T.WebGLRenderer, scene: T.Scene, filmic = fals
   fill.position.set(7, 5, 3);
   rim.position.set(2, 6, -9);
   scene.add(fill, rim);
-  // The reflected room goes when the renderer does, whichever view owns it.
+  // The render target owns the framebuffer as well as its texture.
   const free = renderer.dispose.bind(renderer);
   renderer.dispose = () => {
     reflected.dispose();

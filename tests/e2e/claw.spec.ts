@@ -8,12 +8,14 @@ const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#mov
 const tries = async (page: Page) => Number(/남은 횟수 (\d+)/.exec(await page.locator("#turn").innerText())?.[1] ?? -1);
 
 test("claw machine: the claw is steered by held keys, the lever and a press on the glass, the button lets it down, and the try is counted", async ({ page }) => {
+  // The machine advances by at most 300 ms per rendered frame, even on a slow software renderer.
+  test.setTimeout(180000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "인형뽑기");
   await page.locator(".game-stage button.primary").click();
-  await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   const start = await tries(page);
   expect(start).toBeGreaterThan(0);
   await page.locator("canvas").focus();
@@ -56,6 +58,6 @@ test("claw machine: the claw is steered by held keys, the lever and a press on t
   await page.mouse.click(button.x, button.y);
   await expect.poll(() => moves(page)).toBeGreaterThan(before);
   // The claw goes down, closes, comes back over the chute: the try is spent, a toy caught or not.
-  await expect.poll(() => tries(page), { timeout: 30000 }).toBe(start - 1);
+  await expect.poll(() => tries(page), { timeout: 90000 }).toBe(start - 1);
   expect(errors).toEqual([]);
 });

@@ -1,3 +1,4 @@
+import { escapeHtml as escape } from "./text";
 import { dropdown } from "./dropdown";
 import { ONLINE_AI, playingLevel, type AILevel } from "../core/ai";
 import { levelField } from "./ai-level";
@@ -83,7 +84,6 @@ function flagImage(country: string) {
 }
 /** At most four travellers. */
 const SEATS = 4;
-const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Mounts the world tour. `random` rolls the dice and draws the cards. */
 export function mountTour(root: HTMLElement, nav: Navigation, random: Random = cryptoRandom): TableController {
   const sound = new Sound();

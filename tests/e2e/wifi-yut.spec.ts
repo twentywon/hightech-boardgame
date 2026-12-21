@@ -1,7 +1,10 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
-import { selectGame } from "./library";
+import { leaveTable, selectGame } from "./library";
+
+const newDevice = deviceContexts();
 
 /*
  * 온라인 멀티 on yut nori: two pages of one browser, each its own device, joined by WebRTC with the pairing codes pasted. The host
@@ -11,15 +14,7 @@ import { selectGame } from "./library";
 test.setTimeout(420000);
 
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use;
-  const context = await browser.newContext({
-    baseURL: use.baseURL,
-    viewport: use.viewport,
-    deviceScaleFactor: use.deviceScaleFactor,
-    isMobile: use.isMobile,
-    hasTouch: use.hasTouch,
-    userAgent: use.userAgent,
-  });
+  const context = await newDevice(browser, info);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -201,7 +196,8 @@ test("yut nori for three: a device that leaves mid-game has its seat played by t
   };
   await played(8);
   const seen = Number(/(\d+)/.exec(await host.locator("#move-count").innerText())![1]);
-  await host.locator("#net-room").click();
+  await host.locator("#pg-pause").click();
+  await host.locator("dialog.pause-menu #net-room").click();
   await expect(host.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(host.locator("#net-room-code")).toHaveCount(0);
   await server.offline(jia, false);
@@ -334,15 +330,15 @@ function countLocks() {
   });
 }
 test("yut nori over Wi-Fi keeps the screens on while in the room (a phone gone dark drops out), takes the lock again when shown, and lets it go on leaving", async ({ browser }, info) => {
-  const use = info.project.use,
-    devices = await Promise.all(
+  const devices = await Promise.all(
       [0, 1].map(async () => {
-        const context = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport, deviceScaleFactor: use.deviceScaleFactor, isMobile: use.isMobile, hasTouch: use.hasTouch, userAgent: use.userAgent });
+        const context = await newDevice(browser, info);
         await context.addInitScript(countLocks);
         const page = await context.newPage(),
           errors: string[] = [];
         page.on("pageerror", (e) => errors.push(e.message));
         await page.goto("/");
+        await server.attach(page);
         return { page, errors, context };
       }),
     ),
@@ -361,9 +357,7 @@ test("yut nori over Wi-Fi keeps the screens on while in the room (a phone gone d
   await show(guest);
   await expect.poll(async () => locks(guest)).toEqual({ asked: 2, held: 1 });
   // Leaving the table (and the room) lets it go.
-  await guest.evaluate(() => {
-    document.querySelector<HTMLButtonElement>("main.game-layout #back")?.click();
-  });
+  await leaveTable(guest);
   await expect.poll(async () => (await locks(guest)).held, { timeout: 15000 }).toBe(0);
   for (const d of devices) {
     expect(d.errors).toEqual([]);

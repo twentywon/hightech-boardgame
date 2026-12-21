@@ -88,7 +88,11 @@ export function bindGrid(root: HTMLElement, open: (g: Title) => void, remember: 
     all[dest].focus({ preventScroll: true });
   };
 
+  // Reuse each card, its decoded image and click handler across filter changes.
+  const cards = new Map<Title, HTMLElement>();
   function cell(game: Title) {
+    const cached = cards.get(game);
+    if (cached) return cached;
     const el = document.createElement("article");
     el.className = "game-entry";
     el.dataset.game = game.id;
@@ -111,6 +115,7 @@ export function bindGrid(root: HTMLElement, open: (g: Title) => void, remember: 
     button.append(img, label);
     button.onclick = () => open(game);
     el.append(button);
+    cards.set(game, el);
     return el;
   }
 

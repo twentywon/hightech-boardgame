@@ -104,8 +104,18 @@ test("collection keeps its filters, supports keyboard/touch, and leaving a table
 });
 
 test("inline game selections keep independent preferences when storage writes are blocked", async ({ page }) => {
-  await page.addInitScript(() => { Storage.prototype.setItem = () => { throw Error("Storage disabled"); }; });
+  await page.addInitScript(() => {
+    localStorage.setItem("wtg.name.v1", "이전 이름");
+    Storage.prototype.setItem = () => { throw Error("Storage disabled"); };
+  });
   await page.goto("/");
+  await page.locator("#personal").click();
+  await expect(page.locator("#personal-name")).toHaveValue("이전 이름");
+  await page.locator("#personal-name").fill("새 이름");
+  await page.locator(".pref-close").click();
+  await page.locator("#personal").click();
+  await expect(page.locator("#personal-name")).toHaveValue("새 이름");
+  await page.locator(".pref-close").click();
   await selectGame(page);
   await page.getByLabel("AI 난이도").selectOption("hard");
   await page.getByLabel("플레이어 색상").selectOption("white");

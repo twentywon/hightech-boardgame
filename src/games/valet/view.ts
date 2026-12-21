@@ -124,7 +124,7 @@ export class ValetView extends TableView<State> {
   /** How the lot of the stage is lit and painted (see `scenery.ts`). */
   private look: Look | null = null;
   /** The reflection of the lot's surroundings in shiny things (night and underground, with a graphics card). */
-  private room: T.Texture | null = null;
+  private room: T.WebGLCubeRenderTarget | null = null;
   private said = { jobs: "", money: "" };
   /**
    * The street backed up (the user asked): while a customer waits outside the gate, the cars there sound their horns —
@@ -664,7 +664,7 @@ export class ValetView extends TableView<State> {
     if (!look.room || !capable()) return;
     const { scene, intensity } = look.room(),
       pmrem = new T.PMREMGenerator(this.renderer);
-    this.room = pmrem.fromScene(scene, 0.04).texture;
+    this.room = pmrem.fromScene(scene, 0.04);
     pmrem.dispose();
     scene.traverse((o) => {
       const mesh = o as T.Mesh;
@@ -672,7 +672,7 @@ export class ValetView extends TableView<State> {
       mesh.geometry.dispose();
       (mesh.material as T.Material).dispose();
     });
-    this.scene.environment = this.room;
+    this.scene.environment = this.room.texture;
     this.scene.environmentIntensity = intensity;
   }
   /** A person (see `models.ts`): a shirt in `colour`, hair in `hair`; the valet in uniform with its cap. */

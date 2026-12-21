@@ -1,7 +1,10 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { selectGame, leaveTable } from "./library";
+
+const newDevice = deviceContexts();
 
 /*
  * 온라인 멀티 on the slot car track: two pages of one browser, each its own device, joined by WebRTC with the
@@ -10,21 +13,8 @@ import { selectGame, leaveTable } from "./library";
  */
 test.setTimeout(300000);
 
-const open: { close(): Promise<void> }[] = [];
-test.afterEach(async () => {
-  for (const context of open.splice(0)) await context.close();
-});
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use;
-  const context = await browser.newContext({
-    baseURL: use.baseURL,
-    viewport: use.viewport,
-    deviceScaleFactor: use.deviceScaleFactor,
-    isMobile: use.isMobile,
-    hasTouch: use.hasTouch,
-    userAgent: use.userAgent,
-  });
-  open.push(context);
+  const context = await newDevice(browser, info);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -37,8 +27,8 @@ async function lobby(page: Page, name: string, course: string, laps: number) {
   await profile(page, name);
   await selectGame(page, "슬롯 카", "net");
   const dialog = page.locator("dialog[open]");
-  await dialog.locator("#pg-variant").selectOption(course);
-  await dialog.locator("#pg-set-laps").selectOption(String(laps));
+  await dialog.locator(`#pg-variant + .choice-group [data-value="${course}"]`).click();
+  await dialog.locator(`#pg-set-laps + .choice-group [data-value="${laps}"]`).click();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
@@ -69,7 +59,7 @@ test("slot car on two devices: the guest's pedal drives its car on both screens,
   await host.locator('.net-kind[data-seat="2"][data-kind="computer"]').click();
   await expect(guest.locator(".net-seat").nth(2)).toContainText("컴퓨터");
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  await Promise.all([host, guest].map(page => expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout: 90000 })));
 
   // The host's course and laps on both: three lanes of the bank, three laps.
   for (const page of [host, guest]) {

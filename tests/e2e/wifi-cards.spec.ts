@@ -1,7 +1,10 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { fastClock, selectGame } from "./library";
+
+const newDevice = deviceContexts();
 
 /*
  * 온라인 멀티 for the card games with hidden hands (`src/net/hidden.ts`, `src/games/deck/blind.ts`): two pages of
@@ -17,8 +20,7 @@ const canvas = (page: Page) => page.locator("main.game-layout canvas");
 const turn = (page: Page) => page.locator("#turn");
 
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use,
-    context: BrowserContext = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport, deviceScaleFactor: use.deviceScaleFactor, isMobile: use.isMobile, hasTouch: use.hasTouch, userAgent: use.userAgent }),
+  const context: BrowserContext = await newDevice(browser, info),
     page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

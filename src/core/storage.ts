@@ -7,20 +7,23 @@ import {
 export type Mode = "local" | "ai";
 /** One device profile. Keep the same name key when updating an older installation. */
 const NAME_KEY = "wtg.name.v1";
-let sessionName = "";
+let sessionName = "", nameUnsaved = false;
 export function getPlayerName(): string {
-  try {
-    return [...(localStorage.getItem(NAME_KEY) ?? "").trim()].slice(0, 12).join("");
-  } catch {
-    return sessionName;
+  // Reads may still work when writes fail (for example, a full storage quota).
+  if (!nameUnsaved) {
+    try {
+      sessionName = [...(localStorage.getItem(NAME_KEY) ?? "").trim()].slice(0, 12).join("");
+    } catch { /* Use the last known name. */ }
   }
+  return sessionName;
 }
 export function setPlayerName(name: string) {
   sessionName = [...name.trim()].slice(0, 12).join("");
   try {
     localStorage.setItem(NAME_KEY, sessionName);
+    nameUnsaved = false;
   } catch {
-    /* The session can still use this profile if persistent storage is unavailable. */
+    nameUnsaved = true;
   }
 }
 export function getAIOptions(key = "wtg.ai.v1"): AIOptions {
@@ -50,6 +53,8 @@ export interface Record {
 export type Stats = { [D in Difficulty]: Record };
 const tally = (v: unknown) =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : 0;
+// Only keep the increments that failed to save. Another tab may have updated the stored totals.
+const pendingStats = new Map<string, Partial<Stats>>();
 /** Results against the computer per difficulty. Unreadable data starts over. */
 export function getStats(key = "wtg.gomoku.stats.v1"): Stats {
   let raw: unknown = null;
@@ -62,7 +67,12 @@ export function getStats(key = "wtg.gomoku.stats.v1"): Stats {
   const stats = {} as Stats;
   for (const d of difficulties) {
     const r = (raw as { [k: string]: Partial<Record> } | null)?.[d];
-    stats[d] = { win: tally(r?.win), loss: tally(r?.loss), draw: tally(r?.draw) };
+    const extra = pendingStats.get(key)?.[d];
+    stats[d] = {
+      win: tally(r?.win) + (extra?.win ?? 0),
+      loss: tally(r?.loss) + (extra?.loss ?? 0),
+      draw: tally(r?.draw) + (extra?.draw ?? 0),
+    };
   }
   return stats;
 }
@@ -75,8 +85,12 @@ export function addResult(
   stats[difficulty][result]++;
   try {
     localStorage.setItem(key, JSON.stringify({ version: 1, ...stats }));
+    pendingStats.delete(key);
   } catch {
-    /* Keep the game playable when storage is unavailable. */
+    const pending = pendingStats.get(key) ?? {};
+    const row = pending[difficulty] ??= { win: 0, loss: 0, draw: 0 };
+    row[result]++;
+    pendingStats.set(key, pending);
   }
   return stats;
 }

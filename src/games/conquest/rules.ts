@@ -670,8 +670,9 @@ export function play(state: State, action: Action, random: Random): State | null
       } else endTurn(s, random);
       return s;
     }
+    default: // Unrecognised input may arrive from another device.
+      return null;
   }
-  return null;
 }
 /** The card drawn at the end of the last turn, if one was: what `previous` holds last. */
 export const drawnCard = (s: State) => (s.last?.kind === "turn" && s.last.drew ? s.seats[s.last.previous].cards.at(-1) ?? null : null);

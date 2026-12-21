@@ -197,22 +197,30 @@ export class HostRoom<S> extends Room<S> {
     if (this.closed) return link.close();
     this.links.set(link, null);
     this.heard.set(link, Date.now());
-    link.onmessage = (text) => this.receive(link, text);
     link.onclose = () => this.drop(link);
+    // Installing this listener can synchronously deliver a buffered hello or bye.
+    link.onmessage = (text) => this.receive(link, text);
+  }
+  private detach(link: Link) {
+    this.links.delete(link);
+    this.heard.delete(link);
+    link.onclose = link.onmessage = null;
   }
   /** How many guests are connected now. */
   get guests() {
     return [...this.links.values()].filter(Boolean).length;
   }
-  private send(link: Link, message: Message) {
+  private send(link: Link, message: Message | string) {
     try {
-      link.send(encode(message));
+      link.send(typeof message === "string" ? message : encode(message));
     } catch {
       // A channel closing as it is written to is noticed by its own close.
     }
   }
   private broadcast(message: Message, skip?: Link) {
-    for (const [link, id] of this.links) if (id && link !== skip) this.send(link, message);
+    // All guests receive the same snapshot, including on high-frequency live tables.
+    let encoded: string | undefined;
+    for (const [link, id] of this.links) if (id && link !== skip) this.send(link, encoded ??= encode(message));
   }
   private seatsMessage(): Message {
     return { t: "seats", seats: this.seats, people: this.people };
@@ -222,9 +230,7 @@ export class HostRoom<S> extends Room<S> {
   }
   private refuse(link: Link, reason: string) {
     this.send(link, { t: "bye", reason });
-    this.links.delete(link);
-    this.heard.delete(link);
-    link.onclose = null;
+    this.detach(link);
     link.close();
   }
   private receive(link: Link, text: string) {
@@ -249,11 +255,9 @@ export class HostRoom<S> extends Room<S> {
           this.send(link, { t: "refuse", round: m.round, ply: m.ply, text: "그 사이에 판이 바뀌었습니다. 다시 맞췄습니다." });
           return this.resync(link);
         }
-        // The move's chance is drawn now, on its acceptance: nobody could have foreseen it (`random.ts`).
-        const salt = newSeed(),
-          tried = seat === null ? { text: "자리에 앉지 않았습니다. 구경만 할 수 있습니다." } : this.match.try(m.move, seat, false, salt);
-        if ("text" in tried) return this.send(link, { t: "refuse", round: m.round, ply: m.ply, text: tried.text });
-        return this.record(m.move, seat!, salt);
+        const text = seat === null ? "자리에 앉지 않았습니다. 구경만 할 수 있습니다." : this.record(m.move, seat, false);
+        if (text) this.send(link, { t: "refuse", round: m.round, ply: m.ply, text });
+        return;
       }
       case "shot": {
         // A shot on its way, from the seat to move only: passed on to everyone else, kept nowhere.
@@ -277,8 +281,7 @@ export class HostRoom<S> extends Room<S> {
       case "hold":
         return this.onlive?.(m, id);
       case "bye":
-        this.links.delete(link);
-        link.onclose = null;
+        this.detach(link);
         link.close();
         return this.gone(who, `${who.name} 님이 나갔습니다.`);
     }
@@ -323,9 +326,11 @@ export class HostRoom<S> extends Room<S> {
     // An older channel of the same person is let go.
     for (const [other, id] of this.links)
       if (other !== link && id === who.id) {
-        this.links.delete(other);
-        other.onclose = null;
+        this.detach(other);
         other.close();
+        // The replacement can arrive before the old link reports its loss. Like a normal drop,
+        // it cannot answer an outstanding request it never received.
+        this.cancelFor(who.id, `${who.name} 님이 다시 연결되어 요청을 취소했습니다.`);
       }
     who.connected = true;
     this.links.set(link, who.id);
@@ -365,9 +370,7 @@ export class HostRoom<S> extends Room<S> {
     this.tickets.delete(id);
     for (const [link, guest] of this.links) {
       if (guest !== id) continue;
-      this.links.delete(link);
-      this.heard.delete(link);
-      link.onmessage = link.onclose = null;
+      this.detach(link);
       this.send(link, { t: "bye", reason: "방장이 나를 퇴장시켰습니다.", kicked: true });
       setTimeout(() => link.close(), 250);
     }
@@ -377,8 +380,7 @@ export class HostRoom<S> extends Room<S> {
   /** A channel closed: its person is away (the seat waits, or the computer stands in, as the screen decides). */
   private drop(link: Link) {
     const id = this.links.get(link);
-    this.links.delete(link);
-    this.heard.delete(link);
+    this.detach(link);
     const who = id ? this.person(id) : null;
     if (!who || [...this.links.values()].includes(who.id)) return;
     this.gone(who, `${who.name} 님의 연결이 끊겼습니다.`);
@@ -392,7 +394,7 @@ export class HostRoom<S> extends Room<S> {
       this.people = this.people.filter((p) => p !== who);
       this.tickets.delete(who.id);
     }
-    if (this.pending?.waiting.includes(who.id) || this.pending?.from === who.id) this.dropRequest(`${who.name} 님이 없어 요청을 취소했습니다.`);
+    this.cancelFor(who.id, `${who.name} 님이 없어 요청을 취소했습니다.`);
     this.broadcast(this.seatsMessage());
     this.tell(text);
     this.changed();
@@ -465,26 +467,23 @@ export class HostRoom<S> extends Room<S> {
     if (!this.match) return "게임이 시작되지 않았습니다.";
     // `seat` is the seat it is made for: one of `movers` (several may move at once in some games, `NetRules.movers`).
     const as = this.match.toMove === HOST_ONLY ? HOST_ONLY : seat,
-      mine = as === HOST_ONLY || as === this.mySeat || this.seats[as]?.kind === "computer" || this.away(as),
-      salt = newSeed();
-    const tried = this.match.try(move, as, true, salt);
-    if ("text" in tried) return tried.text;
-    if (!mine) return "상대 차례입니다.";
-    this.record(move, as, salt);
-    return null;
+      mine = as === HOST_ONLY || as === this.mySeat || this.seats[as]?.kind === "computer" || this.away(as);
+    return mine ? this.record(move, as, true) : "상대 차례입니다.";
   }
   /** A real-time table's message to every guest (`live.ts`). */
   sendLive(message: LiveMessage) {
     this.broadcast(message);
   }
-  /** Adds a move taken, its chance under `salt`, and tells everyone (the salt with it). */
-  private record(move: Move, seat: number, salt: number) {
+  /** Draw the salt on the host, check and record the move, then tell everyone. */
+  private record(move: Move, seat: number, host: boolean): string | null {
     const match = this.match!,
       ply = match.ply,
-      state = match.push(move, seat, salt);
-    if (!state) return;
+      salt = newSeed(),
+      refusal = match.commit(move, seat, host, salt);
+    if (refusal) return refusal;
     this.broadcast({ t: "move", round: this.start!.round, ply, move, seat, salt, ...this.settledState() });
-    this.events.moved?.(state, match.moves[ply], ply);
+    this.events.moved?.(match.state, match.moves[ply], ply);
+    return null;
   }
   /** An undo or a new game asked (by me, or by a guest): granted at once when nobody else is to answer. */
   request(kind: Request, from = this.me): string | null {
@@ -522,6 +521,13 @@ export class HostRoom<S> extends Room<S> {
       this.events.settled?.();
     }
   }
+  private cancelFor(from: string, text: string) {
+    const ask = this.pending;
+    if (!ask || (ask.from !== from && !ask.waiting.includes(from))) return;
+    // Explicitly settle the vote by id. Status messages can include arbitrary nicknames.
+    this.broadcast({ t: "answer", id: ask.id, yes: false, from });
+    this.dropRequest(text);
+  }
   private dropRequest(text: string) {
     if (!this.pending) return;
     this.pending = null;
@@ -546,11 +552,9 @@ export class HostRoom<S> extends Room<S> {
     // The host leaving ends the room for everyone: no guest waits for it to come back.
     this.broadcast({ t: "bye", reason: "방장이 방을 나가 방이 없어졌습니다.", closed: true });
     for (const link of this.links.keys()) {
-      link.onclose = null;
-      link.onmessage = null;
+      this.detach(link);
       link.close();
     }
-    this.links.clear();
     this.tickets.clear();
     if (this.timer) clearInterval(this.timer);
     this.onstate?.();
@@ -600,9 +604,11 @@ export class GuestRoom<S> extends Room<S> {
   /** A channel to the host (again, after a drop): hello, and the host answers with the room as it stands. */
   connect(link: Link) {
     if (this.link) {
-      this.link.onclose = null;
+      this.link.onclose = this.link.onmessage = null;
       this.link.close();
     }
+    this.connected = false;
+    this.pending = null;
     this.left = false;
     this.quit = false;
     this.stopRedial();
@@ -714,6 +720,11 @@ export class GuestRoom<S> extends Room<S> {
       case "seats":
         this.seats = m.seats;
         this.people = m.people;
+        // Older hosts only sent an updated roster and a notice when a voter left.
+        if (this.pending && [this.pending.from, ...this.pending.waiting].some(id => !this.person(id)?.connected)) {
+          this.pending = null;
+          this.events.settled?.();
+        }
         return this.events.changed?.();
       case "start":
         this.start = m.start;
@@ -760,10 +771,6 @@ export class GuestRoom<S> extends Room<S> {
         }
         return;
       case "notice":
-        if (this.pending && /취소|거절/.test(m.text)) {
-          this.pending = null;
-          this.events.settled?.();
-        }
         return this.events.notice?.(m.text);
       case "bye":
         this.left = true;

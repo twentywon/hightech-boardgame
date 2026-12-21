@@ -218,6 +218,8 @@ export function play(state: State, move: Move | null): State | null {
   if (move === null) {
     if (!canPass(state)) return null;
   } else {
+    // A negative source is the move generator's "all pieces" selector, never a square.
+    if (!Number.isInteger(move.from) || move.from < 0 || move.from >= cells.length) return null;
     if (!legalMoves(state, move.from).some((m) => m.to === move.to)) return null;
     cells[move.to] = cells[move.from];
     cells[move.from] = ".";

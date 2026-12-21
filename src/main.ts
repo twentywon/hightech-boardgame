@@ -86,14 +86,12 @@ window.addEventListener("popstate", () => {
   if (open) {
     // A window over the table is closed first; the table stays.
     if (open.classList.contains("pause-menu")) open.querySelector<HTMLButtonElement>("#resume")?.click();
-    else {
-      open.close();
-      open.remove();
-    }
-    remember();
+    // Match Escape/Android cancel behavior. Some notices return to the collection on cancel.
+    else appBack();
+    if (atTable()) remember();
     return;
   }
-  if (root.querySelector(":scope > main.game-layout") && !root.querySelector("#board .board-finale")) {
+  if (root.querySelector(":scope > main.game-layout") && !root.querySelector(".board-area > .board-finale")) {
     remember();
     document.getElementById("pg-pause")?.click();
   } else document.getElementById("back")?.click();

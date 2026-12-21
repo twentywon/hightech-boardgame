@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { INPUT_MOST, LIVE_MOST, PROTOCOL, decode, encode, type Message, type SeatInfo } from "../src/net/protocol";
 import { GuestRoom, HostRoom, memoryLinks } from "../src/net/room";
-import { BEHIND, INPUT_HZ, LiveGuest, LiveHost, PAUSED_HZ, SNAP_HZ, blend, pack } from "../src/net/live";
+import { BEHIND, INPUT_HZ, LiveGuest, LiveHost, PAUSED_HZ, SNAP_HZ, blend, pack, pauseForMenu } from "../src/net/live";
 import { HOST_ONLY } from "../src/net/match";
 import { pointRules } from "../src/net/points";
 import { airHockey, type State as HockeyState } from "../src/games/airhockey/rules";
@@ -93,6 +93,29 @@ async function hockeyRoom(guests: number, hostSeat: number | null) {
 }
 
 describe("a real-time table over Wi-Fi", () => {
+  test("an automatic start waits for a remote field to render, with a bounded wait", async () => {
+    const { host, guests } = await hockeyRoom(1, 0);
+    host.begin();
+    await settle();
+    const round = host.start!.round;
+    const table = new LiveHost(host, round);
+    const guest = new LiveGuest(guests[0].room, round);
+    expect(table.readyToStart(1000)).toBe(false);
+    expect(table.readyToStart(1200)).toBe(false);
+    guest.tick(() => [0, 0], 200);
+    await settle();
+    expect(table.readyToStart(1300)).toBe(true);
+    expect(table.readyToStart(1310)).toBe(true);
+    table.close();
+    const stuck = new LiveHost(host, round);
+    expect(stuck.readyToStart(5000)).toBe(false);
+    expect(stuck.readyToStart(16999)).toBe(false);
+    expect(stuck.readyToStart(17000)).toBe(true);
+    stuck.close();
+    guest.close();
+    host.leave();
+  });
+
   test("a guest draws between the host's states a moment behind, and its controls are glided on the host", async () => {
     const { host, guests } = await hockeyRoom(1, 0);
     host.begin();
@@ -172,6 +195,42 @@ describe("a real-time table over Wi-Fi", () => {
     (view as unknown as { paused: boolean }).paused = true;
     table.tick(() => [0]);
     await settle();
+    expect(view.paused).toBe(false);
+  });
+
+  test("closing pause or help before the guest hears the host releases the live game", async () => {
+    const { host, guests } = await hockeyRoom(1, 0);
+    host.begin();
+    await settle();
+    const table = new LiveHost(host, host.start!.round);
+    const view = new LiveGuest(guests[0].room, host.start!.round);
+    const changes: boolean[] = [];
+    table.onpause = on => changes.push(on);
+    for (const help of [false, true]) {
+      const close = pauseForMenu(view, help);
+      expect(view.paused).toBe(false);
+      close!();
+      await settle();
+      expect(table.paused).toBe(false);
+      expect(view.paused).toBe(false);
+    }
+    expect(changes).toEqual([true, false, true, false]);
+  });
+
+  test("reading help leaves an existing room pause in place, but a player can explicitly resume", async () => {
+    const { host, guests } = await hockeyRoom(1, 0);
+    host.begin();
+    await settle();
+    const table = new LiveHost(host, host.start!.round);
+    const view = new LiveGuest(guests[0].room, host.start!.round);
+    table.pause(true);
+    await settle();
+    pauseForMenu(view, true)?.();
+    await settle();
+    expect(table.paused).toBe(true);
+    pauseForMenu(view, false)?.();
+    await settle();
+    expect(table.paused).toBe(false);
     expect(view.paused).toBe(false);
   });
 

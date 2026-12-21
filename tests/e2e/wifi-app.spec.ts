@@ -1,3 +1,4 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin, roomPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
@@ -6,6 +7,8 @@ import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
 import { selectGame } from "./library";
 
+const newDevice = deviceContexts();
+
 /** Two Android bridges on a simulated Wi-Fi. Only the host and guest UIs provide the code. */
 test.setTimeout(300000);
 
@@ -13,15 +16,7 @@ const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#mov
 
 /** A phone of its own in a separate browser context, with the project's screen and the page errors it hears. */
 async function phone(browser: Browser, info: TestInfo) {
-  const use = info.project.use;
-  const context = await browser.newContext({
-    baseURL: use.baseURL,
-    viewport: use.viewport,
-    deviceScaleFactor: use.deviceScaleFactor,
-    isMobile: use.isMobile,
-    hasTouch: use.hasTouch,
-    userAgent: use.userAgent,
-  });
+  const context = await newDevice(browser, info);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -134,6 +129,11 @@ test("table tennis in the app: the guest's finger moves its blue paddle on the h
   for (let k = 1; k <= 6; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: from.x + ((to.x - from.x) * k) / 6, y: to.y, id: 1 }] });
   await expect.poll(async () => Math.abs((await paddles())[1][0] - before), { timeout: 15000 }).toBeGreaterThan(0.15);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  // Finger down during the drag also tosses the ball. The next tap needs a new serve.
+  for (const page of [host, guest]) {
+    await expect(canvasOf(page)).toHaveAttribute("data-phase", "ready", { timeout: 30000 });
+    await expect(canvasOf(page)).toHaveAttribute("data-server", "1");
+  }
   const tossed = host.waitForFunction(() => document.querySelector<HTMLCanvasElement>("main.game-layout canvas")?.dataset.phase === "toss", null, { polling: "raf", timeout: 20000 });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: to.x, y: to.y, id: 2 }] });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });

@@ -6,7 +6,7 @@ import type { State as ReversiState } from "../games/reversi/rules";
 import * as T from "three";
 import { SPACING, fromWorld, toWorld } from "../games/gomoku/coordinates";
 import type { Point, State } from "../games/gomoku/rules";
-import { disposeScene, afterGPUFrame, aim, realism, glossy, fall, hop, fitCanvas } from "./scene-utils";
+import { disposeScene, afterGPUFrame, aim, capable, realism, glossy, fall, hop, fitCanvas } from "./scene-utils";
 import { discGeometry, gomokuRoom, lensGeometry, reversiBoard, reversiStudy, shellMap } from "./board-scenes";
 import {
   FOV,
@@ -158,12 +158,15 @@ export class BoardView {
     quality: "high" | "low",
     private variant: "gomoku" | "reversi" = "gomoku",
   ) {
-    this.renderer = zoomable(new T.WebGLRenderer({ antialias: true, alpha: false }));
+    // Keep the board at its full logical size. Software rasterisers spend most
+    // of a flip frame multisampling edges and filtering the same shadow map.
+    const rich = capable();
+    this.renderer = zoomable(new T.WebGLRenderer({ antialias: rich, alpha: false }));
     this.renderer.setPixelRatio(
       Math.min(devicePixelRatio, quality === "high" ? 2 : 1),
     );
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = T.PCFShadowMap;
+    this.renderer.shadowMap.type = rich ? T.PCFShadowMap : T.BasicShadowMap;
     this.renderer.setClearColor("#65452f");
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     host.append(this.renderer.domElement);

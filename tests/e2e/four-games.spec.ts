@@ -91,7 +91,8 @@ test("royal game of Ur: the dice are thrown by a tap and a piece goes on", async
   // Throws until one can be used (a throw of 0 passes the dice to the computer, which then answers).
   for (let i = 0; i < 12; i++) {
     await settled(page);
-    const hint = await page.locator(".board-hint").innerText();
+    // The transient banner suppresses repeated prompts. Read the current turn before tapping.
+    const hint = await page.locator("#turn").innerText();
     if (/움직일 말을 고르세요/.test(hint)) break;
     if (/주사위를 던지세요/.test(hint)) await tap(page, UR_SUBJECT, DICE.x, DICE.z, mobile, 0.2);
     await page.waitForTimeout(400);

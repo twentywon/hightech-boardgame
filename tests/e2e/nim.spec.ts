@@ -57,7 +57,7 @@ test("nim: numbers set in the entry window, then a game won against the computer
   const mobile = info.project.name === "mobile",
     errors = await enter(page),
     dialog = page.locator("dialog.entry");
-  await dialog.getByLabel("AI 대전", { exact: true }).check();
+  await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
   const rings = dialog.locator("#pg-set-rings"),
     most = dialog.locator("#pg-set-most");
   await expect(rings).toHaveValue("21");
@@ -158,7 +158,7 @@ test("nim: a point game without numbers of its own (tic-tac-toe) is set up and p
   await selectGame(page, "틱택토");
   const dialog = page.locator("dialog.entry");
   await expect(dialog.locator(".pg-number, [data-setting]")).toHaveCount(0);
-  await dialog.getByLabel("AI 대전", { exact: true }).check();
+  await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await dialog.locator(".choice[data-value='misere']").click();
   await expect(dialog.locator("#pg-variant")).toHaveValue("misere");
   await sitDown(page);

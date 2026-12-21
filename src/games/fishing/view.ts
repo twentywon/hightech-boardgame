@@ -263,7 +263,9 @@ export class FishingView extends TableView<State> {
     sun.position.set(-14, 18, -4);
     sun.target.position.set(0, 0, 0);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    const resolution = this.rich ? 1024 : 512;
+    sun.shadow.mapSize.set(resolution, resolution);
+    if (!this.rich) this.renderer.shadowMap.type = T.BasicShadowMap;
     sun.shadow.camera.left = -5;
     sun.shadow.camera.right = 5;
     sun.shadow.camera.top = 7;

@@ -6,6 +6,11 @@ export class OnlineDirectory {
   private clients = new Map<string, WebSocketRoute>();
 
   async attach(page: Page) {
+    // Allow an isolated WebRTC engine in test environments with no browser ICE routes.
+    if (process.env.PW_RTC_ADAPTER) {
+      const { installRTC } = await import(process.env.PW_RTC_ADAPTER);
+      await installRTC(page);
+    }
     const port = Number(process.env.PW_PEER_PORT) || 0;
     if (!port) await page.routeWebSocket("wss://0.peerjs.com/**", (socket) => {
       const src = new URL(socket.url()).searchParams.get("id")!;

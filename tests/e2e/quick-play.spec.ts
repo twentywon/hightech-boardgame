@@ -148,6 +148,9 @@ test("table help shows the new janggi draws without points and two passes end th
   await expect(page.locator("#jg-final")).toContainText("무승부 — 양쪽 한수쉼");
   await expect(page.locator(".board-finale")).toContainText("무승부", {timeout: 15000});
   await page.screenshot({ path: info.outputPath("janggi-draw.png"), animations: "disabled" });
+  await page.goBack();
+  await expect(page.locator("main.library")).toBeVisible();
+  await expect(page.locator(".board-finale, dialog.pause-menu")).toHaveCount(0);
 });
 
 for (const [name, hud] of [["두더지 잡기", ""], ["배드민턴", "aside.game-sidebar"], ["땅따먹기", ".ld-clock"]]) {

@@ -1,3 +1,4 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
@@ -9,6 +10,8 @@ import { LUDO_SUBJECT, dieAt, tokenAt } from "../../src/games/ludo/view";
 import { DICE as UR_DICE, UR_SUBJECT, pieceAt } from "../../src/games/ur/view";
 import type { TableSubject } from "../../src/games/table/view";
 import { selectGame } from "./library";
+
+const newDevice = deviceContexts();
 
 /*
  * 온라인 멀티 for the games of dice and for tactical battle: pages of one browser, each its own device, joined by
@@ -29,22 +32,11 @@ async function open(context: BrowserContext) {
   await server.attach(page);
   return { page, errors };
 }
-function contextOf(browser: Browser, info: TestInfo) {
-  const use = info.project.use;
-  return browser.newContext({
-    baseURL: use.baseURL,
-    viewport: use.viewport,
-    deviceScaleFactor: use.deviceScaleFactor,
-    isMobile: use.isMobile,
-    hasTouch: use.hasTouch,
-    userAgent: use.userAgent,
-  });
-}
 /** A device paired by codes. */
-const device = async (browser: Browser, info: TestInfo) => open(await contextOf(browser, info));
+const device = async (browser: Browser, info: TestInfo) => open(await newDevice(browser, info));
 /** A phone of the app in a separate browser context. */
 async function phone(browser: Browser, info: TestInfo) {
-  const context = await contextOf(browser, info);
+  const context = await newDevice(browser, info);
   return open(context);
 }
 async function lobby(page: Page, game: string, name: string) {

@@ -66,18 +66,27 @@ export function flipsAt(board: Board, index: number, player: Player): number[] {
   )
     return [];
   const flipped: number[] = [];
+  captures(board, index, player, flipped);
+  return flipped;
+}
+/** The caller has checked the square is empty. Mobility only needs one closed ray. */
+function captures(board: Board, index: number, player: Player, flips?: number[]): boolean {
   const opponent = other(player);
   for (const ray of rays[index]) {
-    const line: number[] = [];
-    for (const pos of ray) {
-      if (board[pos] === opponent) line.push(pos);
-      else {
-        if (board[pos] === player && line.length) flipped.push(...line);
-        break;
-      }
-    }
+    if (ray.length < 2 || board[ray[0]] !== opponent) continue;
+    let end = 1;
+    while (end < ray.length && board[ray[end]] === opponent) end++;
+    if (end === ray.length || board[ray[end]] !== player) continue;
+    if (!flips) return true;
+    for (let i = 0; i < end; i++) flips.push(ray[i]);
   }
-  return flipped;
+  return !!flips?.length;
+}
+export function mobility(board: Board, player: Player): number {
+  let count = 0;
+  for (let i = 0; i < 64; i++)
+    if (board[i] === 0 && captures(board, i, player)) count++;
+  return count;
 }
 export function legalMoves(board: Board, player: Player): LegalMove[] {
   const result: LegalMove[] = [];
@@ -128,9 +137,9 @@ export function unmake(board: Board, move: LegalMove, player: Player) {
 }
 export function resolveTurn(state: State): State {
   if (state.winner !== null) return state;
-  if (legalMoves(state.board, state.turn).length) return state;
+  if (mobility(state.board, state.turn)) return state;
   const next = other(state.turn);
-  if (!legalMoves(state.board, next).length)
+  if (!mobility(state.board, next))
     return { ...state, winner: outcome(state.board) };
   return {
     ...state,
@@ -143,7 +152,7 @@ export function resolveTurn(state: State): State {
   };
 }
 export function pass(state: State): State | null {
-  if (state.winner !== null || legalMoves(state.board, state.turn).length)
+  if (state.winner !== null || mobility(state.board, state.turn))
     return null;
   return resolveTurn(state);
 }

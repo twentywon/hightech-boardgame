@@ -129,7 +129,8 @@ test("continent conquest: on the world map against two computers, claim by taps,
     await page.locator("canvas").hover();
     await page.mouse.wheel(0, -360);
     await expect.poll(async () => Number(await page.locator("canvas").getAttribute("data-zoom"))).toBeGreaterThan(1.2);
-    await page.locator("#cq-fit").click();
+    await page.locator("#pg-pause").click();
+    await page.locator("dialog.pause-menu #cq-fit").click();
     await expect(page.locator("canvas")).toHaveAttribute("data-zoom", "1.00");
   }
   expect(errors).toEqual([]);

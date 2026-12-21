@@ -21,7 +21,7 @@ export function openJoin(games: ReadonlySet<string>, go: (target: OnlineJoin) =>
   const stop = bindOnline(body, (target) => {
     if (!games.has(target.game)) return "이 버전에서 참가할 수 없는 게임입니다.";
     finish();
-    go(target);
+    return go(target);
   });
   function finish() {
     stop?.();

@@ -1,3 +1,4 @@
+import { escapeHtml as escape } from "./text";
 import { GuestRoom, HostRoom, MOST_PEOPLE, cleanName } from "../net/room";
 import type { NetRules } from "../net/match";
 import type { Camps } from "../net/points";
@@ -68,7 +69,6 @@ export function openQuietly(d: HTMLDialogElement) {
   if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
   d.focus({ preventScroll: true });
 }
-const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const KIND_WORD: Partial<Record<SeatKind, string>> = { open: "비어 있음", computer: "컴퓨터", closed: "닫힘" };
 
 export function openLobby<S>(o: LobbyOptions<S>): Lobby {

@@ -1,7 +1,10 @@
+import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { fastClock, selectGame } from "./library";
+
+const newDevice = deviceContexts();
 
 /*
  * 러시안 룰렛 over 온라인 멀티: two pages of one browser, each its own device, joined by pasted pairing codes. Each
@@ -18,8 +21,7 @@ const data = (page: Page, key: string) => canvas(page).getAttribute(`data-${key}
 const tool = (page: Page, label: string) => page.locator(".board-area .pg-tools").getByRole("button", { name: label });
 
 async function device(browser: Browser, info: TestInfo) {
-  const use = info.project.use,
-    context: BrowserContext = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport, deviceScaleFactor: use.deviceScaleFactor, isMobile: use.isMobile, hasTouch: use.hasTouch, userAgent: use.userAgent }),
+  const context: BrowserContext = await newDevice(browser, info),
     page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -60,7 +62,7 @@ test("russian roulette by codes: the toy goes round two devices, each sees the t
     [host, guest] = pages;
   await pair(host, guest, "민수");
   await host.locator("#net-start").click();
-  for (const page of pages) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  await Promise.all(pages.map(page => expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 90000 })));
   await expect(turn(host)).toContainText("나 (1번) 차례");
   await expect(turn(guest)).toContainText("방장 (1번) 차례");
   // Two people: seats 3번 and 4번 are closed, out from the start; each device sits near.

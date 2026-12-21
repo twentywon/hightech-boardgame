@@ -70,7 +70,7 @@ test("fishing: a press on the water casts, a strike at the bite hooks, reeling l
 });
 
 test("fishing: no time limit; the lake's day goes on to night and nothing ends the fishing @alone", async ({ page }) => {
-  test.setTimeout(240000);
+  test.setTimeout(330000);
   // The lake never moves on more than 0.3 s in one frame (so that a bite is never skipped on a slow device): under
   // software drawing the quicker clock gains little, so night may still take its three minutes.
   await fastClock(page, 4);
@@ -83,7 +83,7 @@ test("fishing: no time limit; the lake's day goes on to night and nothing ends t
   await canvas(page).focus();
   await page.keyboard.press("Space");
   await expect(canvas(page)).toHaveAttribute("data-phase", /flight|wait|bite|reel|ready/);
-  await expect.poll(async () => Number(await canvas(page).getAttribute("data-day")), { timeout: 200000, intervals: [1000] }).toBeGreaterThan(0.95);
+  await expect.poll(async () => Number(await canvas(page).getAttribute("data-day")), { timeout: 290000, intervals: [1000] }).toBeGreaterThan(0.95);
   // Night has come and nothing has ended.
   await expect(page.locator(".board-finale")).toBeHidden();
   await canvas(page).focus();
@@ -120,8 +120,8 @@ test("fishing: hooked, circles drawn on the screen turn the reel, and the fish c
         el.setPointerCapture = () => {};
         const send = (type: string, x: number, y: number) =>
           el.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: "touch", isPrimary: true, buttons: kind === "up" ? 0 : 1, clientX: x, clientY: y, bubbles: true }));
-        if (kind === "down") return send("pointerdown", cx + r, cy);
-        if (kind === "up") return send("pointerup", cx + r, cy);
+        if (kind === "down") return void send("pointerdown", cx + r, cy);
+        if (kind === "up") return void send("pointerup", cx + r, cy);
         // Circles, three a second, a place every 16 ms (a software-drawn page delivers real touches far apart).
         const start = performance.now();
         for (let k = 1; k * 16 <= ms; k++) {
