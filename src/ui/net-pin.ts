@@ -3,6 +3,40 @@ import { joinOnline, onlineAvailable, type OnlineJoin } from "../net/online";
 
 export const unavailable = "이 기기는 온라인 연결을 지원하지 않습니다. Chrome 또는 Android 시스템 WebView를 업데이트해 주세요.";
 
+/** Only the four displayed digits may leave the room. Cancelling the share sheet leaves the clipboard alone. */
+export async function shareRoomCode(code: HTMLElement): Promise<string> {
+  const pin = code.textContent ?? "";
+  if (!/^[0-9]{4}$/.test(pin)) return "";
+  try {
+    if (window.wtgShare?.code) {
+      window.wtgShare.code(pin);
+      return "";
+    }
+    if (navigator.share) {
+      await navigator.share({ text: `World Table Games 초대 코드 ${pin}` });
+      return "";
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") return "";
+  }
+  try {
+    await navigator.clipboard.writeText(pin);
+    return "초대 코드를 복사했습니다.";
+  } catch {
+    // A local HTML file or a non-secure context may not expose the clipboard API.
+    if (!code.isConnected) return "";
+    const selection = window.getSelection();
+    selection?.selectAllChildren(code);
+    try {
+      if (selection && document.execCommand?.("copy")) {
+        selection.removeAllRanges();
+        return "초대 코드를 복사했습니다.";
+      }
+    } catch { /* The code stays selected for manual copying. */ }
+    return "숫자 네 자리를 직접 복사해 주세요.";
+  }
+}
+
 /** Enter a complete code to join. A failed connection can be retried with the same four digits. */
 export const pinForm = `<form class="net-pin-form" novalidate>
   <label for="net-pin">초대 코드 4자리를 입력하면 바로 연결됩니다.</label>

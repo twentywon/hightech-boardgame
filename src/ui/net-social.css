@@ -1,0 +1,78 @@
+/* Keep the invitation and controls together, including short landscape screens. */
+dialog.net-lobby:has(.net-social) > :is(h2,.eyebrow) { padding-right:55px; }
+dialog.net-lobby .net-pin-card:has(#net-share) {
+  display:flex; gap:clamp(8px, 2vw, 20px); align-items:center; justify-content:center; flex-wrap:wrap;
+}
+dialog.net-lobby #net-share {
+  display:flex; gap:6px; align-items:center; justify-content:center; cursor:pointer;
+  color:#fffdf5; background:#ffffff12; border:1px solid #ffffff6b; border-radius:24px;
+  font:inherit; font-size:14px; font-weight:700; line-height:1; padding:0 14px; min-height:38px;
+}
+dialog.net-lobby #net-share:hover { background:#ffffff28; }
+dialog.net-lobby #net-share svg { width:18px; height:18px; }
+dialog.net-lobby .net-people .net-ready-mark { color:#0c674e; white-space:nowrap; font-weight:800; }
+dialog.net-lobby .so-row .net-ready-mark { color:#86efc2; font-weight:800; }
+dialog.net-lobby .player-medal { width:20px; height:21px; vertical-align:middle; }
+dialog.net-lobby .dialog-actions #net-ready {
+  width:auto; min-width:120px; margin-left:auto; background:#184c41; border-color:#184c41; color:white;
+}
+dialog.net-lobby .dialog-actions #net-ready[aria-pressed=true] { color:#184c41; background:#e0f1e9; }
+
+#app > main.game-layout:has(.net-social) {
+  --after-nav:calc(var(--nav-left) + 3 * var(--corner-button) + 2 * var(--nav-gap) + 10px);
+}
+.net-social {
+  position:relative; width:var(--corner-button,44px); height:var(--corner-button,44px); z-index:2;
+  font-size:14px; line-height:1.4; letter-spacing:0; text-align:left;
+}
+dialog.net-lobby .net-social { position:absolute; top:20px; right:24px; }
+.net-social button { touch-action:manipulation; cursor:pointer; }
+.net-social .net-chat {
+  display:grid; place-items:center; width:100%; height:100%; border-radius:50%; padding:0;
+  border:1px solid #fff4; background:#101a24bf; color:#fff; box-shadow:0 2px 8px #0002;
+}
+dialog.net-lobby .net-chat { background:#fffdf8; border-color:#d5cdbf; color:#184c41; box-shadow:none; }
+.net-social .net-chat[aria-expanded=true] { background:#f6d380; color:#113c33; }
+.net-social .net-chat svg { width:55%; height:55%; }
+.net-social .net-signal {
+  position:absolute; bottom:-2px; right:-3px; width:19px; height:19px; border-radius:50%; display:grid;
+  place-items:center; color:#7eeeba; background:#103831; border:1px solid #fff7; pointer-events:none;
+}
+.net-social .net-signal svg { width:13px; height:13px; }
+.net-social .net-signal[data-state=pending] { color:#ffd067; background:#583700; }
+.net-social .net-signal[data-state=offline] { color:#ffb198; background:#682110; }
+.net-social :is(.net-reactions,.net-bubble,.net-reconnect) {
+  position:absolute; top:calc(100% + 10px); left:0; border-radius:16px; box-shadow:0 6px 25px #09191738;
+}
+.net-social .net-reactions {
+  display:grid; grid-template-columns:repeat(4, 1fr); width:min(246px, 80vw); gap:6px;
+  padding:10px; background:#fbf9f1; border:1px solid #d5cdbf; z-index:2;
+}
+.net-social .net-reactions button {
+  display:grid; place-items:center; grid-column:span 2; padding:0 2px; min-height:42px;
+  background:#fff; color:#173e34; border:1px solid #d8d4c9; border-radius:11px;
+  font:inherit; font-weight:700; white-space:nowrap;
+}
+.net-social .net-reactions button.emoji { font-size:23px; grid-column:span 1; }
+.net-social .net-reactions button:hover { background:#e0f1e9; border-color:#8fb9a9; }
+.net-social :is(.net-bubble,.net-reconnect) {
+  display:flex; align-items:center; gap:8px; width:max-content; max-width:min(262px,80vw);
+  padding:9px 14px; background:#0e2a27ed; color:white; font-weight:700;
+  border:1px solid #fff4; white-space:nowrap; pointer-events:none;
+}
+.net-social .net-bubble b { color:#ffe1a3; overflow:hidden; text-overflow:ellipsis; }
+.net-social .net-reconnect { color:#ffda86; }
+.net-social :is(.net-reactions[hidden],.net-bubble:empty,.net-reconnect:empty) { display:none; }
+dialog.net-lobby .net-social :is(.net-reactions,.net-bubble,.net-reconnect) { left:auto; right:0; }
+@media (max-height:500px) {
+  dialog.net-lobby .net-social { top:11px; right:20px; width:40px; height:40px; }
+  dialog.net-lobby .net-pin-card:has(#net-share) { padding-block:6px; }
+}
+@media (max-width:460px) {
+  .board-pause .net-social :is(.net-reactions,.net-bubble,.net-reconnect) { left:calc(-2 * (var(--corner-button) + var(--nav-gap))); }
+  dialog.net-lobby .net-pin-card:has(#net-share) span { width:100%; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .net-social :is(.net-reactions,.net-bubble) { animation:net-pop .15s ease-out; }
+}
+@keyframes net-pop { from { transform:translateY(-5px); opacity:0; } }

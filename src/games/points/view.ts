@@ -84,6 +84,7 @@ export class PointBoardView {
   private raf = 0;
   private dirty = true;
   private disposed = false;
+  private opening = false;
   private readyFlag = false;
   private cancelReady: (() => void) | null = null;
   private owned: { dispose(): void }[] = [];
@@ -261,6 +262,11 @@ export class PointBoardView {
     const el = this.renderer.domElement;
     let down: { pointer: number; x: number; y: number } | null = null;
     el.addEventListener("pointerdown", (e) => {
+      // The first touch may finish the opening, never a move already in play.
+      if (this.opening) {
+        this.step(Infinity);
+        this.dirty = true;
+      }
       down = e.pointerType === "mouse" && e.button !== 0 ? null : { pointer: e.pointerId, x: e.clientX, y: e.clientY };
     });
     el.addEventListener("pointerup", (e) => {
@@ -389,6 +395,30 @@ export class PointBoardView {
     this.model = model;
     this.dirty = true;
     this.tweens = [];
+    this.opening = !before && !this.reducedMotion && model.moveId === 0 &&
+      document.documentElement.dataset.capture !== "1" && model.owners.some(owner => owner !== null);
+    if (this.opening) {
+      // The actual pieces settle across the grid in a wave. No ghost moves or rule changes.
+      this.host.dataset.opening = "pieces";
+      this.rebuild(model.owners, model.crowned);
+      const now = performance.now();
+      for (const mesh of this.meshes.values()) {
+        const {x, y, z} = mesh.position;
+        const rank = Math.min(1, Math.max(0, .5 + (x + z - this.spec.centreZ) / (4 * this.spec.half)));
+        mesh.visible = false;
+        this.tweens.push({
+          start: now + 80 + 220 * rank,
+          duration: 280,
+          update: (p) => {
+            mesh.visible = true;
+            const fall = Math.min(1, p / .75);
+            mesh.position.y = y + this.pieceRadius * (2.2 * (1 - fall * fall) +
+              .22 * Math.sin(Math.PI * Math.max(0, 4 * p - 3)));
+          },
+        });
+      }
+      return;
+    }
     if (!animate || this.reducedMotion || !before || !effect || model.moveId === before.moveId) {
       this.rebuild(model.owners, model.crowned);
       this.drawMarks();
@@ -503,6 +533,7 @@ export class PointBoardView {
       return false;
     });
     if (!this.tweens.length && this.model) {
+      this.opening = false;
       // Whatever was acted out, the board now shows the model itself.
       this.rebuild(this.model.owners, this.model.crowned);
       this.drawMarks();

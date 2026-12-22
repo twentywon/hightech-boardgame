@@ -1,0 +1,66 @@
+dialog.room-picker[open] {
+  display:flex;
+  flex-direction:column;
+  gap:clamp(10px,2vh,20px);
+  width:min(92vw,860px);
+  max-width:92vw;
+  max-height:92dvh;
+  padding:clamp(14px,3vmin,28px);
+  border:0;
+  border-radius:22px;
+  color:#193d36;
+  background:#faf8f1;
+  overflow:hidden;
+}
+dialog.room-picker::backdrop { background:#0f211faa; backdrop-filter:blur(5px); }
+.room-picker-heading { display:flex; flex:none; gap:12px; align-items:center; justify-content:space-between; }
+.room-picker-heading h2 { margin:0; font-size:clamp(19px,4vmin,26px); color:inherit; }
+.room-picker-heading p { margin:4px 0 0; color:#51645b; font-size:clamp(12px,2.5vmin,15px); }
+.room-picker .room-picker-close {
+  display:grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  padding:0;
+  border-radius:50%;
+  border:1px solid #c9c5b9;
+  color:inherit;
+  background:#fff;
+  font:normal 25px/1 sans-serif;
+}
+.room-titles {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(134px,46%),1fr));
+  grid-auto-rows:max-content;
+  align-content:start;
+  gap:clamp(7px,1.5vmin,13px);
+  min-height:0;
+  padding:5px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-color:#adbbaf transparent;
+  scrollbar-width:thin;
+}
+.room-titles > p { grid-column:1/-1; text-align:center; color:#55675e; }
+.room-titles button {
+  grid-template-columns:minmax(0,1fr);
+  min-width:0;
+  height:auto;
+  display:grid;
+  gap:7px;
+  align-content:start;
+  padding:6px 6px 10px;
+  border-radius:14px;
+  border:1px solid #d7d4c8;
+  color:inherit;
+  background:#fff;
+  font-size:clamp(13px,2.25vmin,15px);
+  font-weight:750;
+  word-break:keep-all;
+}
+.room-titles button img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:9px; }
+.room-picker button:is(:hover,:focus-visible) { background:#e2f4eb; border-color:#16866b; }
+@media (max-height: 430px) {
+  .room-titles { grid-template-columns:repeat(auto-fit,minmax(114px,1fr)); }
+  .room-picker .room-titles button { padding:4px 4px 6px; gap:4px; }
+}

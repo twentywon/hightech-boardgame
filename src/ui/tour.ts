@@ -264,7 +264,8 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup, ["#tour-offer"]);
+    const activeSettings = preferences;
+    dress(setup, () => { preferences = activeSettings; start(); }, ["#tour-offer"]);
     if (wifi) net.dress();
     $("tour-again").onclick = () => setupDialog(setup);
     $("tour-players").onclick = (e) => {
@@ -639,7 +640,6 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
   }
   function update() {
     if (disposed || !document.getElementById("tour-roll")) return;
-    mirrorStatus();
     const s = shown,
       waiting = busy(),
       mine = (wifi ? mineNow() : human(s.turn)) && s.phase !== "over",
@@ -648,6 +648,7 @@ export function mountTour(root: HTMLElement, nav: Navigation, random: Random = c
       me = s.players[s.turn],
       space = SPACES[me.at],
       over = s.phase === "over";
+    mirrorStatus(!wifi && !mine && !over && state === shown ? "thinking" : undefined);
     $("board").dataset.animating = String(!!view?.animating || state !== shown || thinking);
     $("board").dataset.phase = s.phase;
     $("move-count").textContent = `${Math.min(s.round, ROUNDS)} / ${ROUNDS} 바퀴`;

@@ -290,7 +290,8 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup, ["#cq-controls"]);
+    const activeSettings = preferences;
+    dress(setup, () => { preferences = activeSettings; start(); }, ["#cq-controls"]);
     if (wifi) net.dress();
     $("cq-again").onclick = () => setupDialog(setup);
     $("cq-fit").onclick = () => view?.fit();
@@ -736,7 +737,7 @@ export function mountConquest(root: HTMLElement, nav: Navigation, random: Random
     if (disposed || !state || !document.getElementById("cq-controls")) return;
     const cursorAt = cursor;
     settle();
-    mirrorStatus();
+    mirrorStatus(!wifi && !human(state.turn) && state.phase !== "over" && state === shown ? "thinking" : undefined);
     const s = state,
       over = s.phase === "over",
       me = playing(),

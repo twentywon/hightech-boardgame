@@ -1,3 +1,4 @@
+import { trackEnd, trackLevel } from "./progress";
 import { escapeHtml } from "./text";
 import { ONLINE_AI, playingLevel, type AILevel } from "../core/ai";
 import { levelField } from "./ai-level";
@@ -191,7 +192,9 @@ export function mountYacht(
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup, ["#yd-roll"]);
+    const activeSettings = preferences;
+    dress(setup, () => { preferences = activeSettings; start(); }, ["#yd-roll"]);
+    trackLevel(mode === "ai" ? preferences.level ?? "normal" : undefined);
     if (wifi) net.dress();
     $("yd-roll").onclick = () => act((s) => roll(s, random), yachtRoll());
     $("yd-again").onclick = () => setupDialog(setup);
@@ -337,7 +340,7 @@ export function mountYacht(
     const turn = $("turn");
     turn.dataset.player = String(s.turn);
     const name = `${who(s.turn)} 차례 — `;
-    mirrorStatus(!s.over && state !== shown ? "motion" : !s.over && !bot && s.rollsLeft === 0 ? "prompt" : undefined);
+    mirrorStatus(!s.over && state !== shown ? "motion" : !s.over && !bot && s.rollsLeft === 0 ? "prompt" : !wifi && !s.over && bot ? "thinking" : undefined);
     turn.textContent = s.over
       ? "게임이 끝났습니다."
       : state !== shown
@@ -400,11 +403,13 @@ export function mountYacht(
         .querySelectorAll<HTMLElement>(`.yd-sheet tr > :nth-child(${s.turn + 2})`)
         .forEach((cell) => cell.classList.add("current"));
     // Result, in the page rather than a dialog.
-    $("yd-result").dataset.outcome = wifi ? net.outcome(s) : winner(s) === "draw" ? "draw" : mode === "ai" && winner(s) === 1 ? "lose" : "win";
+    const outcome = wifi ? net.outcome(s) : winner(s) === "draw" ? "draw" : mode === "ai" && winner(s) === 1 ? "lose" : "win";
+    $("yd-result").dataset.outcome = outcome;
     $("yd-result").hidden = !s.over;
     if (s.over) {
       const [a, b] = s.cards.map((card) => totals(card).total),
         won = winner(s);
+      if (!wifi || net.seat !== null) trackEnd(outcome, mode === "local" ? Math.max(a, b) : net.seat === 1 ? b : a);
       $("yd-final").textContent =
         wifi
             ? won === "draw"

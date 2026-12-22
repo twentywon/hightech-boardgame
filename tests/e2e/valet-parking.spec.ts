@@ -297,10 +297,9 @@ test("valet parking: a whole shift: cars parked, asked for again and driven out 
   expect(taken).toBeGreaterThan(100);
   await expect(page.locator("#turn")).toContainText(`${(taken * 100).toLocaleString("en-US")}원`);
   await expect(page.locator(".vp-clock")).toHaveText("0:00");
-  // Again: the lots are offered, and a new shift begins from nothing.
+  // Again starts a new shift on the same lot without another prompt.
   await page.locator("#finale-again").click();
-  await expect(page.locator("dialog[open] .stage-card")).toHaveCount(3);
-  await page.locator("dialog[open] .stage-card").first().click();
+  await expect(page.locator("dialog[open], .board-finale")).toHaveCount(0);
   await expect(canvas(page)).not.toHaveAttribute("data-phase", "over", { timeout: 30000 });
   await expect.poll(() => money(page)).toBe(0);
   expect(await counts(page)).toEqual([0, 0, 0, 0]);

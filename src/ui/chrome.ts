@@ -1,3 +1,7 @@
+import { impact } from "../engine/haptics";
+import { roomActions } from "./room-switch";
+import { trackEnd, trackStart } from "./progress";
+import "./table-effects.css";
 import { revealTable } from "./menu-motion";
 import { capturing, mirrorStatus } from "./banner";
 import { modal, setupDialog } from "./dialog";
@@ -95,13 +99,18 @@ function pauseMenu(main: HTMLElement, board: HTMLElement, onPause?: (on: boolean
   };
 }
 
-export function dress(setup: (host: HTMLElement) => void, controls: string[] = [], onPause?: (on: boolean, help?: boolean) => void) {
+// The controller owns the settings used to start this particular board, independently
+// of unfinished edits in a later setup dialog. Disposing the board releases its callback.
+const replays = new WeakMap<HTMLElement, () => void>();
+export function dress(setup: (host: HTMLElement) => void, replay: () => void, controls: string[] = [], onPause?: (on: boolean, help?: boolean) => void) {
   const main = document.querySelector<HTMLElement>("main.game-layout"),
     board = main?.querySelector<HTMLElement>(".board-area"),
     side = main?.querySelector<HTMLElement>("aside.game-sidebar");
   if (!main || !board || !side) return;
   // For these games the panel beside the table is gone: what it says is written over the table itself.
   const game = document.documentElement.dataset.game ?? "";
+  trackStart(main, game);
+  replays.set(board, replay);
   revealTable(main, game);
   if (HUD.has(game)) {
     main.classList.add("hud");
@@ -146,25 +155,25 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
     line.textContent = mode;
     side.prepend(line);
   }
-  // When the game is over its result comes up in a window, with a way to another game. The panel's own
-  // result block (shown at that moment) is what is read.
-  // Puzzles offer the next stage in their own panel.
+  // Puzzle panels keep their own stage controls, so they signal a finished stage separately.
   const result = side.querySelector<HTMLElement>(".yd-result");
-  if (result && !puzzle)
+  if (result) {
+    const finished = () => puzzle ? result.hasAttribute("data-finished") : !result.hidden;
     new MutationObserver(() => {
-      if (result.hidden) {
+      if (!finished()) {
         delete result.dataset.told;
         board.querySelector(".board-finale")?.remove();
       }
       else if (!result.dataset.told) {
         result.dataset.told = "1";
         announce(
-          () => (result.isConnected && !result.hidden ? (result.querySelector("p")?.textContent ?? "") : ""),
+          () => (result.isConnected && finished() ? (result.querySelector("p")?.textContent ?? "") : ""),
           setup,
           () => (result.dataset.outcome as Outcome | undefined) ?? "win",
         );
       }
-    }).observe(result, { attributes: true, attributeFilter: ["hidden"] });
+    }).observe(result, { attributes: true, attributeFilter: [puzzle ? "data-finished" : "hidden"] });
+  }
   // With no window at the end, the result is told where the turn was: the status line takes the result block's sentence
   // (and keeps it, whatever the screen writes there afterwards) for as long as the block is shown.
   const turn = side.querySelector<HTMLElement>("#turn");
@@ -191,11 +200,6 @@ export function dress(setup: (host: HTMLElement) => void, controls: string[] = [
 const HUD = new Set(["gomoku", "reversi", "chess", "janggi", "yut-nori", "hexa-germ-war", "dots-and-boxes", "mancala", "spider", "klondike", "freecell", "world-tour", "battleship", "indian-poker", "table-soccer", "air-hockey", "table-tennis", "badminton", "falling-blocks", "brick-breaker", "minesweeper", "fruit-merge", "meat-grill", "go", "darts", "nim", "tactical-battle", "carom-billiards", "laser-chess", "continent-conquest", "hex-conquest", "hula"]),
   INK = new Set(["minesweeper", "fruit-merge", "falling-blocks", "mancala"]);
 
-/**
- * The end of a game, told in the middle of the table (the user asked): 승리, 패배 or 무승부 in large letters, and
- * after a moment 다시 하기 (the game's own new-game window) and 다른 게임 (back to the collection) under it.
- * It stays until one is pressed or the game is begun again; the table itself can still be looked at round it.
- */
 /** Games that end when their clock runs out: their end says so instead of a win or a loss. Basketball's run is
  *  lost when a stage's clock runs out first and won when every stage is made. */
 const TIMED: Record<string, Partial<Record<Outcome, string>>> = {
@@ -210,44 +214,58 @@ const TIMED: Record<string, Partial<Record<Outcome, string>>> = {
   // 주차 요원 is a shift: its end is the clock running out.
   "valet-parking": { win: "근무 종료", lose: "근무 종료", draw: "근무 종료" },
 };
-export function finale(outcome: Outcome, setup?: (host: HTMLElement) => void) {
+const emblems = {
+  win: '<path d="M14 8h20v9a10 10 0 0 1-20 0zM14 11H7v3q0 8 9 8m18-11h7v3q0 8-9 8m-8 5v7m-8 5h16l-2-5H18z"/><path fill="currentColor" stroke="none" d="m24 11 1.8 3.5 4 .6-2.9 2.8.7 4-3.6-1.8-3.6 1.8.7-4-2.9-2.8 4-.6z"/>',
+  draw: '<path d="M18 17h-4a8 8 0 1 0 0 16h4m12 0h4a8 8 0 0 0 0-16h-4M16 25h16M24 8v4m0 26v3"/>',
+  lose: '<path d="m24 6 15 6v10q0 12-15 20Q9 34 9 22V12zM18 24h12"/>',
+  timed: '<circle cx="24" cy="27" r="15"/><path d="M19 6h10M24 6v6m0 7v8l6 3m5-14 4-4"/>',
+};
+
+/** Keep the last position visible. Only the host can launch a new round for a room. */
+export function finale(outcome: Outcome, detail = "") {
   const board = document.querySelector<HTMLElement>(".board-area");
   if (!board || capturing()) return;
-  board.querySelector(".board-finale")?.remove();
-  // The match's own end is told alone: a set's word still standing goes.
-  board.querySelectorAll(".board-interlude").forEach((el) => el.remove());
+  trackEnd(outcome);
+  impact(outcome === "win" ? "heavy" : "medium");
+  board.querySelectorAll(".board-finale, .board-interlude").forEach(el => el.remove());
   const box = document.createElement("div"),
+    card = document.createElement("section"),
     word = document.createElement("b"),
     ways = document.createElement("div"),
-    again = document.createElement("button"),
-    other = document.createElement("button");
-  box.className = `board-finale ${outcome}`;
+    room = roomActions(),
+    next = document.querySelector<HTMLButtonElement>("#pz-next:not([hidden])"),
+    replay = room ? room.rematch : replays.get(board),
+    label = TIMED[document.documentElement.dataset.game ?? ""]?.[outcome],
+    timed = label?.endsWith("종료");
+  box.className = `board-finale ${outcome}${timed ? " timed" : ""}`;
+  card.className = "finale-card";
+  card.setAttribute("aria-labelledby", "finale-title");
+  card.innerHTML = `<div class="finale-medal" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${emblems[timed ? "timed" : outcome]}</svg></div>`;
+  word.id = "finale-title";
   word.className = "finale-word";
-  word.setAttribute("aria-hidden", "true");
-  // A game whose clock simply runs out is neither won nor lost.
-  word.textContent = TIMED[document.documentElement.dataset.game ?? ""]?.[outcome] ?? ART[outcome].word;
+  word.textContent = label ?? ART[outcome].word;
+  card.append(word);
+  if (detail && detail !== word.textContent) {
+    const summary = document.createElement("p");
+    summary.textContent = detail.startsWith(word.textContent + " — ") ? detail.slice(word.textContent.length + 3) : detail;
+    card.append(summary);
+  }
   ways.className = "finale-ways";
-  ways.hidden = true;
-  again.id = "finale-again";
-  again.className = "primary";
-  again.textContent = "다시 하기";
-  other.id = "finale-other";
-  other.textContent = "다른 게임";
-  again.onclick = () => {
-    box.remove();
-    if (setup) setupDialog(setup);
-    else document.querySelector<HTMLButtonElement>("#restart")?.click();
-  };
-  other.onclick = () => {
-    box.remove();
-    document.querySelector<HTMLButtonElement>("#back")?.click();
-  };
-  ways.append(again, other);
-  box.append(word, ways);
+  function action(id: string, text: string, run: () => void, primary = false) {
+    const button = document.createElement("button");
+    button.id = "finale-" + id;
+    button.classList.toggle("primary", primary);
+    button.textContent = text;
+    button.onclick = () => { if (box.isConnected) run(); };
+    ways.append(button);
+  }
+  if (next) action("next", "다음 단계", () => next.click(), true);
+  if (replay) action("again", "다시 하기", replay, !next);
+  if (room?.changeGame) action("change", "게임 변경", room.changeGame);
+  action("other", room ? "나가기" : "다른 게임", () => document.querySelector<HTMLButtonElement>("#back")?.click());
+  card.append(ways);
+  box.append(card);
   board.append(box);
-  setTimeout(() => {
-    if (box.isConnected) ways.hidden = false;
-  }, 1300);
   // A new game begun on the same table (or a move taken back) changes the count: the finale goes. Only a real change
   // does: the screen writes the same count again on every redraw (a tap anywhere after the end), and the user found
   // the final word went with any tap.
@@ -346,14 +364,15 @@ export const RESULT_WINDOWS = false;
 export function announce(text: () => string, setup?: (host: HTMLElement) => void, outcome: () => Outcome = () => "win") {
   if (!RESULT_WINDOWS) {
     // No window: the result's word comes up in the middle of the table, and then the ways on under it.
+    const board = document.querySelector<HTMLElement>(".board-area");
     const wait = () => {
-      const board = document.querySelector<HTMLElement>(".board-area");
       if (!board?.isConnected) return;
       if (document.querySelector("dialog[open]") || document.querySelector("#board[data-animating='true']")) {
         setTimeout(wait, 300);
         return;
       }
-      if (text()) finale(outcome(), setup);
+      const detail = text();
+      if (detail) finale(outcome(), detail);
     };
     setTimeout(wait, 700);
     return;

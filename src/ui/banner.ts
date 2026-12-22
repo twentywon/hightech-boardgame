@@ -24,6 +24,7 @@ export class TableNotice {
   update(text: string, cue = cueFor(text)) {
     const key = cue + "\n" + text;
     if (this.current === key) return;
+    if (this.current.startsWith("thinking\n") && cue !== "thinking") this.show("", "thinking");
     this.current = key;
     clearTimeout(this.timer);
     if (cue === "motion") {
@@ -53,7 +54,7 @@ export class TableNotice {
     if (!routine) return display();
     // Fast turns pass silently. Changing a value several times produces just its final reading.
     if (cue === "thinking") this.show("", cue);
-    this.timer = setTimeout(display, cue === "thinking" ? 1200 : 180);
+    this.timer = setTimeout(display, cue === "thinking" ? 330 : 180);
   }
 }
 
@@ -77,6 +78,10 @@ export function mirrorStatus(cue?: Cue) {
         hint.hidden = !line;
         if (!line) return;
         hint.dataset.tone = tone;
+        if (tone === "thinking") {
+          hint.replaceChildren("AI 생각 중", document.createElement("i"));
+          return;
+        }
         // Highlight whose turn it is while keeping the instruction and its accessible text intact.
         const split = line.indexOf(" — ");
         if (split > 0 && split < 30) {

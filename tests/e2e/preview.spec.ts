@@ -20,7 +20,8 @@ test("a silent preview loops without opening the board, and honours reduced moti
   const frames: number[] = [];
   // Fast-forward fires one RAF at the target time regardless of renderer speed.
   // Sample the actual pixels so changing only the overlay opacity cannot pass.
-  for (let i=0; i<25; i++) {
+  // Warm up readback before comparing frames. Chrome can switch from GPU to CPU on the third read.
+  for (let i=0; i<29; i++) {
     await page.clock.fastForward(200);
     frames.push(await canvas.evaluate(node => {
       const c = node as HTMLCanvasElement;
@@ -31,7 +32,7 @@ test("a silent preview loops without opening the board, and honours reduced moti
     }));
   }
   expect(new Set(frames).size).toBeGreaterThan(8);
-  expect(frames.slice(22)).toEqual(frames.slice(0,3)); // 4.4 s, then the very same moves.
+  expect(frames.slice(26)).toEqual(frames.slice(4,7)); // 4.4 s, then the very same moves.
   await page.clock.resume();
   await expect(page.locator("main.game-layout, canvas:not(.preview-motion)")).toHaveCount(0);
   await expect(sheet.locator("img.mode-preview")).toBeVisible();

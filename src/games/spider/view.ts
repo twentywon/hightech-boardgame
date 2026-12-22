@@ -67,6 +67,7 @@ export class SpiderView {
   private raf = 0;
   private dirty = true;
   private disposed = false;
+  private opening = false;
   private readyFlag = false;
   private cancelReady: (() => void) | null = null;
   private owned: { dispose(): void }[] = [];
@@ -243,6 +244,12 @@ export class SpiderView {
     // A finger on the table drags cards; it must not scroll the page.
     el.style.touchAction = "none";
     el.addEventListener("pointerdown", (e) => {
+      // The first touch may finish the opening, never a move already in play.
+      if (this.opening) {
+        this.step(Infinity);
+        this.scene.updateMatrixWorld();
+        this.dirty = true;
+      }
       down = e.pointerType === "mouse" && e.button !== 0 ? null : { pointer: e.pointerId, x: e.clientX, y: e.clientY };
       if (this.disposed || this.animating || !this.state || this.drag || !down) return;
       aim(this.ray, e, el, this.camera);
@@ -375,6 +382,8 @@ export class SpiderView {
   sync(state: State, animate = true) {
     if (this.disposed) return;
     const before = this.state;
+    this.opening = !before && animate && !this.reducedMotion;
+    if (this.opening) this.host.dataset.opening = "deal";
     this.state = state;
     this.dirty = true;
     this.clearMarks();
@@ -408,6 +417,11 @@ export class SpiderView {
         return null;
       }
       if (mesh.position.distanceToSquared(to) < 1e-6 && !flip && Math.abs(mesh.rotation.x) + Math.abs(mesh.rotation.z) < 1e-4) return null;
+      if (this.opening) {
+        mesh.position.y += (54 - order) * .004;
+        return add({ mesh, start: now + 70 + order++ * 5, duration: 260, from: null, turn: null,
+          to, lift: .42, flip, spin: .08, sounds: false });
+      }
       // A row dealt: flicked out of the stock one column after another.
       if (fresh && dealt)
         return add({ mesh, start: now + column * 40, duration: 280, from: null, turn: null, to, lift: 0.75, flip, spin: (column % 2 ? 1 : -1) * 0.35, sounds: false });
@@ -477,7 +491,10 @@ export class SpiderView {
       this.piles.add(mesh);
     }
     if (state.won && !(before?.won ?? true) && !quick) this.celebrateAt = latest + 500;
-    if (!this.tweens.length) this.onSettled();
+    if (!this.tweens.length) {
+      this.opening = false;
+      this.onSettled();
+    }
   }
   /** The index in `cards` of the first card of a run that is being carried (lifted over the table), or 0. */
   private liftedIndex(cards: Card[]) {
@@ -613,7 +630,10 @@ export class SpiderView {
       if (t.sounds) this.onContact();
       return false;
     });
-    if (!this.tweens.length) this.onSettled();
+    if (!this.tweens.length) {
+      this.opening = false;
+      this.onSettled();
+    }
     return true;
   }
   /** The won game: the cards of the eight runs are thrown across the felt one after another and come to rest there. */

@@ -140,7 +140,7 @@ test("yut against the computer plays on to a result, and the screen fits @alone"
   await page.waitForTimeout(1600);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await page.locator("#finale-again").click();
-  await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
+  await expect(page.locator("dialog[open], .board-finale")).toHaveCount(0);
   await expect(page.locator("#yut-count-0")).toHaveText("대기 4 · 말판 0 · 난 말 0");
   expect(errors).toEqual([]);
 });

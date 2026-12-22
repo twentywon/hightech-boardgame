@@ -49,6 +49,7 @@ export class PatienceView<S> {
   private raf = 0;
   private dirty = true;
   private disposed = false;
+  private opening = false;
   private readyFlag = false;
   private cancelReady: (() => void) | null = null;
   private owned: { dispose(): void }[] = [];
@@ -198,6 +199,12 @@ export class PatienceView<S> {
     el.style.touchAction = "none";
     let press: { pointer: number; x: number; y: number; pile: number | null } | null = null;
     el.addEventListener("pointerdown", (e) => {
+      // The first touch may finish the opening, never a move already in play.
+      if (this.opening) {
+        this.step(Infinity);
+        this.scene.updateMatrixWorld();
+        this.dirty = true;
+      }
       if (this.disposed || !this.state || this.drag || (e.pointerType === "mouse" && e.button !== 0)) return;
       press = null;
       if (this.animating) return;
@@ -321,6 +328,7 @@ export class PatienceView<S> {
    */
   sync(state: S, animate = true, later: number[] = []) {
     if (this.disposed) return;
+    this.opening = !this.state && animate && !this.reducedMotion;
     this.state = state;
     this.dirty = true;
     this.marks.clear();
@@ -335,6 +343,8 @@ export class PatienceView<S> {
     this.where.clear();
     const quick = !animate || this.reducedMotion,
       now = performance.now();
+    const stock = this.layout.slots.find(slot => slot.mark === "stock");
+    if (this.opening) this.host.dataset.opening = "deal";
     let order = 0;
     this.piles.forEach((cards, pile) =>
       cards.forEach((card, index) => {
@@ -363,7 +373,15 @@ export class PatienceView<S> {
           sides(entry.mesh.material as T.Material[]);
         }
         const wait = later.indexOf(card.id);
-        if (quick) {
+        if (this.opening && pile !== stock?.pile) {
+          // Deal from the real stock, or from above the tableau in FreeCell.
+          entry.mesh.position.set(stock?.x ?? 0, .15 + .004 * (52 - order), stock?.z ?? -3);
+          entry.mesh.rotation.z = card.up ? Math.PI : 0;
+          this.tweens.push({
+            mesh: entry.mesh, start: now + 80 + order++ * 5, duration: 270,
+            from: entry.mesh.position.clone(), to, flip: card.up,
+          });
+        } else if (quick) {
           entry.mesh.position.copy(to);
           entry.mesh.rotation.set(0, 0, 0);
         } else if (entry.mesh.position.distanceToSquared(to) > 1e-6 || flip)
@@ -377,7 +395,10 @@ export class PatienceView<S> {
           });
       }),
     );
-    if (!this.tweens.length) this.onSettled();
+    if (!this.tweens.length) {
+      this.opening = false;
+      this.onSettled();
+    }
   }
   /** Outlines the run a hint would move and the pile it would go to, or the stock alone. */
   showHint(pile: number, index: number, to: number | null) {
@@ -428,10 +449,13 @@ export class PatienceView<S> {
       if (t.flip) t.mesh.rotation.z = Math.PI * (1 - e);
       if (p < 1) return true;
       t.mesh.rotation.set(0, 0, 0);
-      this.onContact();
+      if (!this.opening) this.onContact();
       return false;
     });
-    if (!this.tweens.length) this.onSettled();
+    if (!this.tweens.length) {
+      this.opening = false;
+      this.onSettled();
+    }
     return true;
   }
   /**

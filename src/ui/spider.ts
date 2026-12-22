@@ -1,7 +1,7 @@
 import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
 import { part, steps, notes, table } from "./guide";
-import { mirrorStatus } from "./banner";
+import { capturing, mirrorStatus } from "./banner";
 import { guideDialog, setupDialog } from "./dialog";
 import { SpiderView } from "../games/spider/view";
 import { createGame, deal, dealError, hint, move, movable, stuck, suitsOf, targets, type State } from "../games/spider/rules";
@@ -64,7 +64,8 @@ export function mountSpider(root: HTMLElement, nav: Navigation, random: Random =
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup, [".yd-controls .action-row"]);
+    const activeSettings = preferences;
+    dress(setup, () => { preferences = activeSettings; start(); }, [".yd-controls .action-row"]);
     $("sp-again").onclick = () => setupDialog(setup);
     $("sp-deal").onclick = dealRow;
     $("sp-undo").onclick = undo;
@@ -77,7 +78,7 @@ export function mountSpider(root: HTMLElement, nav: Navigation, random: Random =
       view.onDrop = drop;
       view.canDrag = (column, index) => !busy() && !state.won && movable(state, column, index);
       view.onStock = dealRow;
-      view.sync(state, false);
+      view.sync(state, !capturing());
     } catch {
       view?.dispose();
       view = null;

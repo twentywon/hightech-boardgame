@@ -294,7 +294,8 @@ export function mountChess(
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup);
+    const activeSettings = preferences;
+    dress(setup, () => { preferences = activeSettings; wantWifi = false; start(); });
     if (wifi) net.dress();
     $("confirm").onclick = confirm;
     $("chess-claim").onclick = claim;
@@ -716,7 +717,7 @@ export function mountChess(
     resultPending = false;
     // No window at the end for now (the user asked): the result's word comes up in the middle of the table.
     if (!RESULT_WINDOWS) {
-      finale(wifi ? net.outcome(state) : !state.outcome.winner ? "draw" : mode === "ai" && state.outcome.winner !== human ? "lose" : "win", setup);
+      finale(wifi ? net.outcome(state) : !state.outcome.winner ? "draw" : mode === "ai" && state.outcome.winner !== human ? "lose" : "win", $("turn").textContent?.trim());
       return;
     }
     dialog(

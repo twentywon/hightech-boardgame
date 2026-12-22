@@ -1,5 +1,9 @@
+import { aiLevels, difficultyLabels } from "../core/ai";
+import { progress, aiStats, medals, profileBadge, equipBadge, dailyGame } from "../core/progress";
+import { badgeIcon } from "./progress";
+import { thumb } from "./thumbs";
 import { games } from "../core/catalog";
-import { audioOn, setAudio, onlineScores, type AudioOption } from "../core/personal";
+import { audioOn, setAudio, setVibration, vibrationOn, onlineScores, type AudioOption } from "../core/personal";
 import { getPlayerName, setPlayerName } from "../core/storage";
 import { cleanName } from "../net/room";
 import { idOf } from "../net/route";
@@ -17,6 +21,100 @@ const exit = glyph('<path d="M12 3v9m5-6a8.3 8.3 0 1 1-10 0"/>');
 export const settingsButton = `<button id="personal" aria-haspopup="dialog">${gear}개인 설정</button>`;
 const soundRow = (key: AudioOption, label: string) =>
   `<button type="button" class="pref-switch" data-audio="${key}" role="switch" aria-label="${label}" aria-checked="${audioOn(key)}">${key === "music" ? music : speaker}${label}<i aria-hidden="true"></i></button>`;
+
+const medal = glyph('<path d="m5 3 4 7a7 7 0 0 1 6 0l4-7h-5l-2 4-2-4Z"/><circle cx="12" cy="15.4" r="6.5"/><path d="M12 13v5m-2-4 2-1"/>');
+const stats = glyph('<path d="M4 5v15h17M9 15V9m5 6V4m5 11v-4"/>');
+const calendar = glyph('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>');
+const vibration = glyph('<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M5 8v8m-3-6v4m17-6v8m3-6v4"/>');
+const vibrateRow = () => `<button type="button" id="vibration" class="pref-switch" role="switch" aria-label="진동" aria-checked="${vibrationOn()}">${vibration}진동<i aria-hidden="true"></i></button>`;
+
+export const dailyButton = `<button id="daily-game" aria-haspopup="dialog">${calendar}오늘의 게임</button>`;
+type PickGame = (id: string) => void;
+
+function refreshProfile() {
+  const button = document.querySelector("#personal");
+  if (button) button.innerHTML = (badgeIcon(profileBadge()) || gear) + "개인 설정";
+}
+
+function dailyCard(data: ReturnType<typeof progress>) {
+  const { id, solve, day } = dailyGame();
+  const g = games.find(g => idOf(g.en) === id)!;
+  const done = day === data.lastDay;
+  return `<article class="daily-card" data-complete="${done}">
+    <img src="${thumb(id)}" alt="">
+    <div>
+      <small>${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일 · ${g.category}</small>
+      <h3>${g.name}</h3>
+      <p>${done ? "오늘의 도전 완료!" : solve ? "오늘 안에 퍼즐 하나를 풀어 보세요." : "오늘 안에 한 판을 끝까지 플레이하세요."}</p>
+      <button class="daily-start" data-game="${id}">${done ? "다시 플레이" : "도전하기"}${arrow}</button>
+    </div></article>`;
+}
+
+export function bindProgress(onPick: PickGame) {
+  refreshProfile();
+  const button = document.querySelector<HTMLButtonElement>("#daily-game");
+  if (!button) return;
+  button.dataset.complete = String(progress().lastDay === dailyGame().day);
+  button.onclick = () => {
+    const data = progress();
+    const d = document.createElement("dialog");
+    d.className = "personal-sheet";
+    d.dataset.page = "daily";
+    d.setAttribute("aria-labelledby", "daily-title");
+    d.innerHTML = `<div class="pref-titlebar"><h2 id="daily-title" tabindex="-1" autofocus>오늘의 게임</h2>
+      <span class="daily-count">누적 ${data.days}일</span>
+      <button class="pref-close" aria-label="닫기">${cross}</button></div>
+      ${dailyCard(data)}`;
+    document.body.append(d);
+    d.querySelector<HTMLButtonElement>(".pref-close")!.onclick = () => d.close();
+    const start = d.querySelector<HTMLButtonElement>(".daily-start")!;
+    start.onclick = () => {
+      const id = start.dataset.game!;
+      d.close();
+      onPick(id);
+    };
+    d.addEventListener("close", () => d.remove(), { once: true });
+    d.showModal();
+  };
+}
+
+function recordSheet() {
+  const data = progress();
+  const rows = Object.values(data.rows);
+  const played = games.flatMap(g => {
+    const id = idOf(g.en), row = data.rows[id];
+    return row ? [{ name: g.name, id, row }] : [];
+  }).sort((a, b) => b.row.plays - a.row.plays);
+  const units: Record<string, string> = {
+    go: "집", "mini-golf": "타", "indian-poker": "칩", "claw-machine": "개", "valet-parking": "원", "gold-raid": "개", "table-soccer": "골", soccer: "골", "gravity-soccer": "골",
+  };
+  return `<div class="record-rates">${aiLevels.map(level => {
+    const { wins, total, percent } = aiStats(rows, level);
+    return `<div><span>AI ${difficultyLabels[level]}</span><b>${percent === undefined ? "—" : percent + "%"}</b>
+      <small>${total}판 ${wins}승</small></div>`;
+  }).join("")}</div>
+  ${played.length ? `<table class="record-list play-list">
+    <thead><tr><th>게임</th><th>플레이</th><th>최고 기록</th><th>AI 승률</th></tr></thead>
+    <tbody>${played.map(({ id, name, row }) => {
+      const best = row.best === undefined ? "—" : row.best.toLocaleString("ko-KR") + (units[id] ?? "점");
+      const levels = aiLevels.map(level => aiStats([row], level));
+      const wins = levels.reduce((sum, r) => sum + r.wins, 0), total = levels.reduce((sum, r) => sum + r.total, 0);
+      return `<tr><td>${name}</td><td>${row.plays}회</td><td>${best}</td><td>${total ? Math.round(wins / total * 100) + "%" : "—"}</td></tr>`;
+    }).join("")}</tbody></table>` : '<p class="no-matches">게임을 시작하면 여기에 기록이 쌓여요.</p>'}
+  <p class="pref-hint">이 기기에서 시작한 횟수와 끝낸 게임의 최고 점수를 기록합니다. AI 승률에는 끝낸 AI 대전만 포함됩니다.</p>`;
+}
+
+function profileSheet() {
+  const data = progress();
+  const all = medals(data);
+  return `<div class="medal-note"><span>획득한 메달을 눌러 프로필을 꾸며 보세요.</span>
+    <button id="badge-clear" ${data.badge ? "" : "disabled"}>기본값</button></div>
+    <div class="medal-grid">${all.map(m =>
+      `<button data-badge="${m.id}" aria-pressed="${data.badge === m.id}" ${m.earned ? "" : "disabled"}>
+        ${badgeIcon(m.id)}<b>${m.name}</b><small>${m.goal}</small>
+        <span>${data.badge === m.id ? "사용 중" : m.earned ? "획득" : m.value + ' / ' + m.target}</span></button>`
+    ).join("")}</div>`;
+}
 
 function standings() {
   const scores = onlineScores();
@@ -71,22 +169,35 @@ export function personalSettings(updateLog: () => string) {
   document.body.append(d);
   const close = () => d.close();
   d.addEventListener("close", () => d.remove(), { once: true });
-  function show(page: "settings" | "history" | "updates") {
+  const pages = { settings: "개인 설정", records: "플레이 기록", medals: "업적과 메달", history: "온라인 전적", updates: "업데이트 로그" };
+  function show(page: keyof typeof pages) {
     const main = page === "settings";
     d.dataset.page = page;
-    const heading = main ? "개인 설정" : page === "history" ? "온라인 전적" : "업데이트 로그";
+    const heading = pages[page];
     d.innerHTML = `<div class="pref-titlebar">${main ? "" : `<button class="pref-back" aria-label="개인 설정으로 돌아가기">${arrow}</button>`}
       <h2 id="pref-title" tabindex="-1" autofocus>${heading}</h2><button class="pref-close" aria-label="닫기">${cross}</button></div>
       <div class="pref-body">${main ? `
+        <div class="pref-profile">
+        <button id="profile-medals">${badgeIcon(profileBadge()) || medal}업적과 메달</button>
         <label class="pref-name" for="personal-name"><span>플레이어 닉네임</span>
-          <input id="personal-name" maxlength="12" placeholder="플레이어" autocomplete="nickname" enterkeyhint="done"></label>
-        <div class="pref-audio">${soundRow("music", "배경음")}${soundRow("effects", "효과음")}</div>
-        <div class="pref-links"><button id="online-history">${trophy}온라인 전적${arrow}</button>
+          <input id="personal-name" maxlength="12" placeholder="플레이어" autocomplete="nickname" enterkeyhint="done"></label></div>
+        <div class="pref-audio">${soundRow("music", "배경음")}${soundRow("effects", "효과음")}${vibrateRow()}</div>
+        <div class="pref-links"><button id="play-history">${stats}플레이 기록${arrow}</button>
+          <button id="online-history">${trophy}온라인 전적${arrow}</button>
           <button id="update-log">${log}업데이트 로그${arrow}</button></div>`
-        : page === "history" ? standings() : updateLog()}</div>`;
+        : page === "history" ? standings() : page === "records" ? recordSheet() : page === "medals" ? profileSheet() : updateLog()}</div>`;
     d.querySelector<HTMLButtonElement>(".pref-close")!.onclick = close;
     d.querySelector<HTMLButtonElement>(".pref-back")?.addEventListener("click", () => show("settings"));
     if (d.open) d.querySelector<HTMLElement>("h2")!.focus();
+    if (page === "medals") {
+      const wear = (badge: string) => {
+        equipBadge(badge);
+        refreshProfile();
+        show("medals");
+      };
+      d.querySelectorAll<HTMLButtonElement>("[data-badge]").forEach(b => b.onclick = () => wear(b.dataset.badge!));
+      d.querySelector<HTMLButtonElement>("#badge-clear")!.onclick = () => wear("");
+    }
     if (!main) return;
     const name = d.querySelector<HTMLInputElement>("#personal-name")!;
     name.value = getPlayerName();
@@ -103,6 +214,13 @@ export function personalSettings(updateLog: () => string) {
         b.setAttribute("aria-checked", String(audioOn(key)));
       };
     });
+    const vibrate = d.querySelector<HTMLButtonElement>("#vibration")!;
+    vibrate.onclick = () => {
+      setVibration(!vibrationOn());
+      vibrate.setAttribute("aria-checked", String(vibrationOn()));
+    };
+    d.querySelector<HTMLButtonElement>("#play-history")!.onclick = () => show("records");
+    d.querySelector<HTMLButtonElement>("#profile-medals")!.onclick = () => show("medals");
     d.querySelector<HTMLButtonElement>("#online-history")!.onclick = () => show("history");
     d.querySelector<HTMLButtonElement>("#update-log")!.onclick = () => show("updates");
   }

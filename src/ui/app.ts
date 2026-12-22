@@ -2,7 +2,8 @@ import { moveMenu } from "./menu-motion";
 import { escapeHtml } from "./text";
 import { bindCollection, collectionMarkup, playSheet, type Play } from "./collection";
 import { handheld } from "./soccer-room";
-import { settingsButton, personalSettings } from "./personal";
+import { settingsButton, personalSettings, dailyButton, bindProgress } from "./personal";
+import { setEntryMode } from "./progress";
 import { autoQuality } from "../engine/quality";
 import { mirrorStatus } from "./banner";
 import { RESULT_WINDOWS, dress, finale, resultArt } from "./chrome";
@@ -147,6 +148,8 @@ import { canJoin, openJoin, joinLabel } from "./net-join";
 import type { OnlineJoin } from "../net/online";
 import type { TableController } from "./net-lobby";
 import { onlineGames } from "../net/route";
+import { conquestNet, tourNet, yutNet } from "../net/screens";
+import { installRoomRouter } from "./room-switch";
 import { gomokuMove, gomokuNet } from "../net/boards";
 const app = document.querySelector<HTMLDivElement>("#app")!;
 let state = createGame(),
@@ -576,6 +579,7 @@ function enter(id: GameId, sheet?: HTMLDialogElement, play?: Play) {
   }
   menu(id, play);
   const panel = $("game-detail");
+  setEntryMode(id, play, panel);
   if (play && id !== "soccer" && id !== "gravity-soccer") {
     const radio = panel.querySelector<HTMLInputElement>(`.mode-select input[value="${play}"]`);
     if (radio && !radio.checked) radio.click();
@@ -628,6 +632,7 @@ function onlyStart(panel: HTMLElement) {
 /** Open the host’s online room directly from the collection. */
 function joinRoom(plan: OnlineJoin) {
   menu(plan.game as Exclude<GameSelection, null>);
+  setEntryMode(plan.game, "net");
   const backdrop = roomBackdrop(thumb(plan.game));
   backdrop.dataset.invitation = "";
   app.replaceChildren(backdrop);
@@ -637,6 +642,34 @@ function joinRoom(plan: OnlineJoin) {
   plan.link.close();
   leave();
 }
+
+// Re-enter through the same controllers as a guest arriving by code. Both ends
+// keep the current channel and identity, and the host supplies the new settings.
+const roomTitles = onlineGames(id => !!pointGames[id]?.config.net);
+installRoomRouter({
+  capacity(id) {
+    if (!roomTitles.has(id)) return 0;
+    const point = pointGames[id];
+    if (!point) {
+      const own = [yutNet, tourNet, conquestNet].find(table => table.game === id);
+      return own?.seats.length ?? 2;
+    }
+    const net = point.config.net!;
+    const variant = net.variant?.(point.options.variant) ?? point.options.variant;
+    return net.seats?.(variant).length ?? 2;
+  },
+  open(id, guest) {
+    document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach(d => { d.close(); d.remove(); });
+    menu(id as GameId, "net");
+    setEntryMode(id, "net");
+    const backdrop = roomBackdrop(thumb(id));
+    if (guest) backdrop.dataset.invitation = "";
+    app.replaceChildren(backdrop);
+    if (id === "gomoku") gomokuRoom.open();
+    else tableController?.join();
+  },
+});
+
 function leave() {
   const id = document.documentElement.dataset.game;
   const fromInvite = !!app.querySelector(".entry-backdrop[data-invitation]");
@@ -665,9 +698,10 @@ function menu(selected: GameSelection = null, play?: Play) {
     // Leaving setup can reveal the original collection without rebuilding all 107 cards.
     if (app.querySelector("main.library")) return;
     const joinButton = canJoin() ? `<button id="join-room" class="hero-join" aria-haspopup="dialog">${joinLabel()}</button>` : "";
-    app.innerHTML = header() + collectionMarkup(joinButton + settingsButton);
+    app.innerHTML = header() + collectionMarkup(dailyButton + joinButton + settingsButton);
     bindHeader();
-    bindCollection(app.querySelector<HTMLElement>(".library")!, id => pickGame(id as GameId));
+    const choose = bindCollection(app.querySelector<HTMLElement>(".library")!, id => pickGame(id as GameId));
+    bindProgress(choose);
     const join = document.getElementById("join-room");
     if (join) join.onclick = () => openJoin(onlineGames(id => !!pointGames[id]?.config.net), joinRoom);
     $("personal").onclick = () => personalSettings(updateLog);
@@ -766,7 +800,12 @@ function game() {
   bindHeader();
   $("back").onclick = leave;
   $("rules").onclick = showRules;
-  dress(fillGomokuSetup);
+  const options = aiOptions;
+  dress(fillGomokuSetup, () => {
+    aiOptions = options;
+    newMatch();
+    game();
+  });
   if (wifi) gomokuRoom.dress();
   $("undo").onclick = takeBack;
   try {
@@ -1014,7 +1053,7 @@ function showResult() {
   else sound.win();
   // No window at the end for now (the user asked): the result's word comes up in the middle of the table.
   if (!RESULT_WINDOWS) {
-    finale(wifi ? gomokuRoom.outcome(state) : state.winner === "draw" ? "draw" : mode === "ai" && state.winner !== human ? "lose" : "win");
+    finale(wifi ? gomokuRoom.outcome(state) : state.winner === "draw" ? "draw" : mode === "ai" && state.winner !== human ? "lose" : "win", $("turn").textContent?.trim());
     return;
   }
   modal(

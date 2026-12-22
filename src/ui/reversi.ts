@@ -183,7 +183,8 @@ export function mountReversi(
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup);
+    const activeSettings = preferences;
+    dress(setup, () => { preferences = activeSettings; wantWifi = false; start(); });
     if (wifi) net.dress();
     $("undo").onclick = takeBack;
     try {
@@ -438,7 +439,7 @@ export function mountReversi(
     resultPending = false;
     // No window at the end for now (the user asked): the result's word comes up in the middle of the table.
     if (!RESULT_WINDOWS) {
-      finale(wifi ? net.outcome(state) : state.winner === "draw" ? "draw" : mode === "ai" && state.winner !== human ? "lose" : "win", setup);
+      finale(wifi ? net.outcome(state) : state.winner === "draw" ? "draw" : mode === "ai" && state.winner !== human ? "lose" : "win", $("turn").textContent?.trim());
       return;
     }
     const c = counts(state.board);

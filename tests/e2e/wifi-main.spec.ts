@@ -4,7 +4,7 @@ import { test, expect, type Browser, type Page, type TestInfo } from "@playwrigh
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
-import { selectGame, leaveTable } from "./library";
+import { fastClock, selectGame, leaveTable } from "./library";
 
 const newDevice = deviceContexts();
 
@@ -15,11 +15,13 @@ const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#mov
 const canvas = (page: Page) => page.locator("main.game-layout canvas");
 
 /** A device of its own with the project's screen (one browser context per player). */
-async function device(browser: Browser, info: TestInfo) {
+async function device(browser: Browser, info: TestInfo, fast = false) {
   const context = await newDevice(browser, info);
   const page = await context.newPage(),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  // Keep enough real time for signalling and reading the short chat bubbles.
+  if (fast) await fastClock(page, 2);
   await page.goto("/");
   await server.attach(page);
   return { page, errors };
@@ -352,5 +354,103 @@ test("profile: names from settings, code-only invitation and normal stand-in aft
   } finally {
     await host.context().close();
     await guest.context().close();
+  }
+});
+
+test("same online room across rematch, game change and reconnection", async ({ browser }, info) => {
+  // Keep the board animation and network timeouts on the same real clock.
+  const a = await device(browser, info), b = await device(browser, info);
+  const host = a.page, guest = b.page, pair = [host, guest];
+  const capture = (name: string) => host.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
+  const start = async () => {
+    await guest.locator("#net-ready").click();
+    await expect(guest.locator("#net-ready")).toHaveAttribute("aria-pressed", "true");
+    await expect(host.locator(".net-ready-mark").first()).toBeVisible();
+    await host.locator("#net-start").click();
+    for (const page of pair) await expect(canvas(page)).toBeVisible({ timeout: 30000 });
+  };
+  const win = async () => {
+    for (const page of pair) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    for (const [i, cell] of [4, 0, 3, 1, 5].entries()) {
+      await tap(pair[i % 2], cell);
+      await agree(pair, i + 1);
+    }
+    await expect(host.locator("#finale-change")).toBeVisible({ timeout: 15000 });
+    await expect(guest.locator("#finale-other")).toBeVisible({ timeout: 15000 });
+    await expect(guest.locator("#finale-again, #finale-change")).toHaveCount(0);
+  };
+  try {
+    await hostRoom(host, "틱택토");
+    const pin = await roomPin(host);
+    await host.evaluate(() => {
+      Object.defineProperty(navigator, "share", {
+        value: async (data: ShareData) => { document.body.dataset.shared = JSON.stringify(data); },
+      });
+    });
+    await host.locator("#net-share").click();
+    await expect(host.locator("body")).toHaveAttribute("data-shared", JSON.stringify({ text: `World Table Games 초대 코드 ${pin}` }));
+    await joinWindow(guest, "민수");
+    await joinWithPin(host, guest);
+    const sockets = (await server.status(guest)).sockets;
+    await host.locator(".net-chat").click();
+    await host.locator('[data-reaction="4"]').click();
+    await expect(guest.locator(".net-bubble")).toContainText("안녕하세요!");
+    await start();
+    await guest.locator(".net-chat").click();
+    await guest.locator('[data-reaction="1"]').click();
+    await expect(host.locator(".net-bubble")).toContainText("👍");
+    await capture("chat");
+    await win();
+    await capture("result");
+    await host.locator("#finale-again").click();
+    for (const page of pair) await expect(page.locator(".board-finale")).toHaveCount(0);
+    await win();
+    await host.locator("#finale-change").click();
+    const picker = host.locator(".room-picker[open]");
+    await expect(picker).toBeVisible();
+    await expect(picker.locator('[data-next="tic-tac-toe"], [data-next="2048"]')).toHaveCount(0);
+    // Scrollable rows must keep both the picture and its label inside every tile.
+    await picker.locator("img").evaluateAll(imgs => Promise.all(imgs.map(img => (img as HTMLImageElement).decode())));
+    expect(await picker.locator("[data-next]").evaluateAll(buttons => buttons.filter(button => {
+      const box = button.getBoundingClientRect();
+      const label = button.querySelector("span")!.getBoundingClientRect();
+      return label.bottom > box.bottom + 1 || label.right > box.right + 1;
+    }).map(b => b.textContent))).toEqual([]);
+    await capture("pick");
+    await picker.locator(".room-picker-close").click();
+    await host.locator("#finale-change").click();
+    await picker.locator('[data-next="gomoku"]').click();
+    for (const page of pair) {
+      await expect(page.locator("dialog.net-lobby h2")).toHaveText("오목", { timeout: 15000 });
+      await expect(page.locator(".net-chat")).toHaveCount(1);
+      await expect(page.locator(".board-finale, dialog.entry, .net-join")).toHaveCount(0);
+    }
+    expect(await roomPin(host)).toBe(pin);
+    await expect(guest.locator("#net-ready")).toHaveAttribute("aria-pressed", "false");
+    await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
+    expect((await server.status(guest)).sockets).toBe(sockets);
+    await capture("same-room");
+    await start();
+    await keyed(host, ["Enter"], 1);
+    await agree(pair, 1);
+    await keyed(guest, ["ArrowRight", "Enter"], 2);
+    await agree(pair, 2);
+    // Drop during the host's turn, so no AI can take the guest's next input.
+    await server.drop(guest);
+    await expect.poll(async () => {
+      const now = await server.status(guest);
+      return now.sockets > sockets && now.channels === 1;
+    }, { timeout: 30000 }).toBe(true);
+    await expect(guest.locator(".net-signal")).toHaveAttribute("data-state", "online");
+    await agree(pair, 2);
+    await keyed(host, ["ArrowDown", "Enter"], 3);
+    await agree(pair, 3);
+    await keyed(guest, ["ArrowLeft", "ArrowLeft", "Enter"], 4);
+    await agree(pair, 4);
+    expect(a.errors).toEqual([]);
+    expect(b.errors).toEqual([]);
+  } finally {
+    await guest.context().close();
+    await host.context().close();
   }
 });

@@ -1,9 +1,10 @@
 import { PinAttempts, PIN_WAIT } from "./pin";
 import type { GameOptions, Move } from "../games/points/types";
-import { HOST_ONLY, Match, type NetRules } from "./match";
+import { HOST_ONLY, Match, NOBODY, type NetRules } from "./match";
 import { APP_VERSION, PROTOCOL, decode, encode, type RoomJoin, type LiveMessage, type Message, type NetMove, type PersonInfo, type Request, type SeatInfo, type SeatKind, type StartInfo } from "./protocol";
 import { newSeed } from "./random";
 import { keepAwake, letGo } from "./awake";
+import { reactionDelay, validReaction } from "./social";
 
 /**
  * A room of devices playing online: one host and up to seven guests, each guest joined to the host alone (a star).
@@ -86,19 +87,62 @@ if (typeof addEventListener === "function")
   for (const event of ["pagehide", "wtg-exit"]) addEventListener(event, () => [...OPEN].forEach((room) => room.leave()));
 
 abstract class Room<S> {
+  /** A controller normally leaves its room on disposal. Only a synchronous table
+   * change transfers ownership of the room (including its transport) instead. */
+  protected transferring = false;
+  onrelease?: () => void;
+  handoff(open: () => void) {
+    if (this.transferring || !OPEN.has(this)) return;
+    this.transferring = true;
+    try {
+      this.onsocialclose?.();
+      open();
+    } finally {
+      this.transferring = false;
+    }
+  }
+  /** At the boundary between two controllers no state, callbacks or live input
+   * from the previous rules may be reused. The links only capture this room. */
+  protected replaceTable(game: string, title: string, rules: NetRules<S>) {
+    this.match = null;
+    this.start = null;
+    this.pending = null;
+    this.events = {};
+    this.onlive = null;
+    this.seats = [];
+    for (const person of this.people) person.ready = false;
+    this.table = { game, title, rules };
+  }
+  get game() { return this.table.game; }
+  get title() { return this.table.title; }
+  get rules() { return this.table.rules; }
   people: PersonInfo[] = [];
   seats: SeatInfo[] = [];
+  start: StartInfo | null = null;
   match: Match<S> | null = null;
   /** The request waiting for answers, and who has still to answer. */
   pending: (Ask & { waiting: string[] }) | null = null;
   events: RoomEvents<S> = {};
+  /** Shared by the lobby and the table without replacing a game's own events. */
+  onsocial?: () => void;
+  onsocialclose?: () => void;
+  onchat?: (who: PersonInfo, choice: number) => void;
+  private readonly chatAfter = new Map<string, number>();
+  protected allowChat(id: string, choice: number) {
+    const now = Date.now();
+    if (!validReaction(choice) || !this.person(id)?.connected || now < (this.chatAfter.get(id) ?? 0)) return false;
+    // A lobby can outlive many different guests. Retain only its current senders.
+    if (this.chatAfter.size >= MOST_PEOPLE) for (const key of this.chatAfter.keys()) if (!this.person(key)) this.chatAfter.delete(key);
+    this.chatAfter.set(id, now + reactionDelay);
+    return true;
+  }
   /** A real-time table's messages (`live`, `input`, `hold`), for its session (`live.ts`); `from` is the guest's id on the host. */
   onlive: ((message: LiveMessage, from: string | null) => void) | null = null;
   protected timer: ReturnType<typeof setInterval> | null = null;
   abstract readonly host: boolean;
   constructor(
     readonly me: string,
-    readonly rules: NetRules<S>,
+    private table: { game: string; title: string; rules: NetRules<S> },
   ) {
     OPEN.add(this);
     keepAwake(this);
@@ -138,6 +182,7 @@ abstract class Room<S> {
 }
 
 export interface HostSetup {
+  badge?: string;
   /** Team rooms admit players only while there is an available spot. */
   requireSeat?: boolean;
   game: string;
@@ -156,11 +201,8 @@ export class HostRoom<S> extends Room<S> {
   private readonly tickets = new Map<string, string>();
   private readonly attempts = new PinAttempts();
   readonly host = true;
-  readonly game: string;
-  readonly title: string;
   variant: string;
   options: GameOptions;
-  start: StartInfo | null = null;
   private links = new Map<Link, string | null>();
   private heard = new Map<Link, number>();
   private asks = 0;
@@ -177,17 +219,43 @@ export class HostRoom<S> extends Room<S> {
   private changed() {
     this.events.changed?.();
     this.onstate?.();
+    this.onsocial?.();
   }
-  private readonly requireSeat: boolean;
+  private requireSeat: boolean;
+  private round = 0;
+  /** Only a finished match can be replaced. Spectators also get a seat in the next lobby. */
+  canChange(capacity: number) {
+    return !this.closed && this.match?.toMove === NOBODY && this.people.filter(p => p.connected).length <= capacity;
+  }
+  rematch() {
+    if (this.closed || this.match?.toMove !== NOBODY) return false;
+    this.begin();
+    return true;
+  }
+  changeGame<Next>(setup: Omit<HostSetup, "name">, rules: NetRules<Next>) {
+    if (!this.transferring || setup.game === this.game || !this.canChange(setup.seats.length)) return null;
+    for (const p of this.people) if (!p.connected) this.tickets.delete(p.id);
+    this.people = this.people.filter(p => p.connected);
+    const next = this as unknown as HostRoom<Next>;
+    next.replaceTable(setup.game, setup.title, rules);
+    this.variant = setup.variant;
+    this.options = setup.options;
+    this.requireSeat = !!setup.requireSeat;
+    this.seats = setup.seats.map((seat, i) => i < this.people.length
+      ? { ...seat, kind: "person", person: this.people[i].id }
+      : { ...seat, kind: "open", person: null });
+    this.broadcast({ t: "change", game: this.game, round: this.round });
+    this.broadcast(this.seatsMessage());
+    this.onstate?.();
+    return next;
+  }
   constructor(setup: HostSetup, rules: NetRules<S>, me = personId()) {
-    super(me, rules);
-    this.game = setup.game;
-    this.title = setup.title;
+    super(me, { game: setup.game, title: setup.title, rules });
     this.variant = setup.variant;
     this.requireSeat = !!setup.requireSeat;
     this.options = setup.options;
     this.seats = setup.seats.map((s) => ({ ...s }));
-    this.people = [{ id: me, name: cleanName(setup.name), host: true, connected: true }];
+    this.people = [{ id: me, name: cleanName(setup.name), host: true, connected: true, badge: setup.badge }];
     const open = this.seats.findIndex((s) => s.kind === "open");
     if (open >= 0) this.seats[open] = { ...this.seats[open], kind: "person", person: me };
     if (!setup.quiet && typeof setInterval !== "undefined") this.timer = setInterval(() => this.beat(), PING);
@@ -233,6 +301,17 @@ export class HostRoom<S> extends Room<S> {
     this.detach(link);
     link.close();
   }
+  react(choice: number) {
+    return !this.closed && this.relay(this.me, choice);
+  }
+  /** Only a link's admitted owner may speak through it. Never forward arbitrary fields from the wire. */
+  private relay(id: string, choice: number) {
+    if (!this.allowChat(id, choice)) return false;
+    this.broadcast({ t: "react", from: id, choice });
+    this.onchat?.(this.person(id)!, choice);
+    return true;
+  }
+  private readonly readyAfter = new WeakMap<PersonInfo, number>();
   private receive(link: Link, text: string) {
     if (!this.links.has(link)) return;
     this.heard.set(link, Date.now());
@@ -243,6 +322,18 @@ export class HostRoom<S> extends Room<S> {
     if (!id) return;
     const who = this.person(id)!;
     switch (m.t) {
+      case "react":
+        this.relay(id, m.choice);
+        return;
+      case "ready": {
+        // Allow immediate cancellation, but do not flood the other devices with repeated toggles.
+        const now = Date.now(), next = this.readyAfter.get(who) ?? 0;
+        if (this.match || this.seatOf(id) === null || !!who.ready === m.value || next > now + 350) return;
+        this.readyAfter.set(who, Math.max(now, next) + 350);
+        who.ready = m.value;
+        this.broadcast(this.seatsMessage());
+        return this.changed();
+      }
       case "sit":
         return this.sit(m.seat, id);
       case "move": {
@@ -319,7 +410,7 @@ export class HostRoom<S> extends Room<S> {
       let unique = name,
         n = 2;
       while (this.people.some((p) => p.name === unique)) unique = `${name}${n++}`;
-      who = { id: m.id, name: unique, host: false, connected: true };
+      who = { id: m.id, name: unique, host: false, connected: true, badge: m.badge };
       this.people.push(who);
       if (this.invitePin !== null && m.join) this.tickets.set(m.id, m.join.ticket);
     }
@@ -422,6 +513,8 @@ export class HostRoom<S> extends Room<S> {
     if (target && target.kind === "person" && target.person !== id) return;
     if (target && target.kind !== "open" && target.kind !== "person" && id !== this.me) return;
     const was = this.seatOf(id);
+    const who = this.person(id);
+    if (who?.ready && was !== seat) who.ready = false;
     if (was !== null) this.seats[was] = { ...this.seats[was], kind: "open", person: null };
     if (seat !== null && target) this.seats[seat] = { ...this.seats[seat], kind: "person", person: id };
     this.broadcast(this.seatsMessage());
@@ -445,11 +538,12 @@ export class HostRoom<S> extends Room<S> {
   }
   /** Starts a game with the seats as they are (open seats that may be closed are closed). */
   begin(variant = this.variant, options = this.options) {
+    for (const p of this.people) if (p.ready) p.ready = false;
     this.variant = variant;
     this.options = options;
     this.seats = this.seats.map((s) => (s.kind === "open" ? { ...s, kind: s.kinds.includes("closed") ? "closed" : "computer", person: null } : s));
     this.start = {
-      round: (this.start?.round ?? 0) + 1,
+      round: ++this.round,
       variant,
       options,
       seed: newSeed(),
@@ -460,6 +554,7 @@ export class HostRoom<S> extends Room<S> {
     this.broadcast(this.seatsMessage());
     this.broadcast({ t: "start", start: this.start });
     this.events.started?.();
+    this.onsocial?.();
     this.onstate?.();
   }
   /** A move made on the host's device: its own seat's, a host-only one, or a computer seat's. Null, or why not. */
@@ -545,10 +640,13 @@ export class HostRoom<S> extends Room<S> {
     this.tell(`${this.person(ask.from)?.name ?? ""} 님의 수를 물렀습니다.`);
   }
   leave() {
+    if (this.transferring) return;
+    this.onrelease?.();
     OPEN.delete(this);
     letGo(this);
     if (this.closed) return;
     this.closed = true;
+    this.onsocialclose?.();
     // The host leaving ends the room for everyone: no guest waits for it to come back.
     this.broadcast({ t: "bye", reason: "방장이 방을 나가 방이 없어졌습니다.", closed: true });
     for (const link of this.links.keys()) {
@@ -562,6 +660,7 @@ export class HostRoom<S> extends Room<S> {
 }
 
 export interface GuestSetup {
+  badge?: string;
   game: string;
   title: string;
   name: string;
@@ -569,12 +668,16 @@ export interface GuestSetup {
 }
 /** A guest's room: it follows the host, and asks the host for everything it does. */
 export class GuestRoom<S> extends Room<S> {
+  /** The page accepts only IDs from its installed online game catalog. */
+  onchangegame?: (game: string) => void;
+  changeGame<Next>(game: string, title: string, rules: NetRules<Next>) {
+    if (!this.transferring || !this.online || game === this.game) return null;
+    const next = this as unknown as GuestRoom<Next>;
+    next.replaceTable(game, title, rules);
+    return next;
+  }
   readonly host = false;
   hostName = "";
-  start: StartInfo | null = null;
-  /** The game's own words, for a guest whose game differs. */
-  readonly game: string;
-  readonly title: string;
   name: string;
   private link: Link | null = null;
   private heard = 0;
@@ -589,15 +692,19 @@ export class GuestRoom<S> extends Room<S> {
   redial: (() => Promise<Link>) | null = null;
   /** Whether a return by `redial` is under way. */
   redialing = false;
+  private retryAt = 0;
+  get retrySeconds() {
+    return Math.max(0, Math.ceil((this.retryAt - Date.now()) / 1000));
+  }
   private retry: ReturnType<typeof setTimeout> | null = null;
   /** I left the room: nothing is tried again. */
   private quit = false;
   private readonly quiet: boolean;
+  private readonly badge?: string;
   constructor(setup: GuestSetup, rules: NetRules<S>, me = personId()) {
-    super(me, rules);
+    super(me, { game: setup.game, title: setup.title, rules });
+    this.badge = setup.badge;
     this.quiet = !!setup.quiet;
-    this.game = setup.game;
-    this.title = setup.title;
     this.name = cleanName(setup.name);
     if (!setup.quiet && typeof setInterval !== "undefined") this.timer = setInterval(() => this.beat(), PING);
   }
@@ -634,7 +741,7 @@ export class GuestRoom<S> extends Room<S> {
     this.join = { room, pin, ticket };
   }
   private greet() {
-    this.say({ t: "hello", v: PROTOCOL, app: APP_VERSION, role: "guest", game: this.game, title: this.title, name: this.name, id: this.me, join: this.join });
+    this.say({ t: "hello", v: PROTOCOL, app: APP_VERSION, role: "guest", game: this.game, title: this.title, name: this.name, id: this.me, join: this.join, badge: this.badge });
   }
   private say(message: Message) {
     try {
@@ -658,10 +765,13 @@ export class GuestRoom<S> extends Room<S> {
     if (back) this.comeBack(0);
     this.events.lost?.(this.reason);
     this.events.changed?.();
+    this.onsocial?.();
   }
   /** One more try at the host by `redial`, a while after the last. */
   private comeBack(tries: number) {
     this.redialing = true;
+    const delay = tries ? REDIAL_EVERY : REDIAL_FIRST;
+    this.retryAt = Date.now() + delay;
     this.retry = setTimeout(
       () => {
         this.retry = null;
@@ -684,13 +794,14 @@ export class GuestRoom<S> extends Room<S> {
           this.events.changed?.();
         }, failed);
       },
-      tries ? REDIAL_EVERY : REDIAL_FIRST,
+      delay,
     );
   }
   private stopRedial() {
     if (this.retry) clearTimeout(this.retry);
     this.retry = null;
     this.redialing = false;
+    this.retryAt = 0;
   }
   private lastBeat = Date.now();
   private beat() {
@@ -706,6 +817,9 @@ export class GuestRoom<S> extends Room<S> {
     const m = this.parse(text);
     if (!m) return;
     switch (m.t) {
+      case "react":
+        if (this.online && this.allowChat(m.from, m.choice)) this.onchat?.(this.person(m.from)!, m.choice);
+        return;
       case "hello":
         if (m.v !== PROTOCOL || m.app !== APP_VERSION || (this.join && this.join.room !== m.id)) {
           this.say({ t: "bye", reason: "버전이 다릅니다." });
@@ -716,28 +830,43 @@ export class GuestRoom<S> extends Room<S> {
         this.hostName = m.name;
         this.connected = true;
         this.reason = "";
+        this.onsocial?.();
         return this.events.changed?.();
       case "seats":
         this.seats = m.seats;
         this.people = m.people;
+        this.onsocial?.();
         // Older hosts only sent an updated roster and a notice when a voter left.
         if (this.pending && [this.pending.from, ...this.pending.waiting].some(id => !this.person(id)?.connected)) {
           this.pending = null;
           this.events.settled?.();
         }
         return this.events.changed?.();
+      case "change":
+        if (!this.online || this.start?.round !== m.round || m.game === this.game) return;
+        this.onchangegame?.(m.game);
+        // Never apply a different game's messages through the old rules.
+        if (this.game !== m.game) {
+          this.left = true;
+          this.ended = true;
+          this.lose("새 게임을 열 수 없습니다.");
+        }
+        return;
       case "start":
         this.start = m.start;
         this.pending = null;
         this.match = new Match(this.rules, m.start);
-        return this.events.started?.();
+        this.events.started?.();
+        return this.onsocial?.();
       case "resync": {
         const fresh = !this.start || this.start.round !== m.start.round || this.start.seed !== m.start.seed;
         this.start = m.start;
         const match = fresh || !this.match ? new Match(this.rules, m.start) : this.match;
         match.replay(m.moves, m.settled);
         this.match = match;
-        return fresh ? this.events.started?.() : this.events.synced?.();
+        if (fresh) this.events.started?.();
+        else this.events.synced?.();
+        return this.onsocial?.();
       }
       case "move": {
         if (!this.match || !this.start || m.round !== this.start.round || m.ply < this.match.ply) return;
@@ -808,6 +937,16 @@ export class GuestRoom<S> extends Room<S> {
   sit(seat: number | null) {
     this.say({ t: "sit", seat });
   }
+  setReady(value: boolean) {
+    if (this.online && !this.match && this.mySeat !== null) this.say({ t: "ready", value });
+  }
+  private nextSend = 0;
+  react(choice: number) {
+    if (!this.online || !validReaction(choice) || Date.now() < this.nextSend) return false;
+    this.nextSend = Date.now() + reactionDelay;
+    this.say({ t: "react", choice, from: this.me });
+    return true;
+  }
   /**
    * Sends a move of mine to the host, once it is seen to be mine and legal here: null, or why it may not be made. It
    * is played here only when the host tells it back, with the salt of its chance.
@@ -841,9 +980,12 @@ export class GuestRoom<S> extends Room<S> {
     if (!yes) this.pending = null;
   }
   leave() {
+    if (this.transferring) return;
+    this.onrelease?.();
     OPEN.delete(this);
     letGo(this);
     this.quit = true;
+    this.onsocialclose?.();
     this.stopRedial();
     if (this.link) {
       this.say({ t: "bye", reason: `${this.name} 님이 나갔습니다.` });

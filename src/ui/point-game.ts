@@ -1,3 +1,4 @@
+import { finalScore, trackEnd, trackLevel, trackStart } from "./progress";
 import { escapeHtml } from "./text";
 import { ONLINE_AI } from "../core/ai";
 import { recordOnline } from "../core/personal";
@@ -577,7 +578,17 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     $("rules").onclick = () => guideDialog(config.rulesTitle, config.rules);
     // The puzzle level picker stays in the panel. Shared actions move to the bottom toolbar.
     let resumeLive: (() => void) | undefined;
-    dress(setup, config.puzzle ? [] : ["#pg-action", "#pg-undo"], (on, help) => {
+    const activeSettings = preferences;
+    const replay = () => {
+      preferences = activeSettings;
+      if (config.puzzle && past.length) {
+        restartPuzzle();
+      } else {
+        if (!config.puzzle) stageNo = 1;
+        start(false);
+      }
+    };
+    dress(setup, replay, config.puzzle ? [] : ["#pg-action", "#pg-undo"], (on, help) => {
       if (config.pausable && live && !over()) {
         if (on) resumeLive = pauseForMenu(live, help);
         else {
@@ -587,6 +598,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       } else if (config.pausable && on !== paused) togglePause();
       if (!on) update();
     });
+    trackLevel(!net && mode === "ai" && !lone() ? level : undefined);
     if (config.puzzle) {
       document.querySelectorAll<HTMLButtonElement>(".puzzle-level").forEach(
         (button) =>
@@ -1015,7 +1027,8 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     }, 450 + (config.ponder?.(state) ?? 0));
   }
   /** Back to the puzzle as it was laid (처음부터, or by itself after a failure where `restartOnFail` says so). */
-  function restartPuzzle() {
+  function restartPuzzle(manual = true) {
+    if (manual) trackStart($("board").closest<HTMLElement>("main.game-layout")!, document.documentElement.dataset.game ?? "");
     queued = [];
     generation++;
     state = shown = past[0];
@@ -1085,7 +1098,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       setTimeout(() => {
         // Only if nothing has happened since (no undo, no new puzzle, no window over the table).
         if (disposed || state !== failed || busy() || document.querySelector("dialog[open]")) return;
-        restartPuzzle();
+        restartPuzzle(false);
         notice = "실패해서 처음부터 다시 시작했습니다.";
         update();
       }, RESTART_AFTER);
@@ -1207,11 +1220,19 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     view?.setMarks(capturing() ? { movable: [], selected: null, targets: [], removable: [], cursor: null } : marks);
 
     // Whether the person at the screen won, lost or drew: two at one screen always have a winner to cheer.
-    $("pg-result").dataset.outcome = net ? netOutcome(s) : game.winner(s) === "draw" ? "draw" : mode === "ai" && game.winner(s) === 1 ? "lose" : "win";
-    // A puzzle tells its end in the panel and the status line; no window comes up.
-    $("pg-result").hidden = !done || !!config.puzzle;
+    const outcome = net ? netOutcome(s) : game.winner(s) === "draw" ? "draw" : mode === "ai" && game.winner(s) === 1 ? "lose" : "win";
+    $("pg-result").dataset.outcome = outcome;
+    // Preserve the puzzle's stage picker and skip transient failures that auto-retry.
+    const finished = done && !(config.puzzle && config.restartOnFail?.(s));
+    if (config.puzzle) $("pg-result").toggleAttribute("data-finished", finished);
+    else $("pg-result").hidden = !done;
     if (done) {
-      if (net) recordOnline(net.room, netOutcome(s));
+      if (net) recordOnline(net.room, outcome);
+      const seat = net ? net.room.mySeat : mode === "local" ? "local" : 0;
+      if (finished && seat !== null) {
+        const player = net && hidden ? 0 : seat; // Private hands rotate so the player at this device is shown first.
+        trackEnd(outcome, finalScore(document.documentElement.dataset.game ?? "", s, tally, player));
+      }
       const winner = game.winner(s);
       $("pg-final").textContent = lone()
         ? game.reason(s)

@@ -240,7 +240,8 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): TableController
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup);
+    const activeSettings = preferences;
+    dress(setup, () => { preferences = activeSettings; wantWifi = false; start(); });
     if (wifi) net.dress();
     $("confirm").onclick = confirm;
     $("jg-clear").onclick = clearSelection;

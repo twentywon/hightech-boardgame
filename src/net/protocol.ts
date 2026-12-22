@@ -1,4 +1,5 @@
 import type { GameOptions, Move } from "../games/points/types";
+import { validReaction } from "./social";
 
 /**
  * The messages devices of a room exchange over their data channels: JSON, one message a send, each carrying the
@@ -10,7 +11,10 @@ import type { GameOptions, Move } from "../games/points/types";
  *           version with `bye` ("업데이트하세요") and a different game with `bye` naming it.
  *  seats    host → all: who is in the room and who sits where (each seat a person, a computer, closed or open).
  *  sit      guest → host: the seat I take (null: I only watch).
+ *  ready    guest → host: signal readiness in the waiting room; reflected in seats.
+ *  react    guest → host → all: a preset phrase or emoji, attributed by the host.
  *  start    host → all: a game begins (round, variant, options, the shared random seed, the seats).
+ *  change   host → all: after this round go to another game's lobby, keeping the same channels and PIN.
  *  move     guest → host: a move I make on the game's `ply`-th move; host → all: the `ply`-th move, from `seat`,
  *           with the `salt` the host drew for its chance when it took it (a guest's own move comes back so too).
  *  refuse   host → guest: that move was not taken, with the words why.
@@ -34,7 +38,7 @@ import type { GameOptions, Move } from "../games/points/types";
  */
 export const PROTOCOL = 1;
 /** Bumped whenever a rule or a move changes meaning, so that devices of different builds do not play together. */
-export const APP_VERSION = "2026.12-net16";
+export const APP_VERSION = "2026.12-net17";
 
 /** A seat: waiting for a person, taken by a person, played by the host's computer, or left out (an empty corner). */
 export type SeatKind = "open" | "person" | "computer" | "closed";
@@ -52,6 +56,8 @@ export interface PersonInfo {
   name: string;
   host: boolean;
   connected: boolean;
+  ready?: boolean;
+  badge?: string;
 }
 export interface Taken {
   kind: "person" | "computer" | "closed";
@@ -80,10 +86,13 @@ export interface RoomJoin {
   ticket: string;
 }
 export type Message =
-  | { t: "hello"; v: number; app: string; role: "host" | "guest"; game: string; title: string; name: string; id: string; join?: RoomJoin }
+  | { t: "hello"; v: number; app: string; role: "host" | "guest"; game: string; title: string; name: string; id: string; join?: RoomJoin; badge?: string }
   | { t: "seats"; seats: SeatInfo[]; people: PersonInfo[] }
   | { t: "sit"; seat: number | null }
+  | { t: "ready"; value: boolean }
+  | { t: "react"; choice: number; from: string }
   | { t: "start"; start: StartInfo }
+  | { t: "change"; game: string; round: number }
   | { t: "move"; round: number; ply: number; move: Move; seat: number; salt?: number; settled?: object }
   | { t: "refuse"; round: number; ply: number; text: string }
   | { t: "request"; id: number; kind: Request; from: string }
@@ -110,6 +119,7 @@ export function encode(message: Message): string {
 
 const isInt = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x);
 const isStr = (x: unknown, most = 4000): x is string => typeof x === "string" && x.length <= most;
+const validBadge = (x: unknown) => x === undefined || (isStr(x, 16) && /^[a-z]*$/.test(x));
 const isMove = (x: unknown): x is Move => {
   const m = x as Move;
   return !!m && typeof m === "object" && isInt(m.from) && isInt(m.to) && isInt(m.extra);
@@ -152,7 +162,7 @@ export function decode(text: string): Message | null {
   if (!m || typeof m !== "object") return null;
   if (m.t === "hello")
     return isInt(m.v) && isStr(m.app, 64) && (m.role === "host" || m.role === "guest") && isStr(m.game, 80) && isStr(m.title, 80) && isStr(m.name, 40) && isStr(m.id, 64) && !!m.id &&
-      (m.join === undefined || validJoin(m.join))
+      validBadge(m.badge) && (m.join === undefined || validJoin(m.join))
       ? (m as Message)
       : null;
   if (m.v !== PROTOCOL) return null;
@@ -167,13 +177,20 @@ function checked(whole: Record<string, unknown>): Message | null {
         m.seats.every((s: SeatInfo) => s && isStr(s.label, 40) && isStr(s.color, 40) && KINDS.includes(s.kind) && (s.person === null || isStr(s.person, 64)) && Array.isArray(s.kinds) && s.kinds.every((k) => KINDS.includes(k))) &&
         Array.isArray(m.people) &&
         m.people.length <= 8 &&
-        m.people.every((p: PersonInfo) => p && isStr(p.id, 64) && isStr(p.name, 40) && typeof p.host === "boolean" && typeof p.connected === "boolean")
+        m.people.every((p: PersonInfo) => p && isStr(p.id, 64) && isStr(p.name, 40) && typeof p.host === "boolean" && typeof p.connected === "boolean" &&
+          (p.ready === undefined || typeof p.ready === "boolean") && validBadge(p.badge))
         ? (m as Message)
         : null;
     case "sit":
       return m.seat === null || (isInt(m.seat) && m.seat >= 0 && m.seat < 8) ? (m as Message) : null;
+    case "ready":
+      return typeof m.value === "boolean" ? (m as Message) : null;
+    case "react":
+      return validReaction(m.choice) && isStr(m.from, 64) ? (m as Message) : null;
     case "start":
       return isStart(m.start) ? (m as Message) : null;
+    case "change":
+      return isStr(m.game, 80) && !!m.game && isCount(m.round) && m.round > 0 ? (m as Message) : null;
     case "move":
       return isInt(m.round) && isInt(m.ply) && m.ply >= 0 && isMove(m.move) && isInt(m.seat) && isSalt(m.salt) && isSettled(m.settled) ? (m as Message) : null;
     case "shot":

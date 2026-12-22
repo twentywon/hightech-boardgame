@@ -1,3 +1,4 @@
+import { impact } from "./haptics";
 import { audioOn } from "../core/personal";
 // Recorded effects, inlined so nothing is fetched at run time. They are
 // Kenney's packs, BigSoundBank's recordings and a few more (all CC0); see
@@ -309,6 +310,7 @@ export class Sound {
    * move of a game sounds alike (the user asked); games of one stuff take different recordings.
    */
   private piece(kind: string, which: number, volume: number) {
+    impact();
     return this.recording(`${kind}-${which}`, volume) || this.recording(`${kind}-1`, volume);
   }
   /** A wooden piece set down on a wooden board: chess, janggi, a pawn, a checker. */
@@ -343,6 +345,7 @@ export class Sound {
   }
   /** A card landing on the felt. */
   card() {
+    impact();
     if (!this.sample("card", 0.5)) this.tap();
   }
   /** One die knocking against another or against the board: a short, bright click. */
@@ -357,6 +360,7 @@ export class Sound {
    * until they lie still. Several dice rattle more and roll longer than one.
    */
   dice(count: number, land = 0) {
+    impact();
     if (!this.enabled || !this.context) return;
     const many = Math.max(1, Math.min(5, count));
     // The rattle in the hand: quick knocks while they are shaken and fly.
@@ -378,15 +382,18 @@ export class Sound {
   }
   /** The four sticks shaken together in the hand as they are thrown: a few quick knocks. */
   sticks() {
+    impact();
     if (!this.enabled || !this.context) return;
     [0, 0.05, 0.11, 0.15].forEach((at, i) => this.sample("stick", 0.22 - i * 0.03, at));
   }
   /** Glass marbles knocking together: always the same knock, as for any piece. */
   marble() {
+    impact();
     if (!this.piece("marble", 1, 0.45)) this.glass(1);
   }
   /** Two billiard balls striking each other; `strength` from 0 to 1 sets how loud. */
   ball(strength = 0.6) {
+    if (strength >= 0.55) impact("medium");
     if (!this.sample("ball", 0.15 + 0.45 * strength)) this.tile(5);
   }
   /** A billiard ball against a cushion. */
@@ -395,6 +402,7 @@ export class Sound {
   }
   /** A billiard ball dropping into a pocket and rolling down into it. */
   pocket() {
+    impact("medium");
     if (!this.piece("pocket", 1, 0.5)) this.knock();
   }
   /** Meat laid on a hot grill, or turned over: a hiss of fat. */
@@ -463,6 +471,7 @@ export class Sound {
   }
   /** An explosion: a recording of a close blast and its rumble rolling away (made by the page until it is ready). */
   explosion() {
+    impact("heavy");
     if (!this.piece("explosion", 1, 0.75)) this.blast();
   }
   /** An explosion made by the page: a crack, a deep thump and a rumble dying away. */
@@ -617,6 +626,7 @@ export class Sound {
   }
   /** A head running into something (스네이크): a dull bonk and a falling, dizzy wobble. */
   bonk() {
+    impact("medium");
     this.tone("sine", 180, 60, 0, 0.22, 0.16);
     this.noise(0, 0.12, 0.08, 700, "lowpass", 200);
     this.tone("triangle", 660, 220, 0.18, 0.55, 0.05);
@@ -693,6 +703,7 @@ export class Sound {
    * recordings are ready).
    */
   pins(strength = 1) {
+    if (strength >= 0.55) impact("medium");
     if (!this.enabled || !this.context) return;
     const s = Math.max(0, Math.min(1, strength)),
       name = s >= 0.55 ? "pins-1" : s >= 0.22 ? "pins-2" : "pins-3";
@@ -712,6 +723,7 @@ export class Sound {
   }
   /** An air hockey puck struck by a mallet (`strength` 0 to 1): a hard plastic clack. */
   puck(strength = 0.6) {
+    if (strength >= 0.55) impact("medium");
     if (!this.recording("puck-1", 0.12 + 0.4 * Math.min(1, strength))) this.plastic();
   }
   /** The puck against a rail: a duller knock. */
@@ -736,6 +748,7 @@ export class Sound {
   }
   /** A basketball through the net: the swish of the cords. */
   swish() {
+    impact("medium");
     if (!this.recording("swish-1", 0.5)) this.noise(0, 0.3, 0.06, 3200, "bandpass", 1800);
   }
   /** Balls rolling back down the ramp (`level` 0 to 1, 0 is silence), as long as it is asked for. */
@@ -760,16 +773,19 @@ export class Sound {
   }
   /** The claw's prongs closing on their solenoid (or, softer, opening). */
   clasp(strength = 1) {
+    if (strength >= 0.55) impact("medium");
     if (!this.recording("clasp-1", 0.2 + 0.32 * Math.min(1, strength), strength < 1 ? 1.15 : 1)) this.knock(1);
   }
   /** A heavy, dull thud: a soft mallet striking a mole. */
   thud() {
+    impact("medium");
     if (this.recording("thud-1", 0.6)) return;
     this.tone("sine", 150, 55, 0, 0.18, 0.3);
     this.noise(0, 0.08, 0.12, 700, "lowpass", 300);
   }
   /** A bow let go (archery): the string's low thrum and the arrow's hiss as it leaves; made by the page, the same each time. */
   bow() {
+    impact();
     this.tone("triangle", 148, 92, 0, 0.24, 0.13);
     this.tone("sine", 74, 52, 0, 0.2, 0.12);
     this.noise(0, 0.05, 0.14, 2400, "bandpass", 900);
@@ -785,6 +801,7 @@ export class Sound {
   }
   /** Bamboo striking bronze (투호): a dry wooden clack with a short metallic ping over it; made by the page. */
   clack(strength = 0.6) {
+    impact();
     const s = Math.max(0.15, Math.min(1, strength));
     this.noise(0, 0.035, 0.16 * s, 1900, "bandpass", 1300);
     this.tone("triangle", 720, 540, 0, 0.06, 0.09 * s);
@@ -816,6 +833,7 @@ export class Sound {
    * echo rolling away over the range or the wood; and 러시안 룰렛's revolver in a room.
    */
   gunshot(kind: "bb" | "shotgun" | "rifle" | "revolver") {
+    impact("medium");
     if (kind === "revolver") {
       // A revolver fired in a small room (러시안 룰렛's 탕): a hard crack, a short boom, the walls answering at once.
       this.noise(0, 0.025, 0.55, 5600, "highpass", 2800);
@@ -900,6 +918,7 @@ export class Sound {
   }
   /** A clay shattering far off: a crisp crack and its pieces tinkling. */
   clayBreak() {
+    impact("medium");
     this.noise(0, 0.08, 0.22, 3200, "highpass", 1800);
     for (let k = 0; k < 6; k++) this.noise(0.03 + k * 0.025, 0.02, 0.05, 4200 + k * 300, "bandpass", 3800);
   }
@@ -998,6 +1017,7 @@ export class Sound {
   // ─────────────── 축구 ───────────────
   /** A football kicked (`strength` 0 to 1): the thump of the leather, a little higher than a basketball's. */
   kickBall(strength = 1) {
+    if (strength >= 0.55) impact("medium");
     if (!this.recording("bounce-1", 0.16 + 0.34 * Math.min(1, strength), 1.35)) this.soft(2, 0.4);
   }
   /** The ball against the boards (or a wall in the side view): a dull wooden knock. */
@@ -1023,6 +1043,7 @@ export class Sound {
   }
   /** A goal: the crowd's roar going up, and its clapping. */
   goalRoar() {
+    impact("heavy");
     this.noise(0, 2.4, 0.16, 500, "lowpass", 1100);
     this.noise(0.05, 1.8, 0.07, 1400, "bandpass", 1900);
     this.applause(1, 0.6);

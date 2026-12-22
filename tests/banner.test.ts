@@ -17,13 +17,15 @@ describe("table notices", () => {
     notice.update("말이 움직이는 중…");
     vi.advanceTimersByTime(2000);
     notice.update("컴퓨터가 생각 중...");
-    vi.advanceTimersByTime(1150);
+    vi.advanceTimersByTime(300);
     notice.update("백돌의 차례입니다");
     vi.advanceTimersByTime(200);
     expect(visible.filter(Boolean)).toEqual(["백돌의 차례입니다"]);
     notice.update("컴퓨터가 생각 중…");
-    vi.advanceTimersByTime(1200);
+    vi.advanceTimersByTime(350);
     expect(visible.at(-1)).toBe("컴퓨터가 생각 중…");
+    notice.update("백돌의 차례입니다");
+    expect(visible.at(-1)).toBe("");
     notice.update("주사위가 구르는 중…");
     expect(visible.at(-1)).toBe("");
   });

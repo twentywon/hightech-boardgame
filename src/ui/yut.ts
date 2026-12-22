@@ -213,7 +213,8 @@ export function mountYut(
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
-    dress(setup, ["#yut-moves"]);
+    const activeSettings = preferences;
+    dress(setup, () => { preferences = activeSettings; start(); }, ["#yut-moves"]);
     if (wifi()) net.dress();
     $("yut-throw").onclick = () => act((s) => throwSticks(s, random), yutThrow());
     $("yut-again").onclick = () => setupDialog(setup);
@@ -364,7 +365,7 @@ export function mountYut(
     const thrown = s.thrown ? `${RESULT_NAMES[s.thrown]}!` : "";
     const others = wifi() && !over && state === shown && !mineNow() ? (net.line(played!) ?? `${name} 차례…`) : null,
       gaveUp = s.forfeited.length ? `${s.forfeited.map((r) => RESULT_NAMES[r]).join("·")}는 쓸 말이 없어 넘어갑니다. ` : "";
-    mirrorStatus(state !== shown ? "motion" : !over && !bot && s.throwsLeft === 0 ? "prompt" : undefined);
+    mirrorStatus(state !== shown ? "motion" : !over && !bot && s.throwsLeft === 0 ? "prompt" : !wifi() && !over && bot ? "thinking" : undefined);
     turn.textContent = over
       ? "판이 끝났습니다."
       : state !== shown

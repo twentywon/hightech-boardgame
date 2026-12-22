@@ -1,6 +1,6 @@
 import { autoQuality } from "../engine/quality";
 import { dress } from "./chrome";
-import { mirrorStatus } from "./banner";
+import { capturing, mirrorStatus } from "./banner";
 import { guideDialog, setupDialog } from "./dialog";
 import { PatienceView, type Setting } from "../games/patience/view";
 import type { PatienceLayout } from "../games/patience/layout";
@@ -105,11 +105,13 @@ export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, confi
       preferences = options;
       nav.remember?.(options);
     });
-    $("pc-start").onclick = start;
+    $("pc-start").onclick = () => {
+      preferences = config.read();
+      nav.remember?.(preferences);
+      start();
+    };
   }
   function start() {
-    preferences = config.read();
-    nav.remember?.(preferences);
     state = config.create(preferences, random);
     note = "";
     announced = false;
@@ -129,7 +131,8 @@ export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, confi
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = config.rules;
-    dress(setup, [".yd-controls .action-row"]);
+    const activeSettings = preferences;
+    dress(setup, () => { preferences = activeSettings; start(); }, [".yd-controls .action-row"]);
     $("pc-again").onclick = () => setupDialog(setup);
     $("pc-undo").onclick = undo;
     $("pc-hint").onclick = showHint;
@@ -140,7 +143,7 @@ export function mountPatience<S, O>(root: HTMLElement, nav: Navigation<O>, confi
       view.onTap = tap;
       view.onDouble = double;
       view.canDrag = (pile, index) => !busy() && !config.won(state) && config.canPick(state, pile, index);
-      view.sync(state, false);
+      view.sync(state, !capturing());
     } catch {
       view?.dispose();
       view = null;

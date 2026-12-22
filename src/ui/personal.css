@@ -1,5 +1,5 @@
 /* Opening film and library controls */
-#wtg-intro {
+#wtg-loading, #wtg-intro {
   position:fixed; inset:0; z-index:99990; overflow:hidden; isolation:isolate;
   display:grid; place-items:center; background:#07221d; color:#ffefd1;
   font:bold clamp(26px,6vw,88px) Georgia,serif;
@@ -8,7 +8,12 @@
 #wtg-intro video.ready { opacity:1; }
 #wtg-intro video::-webkit-media-controls,
 #wtg-intro video::-webkit-media-controls-start-playback-button { display:none !important; }
-#wtg-intro em { color:#f1c27d; }
+#wtg-loading em, #wtg-intro em { color:#f1c27d; }
+/* The library replaces the placeholder immediately. Skip a flash of text on fast starts. */
+@media (prefers-reduced-motion:no-preference) {
+  #wtg-loading > div { animation:loading-title .16s .15s ease-out both; }
+}
+@keyframes loading-title { from { opacity:0; } }
 #wtg-intro.out { animation:film-end .21s ease-out both; }
 @keyframes film-end { to { opacity:0; } }
 
@@ -76,8 +81,8 @@ dialog.exit-sheet[open] { width:min(90vw,388px); text-align:center; gap:12px; al
 .exit-brand { color:#806330; font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.15em; }
 .exit-actions { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
 .exit-actions button { min-height:48px; border:1px solid #cdc4b5; border-radius:100px; }
-.exit-actions #exit-confirm { background:var(--pine); color:#fff; border-color:var(--pine); }
-.exit-actions #exit-confirm:hover { background:#103c32; }
+.exit-actions :is(#exit-confirm,#update-download) { background:var(--pine); color:#fff; border-color:var(--pine); }
+.exit-actions :is(#exit-confirm,#update-download):hover { background:#103c32; }
 dialog.net-lobby .net-people li { display:flex; align-items:center; flex-wrap:wrap; gap:5px; max-width:100%; }
 dialog.net-lobby .net-people li b { overflow-wrap:anywhere; }
 .net-people button { font:inherit; font-weight:700; color:#983a23; font-size:12px; padding:4px 11px; min-height:33px; border:1px solid #dbb3a2; border-radius:18px; background:#fffaf4; }
@@ -151,4 +156,82 @@ dialog.first-nickname[open] { width:min(92vw,434px); padding:30px; overflow:auto
 }
 @media (orientation:landscape) and (max-height:270px) {
   .first-nickname .nickname-emblem, .first-nickname p { display:none; }
+}
+
+/* Profile, daily challenge, and local-only statistics. */
+dialog.personal-sheet:is([data-page=settings],[data-page=medals],[data-page=records],[data-page=daily]) {
+  width:min(94vw,638px);
+}
+.personal-sheet[data-page=settings] .pref-body { grid-template-columns:1fr 1fr; gap:14px; }
+.pref-profile { grid-column:1/-1; display:flex; align-items:center; flex-direction:row-reverse; gap:14px; }
+.pref-profile .pref-name { flex:1; min-width:0; grid-template-columns:auto minmax(0,1fr); align-items:center; }
+.personal-sheet #profile-medals {
+  display:flex; align-items:center; justify-content:center; gap:7px; min-height:49px; padding:7px 15px;
+  color:#75501d; background:#faebc4; border:1px solid #e7d0a2; border-radius:13px; font-size:15px;
+}
+.personal-sheet #profile-medals:hover { background:#f6dfa9; }
+#profile-medals svg:first-child { color:inherit; }
+.personal-sheet .pref-titlebar { flex:none; }
+.record-rates { display:grid; grid-template-columns:repeat(3,1fr); border-radius:16px; padding:17px 0; color:#fffcf0; background:var(--pine); }
+.record-rates div { display:grid; text-align:center; gap:4px; font-size:14px; }
+.record-rates div + div { border-left:1px solid #ffffff3d; }
+.record-rates b { font-size:23px; font-variant-numeric:tabular-nums; }
+.record-rates small { color:#f6dfa9; font-size:13px; }
+.play-list { width:100%; }
+.play-list tr :first-child { width:34%; word-break:keep-all; }
+.play-list td:not(:first-child) { white-space:nowrap; }
+.medal-note { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#556056; font-size:14px; word-break:keep-all; }
+.medal-note button { padding:6px 13px; min-height:34px; border-radius:18px; border:1px solid var(--sand); flex:none; }
+.medal-note button:disabled { color:#827f77; cursor:default; }
+.medal-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+.medal-grid button {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; color:#273d36;
+  border:1px solid #d8cbaf; border-radius:16px; padding:14px 4px; background:#fffefb;
+}
+.medal-grid button:disabled { cursor:default; color:#66675f; background:#f5f2ea; border-color:var(--sand); }
+.medal-grid button:disabled svg { filter:grayscale(1); opacity:.55; }
+.medal-grid svg { width:52px; height:auto; }
+.medal-grid button[aria-pressed=true] { background:#ebf5e9; box-shadow:inset 0 0 0 1px #19644f; border-color:#19644f; }
+.medal-grid b { font-size:16px; }
+.medal-grid small { font-weight:500; font-size:13px; }
+.medal-grid span { color:var(--pine); font-size:12px; font-weight:800; }
+.medal-grid button:disabled span { color:#746f67; }
+.daily-count { font-size:14px; color:#776341; font-weight:650; }
+.daily-card { display:grid; gap:22px; align-items:center; grid-template-columns:1fr 1fr; word-break:keep-all; }
+.daily-card img { display:block; width:100%; border-radius:15px; aspect-ratio:4/3; object-fit:cover; }
+.daily-card small { display:block; color:#6b695a; font-weight:600; font-size:14px; }
+.daily-card h3 { font-size:clamp(20px,3vw,28px); margin:4px 0; line-height:1.4; }
+.daily-card p { margin:0; font-size:15px; color:#52605b; line-height:1.5; }
+.daily-card[data-complete=true] p { color:#1a6948; font-weight:700; }
+.daily-card .daily-start {
+  color:#fff; border-radius:30px; min-height:45px; display:flex; justify-content:center; align-items:center;
+  gap:12px; margin-top:19px; padding:8px 18px 8px 26px; background:var(--pine); font-size:16px;
+}
+.daily-card .daily-start:hover { background:#1d6353; }
+.daily-start svg { width:17px; }
+@media (max-height:420px) and (orientation:landscape) {
+  .personal-sheet[data-page=settings] .pref-body { gap:9px; }
+  .pref-profile, .pref-profile .pref-name { gap:10px; }
+  .personal-sheet #profile-medals { min-height:41px; padding:4px 10px; font-size:14px; }
+  .pref-body :is(.pref-audio,.pref-links) button { min-height:43px; padding:7px 12px; }
+  .personal-sheet[data-page=medals] .pref-body, .medal-grid { gap:7px; }
+  .medal-grid button { display:grid; grid-template-columns:36px auto; gap:3px 6px; align-items:center; justify-content:center; padding:7px; text-align:left; }
+  .medal-grid svg { grid-row:1/4; width:36px; }
+  .medal-grid b { font-size:14px; }
+  .medal-grid small, .medal-grid span { font-size:12px; line-height:1.24; }
+  .daily-card img { max-height:51dvh; }
+  .daily-card .daily-start { margin-top:10px; }
+}
+@media (max-width:560px) {
+  dialog.personal-sheet[open] { padding:16px; gap:13px; }
+  .personal-sheet[data-page=settings] .pref-body, .daily-card { grid-template-columns:1fr; }
+  .pref-profile { gap:9px; align-items:flex-end; }
+  .pref-profile .pref-name { grid-template-columns:1fr; }
+  .personal-sheet #profile-medals { padding:6px 9px; font-size:14px; }
+  .daily-card img { max-height:27dvh; }
+  .daily-card .daily-start { width:100%; }
+  .medal-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .medal-grid button { padding-block:9px; }
+  .medal-grid svg { width:36px; }
+  .play-list :is(td,th) { padding-inline:2px; font-size:13px; }
 }

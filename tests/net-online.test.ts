@@ -4,6 +4,9 @@ import { directOnly, dial, listen, NO_ROOM, roomAddress } from "../src/net/rende
 import { GuestRoom, HostRoom, memoryLinks, personId } from "../src/net/room";
 import type { PeerLink } from "../src/net/peer";
 import { pointRules } from "../src/net/points";
+import { gomokuNet, gomokuMove } from "../src/net/boards";
+import { yutNet } from "../src/net/screens";
+import { encode, decode } from "../src/net/protocol";
 import { tictactoe } from "../src/games/tictactoe/rules";
 import type { PointGame } from "../src/games/points/types";
 
@@ -41,6 +44,17 @@ function setup(collision = false) {
 afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
 
 describe("four-digit online multiplayer", () => {
+  test("the host's invitation countdown targets the next attempt and clears on recovery", async () => {
+    vi.useFakeTimers();
+    const { service, host } = setup();
+    const pin = service.code;
+    vi.mocked(listen).mock.calls.at(-1)![4](false);
+    expect(service.retryAt).toBe(Date.now() + 3000);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(service.retryAt).toBe(0);
+    expect(service.code).toBe(pin);
+    host.leave();
+  });
   test("only STUN, scoped codes with leading zeroes, reissue an occupied number", async () => {
     expect(roomAddress("0012")).toMatch(/-0012$/);
     expect(directOnly.iceServers!.length).toBeGreaterThan(0);
@@ -193,6 +207,143 @@ describe("four-digit online multiplayer", () => {
     expect(guest.reason).toContain("초대 코드");
     expect(host.guests).toBe(0);
     guest.leave();
+    host.leave();
+  });
+  test("finish, rematch, move the room to gomoku and resume the same guest ticket", async () => {
+    const { service, host, leave } = setup();
+    const pin = service.code;
+    const plan = await joinOnline(pin, "민수", signal());
+    const guest = new GuestRoom({ ...game, name: plan.name }, rules, plan.id);
+    guest.usePin(plan.room, pin);
+    guest.connect(plan.link);
+    await settle();
+    const next = {
+      game: "gomoku", title: "오목", variant: "", options: { noDoubleThree: true },
+      seats: gomokuNet.seats.map(s => ({ ...s, kind: "open" as const, person: null })),
+    };
+    const win = async () => {
+      for (const [i, to] of [4, 0, 3, 1, 5].entries()) {
+        const move = { from: -1, to, extra: -1 };
+        expect(i % 2 ? guest.play(move) : host.play(move, 0)).toBeNull();
+        await settle();
+      }
+    };
+    host.begin();
+    await settle();
+    expect(host.rematch()).toBe(false);
+    expect(host.canChange(2)).toBe(false);
+    // A participant cannot direct the host to a new game.
+    plan.link.send(encode({ t: "change", game: "gomoku", round: 1 }));
+    await settle();
+    expect(host.game).toBe(game.game);
+    await win();
+    expect(host.rematch()).toBe(true);
+    await settle();
+    expect(guest.start).toEqual(host.start);
+    expect(guest.start?.round).toBe(2);
+    expect(guest.match?.ply).toBe(0);
+    await win();
+    expect(host.canChange(1)).toBe(false);
+    expect(host.canChange(2)).toBe(true);
+    type Board = ReturnType<typeof gomokuNet.create>;
+    let newHost!: HostRoom<Board>, newGuest!: GuestRoom<Board>;
+    guest.onchangegame = id => guest.handoff(() => {
+      guest.leave(); // old controller disposal
+      newGuest = guest.changeGame(id, next.title, gomokuNet)!;
+    });
+    host.handoff(() => {
+      host.leave();
+      newHost = host.changeGame(next, gomokuNet)!;
+    });
+    await settle();
+    expect(newHost.game).toBe(next.game);
+    expect(newGuest.game).toBe(next.game);
+    expect(newGuest.match).toBeNull();
+    expect(newHost.guests).toBe(1);
+    expect(newGuest.online).toBe(true);
+    expect(newGuest.mySeat).toBe(1);
+    expect(newGuest.seats).toEqual(newHost.seats);
+    expect(service.code).toBe(pin);
+    expect(listen).toHaveBeenCalledTimes(1);
+    expect(dial).toHaveBeenCalledTimes(1);
+    expect(leave).not.toHaveBeenCalled();
+    newHost.begin();
+    await settle();
+    expect(newGuest.start?.round).toBe(3);
+    expect(newGuest.start?.options).toEqual(next.options);
+    expect(newHost.play(gomokuMove({ row: 7, col: 7 }), 0)).toBeNull();
+    await settle();
+    // A delayed move from the old match cannot reach the new rules.
+    plan.link.send(encode({ t: "move", round: 2, ply: 1, move: gomokuMove({ row: 8, col: 8 }), seat: 1 }));
+    await settle();
+    expect(newHost.match?.ply).toBe(1);
+    newGuest.connect(await plan.redial(newGuest.game));
+    await settle();
+    expect(newGuest.online).toBe(true);
+    expect(newGuest.mySeat).toBe(1);
+    expect(newGuest.play(gomokuMove({ row: 6, col: 7 }))).toBeNull();
+    await settle();
+    expect(newHost.match?.ply).toBe(2);
+    expect(newGuest.match?.state).toEqual(newHost.match?.state);
+    newHost.leave();
+    await settle();
+    expect(leave).toHaveBeenCalledOnce();
+    expect(newGuest.hostLeft).toBe(true);
+    newGuest.leave();
+  });
+  test("room change validates both the round and the game id", () => {
+    const msg = { t: "change" as const, game: "go", round: 1 };
+    expect(decode(encode(msg))).toEqual(msg);
+    expect(decode(encode({ ...msg, round: -1 }))).toBeNull();
+    expect(decode(encode({ ...msg, game: "" }))).toBeNull();
+    expect(decode(encode({ ...msg, game: "x".repeat(81) }))).toBeNull();
+  });
+  test("count every connected guest when choosing and seating the room in a larger game", async () => {
+    const { host, service } = setup();
+    const pin = service.code;
+    const guests = [];
+    for (const name of ["가", "나", "다"]) {
+      const plan = await joinOnline(pin, name, signal());
+      const guest = new GuestRoom({ ...game, name }, rules, plan.id);
+      guest.usePin(plan.room, pin);
+      guest.connect(plan.link);
+      guest.onchangegame = id => guest.handoff(() => guest.changeGame(id, "윷놀이", yutNet));
+      guests.push(guest);
+      await settle();
+    }
+    host.begin();
+    await settle();
+    guests[2].leave();
+    await settle();
+    for (const [i, to] of [4, 0, 3, 1, 5].entries()) {
+      const move = { from: -1, to, extra: -1 };
+      expect(i % 2 ? guests[0].play(move) : host.play(move, 0)).toBeNull();
+      await settle();
+    }
+    expect(guests[1].mySeat).toBeNull();
+    expect(host.canChange(2)).toBe(false);
+    expect(host.canChange(3)).toBe(true);
+    host.handoff(() => host.changeGame({
+      game: yutNet.game, title: "윷놀이", variant: "", options: {},
+      seats: yutNet.seats.map(s => ({ ...s, kind: "open" as const, person: null })),
+    }, yutNet));
+    await settle();
+    expect(host.people.map(p => p.id)).toEqual([host.me, guests[0].me, guests[1].me]);
+    expect(guests[1].game).toBe(yutNet.game);
+    expect(guests[1].mySeat).toBe(2);
+    expect(host.seats[3].kind).toBe("open");
+    const last = await joinOnline(pin, "라", signal());
+    expect(last.game).toBe(yutNet.game);
+    const extra = new GuestRoom({ game: last.game, title: "윷놀이", name: last.name, quiet: true }, yutNet, last.id);
+    extra.usePin(last.room, pin);
+    extra.connect(last.link);
+    await settle();
+    expect(extra.mySeat).toBe(3);
+    host.begin();
+    await settle();
+    expect(extra.match?.state.seats).toEqual([0, 1, 2, 3]);
+    extra.leave();
+    guests.slice(0, 2).forEach(g => g.leave());
     host.leave();
   });
   test("immediate joining, game lock, and return only with the original ticket", async () => {

@@ -16,7 +16,12 @@ function save(key: string, value: object) {
 }
 
 const saved = read(audioKey);
-const audio = { music: saved?.music !== false, effects: saved?.effects !== false };
+const audio = { music: saved?.music !== false, effects: saved?.effects !== false, vibration: saved?.vibration !== false };
+export const vibrationOn = () => audio.vibration;
+export function setVibration(on: boolean) {
+  audio.vibration = on;
+  save(audioKey, audio);
+}
 export const audioOn = (key: AudioOption) => audio[key];
 export function setAudio(key: AudioOption, on: boolean) {
   audio[key] = on;

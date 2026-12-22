@@ -29,6 +29,7 @@ export class OnlineHost<S> {
   private negotiating = new Set<() => void>();
   private reserved = false;
   issue = "";
+  retryAt = 0;
   constructor(private room: HostRoom<S>, private changed: () => void) {
     room.invitePin = ""; // Block new arrivals until the directory confirms our code.
     room.onstate = () => {
@@ -45,11 +46,16 @@ export class OnlineHost<S> {
   get code() {
     return !this.room.left && !this.room.match && !this.issue ? this.room.invitePin ?? "" : "";
   }
+  /** The same invitation now belongs to the next game's lobby. */
+  watch(render: () => void) {
+    this.changed = render;
+  }
   start(tries = 0) {
     if (this.room.left) return;
     clearTimeout(this.retry);
     this.disconnect?.();
     this.issue = "";
+    this.retryAt = 0;
     const failed = (taken: boolean) => {
       if (this.room.left) return;
       if (!this.reserved && taken && tries < 8) {
@@ -59,7 +65,11 @@ export class OnlineHost<S> {
       }
       const reconnect = this.reserved && tries < 40;
       this.issue = reconnect ? "초대 서비스에 다시 연결하고 있습니다." : SERVICE_ERROR;
-      if (reconnect) this.retry = setTimeout(() => this.start(tries + 1), 3000);
+      if (reconnect) {
+        const delay = 3000;
+        this.retryAt = Date.now() + delay;
+        this.retry = setTimeout(() => this.start(tries + 1), delay);
+      }
       this.changed();
     };
     try {
@@ -120,7 +130,7 @@ export interface OnlineJoin {
   room: string;
   pin: string;
   link: Link;
-  redial(): Promise<Link>;
+  redial(game?: string): Promise<Link>;
 }
 
 /** Adapt a new or returning channel to the existing guest and its ticket. */
@@ -163,7 +173,7 @@ export async function joinOnline(pin: string, name: string, signal: AbortSignal,
     attempts.clear();
     return {
       ...joined, id, name, pin,
-      redial: async () => (await request(pin, name, id, chosen, room)).link,
+      redial: async (current = chosen) => (await request(pin, name, id, current, room)).link,
     };
   } catch (error) {
     if (!signal.aborted && error instanceof Error && error.message === NO_ROOM) attempts.fail();

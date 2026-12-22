@@ -1,3 +1,4 @@
+import { trackSetup } from "./progress";
 import { canTransition, moveMenu } from "./menu-motion";
 import { games } from "../core/catalog";
 import { choiceIcon, modeIcon } from "./choice-icons";
@@ -191,6 +192,7 @@ export function setupDialog(fill: (host: HTMLElement) => void) {
     button.textContent = "새 게임 시작";
     button.onclick = (event) => {
       // The choices are read from the form, so it must outlive the handler.
+      trackSetup(host);
       begin?.call(button, event);
       close();
     };
