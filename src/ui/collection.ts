@@ -1,3 +1,5 @@
+import "./favorites.css";
+import { readFavorites, starIcon, toggleFavorite } from "./favorites";
 import { dropdown } from "./dropdown";
 import { bindGrid } from "./collection-grid";
 import { moveMenu } from "./menu-motion";
@@ -30,27 +32,63 @@ export function collectionMarkup(actions: string) {
     <div class="grid-bar">
       <nav class="grid-genres" aria-label="게임 카테고리">
         ${categories.map(x => `<button data-category="${x}" aria-label="${x}">${x === "전체" ? '전체<span aria-hidden="true"></span>' : x.replace("게임", "")}</button>`).join("")}
+        <button data-category="즐겨찾기" aria-label="즐겨찾기" title="게임을 길게 누르면 즐겨찾기에 추가합니다">${starIcon}<b>즐겨찾기</b></button>
       </nav>
       <div id="party" class="grid-party" data-label="인원">
         <button type="button">${peopleIcon}<span></span>${arrow}</button>
       </div>
     </div>
     <div class="game-grid" id="game-rail" role="region" aria-label="게임 목록"></div>
+    <div class="grid-foot">
     <nav class="grid-pager" aria-label="게임 페이지">
       <button class="grid-prev" aria-label="이전 페이지">${arrow}</button>
       <div class="grid-dots"></div>
       <button class="grid-next" aria-label="다음 페이지">${arrow}</button>
     </nav>
-    <div class="empty-games" hidden>조건에 맞는 게임이 없습니다.<button>전체 게임 보기</button></div>
+    <button class="grid-random">${icon('<path d="M3 6h2c5 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.6 5-4m4-5c1.5-2 2.2-3 4-3h3m-3-3 3 3-3 3"/>')}랜덤 게임</button>
+    </div>
+    <div class="grid-feedback" role="status"></div>
+    <div class="empty-games" hidden><strong></strong><button>전체 게임 보기</button></div>
   </main>`;
 }
 
 /** Retain the page and filters for the current visit, including a return from play. */
 export function bindCollection(root: HTMLElement, pick: (id: string) => void) {
+  let favorites = readFavorites();
+  const feedback = root.querySelector<HTMLElement>(".grid-feedback")!;
+  const random = root.querySelector<HTMLButtonElement>(".grid-random")!;
+  let hideFeedback = 0;
+  function changed(id: string) {
+    const index = list.findIndex(g => g.id === id);
+    if (index < 0) return;
+    const game = list[index];
+    const saved = toggleFavorite(id);
+    favorites = readFavorites();
+    feedback.textContent = `${game.name} · 즐겨찾기 ${saved ? "추가" : "해제"}`;
+    window.clearTimeout(hideFeedback);
+    hideFeedback = window.setTimeout(() => { feedback.textContent = ""; }, 1500);
+    if (category === "즐겨찾기") {
+      selected = list[index+1] ?? list[index-1] ?? game;
+      refresh();
+      if (list.length) grid.focus(selected);
+      else root.querySelector<HTMLButtonElement>(".empty-games button")!.focus({preventScroll:true});
+    } else {
+      const card = root.querySelector<HTMLElement>(`.game-entry[data-game="${id}"]`)!;
+      card.querySelector(".grid-star")!.setAttribute("aria-pressed", String(saved));
+    }
+  }
   const grid = bindGrid(root, game => {
     selected = game;
     pick(game.id);
-  }, game => { selected = game; });
+  }, game => { selected = game; }, changed);
+  let list: Title[] = [], previousRandom: Title | undefined;
+  random.onclick = () => {
+    const options = list.filter(g => g.available && (g !== previousRandom || list.length === 1));
+    if (!options.length) return;
+    previousRandom = selected = options[Math.floor(Math.random() * options.length)];
+    grid.focus(selected);
+    pick(selected.id);
+  };
   const filters = root.querySelectorAll<HTMLButtonElement>(".grid-genres button");
   const setPeople = dropdown(root.querySelector<HTMLElement>("#party")!,
     ["인원 전체", ...counts.slice(1)], counts.indexOf(people), index => {
@@ -59,21 +97,36 @@ export function bindCollection(root: HTMLElement, pick: (id: string) => void) {
     });
   function refresh() {
     const group = titles.filter(g => people === "전체" || people === g.players);
-    const list = group.filter(g => category === "전체" || category === g.category);
+    list = group.filter(g => category === "즐겨찾기" ? favorites.has(g.id) : category === "전체" || category === g.category);
+    random.hidden = !list.length;
+    root.querySelector(".empty-games strong")!.textContent = category === "즐겨찾기" && !favorites.size
+      ? "게임을 길게 누르거나 별을 눌러 즐겨찾기에 추가하세요." : "조건에 맞는 게임이 없습니다.";
     if (list.length && !list.includes(selected)) selected = list[0];
     root.querySelector(".grid-genres span")!.textContent = String(group.length);
     root.querySelector<HTMLElement>(".empty-games")!.hidden = !!list.length;
     root.classList.toggle("no-titles", !list.length);
     for (const b of filters) b.setAttribute("aria-pressed", String(b.dataset.category === category));
-    grid(list, selected);
+    grid.render(list, selected, favorites);
   }
-  filters.forEach(b => b.onclick = () => { category = b.dataset.category!; refresh(); });
+  filters.forEach(b => b.onclick = () => { category = b.dataset.category!; favorites = readFavorites(); refresh(); });
   root.querySelector<HTMLButtonElement>(".empty-games button")!.onclick = () => {
     category = people = "전체";
     setPeople(0);
     refresh();
   };
   refresh();
+  return (id: string) => {
+    const game = titles.find(g => g.id === id && g.available);
+    if (!game) return;
+    selected = game;
+    if (!list.includes(game)) {
+      category = people = "전체";
+      setPeople(0);
+      refresh();
+    }
+    grid.focus(game);
+    pick(id);
+  };
 }
 
 const names = { ai: "AI 대전", local: "로컬 멀티", net: "온라인 방 만들기" };

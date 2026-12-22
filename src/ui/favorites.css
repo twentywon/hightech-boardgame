@@ -1,0 +1,59 @@
+.grid-foot {
+  position:relative; display:flex; align-items:center; justify-content:center;
+  margin-inline:var(--gutter); border-top:1px solid #deddd36b;
+}
+.grid-foot .grid-pager[hidden], .grid-random[hidden] { display:none; }
+.grid-random {
+  position:absolute; right:0; display:inline-flex; align-items:center; gap:7px;
+  min-height:34px; padding:0 8px; border:0; letter-spacing:-.025em; color:#245649;
+  background:none; font-size:clamp(13px,1.45vw,17px); font-weight:700;
+}
+.grid-random svg { width:1.2em; height:1.2em; stroke-width:2.4; }
+.grid-random:hover { color:var(--seal); }
+.grid-genres { gap:clamp(4px,2.65vw,44px); }
+.grid-genres [data-category="즐겨찾기"] b { font-weight:inherit; }
+.grid-genres [data-category="즐겨찾기"] svg { width:1.15em; height:1.15em; fill:transparent; }
+.grid-genres [data-category="즐겨찾기"][aria-pressed=true] svg { fill:#ffbc42; color:#995707; }
+.library .grid-page .game-entry { position:relative; }
+.library .grid-page .grid-star {
+  position:absolute; z-index:1; inset:3% 3% auto auto; display:grid; place-items:center;
+  padding:0; min-height:0; width:clamp(33px,28cqw,46px); aspect-ratio:1;
+  color:#7b796c; background:none; border:0; opacity:0; pointer-events:none;
+}
+.grid-star svg { pointer-events:none; fill:var(--paper,#fffefa); width:54%; height:54%; }
+.library .grid-page .grid-star[aria-pressed=true] { opacity:1; pointer-events:auto; color:#a76714; }
+.grid-star[aria-pressed=true] svg { fill:#ffbf32; }
+@media (hover:hover) and (pointer:fine) {
+  .library .grid-page .game-entry:is(:hover,:focus-within) .grid-star { opacity:1; pointer-events:auto; }
+  .library .grid-page .grid-star:hover { background:#ffeac7; }
+}
+.grid-feedback:not(:empty) {
+  position:fixed; z-index:8; bottom:clamp(42px,8vh,86px); left:50%; transform:translateX(-50%);
+  pointer-events:none; font-size:clamp(13px,1.25vw,16px); padding:9px 18px;
+  background:#183d34; color:white; border-radius:20px; white-space:nowrap;
+}
+.grid-feedback:empty { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes star-added { 0% { scale:.7; rotate:-20deg; } 55% { scale:1.35; rotate:10deg; } to { scale:1; rotate:0deg; } }
+  @keyframes pick-piece { 0%,100% { translate:0 0; rotate:0deg; } 45% { translate:0 -6%; rotate:var(--tilt); } 74% { translate:0 2%; rotate:calc(-.3 * var(--tilt)); } }
+  .grid-star[aria-pressed=true] svg { animation:star-added .3s ease-out; }
+  .library .game-grid:not(.dragging) .game-card:is(:focus-visible,:active) img { animation:pick-piece .4s ease-out; }
+  .library .game-grid:not(.dragging) .game-card:active img { transform:scale(.92); transition-duration:90ms; }
+  @media (hover:hover) {
+    .game-grid:not(.dragging) .game-card:hover img { animation:pick-piece .42s ease-out; }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .game-grid:not(.dragging) .game-card:hover img { transform:none; }
+}
+@media (max-width:955px) {
+  .grid-genres { flex:1; justify-content:space-between; gap:2px; }
+  .grid-genres [data-category="즐겨찾기"] b { display:none; }
+  .grid-genres [data-category="즐겨찾기"] { min-width:32px; justify-content:center; }
+  .grid-genres [data-category="즐겨찾기"] svg { width:19px; height:19px; }
+}
+@media (max-width:540px) {
+  .grid-foot { justify-content:flex-start; }
+  .grid-dots button { width:15px; }
+  .grid-random { padding:0; gap:3px; }
+}

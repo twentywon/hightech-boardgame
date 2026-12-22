@@ -1,10 +1,12 @@
+import { favoriteGestures, starIcon } from "./favorites";
 import type { Title } from "./collection";
 
 const pageSize = 12;
 
 /** One horizontal snap point per page. Keep offscreen titles reachable by Tab and browser find. */
-export function bindGrid(root: HTMLElement, open: (g: Title) => void, remember: (g: Title) => void) {
+export function bindGrid(root: HTMLElement, open: (g: Title) => void, remember: (g: Title) => void, change: (id: string) => void) {
   const rail = root.querySelector<HTMLElement>("#game-rail")!;
+  favoriteGestures(rail, change);
   const pager = root.querySelector<HTMLElement>(".grid-pager")!;
   const dots = pager.querySelector<HTMLElement>(".grid-dots")!;
   const prev = pager.querySelector<HTMLButtonElement>(".grid-prev")!;
@@ -113,13 +115,22 @@ export function bindGrid(root: HTMLElement, open: (g: Title) => void, remember: 
     label.className = game.name.length >= 8 ? "mini-title long" : "mini-title";
     label.textContent = game.name;
     button.append(img, label);
+    button.setAttribute("aria-keyshortcuts", "F");
+    button.style.setProperty("--tilt", game.index % 2 ? "5deg" : "-5deg");
+    const star = document.createElement("button");
+    star.className = "grid-star";
+    star.tabIndex = -1; // F toggles it from the main tab stop.
+    star.title = `${game.name} 즐겨찾기 (F)`;
+    star.setAttribute("aria-label", game.name + " 즐겨찾기");
+    star.innerHTML = starIcon;
+    star.onclick = () => change(game.id);
     button.onclick = () => open(game);
-    el.append(button);
+    el.append(button, star);
     cards.set(game, el);
     return el;
   }
 
-  return (list: Title[], selected: Title) => {
+  function render(list: Title[], selected: Title, favorites: Set<string>) {
     games = list;
     page = -1;
     drag = undefined;
@@ -139,6 +150,8 @@ export function bindGrid(root: HTMLElement, open: (g: Title) => void, remember: 
       dot.onclick = () => go(i);
       markers.append(dot);
     }
+    for (const game of list)
+      cards.get(game)!.querySelector(".grid-star")!.setAttribute("aria-pressed",String(favorites.has(game.id)));
     rail.replaceChildren(groups);
     dots.replaceChildren(markers);
     pager.hidden = count < 2;
@@ -147,5 +160,10 @@ export function bindGrid(root: HTMLElement, open: (g: Title) => void, remember: 
       indicate(index, selected);
       go(index, true);
     }
-  };
+  }
+  function focus(game: Title) {
+    go(Math.floor(games.indexOf(game) / pageSize), true);
+    cards.get(game)?.querySelector<HTMLButtonElement>(".game-card")!.focus({preventScroll:true});
+  }
+  return {render, focus};
 }
