@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- WebSocket signalling and direct WebRTC connections for online multiplayer. -->
+    <!-- Online play and the optional check for a newer four-digit APK. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"

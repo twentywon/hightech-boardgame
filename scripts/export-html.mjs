@@ -15,7 +15,7 @@ const name = process.env.EXPORT_NAME || "world-table-games.html";
 const oneFile = !!process.env.EXPORT_ONE_FILE && process.env.EXPORT_ONE_FILE !== "0";
 let html = await readFile(resolve(root, "index.html"), "utf8");
 const script =
-  /<script type="module" crossorigin src="\.\/([^\"]+)"><\/script>/;
+  /[ \t]*<script type="module" crossorigin src="\.\/([^\"]+)"><\/script>/;
 const entry = html.match(script);
 if (!entry) throw new Error("Expected one local Vite module entry");
 let code = await readFile(resolve(root, entry[1]), "utf8");
@@ -77,8 +77,12 @@ const prefix = [...workers.values()]
       `const ${w.variable}=URL.createObjectURL(new Blob([${JSON.stringify(w.code)}],{type:'text/javascript'}));`,
   )
   .join("\n");
-const inline = `<script type="module">${(prefix + "\n" + code).replace(/<\/script/gi, "<\\/script")}</script>`;
-html = html.replace(script, () => inline);
+// Once parsed, the module does not need another DOM text node containing all its artwork.
+const releaseSource = 'document.querySelector("#rotate-notice + script[type=module]:not([src])")?.remove();';
+const inline = `<script type="module">${releaseSource}\n${(prefix + "\n" + code).replace(/<\/script/gi, "<\\/script")}</script>`;
+// Keep the large embedded module after the first paintable content. A browser can
+// render the lightweight title while reading the art, including from the compressed APK.
+html = html.replace(script, "");
 for (const match of html.matchAll(cssTag)) {
   const css = await readFile(resolve(root, match[1]), "utf8");
   html = html.replace(match[0], () => `<style>${css}</style>`);
@@ -91,7 +95,8 @@ const notice = (
     ),
   )
 ).join("\n\n");
-html = html.replace("</body>", () => `<!-- ${notice.replaceAll("--", "—")} -->\n</body>`);
+if (!html.includes("</body>")) throw new Error("Expected a closing body in the exported page");
+html = html.replace("</body>", () => `${inline}\n<!-- ${notice.replaceAll("--", "—")} -->\n</body>`);
 if (oneFile) {
   const target = resolve(root, name);
   await writeFile(target, html);

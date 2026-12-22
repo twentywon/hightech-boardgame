@@ -4309,3 +4309,10 @@ html[data-game="battleship"] .game-layout.hud:has(#sea-confirm:not([hidden])) as
   min-height:52px; padding:12px 32px; font-weight:800; font-size:17px;
 }
 .turn-cover button:focus-visible { outline:3px solid #6cd4fa; outline-offset:5px; }
+
+#wtg-intro .intro-skip {
+  position:absolute; right:max(4vw,env(safe-area-inset-right)); bottom:max(5vh,env(safe-area-inset-bottom));
+  min-height:40px; padding:0 18px; border:1px solid #ffffff70; border-radius:30px;
+  font:600 clamp(13px,1.3vw,17px)/1.3 var(--sans); color:#fff; background:#0616139c;
+}
+#wtg-intro .intro-skip:hover { background:#123f35; }

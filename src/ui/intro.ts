@@ -10,19 +10,33 @@ export function playIntro(onFinish: () => void) {
   film.disablePictureInPicture = true;
   film.playsInline = true;
   film.setAttribute("aria-hidden", "true");
-  cover.append(film);
+  const skip = document.createElement("button");
+  skip.className = "intro-skip";
+  skip.textContent = "건너뛰기";
+  cover.append(film, skip);
   document.body.append(cover);
   app.inert = true;
-  let timer: number;
-  const finish = () => {
+  skip.focus({ preventScroll: true });
+  const fade = window.setTimeout(() => cover.classList.add("out"), 4790);
+  const timer = window.setTimeout(finish, 5000);
+  function finish() {
     if (!cover.isConnected) return;
     window.clearTimeout(timer);
+    window.clearTimeout(fade);
     app.inert = false;
     cover.remove();
     film.pause();
     film.removeAttribute("src");
     film.load();
     onFinish();
+  }
+  cover.onclick = finish;
+  cover.onkeydown = e => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      finish();
+    }
   };
   film.addEventListener("ended", finish, { once: true });
   // Showing an attached video before its first frame can flash the native play overlay.
@@ -30,12 +44,12 @@ export function playIntro(onFinish: () => void) {
   if (typeof film.requestVideoFrameCallback === "function") film.requestVideoFrameCallback(reveal);
   else film.addEventListener("playing", reveal, { once: true });
   const unavailable = () => {
-    if (cover.isConnected) cover.innerHTML = '<div>World <em>Table</em> Games</div>';
+    if (!cover.isConnected || !film.isConnected) return;
+    const title = document.createElement("div");
+    title.innerHTML = "World <em>Table</em> Games";
+    film.replaceWith(title);
   };
   film.addEventListener("error", unavailable, { once: true });
   film.src = opening;
   void film.play().catch(unavailable);
-  // A stalled decoder or disabled media cannot hold the screen open.
-  window.setTimeout(() => cover.classList.add("out"), 4790);
-  timer = window.setTimeout(finish, 5000);
 }

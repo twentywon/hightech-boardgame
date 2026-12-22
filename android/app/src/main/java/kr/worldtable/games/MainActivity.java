@@ -20,10 +20,14 @@ import android.webkit.WebViewClient;
 
 /** The packaged game uses WebRTC for online rooms directly in the WebView. */
 public class MainActivity extends Activity {
+    private static final String GAME = "file:///android_asset/index.html";
     private WebView web;
+    private AppChannel channel;
+    private boolean checkedRelease;
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        checkedRelease = state != null && state.getBoolean("checkedRelease");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         build(state);
         hideBars();
@@ -43,7 +47,9 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         // The page is opened from file:// (the export works there: its Workers start from blob URLs).
-        settings.setAllowFileAccess(true);
+        // Android assets remain readable without allowing ordinary files or content providers.
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
         // Allow this local asset to read the offline game files shipped with it.
         settings.setAllowFileAccessFromFileURLs(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
@@ -60,13 +66,30 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // Only the packaged page may ask to exit. No native bridge is exposed to remote content.
-                if (request.isForMainFrame() && "wtg://exit".equals(request.getUrl().toString())
-                        && "file:///android_asset/index.html".equals(view.getUrl())) {
+                if (view != web || !request.isForMainFrame()) return true;
+                String url = request.getUrl().toString();
+                if ("wtg://exit".equals(url) && GAME.equals(view.getUrl())) {
                     view.postDelayed(MainActivity.this::finish, 300);
-                    return true;
                 }
-                return !"file".equals(request.getUrl().getScheme());
+                return !GAME.equals(url);
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap icon) {
+                if (view == web && channel != null) {
+                    channel.close();
+                    channel = null;
+                }
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (view != web || !GAME.equals(url) || !GAME.equals(view.getUrl()) || channel != null) return;
+                channel = new AppChannel(view, GAME);
+                if (!checkedRelease && AppRelease.PACKAGE.equals(getPackageName())) {
+                    checkedRelease = true;
+                    channel.checkRelease();
+                }
             }
 
             /**
@@ -81,13 +104,14 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        if (state != null) web.restoreState(state);
-        else web.loadUrl("file:///android_asset/index.html");
+        if (state == null || web.restoreState(state) == null) web.loadUrl(GAME);
     }
 
     /** Replace the WebView if its renderer stops. */
     private void rebuild() {
         WebView dead = web;
+        if (channel != null) channel.close();
+        channel = null;
         build(null);
         try {
             dead.destroy();
@@ -133,6 +157,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        out.putBoolean("checkedRelease", checkedRelease);
         web.saveState(out);
     }
 
@@ -153,6 +178,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (channel != null) channel.close();
         web.destroy();
         super.onDestroy();
     }

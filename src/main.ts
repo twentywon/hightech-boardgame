@@ -1,5 +1,6 @@
 import "./style.css";
 import "./ui/personal.css";
+import "./ui/app-update";
 import "./ui/collection.css";
 import { Sound } from "./engine/sound";
 import { appBack, firstNickname } from "./ui/personal";

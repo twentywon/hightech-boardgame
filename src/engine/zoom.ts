@@ -1,5 +1,6 @@
 import type * as T from "three";
 import { Vector2 } from "three";
+import { FrameBudget } from "./quality";
 
 /**
  * Zooming into the game's table (the user asked), for every view that draws through a `zoomable` renderer:
@@ -167,8 +168,23 @@ export function zoomable(renderer: T.WebGLRenderer) {
     render = renderer.render.bind(renderer);
   const zoom: Zoom = { z: 1, x: 0, y: 0, renderer, render, stale: false };
   zooms.set(canvas, zoom);
+  const budget = new FrameBudget();
+  let measuring = 0;
+  function adapt() {
+    if (renderer.getPixelRatio() <= 1 || measuring || document.hidden || !canvas.isConnected) return;
+    const ratio = budget.nextRatio(renderer.getPixelRatio());
+    if (ratio !== renderer.getPixelRatio()) renderer.setPixelRatio(ratio);
+    // One callback per drawn frame. Pause and idling require no background loop.
+    const start = document.timeline?.currentTime;
+    if (typeof start !== "number") return;
+    measuring = requestAnimationFrame(now => {
+      measuring = 0;
+      budget.sample(document.hidden ? 0 : now - start);
+    });
+  }
   renderer.render = (scene, camera) => {
     if (renderer.getRenderTarget() === null) {
+      if (!renderer.getScissorTest?.()) adapt();
       zoom.scene = scene;
       zoom.camera = camera;
       zoom.stale = false;
@@ -195,6 +211,7 @@ export function zoomable(renderer: T.WebGLRenderer) {
   renderer.dispose = () => {
     // A table can be replaced while the fingers are still down. Don't keep the
     // old scene alive or suppress touches on the next table if no pointerup arrives.
+    if (measuring) cancelAnimationFrame(measuring);
     canvas.removeEventListener("wheel", wheel);
     moving.delete(canvas);
     zooms.delete(canvas);

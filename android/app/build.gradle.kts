@@ -46,9 +46,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // The page is one large HTML file, and its models (.pglb, deflated already) and pictures (.webp) gain nothing from
-    // being compressed again: all are stored as they are, so that they open quickly.
+    // Deflate the HTML in the APK. Its embedded base64 artwork accounts for most of the
+    // download. WebView can open it directly through AssetManager without a second copy on disk.
     androidResources {
-        noCompress += listOf("html", "pglb", "webp")
+        noCompress += listOf("pglb", "webp")
     }
 }
