@@ -7,6 +7,7 @@ import { games } from "../core/catalog";
 import { modeIcon } from "./choice-icons";
 import { gameGuides } from "./game-guides";
 import { thumb } from "./thumbs";
+import { mountPreview } from "./preview";
 
 const models = import.meta.glob<string>("../assets/miniatures/*.webp", { query: "?inline", import: "default", eager: true });
 const titles = games.map((game, index) => {
@@ -140,14 +141,16 @@ export function playSheet(id: string, back: () => void, modes: Play[] = [], sele
   dialog.setAttribute("aria-labelledby", "choose-title");
   dialog.setAttribute("aria-describedby", "choose-goal");
   dialog.innerHTML = `<div class="mode-head">
-    <img alt="" class="mode-preview">
+    <div class="preview-frame"><img alt="" class="mode-preview"></div>
     <div class="mode-copy"><div class="mode-title"><h2 id="choose-title">${game.name}</h2></div>
       <p id="choose-goal"></p></div>
     <button class="mode-close" aria-label="닫기">${icon('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div>
     <div class="mode-content">${modes.length ? `<div class="mode-choices" role="group" aria-label="대전 방식">
       ${modes.map(m => `<button data-play="${m}" aria-pressed="false"><span>${modeIcon(m)}</span>${names[m]}</button>`).join("")}
     </div>` : ""}</div>`;
-  dialog.querySelector("img")!.src = thumb(id) ?? game.model;
+  const photo = thumb(id);
+  dialog.querySelector("img")!.src = photo ?? game.model;
+  mountPreview(dialog, id, game.players, !!photo);
   dialog.querySelector("#choose-goal")!.textContent = gameGuides[id]?.goal ?? "";
   const close = () => moveMenu(() => {
     if (!dialog.open) return;

@@ -35,7 +35,7 @@ test("a tile offers modes and asks game settings in a window, without navigation
   await expect(window.getByRole("button", { name: "보통", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(window.getByLabel("플레이어 색상")).toHaveValue("black");
   // The game list remains in place through both decisions.
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(page.locator("canvas:not(.preview-motion)")).toHaveCount(0);
   await expect(page.locator("main.entry-backdrop, main.game-layout")).toHaveCount(0);
   await expect(page.locator("main.library")).toBeVisible();
   await page.screenshot({ path: `test-results/${info.project.name}-entry-reversi.png` });
