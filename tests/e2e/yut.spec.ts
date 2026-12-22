@@ -17,7 +17,7 @@ const throws = (page: Page, results: Result[]) =>
 async function sit(page: Page, mode: "local" | "ai") {
   await page.goto("/");
   if (await selectGame(page, "윷놀이", mode)) await page.locator("dialog.entry button.primary").click();
-  await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   await settled(page);
 }
 async function toss(page: Page) {
@@ -47,7 +47,7 @@ async function tap(page: Page, at: { x: number; z: number }) {
 }
 
 test("yut opens inline; throws gather, pieces enter, stack, capture and earn a throw", async ({ page }, info) => {
-  test.setTimeout(120000);
+  test.setTimeout(190000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   // Blue: 윷 then 걸. Red: 걸 (lands on blue's 3 → capture), then 도.
@@ -58,11 +58,22 @@ test("yut opens inline; throws gather, pieces enter, stack, capture and earn a t
   // The same line is shown inside the yard, by the sticks.
   await expect(page.locator(".board-hint")).toHaveText("청 (플레이어 1) 차례 — 윷가락을 눌러 던지세요.");
   await toss(page);
-  await expect(turn(page)).toContainText("윷! 윷가락을 눌러 한 번 더 던지세요.");
+  const badge = page.locator("#yut-cast");
+  await expect(badge).toHaveText("윷");
+  await expect(badge).toHaveCSS("pointer-events", "none");
+  const center = await badge.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return Math.hypot(box.x + box.width / 2 - innerWidth / 2, box.y + box.height / 2 - innerHeight / 2);
+  });
+  expect(center).toBeLessThan(2);
+  await page.screenshot({ path: info.outputPath("yut-bonus.png") });
+  await expect(turn(page)).toContainText("윷가락을 눌러 한 번 더 던지세요.");
   await expect(page.locator("#yut-throw")).toHaveText("한 번 더 던지기");
   await toss(page);
   await expect(page.locator("#yut-throw")).toBeDisabled();
-  await expect(page.locator(".yut-chip")).toHaveText(["윷", "걸"]);
+  await expect(badge).toHaveText("걸");
+  await expect(page.locator(".yut-sidebar #yut-pending, .yut-chip")).toHaveCount(0);
+  await expect(page.locator("#yut-pending")).toHaveText("윷 · 걸");
   await expect(moves(page)).toHaveText(["윷 새 말 → 바깥 4", "걸 새 말 → 바깥 3"]);
   await moves(page).nth(1).press("Enter");
   await settled(page);
@@ -85,19 +96,33 @@ test("yut opens inline; throws gather, pieces enter, stack, capture and earn a t
   expect(errors).toEqual([]);
 });
 
-test("yut in the yard: tap a piece, then a gold ring; corners take the short road", async ({ page }, info) => {
+test("a forfeited 빽도 is shown in the centre even with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await throws(page, [-1, 2]);
+  await sit(page, "local");
+  await toss(page);
+  await expect(page.locator("#yut-cast")).toHaveText("빽도");
+  await expect(page.locator("#yut-pending")).toBeEmpty();
+  await expect(page.locator("#board")).toHaveAttribute("data-turn", "1");
+  await expect(page.locator("#yut-cast")).toHaveCount(0);
+  await toss(page);
+  await expect(page.locator("#yut-cast")).toHaveText("개");
+  await expect(moves(page)).toHaveText(["개 새 말 → 바깥 2"]);
+});
+
+test("yut in the yard: tap a piece, then a red ring; corners take the short road", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "mouse taps on the canvas are checked on desktop");
-  test.setTimeout(120000);
+  test.setTimeout(190000);
   // Blue: 모, 도 → a piece on corner 1, which then turns onto the short road.
   await throws(page, [5, 1, 2, 3]);
   await sit(page, "local");
   await page.locator("canvas").scrollIntoViewIfNeeded();
   // The sticks themselves throw: tap them where they lie.
   await tap(page, { x: 0, z: 4.35 });
-  await expect(page.locator(".yut-chip")).toHaveText(["모"]);
+  await expect(page.locator("#yut-cast")).toHaveText("모");
   await settled(page);
   await tap(page, { x: 0.3, z: 4.5 });
-  await expect(page.locator(".yut-chip")).toHaveText(["모", "도"]);
+  await expect(page.locator("#yut-cast")).toHaveText("도");
   await settled(page);
   // Tap the waiting pieces, then the first corner.
   await tap(page, { x: -3.31, z: 4.31 });

@@ -225,6 +225,11 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, rules?: ()
   const host = d.querySelector<HTMLElement>(".setup-host")!;
   host.setAttribute("aria-label", `${head.querySelector("h2")!.textContent} 대국 설정`);
   host.append(panel);
+  // Leave the modes at full size if there are no additional choices.
+  const controls = panel.querySelectorAll("button:enabled, input:enabled, select:enabled, textarea:enabled");
+  const hasChoices = Array.from(controls).some(el =>
+    !el.closest(".mode-select, [hidden]") && !el.matches('input[type="hidden"],button.primary'));
+  d.classList.toggle("confirm-only", !hasChoices);
   // Stage grids keep their start button in the fixed action row.
   const actions = d.querySelector<HTMLElement>(".dialog-actions")!;
   host.querySelectorAll("[data-entry-action]").forEach((button) => {
@@ -236,7 +241,7 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, rules?: ()
   // Snapshot the open sheet before a game replaces it. Keep the live form connected:
   // several games read settings by ID and the online lobby listens on the form itself.
   body.addEventListener("click", event => {
-    const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>("button.primary, button.stage-card");
+    const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>("button.primary");
     if (!button || !d.open) return;
     if (!canTransition()) {
       // Keep the original tap, even for a programmatic click in an older WebView.

@@ -392,7 +392,7 @@ export function mountReversi(
           return;
         const submit = () => {
           if (current !== generation || state !== snapshot) return;
-          if (view?.animating || document.querySelector("dialog[open]")) {
+          if (view?.animating || document.querySelector("dialog[open], .table-reveal[data-kind], .table-opening[data-scene]")) {
             later(submit, 100);
             return;
           }

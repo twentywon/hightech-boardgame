@@ -1,21 +1,17 @@
 import { test, expect, type Page } from "@playwright/test";
-import { leaveTable, selectGame } from "./library";
+import { chooseSetup, leaveTable, selectGame } from "./library";
 import { roomPin, server } from "./online-directory";
 
 test.setTimeout(120000);
 
-async function observeEntries(page: Page) {
-  // Count even short-lived setup dialogs that would be missed by a final screenshot.
-  await page.evaluate(() => {
-    let count = 0;
-    new MutationObserver(changes => {
-      for (const change of changes) for (const node of change.addedNodes) {
-        if (node instanceof HTMLDialogElement && node.classList.contains("entry")) count++;
-      }
-    }).observe(document.body, { childList: true, subtree: true });
-    Object.assign(window, { countEntries: () => count });
-  });
-  return () => page.evaluate(() => (window as Window & typeof globalThis & { countEntries(): number }).countEntries());
+async function confirmStart(page: Page, game: string, mode: "ai" | "local" | "net" = "ai") {
+  const dialog = await chooseSetup(page, game, mode);
+  const start = dialog.getByRole("button", { name: "시작", exact: true });
+  await expect(dialog.locator("#choose-title")).toHaveText(game);
+  await expect(start).toBeInViewport({ ratio: .98 });
+  await expect(page.locator("#board, dialog.net-lobby[open]")).toHaveCount(0);
+  await start.click();
+  await expect(dialog).toHaveCount(0, { timeout: 30000 });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -23,22 +19,19 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("quick play goes from local chess to a two-player board without mounting setup", async ({ page }, info) => {
-  const entries = await observeEntries(page);
-  expect(await selectGame(page, "체스", "local")).toBe(false);
+test("local chess waits for Start before opening the two-player board", async ({ page }, info) => {
+  await confirmStart(page, "체스", "local");
   await expect(page.locator(".chess-game #board canvas")).toHaveAttribute("data-ready", "true", { timeout: 45000 });
   await expect(page.locator(".chess-game .player small")).toHaveText(["플레이어 1", "플레이어 2"]);
   await expect(page.locator("#board")).toHaveAttribute("data-animating", "false", { timeout: 20000 });
-  expect(await entries()).toBe(0);
   await page.screenshot({ path: info.outputPath("chess-local.png"), animations: "disabled" });
 });
 
-test("quick play opens the host lobby directly and keeps four-digit participation", async ({ page }, info) => {
+test("a host without extra options still confirms Start before creating a four-digit room", async ({ page }, info) => {
   await server.attach(page);
-  const entries = await observeEntries(page);
   const lobby = page.locator("dialog.net-lobby[open]");
   for (const game of ["체스", "세계마블", "도둑잡기"]) {
-    expect(await selectGame(page, game, "net")).toBe(false);
+    await confirmStart(page, game, "net");
     await roomPin(page);
     await expect(lobby.locator("h2")).toContainText(game);
     await expect(lobby).not.toContainText(/IP 주소|코드를 아는 사람|친구에게만/);
@@ -48,14 +41,13 @@ test("quick play opens the host lobby directly and keeps four-digit participatio
     await lobby.locator("#net-cancel").click();
     await expect(page.locator("main.library")).toBeVisible();
   }
-  expect(await entries()).toBe(0);
   await page.locator("#join-room").click();
   await expect(lobby.locator("#net-pin")).toHaveAttribute("maxlength", "4");
   await expect(lobby).not.toContainText(/IP 주소|코드를 아는 사람|친구에게만/);
   await page.screenshot({ path: info.outputPath("join.png"), animations: "disabled" });
 });
 
-test("quick play retains AI choices, local seat counts and online match options", async ({ page }, info) => {
+test("setup retains AI choices, local seat counts and online match options", async ({ page }, info) => {
   await server.attach(page);
   const settings = page.locator("dialog.entry[open]");
   expect(await selectGame(page, "체스", "ai")).toBe(true);
@@ -65,7 +57,8 @@ test("quick play retains AI choices, local seat counts and online match options"
   await expect(settings.locator("#tour-humans")).toHaveValue("3");
   await page.screenshot({ path: info.outputPath("local-count.png"), animations: "disabled" });
   expect(await selectGame(page, "오목", "local")).toBe(true);
-  await expect(settings.locator(".rule-option")).toBeVisible();
+  await expect(settings.locator(".rule-option, #ai-color")).toHaveCount(0);
+  await expect(settings.locator("button.primary")).toBeVisible();
   expect(await selectGame(page, "중력축구", "net")).toBe(true);
   await expect(settings.locator("#so-goals + .choice-group")).toBeVisible();
   await expect(page.locator(".net-lobby")).toHaveCount(0);
@@ -96,12 +89,10 @@ async function openHelp(page: Page, title: string, touch: boolean) {
 }
 
 for (const name of ["2048", "프리셀"]) {
-  test(`quick play opens ${name} directly, offers help and returns to the same game`, async ({ page }, info) => {
-    const entries = await observeEntries(page);
-    expect(await selectGame(page, name)).toBe(false);
+  test(`${name} waits for Start even without options and returns to the same game after help`, async ({ page }, info) => {
+    await confirmStart(page, name);
     const canvas = page.locator("#board canvas").first();
     await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 45000 });
-    expect(await entries()).toBe(0);
     if (name === "2048") {
       await canvas.focus();
       for (const key of ["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"]) {
@@ -188,6 +179,9 @@ test("table help preserves the water puzzle's stage picker and its instructions"
   await expect(guide.locator("h2")).toHaveText("물 나누기");
   await guide.locator(".dialog-actions button").click();
   await stage.click();
+  await expect(stage).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#board")).toHaveCount(0);
+  await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   await openHelp(page, "물 나누기", info.project.name === "mobile");
   await page.keyboard.press("Escape");

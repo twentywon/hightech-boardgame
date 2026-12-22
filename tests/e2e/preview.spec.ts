@@ -1,49 +1,57 @@
 import { expect, test } from "@playwright/test";
+import { chooseSetup } from "./library";
 
-test("a silent preview loops without opening the board, and honours reduced motion", async ({ page }, info) => {
-  test.setTimeout(120_000);
-  const start = new Date("2026-01-01T00:00:00Z");
-  await page.clock.install({ time:start });
-  const errors: string[] = [];
-  page.on("pageerror", e => errors.push(e.message));
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+test("the original still thumbnail and player count stay in place until Start", async ({ page }, info) => {
+  test.setTimeout(120000);
   await page.goto("/");
-  const open = (game: string) => page.getByRole("button", {name:game+" 살펴보기", exact:true}).click();
-  const sheet = page.locator("dialog.play-sheet[open]");
-  const badge = sheet.locator(".preview-players");
-  const canvas = sheet.locator("canvas.preview-motion");
-  await open("요트 다이스");
-  await expect(badge).toHaveText("1~2인");
-  await expect(canvas).toHaveAttribute("aria-hidden", "true");
-  await sheet.locator("img.mode-preview").evaluate(img => (img as HTMLImageElement).decode());
-  await page.clock.pauseAt(new Date(+start + 120_000));
-  const frames: number[] = [];
-  // Fast-forward fires one RAF at the target time regardless of renderer speed.
-  // Sample the actual pixels so changing only the overlay opacity cannot pass.
-  // Warm up readback before comparing frames. Chrome can switch from GPU to CPU on the third read.
-  for (let i=0; i<29; i++) {
-    await page.clock.fastForward(200);
-    frames.push(await canvas.evaluate(node => {
-      const c = node as HTMLCanvasElement;
-      const pixels = c.getContext("2d")!.getImageData(0,0,c.width,c.height).data;
-      let hash = 0;
-      for (let i=0; i<pixels.length; i+=37) hash = Math.imul(hash,31) + pixels[i] | 0;
-      return hash;
-    }));
+  for (const [game, count] of [["요트 다이스", "1~2인"], ["세계마블", "1~4인"], ["2048", "1인"]]) {
+    const sheet = await chooseSetup(page, game);
+    await expect(sheet.locator(".preview-players")).toHaveText(count);
+    const photo = sheet.locator("img.mode-preview");
+    await photo.evaluate(img => (img as HTMLImageElement).decode());
+    await expect(photo).toBeVisible();
+    await expect(sheet.locator("canvas, video")).toHaveCount(0);
+    await expect(page.locator(".game-layout")).toHaveCount(0);
+    if (game === "2048") await page.screenshot({path:info.outputPath("solo-start.png")});
+    await sheet.locator("#setup-cancel").click();
+    await expect(sheet).toHaveCount(0);
   }
-  expect(new Set(frames).size).toBeGreaterThan(8);
-  expect(frames.slice(26)).toEqual(frames.slice(4,7)); // 4.4 s, then the very same moves.
-  await page.clock.resume();
-  await expect(page.locator("main.game-layout, canvas:not(.preview-motion)")).toHaveCount(0);
-  await expect(sheet.locator("img.mode-preview")).toBeVisible();
-  expect(await canvas.boundingBox()).toEqual(await sheet.locator("img.mode-preview").boundingBox());
-  await page.screenshot({path:info.outputPath("preview-throw.png")});
-  await sheet.locator(".mode-close").click();
-  await expect(page.locator(".preview-motion")).toHaveCount(0);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await open("세계마블");
-  await expect(badge).toHaveText("1~4인");
-  await expect(canvas).toHaveCount(0);
-  await expect(sheet.locator("img.mode-preview")).toBeVisible();
-  expect(errors).toEqual([]);
+});
+
+test("short landscape screens show all janggi options and actions", async ({ page }, info) => {
+  test.setTimeout(120000);
+  await page.goto("/");
+  const sheet = await chooseSetup(page, "장기");
+  for (const [width, height] of [[667,320], [844,390], [1280,720]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(() => document.getAnimations().filter(a => (a.effect as KeyframeEffect)?.target?.closest("dialog")).every(a => a.playState === "finished"));
+    for (const selector of ["#jg-formation + .choice-group", "#jg-level", "#jg-side", "#setup-cancel", "#jg-start"]) {
+      await expect(sheet.locator(selector)).toBeInViewport({ ratio:.98 });
+    }
+    expect(await sheet.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await page.screenshot({path:info.outputPath(`janggi-${width}.png`)});
+  }
+});
+
+test("join accepts keypad, correction and keyboard without opening a room for partial codes", async ({ page, isMobile }, info) => {
+  await page.goto("/");
+  await page.locator("#join-room").click();
+  const pin = page.locator("#net-pin");
+  for (const key of ["0","1","3","back","8"]) {
+    const button = page.locator(`[data-digit="${key}"]`);
+    if (isMobile) await button.tap();
+    else await button.click();
+  }
+  await expect(pin).toHaveValue("018");
+  await expect(page.locator(".join-digits span")).toHaveText(["0","1","8",""]);
+  await expect(page.locator("#net-pin-note")).toBeEmpty();
+  await page.screenshot({path:info.outputPath("join.png")});
+  await page.locator("[data-digit=clear]").click();
+  await expect(pin).toHaveValue("");
+  await pin.fill("２a6");
+  await expect(pin).toHaveValue("26");
+  await pin.press("Enter");
+  await expect(page.locator("#net-pin-note")).toContainText("4자리");
+  await page.locator("#net-cancel").click();
+  await expect(page.locator("dialog.net-join")).toHaveCount(0);
 });

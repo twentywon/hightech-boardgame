@@ -3,11 +3,13 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { leaveTable, selectGame } from "./library";
+import { chooseStone } from "./table-start";
 
 const count = (page: Page) => page.locator("#move-count");
 async function sit(page: Page, ai = false) {
   await selectGame(page, "오목", ai ? "ai" : "local");
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   await expect(page.locator("canvas")).toBeVisible();
   await page.locator("canvas").focus();
 }
@@ -88,6 +90,7 @@ async function verifyExport(page: Page, url: string) {
     await selectGame(page, game);
     await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
     await page.getByRole("button", { name: "시작" }).click();
+    if (game === "오목") await chooseStone(page);
     await page.locator("canvas").focus();
     await enter(page, "1수");
     await expect(count(page)).toHaveText("2수", { timeout: 20000 });

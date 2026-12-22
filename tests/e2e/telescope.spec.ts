@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { selectGame } from "./library";
@@ -63,7 +64,7 @@ test("telescope push: entered through its stage window, a seeded board is solved
   // The window it is entered through is its stage window, with its 게임 방법.
   await expect(dialog.locator(".stage-card")).toHaveCount(rules.STAGES.length);
   await expect(dialog.getByRole("button", { name: "게임 방법" })).toBeVisible();
-  await dialog.locator(".stage-card").nth(1).click();
+  await startStage(dialog.locator(".stage-card").nth(1));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   const canvas = page.locator("#board canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20000 });

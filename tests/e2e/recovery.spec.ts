@@ -1,17 +1,23 @@
 import { test, expect, type Page } from "@playwright/test";
 import { SUBJECTS, cameraDistance } from "../../src/engine/camera";
 import { selectGame } from "./library";
+import { chooseStone } from "./table-start";
 import { PerspectiveCamera, Vector3 } from "three";
 
 async function start(page: Page, game: "gomoku" | "reversi", ai = false) {
   await page.goto("/");
   const hasSetup = await selectGame(page, game === "gomoku" ? "오목" : "리버시", ai ? "ai" : "local");
-  if (ai) {
-    const select = game === "gomoku" ? "#ai-color" : "#rv-color";
-    await page.locator(`${select} + .choice-group button[data-value="white"]`).click();
-    await expect(page.locator(select)).toHaveValue("white");
+  if (ai && game === "reversi") {
+    await page.locator('#rv-color + .choice-group button[data-value="white"]').click();
+    await expect(page.locator("#rv-color")).toHaveValue("white");
   }
   if (hasSetup) await page.locator("dialog.entry button.primary").click();
+  if (game === "gomoku") {
+    await chooseStone(page, ai ? "white" : "black");
+  } else {
+    await expect(page.locator("#board canvas")).toHaveAttribute("data-ready", "true", { timeout: 45000 });
+    await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0, { timeout: 15000 });
+  }
 }
 
 async function opening(page: Page, game: "gomoku" | "reversi") {

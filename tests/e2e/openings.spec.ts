@@ -16,12 +16,12 @@ async function holdScenes(page: Page) {
 }
 
 test("illustrated openings fit the viewport, skip safely and give way to the live table", async ({ page, isMobile }, info) => {
-  test.setTimeout(220000);
+  test.setTimeout(260000);
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await holdScenes(page);
   await page.goto("/");
-  for (const [game, kind] of [["오목", "gomoku"], ["요트 다이스", "yacht"], ["볼링", "bowling"], ["배틀십", "battleship"]]) {
+  for (const [game, kind] of [["오목", "gomoku"], ["리버시", "reversi"], ["요트 다이스", "yacht"], ["볼링", "bowling"], ["배틀십", "battleship"]]) {
     const setup = await selectGame(page, game);
     if (setup) await page.getByRole("button", { name: "시작", exact: true }).click();
     const scene = page.locator(".table-opening[data-scene][data-held]");
@@ -36,6 +36,7 @@ test("illustrated openings fit the viewport, skip safely and give way to the liv
       if (isMobile) await scene.tap();
       else await scene.click();
       await expect(page.locator("#move-count")).toHaveText("0수");
+      await page.locator("[data-stone=black]").click();
     } else {
       await scene.evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.play()));
     }
@@ -48,11 +49,12 @@ test("illustrated openings fit the viewport, skip safely and give way to the liv
   if (await selectGame(page, "오목")) await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 50000 });
   await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0);
+  await page.locator("[data-stone=black]").click();
   await leaveTable(page);
   expect(errors).toEqual([]);
 });
 
-test("opening skips consume keys, pass late taps to the board and defer the AI's first move", async ({ page, isMobile }) => {
+test("opening skips consume keys, release pointer events and wait for a stone choice before the first move", async ({ page, isMobile }) => {
   test.setTimeout(160000);
   await holdScenes(page);
   await page.goto("/");
@@ -61,7 +63,7 @@ test("opening skips consume keys, pass late taps to the board and defer the AI's
   const count = page.locator("#move-count");
   async function start(mode: "ai" | "local") {
     await selectGame(page, "오목", mode);
-    if (mode === "ai") await page.locator('#ai-color + .choice-group button[data-value="white"]').click();
+    await expect(page.locator("#ai-color, #allow-33")).toHaveCount(0);
     await page.locator("dialog.entry[open] button.primary.entry-start").click();
     await expect(scene).toHaveAttribute("data-kind", "gomoku", { timeout: 30000 });
     await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
@@ -75,6 +77,7 @@ test("opening skips consume keys, pass late taps to the board and defer the AI's
   await page.keyboard.up("Enter");
   await expect(scene).toHaveCount(0);
   await expect(count).toHaveText("0수");
+  await page.locator("[data-stone=black]").click();
   await leaveTable(page);
 
   await start("local");
@@ -85,11 +88,13 @@ test("opening skips consume keys, pass late taps to the board and defer the AI's
   await expect(scene.locator("svg")).toHaveCSS("opacity", "0");
   await seek(2140);
   await expect(scene).toHaveCSS("pointer-events", "none");
+  await expect(page.locator(".stone-picker")).toHaveCount(0);
+  await scene.evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.play()));
+  await expect(scene).toHaveCount(0);
+  await page.locator("[data-stone=black]").click();
   if (isMobile) await canvas.tap();
   else await canvas.click();
   await expect(count).toHaveText("1수");
-  await scene.evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.play()));
-  await expect(scene).toHaveCount(0);
   await leaveTable(page);
 
   await start("ai");
@@ -98,6 +103,7 @@ test("opening skips consume keys, pass late taps to the board and defer the AI's
   await expect(count).toHaveText("0수");
   await page.keyboard.press("Space");
   await expect(scene).toHaveCount(0);
+  await page.locator("[data-stone=white]").click();
   await expect(count).toHaveText("1수", { timeout: 10000 });
   await leaveTable(page);
 });

@@ -1,3 +1,4 @@
+import { chooseStone } from "./table-start";
 import { test, expect } from "@playwright/test";
 import { leaveTable, selectGame } from "./library";
 
@@ -48,6 +49,7 @@ test("the collection plays one jazz loop that pauses from game entry until retur
   expect(await music()).toMatchObject({ count: 1, paused: true });
   const stopped = (await music()).time;
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 20000 });
   await expect.poll(music).toMatchObject({ count: 2, playing: 1, paused: true, time: stopped });
   await leaveTable(page);

@@ -2,7 +2,7 @@ import { expect, test, type Locator } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { cameraDistance, FOV } from "../../src/engine/camera";
 import { pourSubject, vesselXs } from "../../src/games/pour/layout";
-import { selectGame } from "./library";
+import { chooseSetup } from "./library";
 
 const wait = { timeout: 60000 };
 
@@ -20,7 +20,7 @@ for (const { name, stage } of games)
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("dialog", async (d) => { errors.push(d.message()); await d.dismiss(); });
     await page.goto("/");
-    await selectGame(page, name);
+    await chooseSetup(page, name);
     const guide = page.locator("dialog.game-guide[open]");
     const body = guide.locator(".dialog-body");
     const closeGuide = () => press(guide.locator(".dialog-actions button"));
@@ -51,7 +51,8 @@ for (const { name, stage } of games)
         }) as typeof crypto.getRandomValues;
       }, stage === 1 ? [0.987, 0.73, 0.63, 0.46] : [0.987, 0.61, 0.86, 0.3, 0.16]);
       await press(page.locator(`dialog.entry .stage-card[data-stage="${stage}"]`));
-    } else await press(page.locator(".game-stage button.primary").first());
+    }
+    await press(page.locator("dialog.entry[open] button.primary"));
     const board = page.locator("#board"), canvas = board.locator("canvas");
     await expect(canvas).toBeVisible(wait);
     if (name === "물 나누기") {

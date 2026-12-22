@@ -1,3 +1,4 @@
+import { chooseStone } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { leaveTable, tableAction, selectGame } from "./library";
 import { PerspectiveCamera, Vector3 } from "three";
@@ -42,6 +43,7 @@ test("Reversi actual WebGL mouse/touch flips, pause menu, new game and game sele
     "aria-label",
     "3D 리버시판",
   );
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   const pos = await cell(page, 2, 3);
   if (info.project.name === "mobile") {
     await page.touchscreen.tap(pos.x, pos.y);
@@ -81,6 +83,7 @@ test("Reversi actual WebGL mouse/touch flips, pause menu, new game and game sele
   await expect(page.getByRole("button", { name: "오목 살펴보기", exact: true })).toBeVisible();
   await selectGame(page);
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   await expect(page.locator(".game-top h1")).toContainText("오목");
   await expect(page.getByRole("button", { name: "일시정지" })).toBeVisible();
   await expect(page.locator("canvas")).toHaveAttribute(
@@ -96,7 +99,7 @@ test("Reversi difficulty/color persist independently; changes apply next match",
   await selectGame(page);
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("AI 난이도").selectOption("hard");
-  await page.getByLabel("플레이어 색상").selectOption("white");
+  await expect(page.getByLabel("플레이어 색상")).toHaveCount(0);
   await open(page);
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
@@ -139,8 +142,9 @@ async function provoke(page: Page, game: "오목" | "리버시") {
   await selectGame(page, game);
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("AI 난이도").selectOption("hard");
-  await page.getByLabel("플레이어 색상").selectOption("black");
+  if (game === "리버시") await page.getByLabel("플레이어 색상").selectOption("black");
   await page.getByRole("button", { name: "시작" }).click();
+  if (game === "오목") await chooseStone(page);
   await page.locator("canvas").focus();
   await expect(async () => {
     await page.keyboard.press("Enter");
@@ -190,6 +194,7 @@ test("actual Workers stay responsive and are cancelled when switching both games
   await leaveTable(page);
   await selectGame(page, "오목", "local");
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   await page.waitForTimeout(3400);
   await expect(page.locator("#move-count")).toHaveText("0수");
   await expect(page.locator("canvas")).toHaveAttribute(

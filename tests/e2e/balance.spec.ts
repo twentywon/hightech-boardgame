@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
@@ -25,9 +26,9 @@ test("balance quiz: the four stages are laid, each takes a press, a hint is show
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "저울 퀴즈");
-  // Entered through its stage window: a card sits down at that stage.
+  // Select a card in the stage window, then confirm Start.
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(4);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "추 달기" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "추 달기" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await press(page, "1수");
   await page.locator("#pz-hint").click();
@@ -86,7 +87,7 @@ test("balance quiz: coins are dragged onto the pans and off again, and a bare ta
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "저울 퀴즈");
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "가짜 동전" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "가짜 동전" }));
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await rest(page);
   const coins = Number((await page.locator("#turn").innerText()).match(/동전 (\d+)개/)![1]),

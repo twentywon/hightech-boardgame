@@ -86,7 +86,7 @@ test("air hockey: my mallet follows the hand, the puck moves, and a pause holds 
 
 test("air hockey for two: two fingers on the table at once drive both mallets, and W A S D and the arrows drive one each", async ({ page, context }) => {
   const errors = await sit(page, "에어하키", "local", async (p) => {
-    // No choices remain in local play. The table opens directly.
+    // selectGame has confirmed Start for the local table, with no difficulty to set.
     await expect(p.locator("dialog.entry")).toHaveCount(0);
     await expect(p.locator("#pg-level-field")).toBeHidden();
   });

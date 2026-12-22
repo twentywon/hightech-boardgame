@@ -109,7 +109,7 @@ export function dress(setup: (host: HTMLElement) => void, replay: () => void, co
   if (!main || !board || !side) return;
   // For these games the panel beside the table is gone: what it says is written over the table itself.
   const game = document.documentElement.dataset.game ?? "";
-  trackStart(main, game);
+  if (!main.hasAttribute("data-pick-stone")) trackStart(main, game);
   replays.set(board, replay);
   revealTable(main, game);
   if (HUD.has(game)) {

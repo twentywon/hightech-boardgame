@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { selectGame } from "./library";
@@ -170,7 +171,7 @@ test("star battle: every star is set by a tap and the puzzle is solved", async (
   const mobile = info.project.name === "mobile",
     random = await seeded(page, 91),
     errors = await sit(page, "스타 배틀");
-  await page.getByRole("dialog").locator(".stage-card").first().click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await ready(page);
   starRules.createGame(1, random);

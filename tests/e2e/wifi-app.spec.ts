@@ -77,7 +77,11 @@ test("four-digit app invitation, incorrect codes, play and automatic reconnect",
   await expect(guest.locator("#net-pin-note")).toContainText("방을 찾지 못했습니다", { timeout: 12000 });
   await expect(host.locator(".net-people li")).toHaveCount(1);
   await guest.screenshot({ path: info.outputPath("error.png"), animations: "disabled" });
-  await input.fill(pin);
+  await input.evaluate((el, code) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "World Table Games 초대 코드 " + code);
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  }, pin);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
   await expect(host.locator(".net-people li", { hasText: "민수" })).toBeVisible();

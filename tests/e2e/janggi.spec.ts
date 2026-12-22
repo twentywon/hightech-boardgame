@@ -68,7 +68,7 @@ test("janggi opens inline; pointer and keyboard moves, pass, undo, views and res
   await expect(page.getByLabel("한(2P) 상차림")).toHaveValue("NENE");
   await page.getByLabel("초(1P) 상차림").selectOption("ENEN");
   await page.getByLabel("한(2P) 상차림").selectOption("NEEN");
-  await expect(page.locator("canvas:not(.preview-motion)")).toHaveCount(0);
+  await expect(page.locator("canvas")).toHaveCount(0);
   expect(page.url()).toBe(url);
   await page.screenshot({ path: `test-results/${info.project.name}-janggi-setup.png`, fullPage: true });
   await button(page, /시작/).click();

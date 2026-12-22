@@ -148,9 +148,16 @@ export function playSheet(id: string, back: () => void, modes: Play[] = [], sele
     <div class="mode-content">${modes.length ? `<div class="mode-choices" role="group" aria-label="대전 방식">
       ${modes.map(m => `<button data-play="${m}" aria-pressed="false"><span>${modeIcon(m)}</span>${names[m]}</button>`).join("")}
     </div>` : ""}</div>`;
+  if (!modes.length) {
+    const model = document.createElement("img");
+    model.className = "solo-model";
+    model.alt = "";
+    model.src = game.model;
+    dialog.querySelector(".mode-content")!.prepend(model);
+  }
   const photo = thumb(id);
   dialog.querySelector("img")!.src = photo ?? game.model;
-  mountPreview(dialog, id, game.players, !!photo);
+  mountPreview(dialog, id, game.players);
   dialog.querySelector("#choose-goal")!.textContent = gameGuides[id]?.goal ?? "";
   const close = () => moveMenu(() => {
     if (!dialog.open) return;

@@ -3,18 +3,11 @@ import { vibrationOn, setVibration } from "../src/core/personal";
 import { impact } from "../src/engine/haptics";
 import { openingFor } from "../src/ui/menu-motion";
 
-test("game opening motifs are tied to their catalogue genre with table-specific exceptions", () => {
-  expect(openingFor("gomoku")).toBe("gomoku");
-  expect(openingFor("battleship")).toBe("battleship");
-  expect(openingFor("bowling")).toBe("bowling");
-  expect(openingFor("chess")).toBe("stones");
-  expect(openingFor("yut-nori")).toBe("sticks");
-  expect(openingFor("one-card")).toBe("cards");
+test("only the illustrated titles get opening scenes", () => {
+  for (const id of ["gomoku", "reversi", "battleship", "bowling"]) expect(openingFor(id)).toBe(id);
   expect(openingFor("yacht-dice")).toBe("yacht");
-  expect(openingFor("continent-conquest")).toBe("dice");
-  expect(openingFor("soccer")).toBe("sprint");
-  expect(openingFor("whack-a-mole")).toBe("coins");
-  expect(openingFor("2048")).toBe("tiles");
+  for (const id of ["chess", "yut-nori", "one-card", "continent-conquest", "soccer", "whack-a-mole", "2048"])
+    expect(openingFor(id)).toBeNull();
 });
 
 describe("table haptics", () => {

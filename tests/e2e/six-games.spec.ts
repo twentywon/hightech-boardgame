@@ -1,3 +1,4 @@
+import { chooseStone } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
@@ -91,6 +92,7 @@ test("wall race: the pawn steps, a wall is set from the keyboard, and controls a
   await page.goto("/");
   await selectGame(page, "오목");
   await page.locator(".game-stage button.primary").click();
+  await chooseStone(page);
   await tableAction(page, "rules");
   const gomoku = await page.locator("dialog h3").allTextContents();
   expect(gomoku).toEqual(["기본 규칙"]);

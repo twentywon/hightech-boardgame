@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { worldMap } from "../../src/games/conquest/world";
-import { selectGame } from "./library";
+import { chooseSetup } from "./library";
 
 const wait = { timeout: 90000 };
 for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주사위 대륙 쟁탈전"]) {
@@ -15,7 +15,7 @@ for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주
     page.on("request", (r) => {
       if (/^https?:/.test(r.url()) && (r.resourceType() === "image" || /\/assets\/models\/|\.(?:glb|webp|png|jpe?g)(?:\?|$)/i.test(r.url()))) downloads.push(r.url());
     });
-    await selectGame(page, game);
+    await chooseSetup(page, game);
     const dialog = page.locator("dialog.entry");
     const board = page.locator("#board"), canvas = board.locator("canvas");
     const rest = () => expect(board).toHaveAttribute("data-animating", "false", wait);
@@ -43,7 +43,7 @@ for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주
       for (const delta of geometry) expect(Math.abs(delta)).toBeLessThanOrEqual(1);
     }
     if (game === "두더지 잡기") await press(dialog.locator(".stage-card").nth(1));
-    else await press(page.locator(".game-stage button.primary").first());
+    await press(page.locator("dialog.entry[open] button.primary"));
 
     await expect(canvas).toHaveAttribute("data-ready", "true", wait);
     await rest();

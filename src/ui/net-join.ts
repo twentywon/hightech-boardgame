@@ -1,3 +1,4 @@
+import "./net-join.css";
 import { onlineAvailable, type OnlineJoin } from "../net/online";
 import { bindOnline, pinForm } from "./net-pin";
 import { openQuietly } from "./net-lobby";
@@ -12,10 +13,9 @@ export function joinLabel() {
 export function openJoin(games: ReadonlySet<string>, go: (target: OnlineJoin) => void) {
   const d = document.createElement("dialog");
   d.className = "setup-dialog net-lobby net-join";
-  d.innerHTML = `<div class="eyebrow">WORLD TABLE GAMES · 온라인 멀티</div>
-    <h2>참가하기</h2>
-    <div class="dialog-body net-body">${pinForm}</div>
-    <div class="dialog-actions"><button id="net-cancel">← 뒤로</button></div>`;
+  d.setAttribute("aria-labelledby", "join-heading");
+  d.innerHTML = `<div class="dialog-body net-body">${pinForm}</div>
+    <button id="net-cancel" aria-label="닫기"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12 M6 18 18 6"/></svg></button>`;
   const body = d.querySelector<HTMLElement>(".net-body")!;
   document.body.append(d);
   const stop = bindOnline(body, (target) => {
@@ -31,4 +31,5 @@ export function openJoin(games: ReadonlySet<string>, go: (target: OnlineJoin) =>
   d.querySelector<HTMLButtonElement>("#net-cancel")!.onclick = finish;
   d.addEventListener("close", finish, { once: true });
   openQuietly(d);
+  if (matchMedia("(pointer:fine)").matches) body.querySelector<HTMLInputElement>("#net-pin")!.focus({ preventScroll: true });
 }

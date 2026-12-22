@@ -1,3 +1,4 @@
+import { chooseStone } from "./table-start";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { server } from "./online-directory";
 import { selectGame } from "./library";
@@ -160,6 +161,7 @@ test("scores, enlarged play controls and pause are usable on the board", async (
     await entry(page, name);
     await start(page).click();
     await expect(page.locator("#board canvas").first()).toBeVisible({ timeout: 30000 });
+    if (id === "gomoku") await chooseStone(page);
     await page.waitForTimeout(1200);
     await capture(page, info, id + "-hud");
     if (id === "gomoku" || id === "reversi") await hud(page);

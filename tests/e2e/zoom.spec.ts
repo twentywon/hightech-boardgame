@@ -1,3 +1,4 @@
+import { chooseStone } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { selectGame } from "./library";
 
@@ -6,6 +7,7 @@ async function gomoku(page: Page) {
   await page.goto("/");
   await selectGame(page, "오목", "local");
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   const canvas = page.locator("canvas");
   await expect(canvas).toBeVisible();
   await page.waitForTimeout(1500);

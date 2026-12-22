@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { selectGame } from "./library";
@@ -130,7 +131,7 @@ test("tents: every tent is pitched by taps and the puzzle is solved", async ({ p
   const mobile = info.project.name === "mobile",
     random = await seeded(page, 83),
     errors = await sit(page, "텐트 치기", "ai");
-  await page.getByRole("dialog").locator(".stage-card").first().click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await ready(page);
   // A puzzle was laid as the screen was set up; the card pressed in the window lays the second, the one chosen.

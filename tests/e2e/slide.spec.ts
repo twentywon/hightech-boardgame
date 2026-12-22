@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { selectGame } from "./library";
@@ -51,7 +52,7 @@ test("sliding puzzle: the 3×3 card lays the tray, and tapping the hinted tiles 
   const dialog = page.getByRole("dialog");
   // The window it is entered through is its stage window: three numbered trays and two pictures.
   await expect(dialog.locator(".stage-card")).toHaveCount(5);
-  await dialog.locator(".stage-card").first().click();
+  await startStage(dialog.locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
@@ -87,7 +88,7 @@ test("sliding puzzle: a drag toward the gap and an arrow key each push a tile", 
   const random = await seeded(page, 83);
   await page.goto("/");
   await selectGame(page, "슬라이딩 퍼즐");
-  await page.getByRole("dialog").locator(".stage-card").nth(1).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").nth(1));
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
   S.createGame(1, random);

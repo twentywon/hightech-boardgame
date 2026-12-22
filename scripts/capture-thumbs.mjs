@@ -31,12 +31,10 @@ const press = async (selector) => {
   // A button may vanish between the check and the click; that is not an error here.
   if ((await button.isVisible()) && (await button.isEnabled())) await button.click({ timeout: 800 }).catch(() => {});
 };
-/**
- * A puzzle for one is entered through its stage window: a card sits down at that stage, and with none given the
- * window's start sits down at the stage laid.
- */
+// A card only selects a stage. The same Start action commits any selection.
 const stage = async (n) => {
-  await (n === undefined ? page.locator("dialog[open] [data-entry-action]") : page.locator("dialog[open] .stage-card").nth(n)).click();
+  if (n !== undefined) await page.locator("dialog[open] .stage-card").nth(n).click();
+  await page.locator("dialog[open] button.primary").click();
   await page.locator("canvas").waitFor();
   await wait(1800);
 };
@@ -681,7 +679,7 @@ const play = {
   "laser-chess": async () => {
     await page.locator("#restart").evaluate((button) => button.click());
     // The window opens with an animation: its start is pressed once it has come to rest.
-    await page.locator("dialog[open]").getByLabel("로컬 2인", { exact: true }).check();
+    await page.locator("dialog[open]").getByLabel("로컬 멀티", { exact: true }).check();
     await wait(900);
     await page.locator("dialog[open] .setup-host button.primary").click();
     await page.locator("dialog[open]").waitFor({ state: "detached" });
@@ -962,6 +960,9 @@ for (const game of games) {
   if (!(await page.locator("dialog[open] .stage-entry").count())) {
     await page.locator(".game-stage button.primary").first().click();
     await page.locator("canvas").waitFor();
+    await page.locator(".table-reveal, .table-opening").first().waitFor({ state:"detached" });
+    if (id === "gomoku" && !await page.evaluate(() => document.documentElement.dataset.capture === "1"))
+      await page.locator('dialog.stone-picker [data-stone="black"]').click();
     await wait(1800);
   }
   // Pause the simulation for a still without covering it with the player menu.

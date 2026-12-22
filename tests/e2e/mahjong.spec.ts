@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { selectGame } from "./library";
 import { STAGES } from "../../src/games/mahjong/rules";
@@ -47,7 +48,7 @@ test("mahjong solitaire: entered through its stage window, a small layout is cle
   // The window it is entered through is its stage window, a card for each layout, with its 게임 방법.
   await expect(dialog.locator(".stage-card")).toHaveCount(STAGES.length);
   await expect(dialog.getByRole("button", { name: "게임 방법" })).toBeVisible();
-  await dialog.locator(".stage-card").first().click();
+  await startStage(dialog.locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   const canvas = page.locator("#board canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 30000 });
@@ -95,7 +96,7 @@ test("mahjong solitaire: the keyboard walks the free tiles and Enter picks one",
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "마작 솔리테어");
-  await page.getByRole("dialog").locator(".stage-card").nth(1).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").nth(1));
   const canvas = page.locator("#board canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   await rest(page);

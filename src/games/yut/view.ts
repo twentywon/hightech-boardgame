@@ -9,13 +9,13 @@ import {
   boardTexture,
   emblemTexture,
   ropeTexture,
-  standOff,
   stickBack,
   stickFace,
   stickGeometry,
   strawMaterial,
   tokenGeometry,
 } from "./props";
+import { THROW_Z, toss } from "./toss";
 import { zoomable } from "../../engine/zoom";
 
 /** What the yard shows. The view draws stations; it knows no rules. */
@@ -45,7 +45,6 @@ export interface Marks {
 const BOARD_Z = 0.25,
   REACH = 2.5,
   STEP = (REACH * 2) / 5,
-  THROW_Z = 4.35,
   WAIT_X = 3.0,
   HOME_Z = -3.0,
   PIECE_H = TOKEN.height,
@@ -580,7 +579,7 @@ export class YutView {
       const placed: { x: number; z: number; yaw: number; shape: ReturnType<typeof corners> }[] = [];
       for (let i = 0; i < 4 && placed.length === i; i++)
         for (let k = 0; k < 80; k++) {
-          const yaw = (Math.random() - 0.5) * Math.PI,
+          const yaw = Math.random() * Math.PI,
             x = (Math.random() - 0.5) * 2 * reach,
             z = THROW_Z + (Math.random() - 0.5) * 1.1,
             shape = corners(x, z, yaw);
@@ -600,116 +599,9 @@ export class YutView {
     }
     // Rarely nothing fits: a row, each turned a little.
     for (let i = 0; i < 4; i++) {
-      this.stickAt[i] = { x: (i - 1.5) * 0.46, z: THROW_Z + (i % 2 ? 0.2 : -0.2) };
-      this.stickYaw[i] = Math.PI / 2 + (Math.random() - 0.5) * 0.3;
+      this.stickAt[i] = { x: (i - 1.5) * 0.46, z: THROW_Z + (i % 2 ? 0.1 : -0.1) };
+      this.stickYaw[i] = Math.PI / 2 + (Math.random() - 0.5) * 0.08;
     }
-  }
-  /**
-   * A stick's throw, worked out as a thrown thing moves: tossed up from the near side, it falls under gravity, strikes
-   * the mat and bounces twice, lower each time (its spin about its length and its turn slowing at every strike), then
-   * skids to a stop and rocks on its rounded back until it lies still exactly as `to`, with its flat face up if `flat`.
-   * Its height at every moment keeps its lowest edge on or above the mat, whichever way it is turned.
-   */
-  private toss(stick: T.Group, i: number, to: T.Vector3, flat: boolean, start: number): Tween {
-    const r = Math.random,
-      G = 30,
-      yawEnd = this.stickYaw[i],
-      rollEnd = flat ? Math.PI : 0,
-      // Where it strikes: short of its place toward the thrower, then nearer, then nearly there.
-      hits = [
-        new T.Vector3(to.x + (r() - 0.5) * 0.7, 0, to.z + 0.6 + r() * 0.35),
-        new T.Vector3(to.x + (r() - 0.5) * 0.3, 0, to.z + 0.22 + r() * 0.1),
-        new T.Vector3(to.x + (r() - 0.5) * 0.08, 0, to.z + 0.06),
-      ],
-      from = new T.Vector3((i - 1.5) * 0.28 + (r() - 0.5) * 0.2, 0.75, THROW_Z + 2.3),
-      apex = 1.7 + r() * 0.5;
-    // The flights: up and down to the first strike, then two bounces whose height the strike leaves them.
-    const up = Math.sqrt((2 * (apex - from.y)) / G),
-      down = Math.sqrt((2 * apex) / G),
-      v1 = G * down,
-      v2 = v1 * (0.3 + r() * 0.06),
-      v3 = v2 * 0.3,
-      flights = [up + down, (2 * v2) / G, (2 * v3) / G],
-      skid = 0.34,
-      strikes = [flights[0], flights[0] + flights[1], flights[0] + flights[1] + flights[2]],
-      duration = strikes[2] + skid;
-    // Spin about its length: fast in the air, slower after each strike, nothing left when it settles.
-    const turns = 2 + Math.floor(r() * 2) + (r() < 0.5 ? 0.5 : 0),
-      sense = r() < 0.5 ? 1 : -1,
-      share = [1, 0.4, 0.15],
-      weight = flights.reduce((n, t, k) => n + t * share[k], 0),
-      omega = (turns * Math.PI * 2) / weight,
-      yawSwing = (r() - 0.5) * 2.6,
-      pitch = (r() - 0.5) * 0.9,
-      rock = (0.18 + r() * 0.12) * (r() < 0.5 ? 1 : -1);
-    // How much spin is still to come at time `t`, about the length and about the upright.
-    const left = (t: number) => {
-      let rest = 0;
-      for (let k = 2; k >= 0; k--) {
-        const t0 = k ? strikes[k - 1] : 0,
-          t1 = strikes[k];
-        if (t >= t1) break;
-        rest += (t1 - Math.max(t, t0)) * omega * share[k];
-      }
-      return rest;
-    };
-    const total = left(0),
-      qYaw = new T.Quaternion(),
-      qPitch = new T.Quaternion(),
-      qRoll = new T.Quaternion(),
-      Z = new T.Vector3(0, 0, 1);
-    const pose = (t: number) => {
-      t = Math.min(duration, Math.max(0, t));
-      const spinLeft = left(t);
-      let roll = rollEnd + sense * spinLeft,
-        yaw = yawEnd + yawSwing * (0.25 + (spinLeft / total) * 0.75),
-        tilt = 0;
-      const p = new T.Vector3();
-      if (t < strikes[2]) {
-        const k = t < strikes[0] ? 0 : t < strikes[1] ? 1 : 2,
-          t0 = k ? strikes[k - 1] : 0,
-          tau = t - t0,
-          T0 = flights[k],
-          a = k ? hits[k - 1] : from,
-          b = hits[k];
-        // Across the ground it goes evenly; up and down as gravity says.
-        p.lerpVectors(a, b, tau / T0);
-        const y0 = k ? 0 : from.y,
-          vy = (0 - y0 + (G * T0 * T0) / 2) / T0;
-        p.y = y0 + vy * tau - (G * tau * tau) / 2;
-        // The stick also tips end over end a little in the air, less after each strike.
-        tilt = pitch * [1, 0.35, 0.08][k] * Math.sin((Math.PI * tau) / T0);
-      } else {
-        // The skid: slowing evenly to its place, rocking on its back with less swing each time.
-        const tau = t - strikes[2],
-          q = tau / skid,
-          slow = q * (2 - q);
-        p.lerpVectors(hits[2], to, slow);
-        p.y = 0;
-        roll += rock * Math.exp(-tau / 0.09) * Math.sin(tau * 38) * (1 - q);
-        yaw += yawSwing * 0.25 * (1 - slow);
-      }
-      // Never through the mat: the lowest edge, as it is turned and tipped, stays on it.
-      const ground = standOff(roll) * Math.cos(tilt) + (STICK.length / 2) * Math.abs(Math.sin(tilt)) + 0.002;
-      p.y = Math.max(p.y + ground, ground);
-      stick.position.copy(p);
-      qYaw.setFromAxisAngle(Y, yaw);
-      qPitch.setFromAxisAngle(Z, tilt);
-      qRoll.setFromAxisAngle(X, roll);
-      stick.quaternion.copy(qYaw).multiply(qPitch).multiply(qRoll);
-    };
-    pose(0);
-    return {
-      object: stick,
-      start,
-      duration: duration * 1000,
-      points: [to],
-      hop: 0,
-      contact: false,
-      motion: (ms) => pose(ms / 1000),
-      strikes: strikes.map((t, k) => ({ at: t * 1000, strength: [1, 0.6, 0.3][k] })),
-      heard: 0,
-    };
   }
   private placeSticks(flats: boolean[], tidy = false) {
     this.sticks.forEach((stick, i) => {
@@ -749,12 +641,14 @@ export class YutView {
     if (thrown || (!before && model.throwId > 0)) {
       this.scatter(model.pieces.length);
       this.sticks.forEach((stick, i) => {
-        const to = this.stickSpot(i),
-          toTurn = this.stickTurn(i, model.sticks[i]);
+        const to = this.stickSpot(i);
         if (quick || !thrown) {
           stick.position.copy(to);
-          stick.quaternion.copy(toTurn);
-        } else this.tweens.push(this.toss(stick, i, to, model.sticks[i], now + i * 40));
+          stick.quaternion.copy(this.stickTurn(i, model.sticks[i]));
+        } else this.tweens.push({
+          object: stick, start: now + i * 14, points: [to], hop: 0, contact: false,
+          ...toss(stick, i, to, this.stickYaw[i], model.sticks[i]),
+        });
       });
     } else if (model.throwId === 0 && (!before || before.throwId !== 0)) this.placeSticks(model.sticks, true);
     // Only the players at the table have pieces out.

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { leaveTable, selectGame } from "./library";
 
-test("the table fades in on its first frame, including quick play, unless motion is reduced", async ({ page, isMobile }, info) => {
+test("only a dedicated intro uses the first-frame cover, unless motion is reduced", async ({ page, isMobile }, info) => {
   test.setTimeout(150000);
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -27,7 +27,7 @@ test("the table fades in on its first frame, including quick play, unless motion
     await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready","true",{timeout:50000});
     await expect(page.locator(".table-reveal, dialog.entry[open]")).toHaveCount(0);
     await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
-    if (motion) {
+    if (motion && game === "오목") {
       const seen = (await fades())!.slice(count);
       // The fallback also fades if a slow software GPU misses its first-frame deadline.
       expect(seen).toHaveLength(1);
@@ -37,7 +37,10 @@ test("the table fades in on its first frame, including quick play, unless motion
       expect((await fades())!.length).toBe(count);
     }
     await expect(page.locator("main.game-layout")).toHaveCount(1);
-    if (game === "오목") await page.screenshot({path:info.outputPath("gomoku-table.png")});
+    if (game === "오목") {
+      await page.locator("[data-stone=black]").click({timeout:30000});
+      await page.screenshot({path:info.outputPath("gomoku-table.png")});
+    } else await expect(page.locator(".table-opening")).toHaveCount(0);
     await leaveTable(page);
   }
   expect(errors).toEqual([]);

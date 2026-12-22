@@ -197,12 +197,14 @@ const STRIPES: [number, number][] = [
  * A pin: a turned white body with two red stripes round its neck. The stripes are painted on a strip of canvas laid
  * along the profile, so they sit exactly at their heights.
  */
-export function pinParts(keep: Keep) {
+export function pinParts(keep: Keep, background = false) {
+  // Four neighbouring racks are only seen at a distance. Keep the same curved
+  // profile and painted neck, with fewer rings and sides for their 40 pins.
   const curve = new T.SplineCurve(PROFILE.map(([r, y]) => new T.Vector2(r, y))),
-    points = curve.getSpacedPoints(64);
+    points = curve.getSpacedPoints(background ? 20 : 40);
   points[0].set(0, 0);
   points[points.length - 1].set(0, PIN_H);
-  const geometry = keep(new T.LatheGeometry(points, 36));
+  const geometry = keep(new T.LatheGeometry(points, background ? 12 : 28));
   // Where each point of the profile lies, from 0 at the foot to 1 at the crown, as the lathe lays its picture.
   const { c, ctx } = canvas(8, 1024),
     heights = points.map((p) => p.y),
@@ -516,7 +518,7 @@ export function buildAlley(scene: T.Scene, keep: Keep): Alley {
   const lamp = glow(keep, "#fff6e0", 1.4);
   for (const k of [-2, -1, 0, 1]) for (let z = 0; z < 4; z++) add(new T.BoxGeometry(0.12, 0.04, 1.2), lamp, (k + 0.5) * PITCH, ROOF - 0.04, zOf(2 + z * 4), false);
   // The racks of the other lanes, as their pinsetters left them: an instanced set of pins.
-  const pin = pinParts(keep),
+  const pin = pinParts(keep, true),
     others = new T.InstancedMesh(pin.geometry, pin.material, 40),
     m = new T.Matrix4(),
     random = sequence(13);

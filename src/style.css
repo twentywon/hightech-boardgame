@@ -1733,15 +1733,6 @@ header, .library, dialog { font-synthesis: weight; }
 .yut-dot.p0 { background: #2f5fa8; }
 .yut-dot.p1 { background: #c23b2b; }
 #yut-throw { min-height: 54px; border-radius: 12px; font-size: 15px; font-weight: 600; }
-.yut-pending { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
-.yut-chip {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 13px;
-  font-weight: 700;
-}
 .yut-moves { display: grid; gap: 6px; }
 .yut-moves button {
   min-height: 46px;
@@ -3413,20 +3404,6 @@ dialog.net-lobby #net-room-code {
 }
 dialog.net-lobby .dialog-actions #net-start { width:auto;min-width:120px;margin:0 0 0 auto;background:#184c41;border-color:#184c41;color:white; }
 dialog.net-lobby .net-pin-card .net-problem { color:#ffe4b0;margin:0; }
-dialog.net-lobby .net-pin-form { margin:10px 0 0;display:grid;gap:6px; }
-dialog.net-lobby .net-pin-form label { color:var(--ink-soft);font-size:12px;font-weight:600; }
-dialog.net-lobby .net-pin-entry { display:flex;gap:10px; }
-dialog.net-lobby .net-pin-entry input { flex:1; }
-dialog.net-lobby #net-pin {
-  min-width:0;text-align:center;letter-spacing:.32em;padding:10px 0 10px .32em;color:#184c41;
-  background:#fffdf7;border-radius:12px;font:700 clamp(22px,6vw,30px)/1.2 var(--mono,monospace);
-}
-dialog.net-lobby #net-pin:focus { outline:2px solid #286652;outline-offset:-2px; }
-dialog.net-lobby #net-pin::placeholder { color:#aba491; }
-dialog.net-lobby #net-pin[aria-invalid=true] { border-color:#af482b; }
-dialog.net-lobby #net-pin-retry { padding-inline:20px;border-radius:12px; }
-dialog.net-lobby #net-pin-retry[hidden] { display:none; }
-dialog.net-lobby .net-pin-form:has([aria-invalid=true]) .net-pair-note { color:#a33a22; }
 @media (max-height:500px) and (min-width:640px) {
   dialog.setup-dialog.net-lobby:has(.net-members) { width:min(94vw,740px);max-width:min(94vw,740px); }
   dialog.net-lobby .net-members { display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px; }
@@ -3436,7 +3413,6 @@ dialog.net-lobby .net-pin-form:has([aria-invalid=true]) .net-pair-note { color:#
 @media (max-height:500px) {
   dialog.net-lobby .net-pin-card { grid-template-columns:auto auto;justify-content:center;gap:14px;align-items:center;padding:8px 14px; }
   dialog.net-lobby #net-room-code { font-size:30px; }
-  dialog.net-lobby #net-pin { font-size:22px; }
 }
 dialog.setup-dialog .net-new { display:grid;gap:10px; }
 dialog.setup-dialog .net-new p { margin:0; }
@@ -3449,14 +3425,6 @@ dialog.setup-dialog .net-new .net-leave { min-height:44px;border:1.5px solid var
 @media (max-height: 500px) {
   dialog.setup-dialog.net-lobby { width:min(96vw, 860px);padding:16px 20px; }
   dialog.net-lobby h2 { margin:4px 0 4px;font-size:19px; }
-  dialog.setup-dialog.net-lobby.net-join {
-    width:min(94vw,720px);max-width:min(94vw,720px);padding:12px 18px;
-  }
-  dialog.net-lobby.net-join .net-body { margin-block:3px;padding-block:0; }
-  dialog.net-lobby.net-join .dialog-actions { margin-top:6px;padding-top:0; }
-  dialog.net-lobby .net-pin-form { margin-top:4px;gap:4px; }
-  dialog.net-lobby #net-pin { padding-block:5px; }
-  dialog.net-lobby #net-pin-note { margin:0;min-height:0; }
   dialog.net-lobby .dialog-actions { margin-top:10px; }
   dialog.net-lobby .dialog-actions button { min-height:38px; }
   .game-layout .net-ask { top:40px;padding:8px 12px; }

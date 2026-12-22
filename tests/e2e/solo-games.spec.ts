@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
@@ -51,7 +52,7 @@ test("peg solitaire: a marble jumps into the middle, and the jump is taken back"
   // The game is entered through its stage window; the whole board is the first card.
   const cards = page.getByRole("dialog").locator(".stage-card");
   await expect(cards).toHaveCount(6);
-  await cards.filter({ hasText: "기본" }).click();
+  await startStage(cards.filter({ hasText: "기본" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await rest(page);
@@ -97,17 +98,20 @@ test("peg solitaire: the stage is chosen from pictures in the window it is enter
   await expect(dialog.locator(".stage-card")).toHaveCount(6);
   await expect(dialog.locator(".stage-card svg")).toHaveCount(6);
   await expect(dialog.locator(".stage-card").filter({ hasText: "십자가" })).toContainText("구슬 6개");
-  await dialog.locator(".stage-card").filter({ hasText: "십자가" }).click();
+  await startStage(dialog.locator(".stage-card").filter({ hasText: "십자가" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator("#turn")).toContainText("구슬 6개");
   // 새 게임 brings the same window; the stage being played is marked, and closing it keeps the game.
   await tableAction(page, "restart");
-  await expect(page.getByRole("dialog").locator(".stage-card.current")).toContainText("십자가");
-  await page.getByRole("dialog").getByRole("button", { name: "계속하기" }).click();
+  await expect(dialog.locator(".stage-card.current")).toContainText("십자가");
+  await dialog.locator(".stage-card").filter({ hasText: "다이아몬드" }).click();
+  await expect(dialog.locator(".stage-card.current")).toContainText("다이아몬드");
+  await dialog.getByRole("button", { name: "계속하기" }).click();
   await expect(page.locator("#turn")).toContainText("구슬 6개");
   await tableAction(page, "restart");
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "다이아몬드" }).click();
+  await expect(dialog.locator(".stage-card.current")).toContainText("십자가");
+  await startStage(dialog.locator(".stage-card").filter({ hasText: "다이아몬드" }));
   await expect(page.locator("#turn")).toContainText("구슬 24개", { timeout: 20000 });
   expect(errors).toEqual([]);
 });
@@ -205,7 +209,7 @@ test("falling blocks: the clock brings the piece down, a key drops it, and an op
   await tableAction(page, "restart");
   await expect(page.getByRole("dialog")).toContainText("레벨 선택");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(8);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "레벨 5" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "레벨 5" }));
   await expect(page.locator("#turn")).toContainText("레벨 5", { timeout: 20000 });
   expect(errors).toEqual([]);
 });
@@ -235,7 +239,7 @@ test("brick breaker: the ball is sent off and knocks a brick out", async ({ page
   const walls = page.getByRole("dialog").locator(".stage-card");
   await expect(walls).toHaveCount(10);
   await expect(page.getByRole("dialog").locator(".stage-card svg")).toHaveCount(10);
-  await walls.filter({ hasText: "7단계" }).click();
+  await startStage(walls.filter({ hasText: "7단계" }));
   await expect(page.locator("#turn")).toContainText("7/10단계", { timeout: 20000 });
   expect(errors).toEqual([]);
 });
@@ -261,7 +265,7 @@ test("marble shooting: the difficulty is asked on sitting down, and the panel hi
   // The difficulties are the cards of the window it is entered through.
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".stage-card")).toHaveCount(5);
-  await dialog.locator(".stage-card").filter({ hasText: "아주 쉬움" }).click();
+  await startStage(dialog.locator(".stage-card").filter({ hasText: "아주 쉬움" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await rest(page);
@@ -356,7 +360,7 @@ test("water pouring: the level is asked, pours are counted against the fewest, a
   };
   const errors = await sit(page, "물 나누기");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(5);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "쉬움" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "쉬움" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await rest(page);
@@ -414,7 +418,7 @@ test("river crossing: a wrong crossing is shown as a failure and taken back, and
   test.setTimeout(120000);
   const errors = await sit(page, "강 건너기");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(4);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "양과 늑대" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "양과 늑대" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await rest(page, puzzleSpeed);
@@ -516,7 +520,7 @@ test("tower of Hanoi: discs are chosen, a move is taken back, and the tower is m
   const errors = await sit(page, "하노이의 탑");
   // Six towers on three pegs and four on four pegs (tests/e2e/five-puzzles.spec.ts plays one of those).
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(10);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "원판 3개" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "원판 3개" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await rest(page);
   await expect(page.locator("#turn")).not.toContainText("최소");
@@ -571,7 +575,7 @@ test("lights on: a board laid at random is lit in the fewest presses", async ({ 
   const random = await seeded(page, 31),
     errors = await sit(page, "라이트아웃");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(5);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "4×4" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "4×4" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await rest(page);
   // A board was laid as the screen was set up; the card pressed in the window lays the second, the one chosen.
@@ -652,7 +656,7 @@ test("minesweeper: the first square is safe, a flag guards a mine, and the clear
   // 새 게임 offers the three fields.
   await tableAction(page, "restart");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(3);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "어려움" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "어려움" }));
   await expect(page.locator(".solo-stat").first()).toContainText("40");
   expect(errors).toEqual([]);
 });
@@ -747,7 +751,7 @@ test("meat grill: pieces are laid, turned, eaten and wrapped; nothing happens wh
   // 새 게임 offers the two kinds of meal; without a clock the time counts up.
   await tableAction(page, "restart");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(2);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "무제한" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "무제한" }));
   await expect(page.locator(".solo-stat").nth(1)).toContainText("지난 시간");
   await expect(figure(1)).toHaveText(/^0:0\d$/);
   await expect(figure(1)).not.toHaveText("0:00", { timeout: 20000 });
@@ -759,7 +763,7 @@ test("queens on the board: a puzzle laid at random is finished by setting the mi
   const random = await seeded(page, 47),
     errors = await sit(page, "체스판의 퀸");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(10);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "6×6 · 보통" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "6×6 · 보통" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await rest(page);
   // A puzzle was laid as the screen was set up; the card pressed in the window lays the second, the one chosen.
@@ -789,7 +793,7 @@ test("knight tour: a board laid at random is travelled square by square, and a w
   const random = await seeded(page, 53),
     errors = await sit(page, "나이트의 여행");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(10);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "4×4" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "4×4" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await rest(page);
   // A board was laid as the screen was set up; the card pressed in the window lays the second, the one chosen.
@@ -818,7 +822,7 @@ test("turning maze: the knobs and the arrow keys turn the dial, and the blocks a
   const random = await seeded(page, 59),
     errors = await sit(page, "회전 미로");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(5);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: "5×5" }).click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: "5×5" }));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await rest(page);
   // A maze was laid as the screen was set up; the card pressed in the window lays the second, the one chosen.
@@ -854,7 +858,7 @@ test("haunted mirrors: each square is tapped round to its monster and the puzzle
   const random = await seeded(page, 61),
     errors = await sit(page, "할로윈 퍼즐");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(5);
-  await page.getByRole("dialog").locator(".stage-card").first().click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await rest(page);
   // A puzzle was laid as the screen was set up; the card pressed in the window lays the second, the one chosen.
@@ -882,7 +886,7 @@ test("haunted mirrors: a monster is dragged from the row in front onto a square,
   test.skip(info.project.name === "mobile", "the mouse drags here");
   const random = await seeded(page, 67),
     errors = await sit(page, "할로윈 퍼즐");
-  await page.getByRole("dialog").locator(".stage-card").first().click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await rest(page);
   hauntRules.createGame(1, random);
@@ -932,7 +936,7 @@ test("building puzzle: each plot is tapped up to its height and the city is fini
   const random = await seeded(page, 71),
     errors = await sit(page, "빌딩 퍼즐");
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(5);
-  await page.getByRole("dialog").locator(".stage-card").first().click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await rest(page, puzzleSpeed);
   // A puzzle was laid as the screen was set up; the card pressed in the window lays the second, the one chosen.
@@ -959,7 +963,7 @@ test("building puzzle: a building is dragged from the row in front, raised by a 
   test.skip(info.project.name === "mobile", "the mouse drags here");
   const random = await seeded(page, 73),
     errors = await sit(page, "빌딩 퍼즐");
-  await page.getByRole("dialog").locator(".stage-card").first().click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await rest(page);
   cityRules.createGame(1, random);

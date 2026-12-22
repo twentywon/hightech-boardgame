@@ -1,3 +1,4 @@
+import { chooseStone } from "./table-start";
 import { expect, test } from "@playwright/test";
 import { leaveTable, selectGame } from "./library";
 
@@ -26,6 +27,7 @@ test("repeated entry and exit release inactive canvases and game layouts @alone"
   const samples = [];
   for (const name of ["오목", "2048", "프리셀", "오목", "2048", "프리셀", "오목", "2048"]) {
     if (await selectGame(page, name, "local")) await page.locator("dialog.entry button.primary").click();
+    if (name === "오목") await chooseStone(page);
     await expect(page.locator("#board canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
     await page.evaluate(() => {
       const w = window as Window & { inactive?: WeakRef<Element>[] };

@@ -8,10 +8,18 @@ beforeEach(() => { dial.mockReset(); });
 
 // Only the form and its listeners are needed to test late network responses.
 function entry() {
-  const input = { value: "", oninput: () => {}, blur() {}, setAttribute() {}, removeAttribute() {} };
+  const input = {
+    value: "", oninput: () => {}, blur() {}, addEventListener() {},
+    dispatchEvent() { this.oninput(); },
+    onpaste: (_e: { clipboardData: { getData: () => string }; preventDefault(): void }) => {},
+    setAttribute() {}, removeAttribute() {}, hasAttribute: () => false,
+  };
+  const keys = ["0", "2", "clear", "back"].map(digit => ({ dataset: { digit }, onclick() {} }));
+  const slots = Array.from({length: 4}, () => ({ textContent: "", classList: { toggle() {} } }));
   const retry = { hidden: true }, note = { textContent: "" };
   const form = {
-    isConnected: true,
+    isConnected: true, setAttribute() {}, removeAttribute() {},
+    querySelectorAll: (selector: string) => selector === "[data-digit]" ? keys : slots,
     querySelector: (selector: string) => selector === "#net-pin" ? input : selector === "#net-pin-retry" ? retry : note,
     onsubmit: (_event: { preventDefault(): void }) => {},
   };
@@ -19,7 +27,9 @@ function entry() {
   const close = bindOnline({ querySelector: () => form } as unknown as HTMLElement, joined)!;
   const type = (digits: string) => { input.value = digits; input.oninput(); };
   const submit = () => form.onsubmit({ preventDefault() {} });
-  return { type, submit, close, joined, retry, note };
+  const press = (digit: string) => keys.find(key => key.dataset.digit === digit)!.onclick();
+  const paste = (text: string) => input.onpaste({ clipboardData: { getData: () => text }, preventDefault() {} });
+  return { type, submit, close, joined, retry, note, press, paste, slots };
 }
 
 function connection() {
@@ -68,5 +78,20 @@ test("only a failed connection offers a manual retry", async () => {
   expect(box.retry.hidden).toBe(true);
   expect(dial.mock.calls[1][0]).toBe("1023");
   await next.finish();
+  expect(box.joined).toHaveBeenCalledOnce();
+});
+
+test("the keypad edits one shared code and a pasted invitation preserves leading zeros", async () => {
+  const box = entry(), first = connection();
+  box.press("0");
+  box.press("2");
+  box.press("back");
+  expect(box.slots.map(s => s.textContent)).toEqual(["0", "", "", ""]);
+  box.press("clear");
+  expect(box.slots.every(s => !s.textContent)).toBe(true);
+  expect(dial).not.toHaveBeenCalled();
+  box.paste("World Table Games 초대 코드 ００２７");
+  expect(dial.mock.calls[0][0]).toBe("0027");
+  await first.finish();
   expect(box.joined).toHaveBeenCalledOnce();
 });

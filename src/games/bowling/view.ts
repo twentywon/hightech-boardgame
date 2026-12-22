@@ -567,12 +567,8 @@ export class BowlingView extends TableView<State> {
   /** The throw, in step with the clock: the ball, the pins, the eye going after the ball, and what is heard. */
   private run(now: number) {
     const world = this.world!,
-      elapsed = (now - this.worldStart) / 1000;
-    // Briefly slow the impact, then glide back to real time. Only the playback clock changes:
-    // rules, replay and both players still solve exactly the same fixed steps.
-    while (world.struck < 0 && world.time + DT <= elapsed && !settled(world)) step(world);
-    const afterHit = world.struck < 0 ? 0 : clamp(elapsed - world.struck, 0, 0.9),
-      due = elapsed - 0.7 * afterHit * (1 - afterHit / 1.8);
+      due = (now - this.worldStart) / 1000;
+    // Keep the collision, sound and pin flight at the ball's real speed.
     while (world.time + DT <= due && !settled(world)) step(world);
     const ball = world.ball,
       mesh = this.balls[this.state?.last?.side ?? 0];

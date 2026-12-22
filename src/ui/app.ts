@@ -1,9 +1,10 @@
+import { pickStone } from "./stone-picker";
 import { beginTableVisit, handleOpeningKey, moveMenu } from "./menu-motion";
 import { escapeHtml } from "./text";
 import { bindCollection, collectionMarkup, playSheet, type Play } from "./collection";
 import { handheld } from "./soccer-room";
 import { settingsButton, personalSettings, dailyButton, bindProgress } from "./personal";
-import { setEntryMode } from "./progress";
+import { setEntryMode, trackStart } from "./progress";
 import { autoQuality } from "../engine/quality";
 import { mirrorStatus } from "./banner";
 import { RESULT_WINDOWS, dress, finale, resultArt } from "./chrome";
@@ -139,7 +140,6 @@ import {
   profiles,
   aiLevels, ONLINE_AI,
   type Difficulty,
-  type ColorChoice,
 } from "../games/gomoku/ai/difficulty";
 import { BoardView } from "../engine/board-view";
 import { Sound } from "../engine/sound";
@@ -287,8 +287,8 @@ const pointGames: Record<string, { config: PointConfig<any>; options: PointOptio
 };
 let chessOptions = { difficulty: "normal", color: "white" } as import("../core/ai").AIOptions;
 const ai = new AIClient();
-/** Whether a stone may make two open threes at once (삼삼); kept for this page only. */
-let allowDoubleThree = true;
+/** Offline play waits for a colour choice on the board before the first turn. */
+let pickingStone = false;
 /** Why the last point chosen was refused, shown until the next choice. */
 let refusal = "";
 const tally = (t: Tally) => `${t.win}승 ${t.loss}패 ${t.draw}무`;
@@ -305,8 +305,7 @@ const isAITurn = () => (wifi ? gomokuRoom.computer(state) : mode === "ai" && sta
 const gomokuRoom: NetTable<typeof state> = new NetTable<typeof state>({
   net: gomokuNet,
   title: "오목",
-  // 삼삼 is the host's choice.
-  options: () => ({ noDoubleThree: !allowDoubleThree }),
+  options: () => ({ noDoubleThree: false }),
   begin(next, fresh) {
     wifi = true;
     mode = "local";
@@ -352,7 +351,7 @@ function newMatch() {
           ? 1
           : 2
         : 1;
-  state = createGame(!allowDoubleThree);
+  state = createGame();
   lockedUntil = 0;
   refusal = "";
 }
@@ -365,7 +364,7 @@ function difficultyOptions(selected: Difficulty) {
     .join("");
 }
 function aiForm() {
-  return `<div id="ai-options" class="ai-options" ${mode === "ai" ? "" : "hidden"}><label>AI 난이도<select id="ai-difficulty">${difficultyOptions(aiOptions.difficulty)}</select></label><label>플레이어 색상<select id="ai-color"><option value="black" ${aiOptions.color === "black" ? "selected" : ""}>흑돌</option><option value="white" ${aiOptions.color === "white" ? "selected" : ""}>백돌</option><option value="random" ${aiOptions.color === "random" ? "selected" : ""}>무작위</option></select></label></div>`;
+  return `<div id="ai-options" class="ai-options" ${mode === "ai" ? "" : "hidden"}><label>AI 난이도<select id="ai-difficulty">${difficultyOptions(aiOptions.difficulty)}</select></label></div>`;
 }
 const sound = new Sound();
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -391,6 +390,7 @@ function clear() {
   view?.dispose();
   view = null;
   candidate = null;
+  pickingStone = false;
   aiError = "";
   resultPending = false;
 }
@@ -504,19 +504,18 @@ type GameSelection =
   | "territory"
   | null;
 function gomokuSetup() {
-  return `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 01 — STRATEGY</span><h2>오목 <span>Gomoku</span></h2><div class="game-meta">2인 · 약 10분 · 전략 보드게임</div><div class="mode-select"><label><input type="radio" name="mode" value="ai" ${mode === "ai" && !wantWifi ? "checked" : ""}> AI 대전</label><label><input type="radio" name="mode" value="local" ${mode === "local" && !wantWifi ? "checked" : ""}> 로컬 멀티</label><label><input type="radio" name="mode" value="net" ${wantWifi ? "checked" : ""}> 온라인 방 만들기</label></div>${aiForm()}<label class="rule-option"><input type="checkbox" id="allow-33" ${allowDoubleThree ? "checked" : ""}> 삼삼(3-3) 허용</label><button class="primary" id="start">테이블에 앉기 <span>↗</span></button></div><div class="feature-art" role="img" aria-label="나무 오목판 미리보기"><div class="mini-board"><div class="mini-grid">${[35, 36, 37, 48, 49, 61, 62, 73].map((n, i) => `<i style="--r:${Math.floor(n / 11)};--c:${n % 11}" class="${i % 2 ? "white" : "black"}"></i>`).join("")}</div></div><span>한 수에 담긴 작은 여행</span></div></section>`;
+  return `<section class="featured"><div class="feature-copy"><span class="game-number">NO. 01 — STRATEGY</span><h2>오목 <span>Gomoku</span></h2><div class="game-meta">2인 · 약 10분 · 전략 보드게임</div><div class="mode-select"><label><input type="radio" name="mode" value="ai" ${mode === "ai" && !wantWifi ? "checked" : ""}> AI 대전</label><label><input type="radio" name="mode" value="local" ${mode === "local" && !wantWifi ? "checked" : ""}> 로컬 멀티</label><label><input type="radio" name="mode" value="net" ${wantWifi ? "checked" : ""}> 온라인 방 만들기</label></div>${aiForm()}<button class="primary" id="start">테이블에 앉기 <span>↗</span></button></div><div class="feature-art" role="img" aria-label="나무 오목판 미리보기"><div class="mini-board"><div class="mini-grid">${[35, 36, 37, 48, 49, 61, 62, 73].map((n, i) => `<i style="--r:${Math.floor(n / 11)};--c:${n % 11}" class="${i % 2 ? "white" : "black"}"></i>`).join("")}</div></div><span>한 수에 담긴 작은 여행</span></div></section>`;
 }
 /** Wires the gomoku setup panel, in the collection or in the new-game dialog. */
 function bindGomokuSetup() {
   const rememberAI = () => {
     aiOptions = {
       difficulty: $<HTMLSelectElement>("ai-difficulty").value as Difficulty,
-      color: $<HTMLSelectElement>("ai-color").value as ColorChoice,
+      color: aiOptions.color,
     };
     setAIOptions(aiOptions);
   };
   $("ai-difficulty").onchange = rememberAI;
-  $("ai-color").onchange = rememberAI;
   const arrange = (chosen: string) => {
     $("ai-options").hidden = chosen !== "ai";
   };
@@ -526,7 +525,6 @@ function bindGomokuSetup() {
   );
   $("start").onclick = () => {
     const chosen = document.querySelector<HTMLInputElement>("input[name=mode]:checked")!.value;
-    allowDoubleThree = $<HTMLInputElement>("allow-33").checked;
     wantWifi = chosen === "net";
     // Online the room's window comes first; the game begins when the host starts it.
     if (wantWifi) return gomokuRoom.open();
@@ -534,7 +532,7 @@ function bindGomokuSetup() {
     wifi = false;
     mode = chosen as Mode;
     newMatch();
-    game();
+    game(true);
   };
 }
 /** The new-game dialog: the same panel as in the collection. */
@@ -594,18 +592,6 @@ function enter(id: GameId, sheet?: HTMLDialogElement, play?: Play) {
       app.querySelector("main.library")?.replaceWith(roomBackdrop(shot));
     }
   }, true);
-  const start = onlyStart(panel);
-  if (start) {
-    panel.hidden = true;
-    moveMenu(() => {
-      if (!panel.isConnected || (sheet && !sheet.open)) return;
-      sheet?.close();
-      sheet?.remove();
-      start.click();
-      panel.remove();
-    }, "launch");
-    return;
-  }
   const rules = id === "gomoku" ? showRules : (tableController ?? spider ?? patience)?.rules;
   openSheet(sheet ?? playSheet(id, leave), panel, rules);
 }
@@ -623,12 +609,6 @@ function roomBackdrop(shot?: string) {
   return backdrop;
 }
 
-/** Skip a form only when Start is its sole available action, including for single-player games. */
-function onlyStart(panel: HTMLElement) {
-  const actions = Array.from(panel.querySelectorAll<HTMLElement>("button:enabled, input:enabled, select:enabled, textarea:enabled"))
-    .filter(control => !control.closest(".mode-select, [hidden]") && !control.matches('input[type="hidden"]'));
-  return actions.length === 1 && actions[0].matches("button.primary") ? actions[0] : null;
-}
 /** Open the host’s online room directly from the collection. */
 function joinRoom(plan: OnlineJoin) {
   menu(plan.game as Exclude<GameSelection, null>);
@@ -793,17 +773,26 @@ function menu(selected: GameSelection = null, play?: Play) {
   }
   if (selected === "gomoku") bindGomokuSetup();
 }
-function game() {
+function game(askColor = false) {
   clear();
+  pickingStone = askColor;
+  const playerName = (stone: Player) => {
+    if (wifi) return gomokuRoom.who(stone - 1);
+    if (pickingStone) return "";
+    if (mode === "local") return human === stone ? "플레이어 1" : "플레이어 2";
+    return human === stone ? "나" : `컴퓨터 · ${profiles[difficulty].label}`;
+  };
   app.innerHTML =
     header() +
-    `<main class="game-layout"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>오목 <small>GOMOKU</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE GOMOKU TABLE</span><span>15 × 15 · ${state.noDoubleThree ? "삼삼 금지" : "삼삼 허용"}</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar"><div id="turn" role="status" aria-live="polite"></div><div class="player"><i class="stone black"></i><span>흑돌<small>${wifi ? escapeHtml(gomokuRoom.who(0)) : mode === "ai" ? (human === 1 ? "나" : `컴퓨터 · ${profiles[difficulty].label}`) : "플레이어 1"}</small></span><b>선공</b></div><div class="player"><i class="stone white"></i><span>백돌<small>${wifi ? escapeHtml(gomokuRoom.who(1)) : mode === "ai" ? (human === 2 ? "나" : `컴퓨터 · ${profiles[difficulty].label}`) : "플레이어 2"}</small></span></div><p class="hint">가로, 세로, 대각선으로<br>다섯 개의 돌을 먼저 연결하세요.</p><div class="assist"><button id="undo">무르기</button></div><p class="input-help">마우스: 교차점을 클릭하여 착수<br>터치: 교차점을 누르면 바로 착수<br>키보드: 방향키로 선택, Enter로 착수</p></aside></div></main>`;
+    `<main class="game-layout"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>오목 <small>GOMOKU</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE GOMOKU TABLE</span><span>15 × 15 · ${state.noDoubleThree ? "삼삼 금지" : "삼삼 허용"}</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar"><div id="turn" role="status" aria-live="polite"></div><div class="player"><i class="stone black"></i><span>흑돌<small>${escapeHtml(playerName(1))}</small></span><b>선공</b></div><div class="player"><i class="stone white"></i><span>백돌<small>${escapeHtml(playerName(2))}</small></span></div><p class="hint">가로, 세로, 대각선으로<br>다섯 개의 돌을 먼저 연결하세요.</p><div class="assist"><button id="undo">무르기</button></div><p class="input-help">마우스: 교차점을 클릭하여 착수<br>터치: 교차점을 누르면 바로 착수<br>키보드: 방향키로 선택, Enter로 착수</p></aside></div></main>`;
   bindHeader();
   $("back").onclick = leave;
   $("rules").onclick = showRules;
-  const options = aiOptions;
+  const table = $("board").closest<HTMLElement>("main")!;
+  if (askColor && document.documentElement.dataset.capture !== "1") table.dataset.pickStone = "";
+  let firstPlayer = human;
   dress(fillGomokuSetup, () => {
-    aiOptions = options;
+    aiOptions = { difficulty, color: firstPlayer === 1 ? "black" : "white" };
     newMatch();
     game();
   });
@@ -860,6 +849,27 @@ function game() {
     $("board").innerHTML =
       '<div class="webgl-error"><h2>3D 화면을 시작할 수 없습니다</h2><p>WebGL을 지원하는 최신 브라우저에서 하드웨어 가속을 켜고 다시 시도해 주세요.</p></div>';
   }
+  if (pickingStone && view && document.documentElement.dataset.capture !== "1") {
+    $<HTMLButtonElement>("undo").disabled = true;
+    pickStone(table, mode === "local", color => {
+      delete table.dataset.pickStone;
+      trackStart(table, "gomoku");
+      pickingStone = false;
+      firstPlayer = human = color === "black" ? 1 : 2;
+      if (mode === "ai") {
+        aiOptions = { difficulty, color };
+        setAIOptions(aiOptions);
+      }
+      document.querySelectorAll(".game-sidebar .player small").forEach((label, i) => {
+        label.textContent = playerName(i === 0 ? 1 : 2);
+      });
+      update();
+      view?.renderer.domElement.focus({ preventScroll: true });
+      scheduleAI();
+    }, leave);
+    return;
+  }
+  pickingStone = false;
   update();
   scheduleAI();
   if (state.winner) {
@@ -869,6 +879,7 @@ function game() {
 }
 function canPlay() {
   return (
+    !pickingStone &&
     view !== null &&
     !view.moving &&
     state.winner === null &&
@@ -948,7 +959,7 @@ function takeBack() {
   scheduleAI();
 }
 function scheduleAI() {
-  if (!isAITurn() || state.winner || !view) return;
+  if (pickingStone || !isAITurn() || state.winner || !view) return;
   const generation = sessionGeneration,
     snapshot = state;
   timer = setTimeout(async () => {
@@ -973,7 +984,7 @@ function scheduleAI() {
       const submit = () => {
         if (generation !== sessionGeneration || state !== snapshot || !view)
           return;
-        // The AI may think during the introduction, but its first stone
+        // The online AI may think during the introduction, but its first stone
         // should land in full view, even after a slow initial render.
         if (document.querySelector("dialog[open], .table-reveal[data-kind], .table-opening[data-scene]") || view.moving) {
           timer = setTimeout(submit, 100);
@@ -1022,6 +1033,7 @@ window.addEventListener("pageshow", (event) => {
 });
 
 function update() {
+  if (pickingStone) return;
     // The status is read on the table itself: the panel's copy is not shown.
     mirrorStatus();
   if (!document.getElementById("turn")) return;
@@ -1073,7 +1085,7 @@ function showResult() {
 function showRules() {
   guideDialog(
     "다섯 개를 연결하세요",
-    `<h3>기본 규칙</h3><ol><li>15×15 판의 <b>선이 만나는 점</b>에 돌을 놓습니다.</li><li><b>흑돌이 먼저</b> 두고, 한 번에 하나씩 번갈아 둡니다.</li><li>한 번 놓은 돌은 옮기거나 들어낼 수 없습니다.</li><li>가로·세로·대각선 중 한 방향으로 <b>자기 돌 5개 이상</b>을 먼저 이으면 이깁니다. 6개 이상(장목)도 승리로 칩니다.</li><li>225곳이 모두 찰 때까지 승부가 나지 않으면 무승부입니다.</li></ol><h3>알아 둘 모양</h3><dl class="piece-moves"><dt>열린 삼</dt><dd>양쪽이 비어 있는 세 돌. 한 수 더 두면 열린 사가 됩니다. 상대는 지금 막아야 합니다.</dd><dt>닫힌 삼</dt><dd>한쪽이 막힌 세 돌. 당장 위협은 아닙니다.</dd><dt>열린 사</dt><dd>양쪽이 비어 있는 네 돌. 양쪽을 다 막을 수 없어 사실상 승리입니다.</dd><dt>닫힌 사</dt><dd>한쪽이 막힌 네 돌. 상대가 남은 한쪽을 바로 막아야 합니다.</dd><dt>띈 삼·띈 사</dt><dd>사이에 한 칸이 빈 삼·사. 붙어 있는 모양과 같은 위협입니다.</dd></dl><h3>삼삼(3-3) 규칙</h3><dl class="piece-moves"><dt>삼삼이란</dt><dd>돌 하나로 열린 삼을 <b>한 번에 두 개</b> 만드는 수입니다.</dd><dt>설정</dt><dd>새 게임 창의 "삼삼(3-3) 허용"에서 고릅니다. 기본은 허용입니다.</dd><dt>금지로 두면</dt><dd>흑·백 모두 삼삼 자리에 둘 수 없습니다.<br>그 수로 다섯이 완성되면 둘 수 있습니다.<br>한쪽이 막힌 삼은 세지 않습니다.<br>금지 자리를 누르면 "삼삼 금지 자리입니다"라고 안내하고 돌은 놓이지 않습니다.<br>컴퓨터도 그 자리에 두지 않습니다.</dd><dt>사삼·사사</dt><dd>사와 삼을 함께 만드는 수(사삼)와 사사는 제한하지 않습니다.</dd></dl><h3>처음이라면</h3><ul><li>첫 수는 가운데(H8) 근처에 두는 것이 좋습니다.</li><li>상대의 <b>열린 삼</b>과 <b>사</b>는 보이는 즉시 막습니다.</li><li>내 돌은 한 줄로만 늘리지 말고, 두 방향으로 동시에 이어지게 둡니다.</li><li>사와 삼을 한 번에 만드는 수(사삼)는 막기 어려운 결정타입니다.</li></ul><h3>조작</h3><dl class="piece-moves"><dt>마우스</dt><dd>교차점을 클릭하면 바로 착수</dd><dt>터치</dt><dd>교차점을 누르면 바로 착수</dd><dt>키보드</dt><dd>방향키로 자리 이동, Enter로 착수</dd></dl><p>돌이 놓이는 동안과 시점이 바뀌는 동안에는 착수할 수 없습니다.</p><h3>버튼</h3><dl class="piece-moves"><dt>무르기</dt><dd>직전 수를 되돌립니다. AI 대전에서는 컴퓨터의 응수까지 되돌려 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다.</dd><dt>새 게임</dt><dd>설정 창이 뜹니다. 대전 방식·난이도·색상·삼삼 허용을 고르고 새로 시작합니다. "계속하기"를 누르면 하던 대국으로 돌아갑니다.</dd></dl><h3>AI 대전</h3><ul><li>난이도는 쉬움·보통·어려움 세 단계입니다.</li><li>색상은 흑돌(선공)·백돌·무작위 중에서 고릅니다.</li><li>난이도별 승·패·무 전적이 이 기기에 기록됩니다.</li><li>대국 자체는 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.</li></ul>`,
+    `<h3>기본 규칙</h3><ol><li>15×15 판의 <b>선이 만나는 점</b>에 돌을 놓습니다.</li><li><b>흑돌이 먼저</b> 두고, 한 번에 하나씩 번갈아 둡니다.</li><li>한 번 놓은 돌은 옮기거나 들어낼 수 없습니다.</li><li>가로·세로·대각선 중 한 방향으로 <b>자기 돌 5개 이상</b>을 먼저 이으면 이깁니다. 6개 이상(장목)도 승리로 칩니다.</li><li>225곳이 모두 찰 때까지 승부가 나지 않으면 무승부입니다.</li></ol><h3>알아 둘 모양</h3><dl class="piece-moves"><dt>열린 삼</dt><dd>양쪽이 비어 있는 세 돌. 한 수 더 두면 열린 사가 됩니다. 상대는 지금 막아야 합니다.</dd><dt>닫힌 삼</dt><dd>한쪽이 막힌 세 돌. 당장 위협은 아닙니다.</dd><dt>열린 사</dt><dd>양쪽이 비어 있는 네 돌. 양쪽을 다 막을 수 없어 사실상 승리입니다.</dd><dt>닫힌 사</dt><dd>한쪽이 막힌 네 돌. 상대가 남은 한쪽을 바로 막아야 합니다.</dd><dt>띈 삼·띈 사</dt><dd>사이에 한 칸이 빈 삼·사. 붙어 있는 모양과 같은 위협입니다.</dd></dl><h3>삼삼(3-3) 규칙</h3><dl class="piece-moves"><dt>삼삼이란</dt><dd>돌 하나로 열린 삼을 <b>한 번에 두 개</b> 만드는 수입니다.</dd><dt>허용 여부</dt><dd>이 게임에서는 삼삼을 허용합니다.</dd><dt>사삼·사사</dt><dd>사와 삼을 함께 만드는 수(사삼)와 사사는 제한하지 않습니다.</dd></dl><h3>처음이라면</h3><ul><li>첫 수는 가운데(H8) 근처에 두는 것이 좋습니다.</li><li>상대의 <b>열린 삼</b>과 <b>사</b>는 보이는 즉시 막습니다.</li><li>내 돌은 한 줄로만 늘리지 말고, 두 방향으로 동시에 이어지게 둡니다.</li><li>사와 삼을 한 번에 만드는 수(사삼)는 막기 어려운 결정타입니다.</li></ul><h3>조작</h3><dl class="piece-moves"><dt>마우스</dt><dd>교차점을 클릭하면 바로 착수</dd><dt>터치</dt><dd>교차점을 누르면 바로 착수</dd><dt>키보드</dt><dd>방향키로 자리 이동, Enter로 착수</dd></dl><p>돌이 놓이는 동안과 시점이 바뀌는 동안에는 착수할 수 없습니다.</p><h3>버튼</h3><dl class="piece-moves"><dt>무르기</dt><dd>직전 수를 되돌립니다. AI 대전에서는 컴퓨터의 응수까지 되돌려 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다.</dd><dt>새 게임</dt><dd>설정 창이 뜹니다. 대전 방식과 AI 난이도를 고르고, 게임판에서 돌을 선택합니다. "계속하기"를 누르면 하던 대국으로 돌아갑니다.</dd></dl><h3>AI 대전</h3><ul><li>난이도는 쉬움·보통·어려움 세 단계입니다.</li><li>게임판에서 흑돌(선공) 또는 백돌(후공)을 고릅니다.</li><li>난이도별 승·패·무 전적이 이 기기에 기록됩니다.</li><li>대국 자체는 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.</li></ul>`,
   );
 }
 window.addEventListener("keydown", handleOpeningKey, true);

@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { fastClock, selectGame } from "./library";
 
@@ -162,8 +163,7 @@ test("fishing at sea: its stage card lays the sea from a boat, its day goes by t
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "낚시");
-  await page.locator('.stage-card[data-stage="sea"]').click();
-  if (await page.locator(".game-stage button.primary").isVisible().catch(() => false)) await page.locator(".game-stage button.primary").click();
+  await startStage(page.locator('.stage-card[data-stage="sea"]'));
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(canvas(page)).toHaveAttribute("data-sea", "1");
   await angler(page);

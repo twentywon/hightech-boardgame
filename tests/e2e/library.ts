@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Choose a mode and return whether the game offers additional settings. */
-export async function selectGame(page: Page, name = "오목", mode: "ai" | "local" | "net" = "ai") {
+/** Choose a mode and return the open setup dialog before the player presses Start. */
+export async function chooseSetup(page: Page, name = "오목", mode: "ai" | "local" | "net" = "ai") {
   if (await page.locator("main.game-layout, main.entry-backdrop, dialog.entry[open]").count())
     await page.evaluate(() => {
       const leave = document.querySelector<HTMLButtonElement>("dialog.entry[open] #setup-cancel, dialog.net-lobby[open] #net-cancel");
@@ -24,7 +24,18 @@ export async function selectGame(page: Page, name = "오목", mode: "ai" | "loca
     return !document.documentElement.dataset.menuMotion && (!dialog ||
       dialog.getAnimations({ subtree: true }).every(animation => animation.playState === "finished"));
   });
-  return entry.isVisible();
+  await expect(entry).toBeVisible();
+  await expect(entry.locator("button.primary")).toBeVisible();
+  return entry;
+}
+
+/** Most play tests have no choices to make when only the Start action is present. */
+export async function selectGame(page: Page, name = "오목", mode: "ai" | "local" | "net" = "ai") {
+  const entry = await chooseSetup(page, name, mode);
+  if (name === "오목" || !await entry.evaluate(el => el.classList.contains("confirm-only"))) return true;
+  await entry.locator("button.primary").click();
+  await expect(entry).toHaveCount(0, { timeout: 30000 });
+  return false;
 }
 
 /**

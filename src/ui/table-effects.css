@@ -1,3 +1,4 @@
+@import "./openings/reversi.css";
 @import "./openings/gomoku.css";
 @import "./openings/yacht.css";
 @import "./openings/bowling.css";
@@ -79,12 +80,9 @@
   60% { box-shadow:-.5em 0 #91ebc55e,.5em -.18em currentColor; background:#91ebc55e; }
 }
 
-.game-layout:has(#board canvas[data-ready=true]) .table-reveal:not([data-kind]) { pointer-events:none; }
-/* A quick flourish as the first frame fades in, independent of the clock and hit tests. */
 .table-opening {
   position:fixed; inset:0; z-index:1001; pointer-events:none; display:flex;
   justify-content:center; align-items:center; gap:.12em; overflow:hidden;
-  font-size:clamp(32px,8vmin,70px); animation:table-intro .59s ease-out both;
 }
 .game-layout:is([data-menu-paused],:has(.webgl-error)) .table-opening { display:none; }
 /* Artwork leaves before the background. This keeps two boards from showing
@@ -109,75 +107,4 @@
   0%,93% { pointer-events:auto; }
   93.01%,100% { pointer-events:none; }
 }
-.table-opening i {
-  position:relative; display:block; width:1em; height:1em; border-radius:50%; box-sizing:border-box;
-  background:radial-gradient(circle at 32% 18%,#fff,#fff8e8 38%,#d4c5ad 86%);
-  box-shadow:inset 0 -.09em .06em #4327003d,0 .12em .15em #10201b45;
-  animation:piece-land .35s calc(.05s * var(--i)) ease-in both;
-}
-.table-opening[data-kind="stones"] i:nth-child(odd) {
-  background:radial-gradient(circle at 32% 18%,#8d9899,#293239 30%,#13171a 80%);
-}
-.table-opening[data-kind="sticks"] i {
-  height:2.2em; width:.45em; border-radius:.12em;
-  background:linear-gradient(90deg,#ac693b,#f8ca84 25%,#ebaa62 55%,#803f23);
-  rotate:calc(var(--i) * 9deg - 14deg);
-}
-.table-opening[data-kind="sticks"] i:nth-child(odd) {
-  background:repeating-linear-gradient(#b8753a 0 4%,#fff0c3 4% 33.33%);
-}
-.table-opening[data-kind="cards"] { gap:0; }
-.table-opening[data-kind="cards"] i {
-  width:1.2em; height:1.7em; margin:0 -.25em; border-radius:.14em; border:.07em solid #fffef0;
-  background:repeating-linear-gradient(45deg,#ffffff21 0 1px,transparent 1px 5px),
-    repeating-linear-gradient(-45deg,#ffffff21 0 1px,transparent 1px 5px),#206a5d;
-  transform-origin:center 128%; animation-name:deal-out; animation-timing-function:cubic-bezier(.2,.75,.28,1.1);
-}
-.table-opening[data-kind="cards"] i::after {
-  content:""; position:absolute; inset:.1em; border:.028em solid #f9dfab; border-radius:.06em;
-}
-.table-opening[data-kind="dice"] i {
-  border-radius:.22em; animation-name:die-roll; rotate:calc(25deg * var(--i) - 19deg);
-}
-.table-opening[data-kind="dice"] i::after {
-  content:""; position:absolute; width:.17em; height:.17em; left:.415em; top:.375em; border-radius:50%;
-  background:#c53126;
-}
-.table-opening[data-kind="dice"] i:nth-child(2)::after {
-  background:#19232d; box-shadow:.21em -.21em #19232d,-.21em .21em #19232d;
-}
-.table-opening[data-kind="dice"] i:last-child::after {
-  background:#19232d; box-shadow:.21em -.21em #19232d,-.21em .21em #19232d,.21em .21em #19232d,-.21em -.21em #19232d;
-}
-.table-opening[data-kind="sprint"] i {
-  border-radius:0; clip-path:polygon(0 0,55% 0,100% 50%,55% 100%,0 100%,45% 50%);
-  animation-name:run-by; animation-timing-function:ease-out;
-}
-.table-opening[data-kind="tiles"] i { border-radius:.2em; animation-name:join-tiles; }
-.table-opening:is([data-kind="sprint"],[data-kind="tiles"]) i:nth-child(2) { background:#fbbf4a; }
-.table-opening:is([data-kind="sprint"],[data-kind="tiles"]) i:last-child { background:#63dcbd; }
-.table-opening[data-kind="coins"] i {
-  border:.075em solid #ffda6f; animation-name:coin-turn; background:linear-gradient(135deg,#fff8bc,#f3a122 77%);
-}
-.table-opening[data-kind="coins"] i::after {
-  content:""; position:absolute; inset:.2em; border:.055em solid #d28616; transform:rotate(45deg); border-radius:.09em;
-}
-@keyframes table-intro { 0%,100% { opacity:0; } 18%,67% { opacity:1; } }
-@keyframes piece-land {
-  from { transform:translateY(-2em); opacity:0; }
-  60%,100% { transform:translateY(0); opacity:1; }
-  78% { transform:translateY(-.23em); }
-}
-@keyframes deal-out {
-  from { transform:translateX(calc((1 - var(--i)) * .72em)) rotate(-25deg); }
-  to { transform:rotate(calc((var(--i) - 1) * 19deg)); }
-}
-@keyframes die-roll {
-  from { transform:translate(-.6em,-1.7em) rotate(-170deg); }
-  64% { transform:translateY(0) rotate(-32deg); }
-  78% { transform:translateY(-.26em) rotate(-15deg); }
-}
-@keyframes coin-turn { from { transform:translateY(-1.4em) rotateY(-280deg); } }
-@keyframes run-by { from { transform:translateX(-4em); opacity:0; } }
-@keyframes join-tiles { from { transform:translate(calc((var(--i) - 1) * 1.5em),-.75em) rotate(45deg); } }
 @media (prefers-reduced-motion:reduce) { .table-opening { display:none; } }

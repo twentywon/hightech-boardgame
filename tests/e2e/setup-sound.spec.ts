@@ -47,7 +47,8 @@ test("game settings sound follows effects and plays only once per game selection
   await expect(entry).toHaveAttribute("data-play", "ai");
   await press(entry.locator('.mode-choices [data-play="local"]'));
   await expect(entry).toHaveAttribute("data-play", "local");
-  await expect(entry.locator(".rule-option")).toBeVisible();
+  await expect(entry.locator(".rule-option, #ai-color")).toHaveCount(0);
+  await expect(entry.locator("button.primary")).toBeVisible();
   expect(await entry.evaluate((dialog, first) => dialog === first, original)).toBe(true);
   await press(entry.locator("#setup-cancel"));
   await expect(entry).toHaveCount(0);
@@ -64,8 +65,10 @@ test("game settings sound follows effects and plays only once per game selection
   await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
   await page.screenshot({ path: info.outputPath("setup-solo.png"), animations: "disabled" });
   expect((await tones()) - beforeSolo).toBe(after - before);
-  // Selecting a difficulty on the mole machine starts that round immediately.
   await press(entry.locator('.stage-card[data-stage="2"]'));
+  await expect(entry.locator(".stage-card.current")).toHaveAttribute("data-stage", "2");
+  await expect(page.locator("#board")).toHaveCount(0);
+  await press(entry.locator("button.primary"));
   await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   await leaveTable(page);
   await expect(page.locator("main.library")).toHaveAttribute("data-view", "grid");

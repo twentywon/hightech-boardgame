@@ -1,3 +1,4 @@
+import "./yut.css";
 import { escapeHtml as escape } from "./text";
 import { ONLINE_AI, playingLevel, type AILevel } from "../core/ai";
 import { levelField } from "./ai-level";
@@ -91,6 +92,7 @@ export function mountYut(
     }, ms);
     timers.add(timer);
   };
+  const clearThrow = () => $("yut-cast")?.remove();
   const wifi = () => mode === "net" && !!played;
   /** Online: whether this device throws now (its seat's turn, nothing on the way). */
   const mineNow = () => !!played && net.mine(played);
@@ -116,6 +118,7 @@ export function mountYut(
         return;
       }
       // Rebuilt from the room's list (a return): laid at once.
+      clearThrow();
       generation++;
       thinking = false;
       timers.forEach(clearTimeout);
@@ -209,7 +212,7 @@ export function mountYut(
       `<li id="yut-side-${p}"><i class="yut-dot p${sideOf(p)}"></i><b>${escape(who(p))}</b><span id="yut-count-${p}"></span></li>`;
     root.innerHTML =
       nav.header() +
-      `<main class="game-layout yacht-game yut-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>윷놀이 <small>YUT NORI</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE YARD</span><span>말 4개 · 윷가락 4개</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar yd-sidebar yut-sidebar"><div id="turn" role="status" aria-live="polite"></div><ul class="yut-sides">${state.pieces.map((_, p) => side(p)).join("")}</ul><div class="yd-controls"><button id="yut-throw" class="primary sr-only">윷 던지기</button><div id="yut-pending" class="yut-pending" aria-label="쓸 수 있는 윷패"></div><div id="yut-moves" class="yut-moves tap-only" role="group" aria-label="옮길 수 있는 말"></div><p id="yut-note" class="input-help"></p></div><div id="yut-result" class="yd-result" hidden><p id="yut-final"></p><button id="yut-again" class="primary">다시 플레이</button></div></aside></div></main>`;
+      `<main class="game-layout yacht-game yut-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>윷놀이 <small>YUT NORI</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE YARD</span><span>말 4개 · 윷가락 4개</span></div><div id="board"></div><span id="yut-pending" class="sr-text" aria-label="쓸 수 있는 윷패"></span><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar yd-sidebar yut-sidebar"><div id="turn" role="status" aria-live="polite"></div><ul class="yut-sides">${state.pieces.map((_, p) => side(p)).join("")}</ul><div class="yd-controls"><button id="yut-throw" class="primary sr-only">윷 던지기</button><div id="yut-moves" class="yut-moves tap-only" role="group" aria-label="옮길 수 있는 말"></div><p id="yut-note" class="input-help"></p></div><div id="yut-result" class="yd-result" hidden><p id="yut-final"></p><button id="yut-again" class="primary">다시 플레이</button></div></aside></div></main>`;
     nav.bindHeader();
     $("back").onclick = nav.back;
     $("rules").onclick = rules;
@@ -245,6 +248,7 @@ export function mountYut(
     performance.now() < lockedUntil ||
     !!document.querySelector("dialog[open]");
   function apply(next: State) {
+    clearThrow();
     if (next.throwId !== state.throwId) sound.sticks();
     // A piece sent home is worth a cheer; online 잡혔다! where it was one of mine.
     const me = myPlayer(),
@@ -293,6 +297,7 @@ export function mountYut(
   function pick(station: number) {
     if (wifi() && !busy() && state.winner === null && !mineNow()) return net.warn(played!);
     if (busy() || computerTurn() || state.winner !== null) return;
+    clearThrow();
     if (selected !== null) {
       const chosen = from(selected).find((m) => m.to === station);
       if (chosen) {
@@ -328,11 +333,24 @@ export function mountYut(
       computer();
     }, 620);
   }
+  // A throw is announced exactly once when its last stick settles, even if
+  // a 빽도 has already passed the turn. Restoring a room never replays it.
+  function showThrow() {
+    if (!state.thrown || state.throwId === shown.throwId || document.hidden || capturing()) return;
+    const badge = document.createElement("output");
+    badge.id = "yut-cast";
+    badge.textContent = RESULT_NAMES[state.thrown];
+    if (state.thrown >= 4) badge.dataset.bonus = "";
+    if (state.thrown === -1) badge.dataset.back = "";
+    $("board").parentElement!.append(badge);
+    later(() => badge.remove(), 1200);
+  }
   /** Everything has come to rest: describe the current state. */
   function present() {
     if (disposed) return;
     const focused = document.activeElement as HTMLElement | null,
       hadFocus = !!focused && !!focused.closest?.(".yut-sidebar");
+    showThrow();
     shown = state;
     update();
     if (state.winner !== null && !announced) {
@@ -362,7 +380,6 @@ export function mountYut(
     $("move-count").textContent = `${s.moveId}수`;
     const turn = $("turn");
     turn.dataset.player = String(s.turn);
-    const thrown = s.thrown ? `${RESULT_NAMES[s.thrown]}!` : "";
     const others = wifi() && !over && state === shown && !mineNow() ? (net.line(played!) ?? `${name} 차례…`) : null,
       gaveUp = s.forfeited.length ? `${s.forfeited.map((r) => RESULT_NAMES[r]).join("·")}는 쓸 말이 없어 넘어갑니다. ` : "";
     mirrorStatus(state !== shown ? "motion" : !over && !bot && s.throwsLeft === 0 ? "prompt" : !wifi() && !over && bot ? "thinking" : undefined);
@@ -377,8 +394,8 @@ export function mountYut(
           : bot
             ? `${name}가 ${s.throwsLeft > 0 ? "윷을 던지는 중" : "말을 고르는 중"}…`
             : s.throwsLeft > 0
-              ? `${name} 차례 — ${s.pending.length ? `${thrown} 윷가락을 눌러 한 번 더 던지세요.` : s.last?.captured && s.last.player === s.turn ? "말을 잡았습니다. 윷가락을 눌러 한 번 더 던지세요." : "윷가락을 눌러 던지세요."}`
-              : `${name} 차례 — ${thrown} 옮길 말을 고르세요.`;
+              ? `${name} 차례 — ${s.pending.length ? "윷가락을 눌러 한 번 더 던지세요." : s.last?.captured && s.last.player === s.turn ? "말을 잡았습니다. 윷가락을 눌러 한 번 더 던지세요." : "윷가락을 눌러 던지세요."}`
+              : `${name} 차례 — 옮길 말을 고르세요.`;
     s.pieces.forEach((stations, p) => {
       const count = (station: number) => stations.filter((x) => x === station).length;
       // The four pieces drawn: waiting ones hollow, those on the board filled, those home ticked. The words stay for readers.
@@ -395,9 +412,8 @@ export function mountYut(
     const throwButton = $<HTMLButtonElement>("yut-throw");
     throwButton.disabled = waiting || bot || over || s.throwsLeft === 0;
     throwButton.textContent = s.pending.length && s.throwsLeft > 0 ? "한 번 더 던지기" : "윷 던지기";
-    $("yut-pending").innerHTML = s.pending.length
-      ? s.pending.map((r) => `<span class="yut-chip">${RESULT_NAMES[r]}</span>`).join("")
-      : "";
+    // Keep all unspent results accessible without a second result panel in the HUD.
+    $("yut-pending").textContent = s.pending.map(r => RESULT_NAMES[r]).join(" · ");
     const stack = (m: Move) =>
       m.from === WAITING ? "새 말" : `${place(m.from)}의 말${s.pieces[s.turn].filter((x) => x === m.from).length > 1 ? `(${s.pieces[s.turn].filter((x) => x === m.from).length}개)` : ""}`;
     const effect = (m: Move) =>
@@ -423,8 +439,8 @@ export function mountYut(
       over || bot || waiting || !legal.length
         ? ""
         : selected === null
-          ? "마당에서 말을 누른 뒤 금색 고리를 누르거나, 위 버튼으로 옮기세요."
-          : "금색 고리가 갈 수 있는 자리입니다.";
+          ? "마당에서 말을 누른 뒤 빨간 고리를 누르세요."
+          : "빨간 고리가 갈 수 있는 자리입니다.";
     view?.setMarks(
       capturing() ? { turn: s.turn, movable: [], selected: null, targets: [] } : {
       turn: s.turn,
@@ -451,11 +467,12 @@ export function mountYut(
         part("패", table(["도", "평평한 면 하나. 1칸"], ["개", "평평한 면 둘. 2칸"], ["걸", "평평한 면 셋. 3칸"], ["윷", "평평한 면 넷. 4칸, 한 번 더 던집니다."], ["모", "모두 엎어짐. 5칸, 한 번 더 던집니다."], ["빽도", "붉은 점이 있는 윷가락 하나만 평평한 면. 말판 위의 말 하나를 <b>한 칸 뒤로</b> 옮깁니다. 말판에 말이 없으면 쓰지 못하고 차례가 넘어갑니다."])) +
         part("말 움직이기", table(["지름길", "<b>모서리나 중앙에 멈춘 말</b>은 다음에 지름길로 갑니다. 지나가기만 하면 가던 길로 계속 갑니다."], ["업기", "내 말이 있는 자리에 가면 업어서 함께 움직입니다."], ["잡기", "상대 말이 있는 자리에 가면 그 말을 대기로 돌려보내고 <b>한 번 더</b> 던집니다."], ["나기", "한 바퀴를 돌아 출발점을 <b>지나가면</b> 말이 납니다. 출발점에 딱 멈춘 말은 다음 패로 납니다."])) +
         part("처음이라면", notes("업은 말은 빨리 가지만 잡히면 함께 돌아갑니다.", "상대 말 바로 앞(1–3칸)에 서면 잡히기 쉽습니다.", "모서리에 멈추면 지름길을 탈 수 있습니다.")) +
-        part("조작", table(["던지기", "마당의 윷가락을 누르거나 <b>윷 던지기</b> 버튼을 누릅니다."], ["말 옮기기", "마당에서 말을 누르면 갈 수 있는 자리에 금색 고리가 뜹니다. 고리를 누르면 옮깁니다. 오른쪽 버튼으로도 똑같이 옮길 수 있습니다."], ["새 게임", "설정 창이 뜹니다. 로컬 2인과 AI 대전을 고릅니다."])) +
+        part("조작", table(["던지기", "마당의 윷가락을 누르거나 <b>윷 던지기</b> 버튼을 누릅니다."], ["말 옮기기", "마당에서 말을 누르면 갈 수 있는 자리에 빨간 고리가 뜹니다. 고리를 누르면 옮깁니다."], ["새 게임", "설정 창이 뜹니다. 로컬 2인과 AI 대전을 고릅니다."])) +
         part("그 밖에", notes("윷가락은 네 개 모두 반반의 확률로 뒤집힙니다.", "무르기와 저장은 없습니다. 새로고침하면 처음으로 돌아갑니다.")),
     );
   }
   const hide = (e: PageTransitionEvent) => {
+    clearThrow();
     generation++;
     thinking = false;
     timers.forEach(clearTimeout);

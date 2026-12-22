@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { tableAction, selectGame } from "./library";
+import { chooseStone } from "./table-start";
+
 test("menu, actual WebGL moves, pause and the new-game dialog", async ({
   page,
 }, info) => {
@@ -19,6 +21,7 @@ test("menu, actual WebGL moves, pause and the new-game dialog", async ({
   });
   await selectGame(page, "오목", "local");
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   const canvas = page.locator("canvas");
   await expect(canvas).toBeVisible();
   await page.waitForTimeout(500);
@@ -56,11 +59,14 @@ test("menu, actual WebGL moves, pause and the new-game dialog", async ({
   await expect(page.locator("#settings, #camera")).toHaveCount(0);
   // The new-game dialog can be left without losing the game.
   await tableAction(page, "restart");
-  await expect(page.getByRole("dialog").getByLabel("삼삼(3-3) 허용")).toBeChecked();
+  await expect(page.locator("#allow-33, #ai-color")).toHaveCount(0);
   await page.getByRole("dialog").getByRole("button", { name: "계속하기" }).click();
   await expect(page.locator("#move-count")).toHaveText("1수");
   await tableAction(page, "restart");
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
+  await chooseStone(page, "white");
+  await expect(page.locator(".player").first()).toContainText("플레이어 2");
+  await expect(page.locator(".player").last()).toContainText("플레이어 1");
   await expect(page.locator("#move-count")).toHaveText("0수");
   await expect(page.getByRole("button", { name: /힌트/ })).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -68,8 +74,9 @@ test("menu, actual WebGL moves, pause and the new-game dialog", async ({
 test("AI responds with default settings", async ({ page }, info) => {
   await page.goto("/");
   await selectGame(page);
-  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
+  await expect(page.locator("input[name=mode][value=ai]")).toBeChecked();
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   const canvas = page.locator("canvas");
   await canvas.focus();
   // Initial software WebGL uploads precede Worker startup. Bound that separately
@@ -93,22 +100,23 @@ test("three difficulties, white opening, next-game policy and persisted preferen
   await selectGame(page);
   await expect(page.locator("#ai-options")).toBeVisible();
   await selectGame(page);
-  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
-  await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
-  await expect(page.getByLabel("AI 난이도").locator("option")).toHaveCount(3);
-  await page.getByLabel("AI 난이도").selectOption("hard");
-  await page.getByLabel("플레이어 색상").selectOption("white");
+  await expect(page.locator("input[name=mode][value=ai]")).toBeChecked();
+  await expect(page.locator("#ai-difficulty")).toHaveValue("normal");
+  await expect(page.locator("#ai-difficulty").locator("option")).toHaveCount(3);
+  await page.locator("#ai-difficulty + .choice-group [data-value=hard]").click();
+  await expect(page.locator("#ai-color, #allow-33")).toHaveCount(0);
   await page.screenshot({
     path: `test-results/${info.project.name}-ai-options.png`,
     fullPage: true,
   });
   await page.reload();
   await selectGame(page);
-  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
-  await expect(page.getByLabel("AI 난이도")).toHaveValue("hard");
-  await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
-  const openingWorker = page.waitForEvent("worker", { timeout: 15000 });
+  await expect(page.locator("input[name=mode][value=ai]")).toBeChecked();
+  await expect(page.locator("#ai-difficulty")).toHaveValue("hard");
   await page.getByRole("button", { name: "시작" }).click();
+  await expect(page.locator("dialog.stone-picker")).toBeVisible({ timeout: 45000 });
+  const openingWorker = page.waitForEvent("worker", { timeout: 15000 });
+  await chooseStone(page, "white");
   await openingWorker;
   await expect(page.locator(".player").first()).toContainText(
     "컴퓨터 · 어려움",
@@ -119,9 +127,11 @@ test("three difficulties, white opening, next-game policy and persisted preferen
   await tableAction(page, "restart");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
-  await dialog.getByLabel("AI 난이도").selectOption("easy");
-  const restartWorker = page.waitForEvent("worker", { timeout: 15000 });
+  await dialog.locator("#ai-difficulty + .choice-group [data-value=easy]").click();
   await dialog.getByRole("button", { name: "새 게임 시작" }).click();
+  await expect(page.locator("dialog.stone-picker")).toBeVisible({ timeout: 45000 });
+  const restartWorker = page.waitForEvent("worker", { timeout: 15000 });
+  await chooseStone(page, "white");
   await restartWorker;
   await expect(page.locator(".player").first()).toContainText("컴퓨터 · 쉬움");
   await expect(page.locator("#move-count")).toHaveText("1수");
@@ -130,10 +140,10 @@ test("three difficulties, white opening, next-game policy and persisted preferen
 /** Sits down against the expert as black and plays the centre, so that it starts thinking. */
 async function provoke(page: Page) {
   await selectGame(page);
-  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
-  await page.getByLabel("AI 난이도").selectOption("hard");
-  await page.getByLabel("플레이어 색상").selectOption("black");
+  await expect(page.locator("input[name=mode][value=ai]")).toBeChecked();
+  await page.locator("#ai-difficulty + .choice-group [data-value=hard]").click();
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   await page.locator("canvas").focus();
   await expect(async () => {
     await page.keyboard.press("Enter");
@@ -183,6 +193,7 @@ test("expert Worker keeps animation frames alive; menu and a new game discard ol
   await tableAction(page, "restart");
   await page.getByRole("dialog").getByLabel("로컬 멀티", { exact: true }).check();
   await page.getByRole("dialog").getByRole("button", { name: "새 게임 시작" }).click();
+  await chooseStone(page);
   await expect(page.locator("#move-count")).toHaveText("0수");
   await page.waitForTimeout(3400);
   await expect(page.locator("#move-count")).toHaveText("0수");
@@ -194,32 +205,37 @@ test("expert Worker keeps animation frames alive; menu and a new game discard ol
   await expect(page.locator("main.library")).toBeVisible();
   await selectGame(page, "오목", "local");
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   await page.waitForTimeout(3400);
   await expect(page.locator("#move-count")).toHaveText("0수");
 });
 
-test("random color is resolved once for the game", async ({ page }) => {
+test("stone choices appear only on the board and can be cancelled before play", async ({ page }, info) => {
+  test.setTimeout(120000);
   await page.goto("/");
   await selectGame(page);
-  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
-  await page.getByLabel("플레이어 색상").selectOption("random");
-  await page.getByRole("button", { name: "시작" }).click();
-  // Do not stub global Math.random: Three.js uses it for resource identifiers.
-  const black = await page.locator(".player").first().textContent();
-  const human = black!.includes("나") ? 1 : 2;
-  await expect(page.locator(".player").nth(human - 1)).toContainText("나");
-  await expect(page.locator(".player").nth(2 - human)).toContainText("컴퓨터");
-  await expect(page.locator("#move-count")).toHaveText(
-    human === 2 ? "1수" : "0수", { timeout: 15000 },
-  );
+  await expect(page.locator("#ai-color, #allow-33, dialog.stone-picker, #board")).toHaveCount(0);
+  await page.locator("dialog.entry #start").click();
+  const picker = page.locator("main.game-layout dialog.stone-picker");
+  await expect(picker).toBeVisible({ timeout: 45000 });
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.locator("#move-count")).toHaveText("0수");
+  await expect(page.locator("dialog.entry, .table-opening")).toHaveCount(0);
+  await expect(picker.locator("[data-stone]")).toHaveCount(2);
+  await expect(picker.locator("[data-stone=black]")).toContainText("선공");
+  await expect(picker.locator("[data-stone=white]")).toContainText("후공");
+  await page.screenshot({ path: info.outputPath("on-board-colour.png") });
+  await picker.getByRole("button", { name: "나가기" }).click();
+  await expect(page.locator("main.library")).toBeVisible();
+  await expect(page.locator("dialog.stone-picker, #board")).toHaveCount(0);
 });
 
-test("with the double three refused, the meeting point of two open threes cannot be played", async ({ page }) => {
+test("double threes are allowed without a rule toggle", async ({ page }) => {
   await page.goto("/");
   await selectGame(page, "오목", "local");
-  await page.getByLabel("삼삼(3-3) 허용").uncheck();
+  await expect(page.locator("#allow-33")).toHaveCount(0);
   await page.getByRole("button", { name: "시작" }).click();
-  await expect(page.locator(".side-mode")).toContainText("삼삼 금지");
+  await chooseStone(page);
   await page.locator("canvas").focus();
   const count = page.locator("#move-count");
   /** Walks the cursor from the centre and places a stone there. */
@@ -241,13 +257,8 @@ test("with the double three refused, the meeting point of two open threes cannot
   await put([...far("ArrowLeft"), "ArrowDown"], 6);
   await put(["ArrowRight"], 7);
   await put(far("ArrowRight"), 8);
-  // The centre would make an open three across and another down.
-  await page.waitForTimeout(450);
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#turn")).toContainText("삼삼 금지");
-  await expect(count).toHaveText("8수");
-  // One open three alone is allowed.
-  await put(["ArrowUp", "ArrowUp"], 9);
+  // H8 makes an open three across and another down.
+  await put([], 9);
 });
 
 test("AI selection remains usable when storage writes are blocked", async ({
@@ -260,15 +271,14 @@ test("AI selection remains usable when storage writes are blocked", async ({
   });
   await page.goto("/");
   await selectGame(page);
-  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
-  await page.getByLabel("AI 난이도").selectOption("hard");
-  await page.getByLabel("플레이어 색상").selectOption("white");
-  // Leaving the window and coming back keeps the computer's level and colour (in memory, storage being blocked);
-  // the window opens on the mode played last, so the computer is chosen again.
+  await expect(page.locator("input[name=mode][value=ai]")).toBeChecked();
+  await page.locator("#ai-difficulty + .choice-group [data-value=hard]").click();
+  // Leaving the window and coming back keeps the difficulty in memory.
   await selectGame(page);
-  await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
-  await expect(page.getByLabel("AI 난이도")).toHaveValue("hard");
+  await expect(page.locator("input[name=mode][value=ai]")).toBeChecked();
+  await expect(page.locator("#ai-difficulty")).toHaveValue("hard");
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page, "white");
   await expect(page.locator(".player").first()).toContainText(
     "컴퓨터 · 어려움",
   );

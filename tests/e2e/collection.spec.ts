@@ -1,3 +1,4 @@
+import { chooseStone } from "./table-start";
 import { test, expect } from "@playwright/test";
 import { selectGame } from "./library";
 import { server, roomPin } from "./online-directory";
@@ -35,7 +36,7 @@ test("a tile offers modes and asks game settings in a window, without navigation
   await expect(window.getByRole("button", { name: "보통", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(window.getByLabel("플레이어 색상")).toHaveValue("black");
   // The game list remains in place through both decisions.
-  await expect(page.locator("canvas:not(.preview-motion)")).toHaveCount(0);
+  await expect(page.locator("canvas")).toHaveCount(0);
   await expect(page.locator("main.entry-backdrop, main.game-layout")).toHaveCount(0);
   await expect(page.locator("main.library")).toBeVisible();
   await page.screenshot({ path: `test-results/${info.project.name}-entry-reversi.png` });
@@ -46,6 +47,7 @@ test("a tile offers modes and asks game settings in a window, without navigation
   // Another game: its start sits down with what was chosen in the window.
   await selectGame(page);
   await window.getByRole("button", { name: "시작", exact: true }).click();
+  await chooseStone(page);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("aria-label", "3D 오목판", { timeout: 20000 });
   await expect(page.locator(".player").filter({ hasText: "컴퓨터" })).toHaveCount(1);
@@ -119,13 +121,13 @@ test("inline game selections keep independent preferences when storage writes ar
   await page.locator(".pref-close").click();
   await selectGame(page);
   await page.getByLabel("AI 난이도").selectOption("hard");
-  await page.getByLabel("플레이어 색상").selectOption("white");
+  await expect(page.getByLabel("플레이어 색상")).toHaveCount(0);
   await selectGame(page, "리버시");
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await page.getByLabel("AI 난이도").selectOption("easy");
   await selectGame(page);
   await expect(page.getByLabel("AI 난이도")).toHaveValue("hard");
-  await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
+  await expect(page.getByLabel("플레이어 색상")).toHaveCount(0);
   await selectGame(page, "리버시");
   await expect(page.getByLabel("AI 난이도")).toHaveValue("easy");
 });
@@ -140,6 +142,8 @@ test("the sheet offers only supported modes, applies them to settings and starts
   await page.getByRole("button", { name: "도둑잡기 살펴보기", exact: true }).click();
   await expect(sheet.locator(".mode-choices button")).toHaveText(["AI 대전", "온라인 방 만들기"]);
   await sheet.getByRole("button", { name: "온라인 방 만들기" }).click();
+  await expect(page.locator("dialog.net-lobby")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "시작", exact: true }).click();
   await roomPin(page);
   await expect(dialog).toHaveCount(0);
   await page.locator("#net-cancel").click();
@@ -163,6 +167,7 @@ test("the sheet offers only supported modes, applies them to settings and starts
   await selectGame(page, "오목", "local");
   await expect(dialog.locator("#ai-options")).toBeHidden();
   await dialog.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   await expect(page.locator("main.game-layout #board canvas")).toBeVisible({ timeout: 20000 });
   await expect(page.locator(".player").filter({ hasText: "플레이어 2" })).toHaveCount(1);
   expect(errors).toEqual([]);

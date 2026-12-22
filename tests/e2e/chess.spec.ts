@@ -1,3 +1,4 @@
+import { chooseStone } from "./table-start";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import type { Square } from "chess.js";
@@ -102,6 +103,7 @@ test("chess inline setup, actual mouse/touch capture, orientation, restart and o
   await leaveTable(page);
   await selectGame(page);
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   await expect(page.locator("canvas")).toHaveAttribute(
     "aria-label",
     "3D 오목판",
@@ -164,6 +166,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await leaveTable(page);
   await selectGame(page);
   await page.getByRole("button", { name: "시작" }).click();
+  await chooseStone(page);
   await page.waitForTimeout(3200);
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);

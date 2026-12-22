@@ -248,7 +248,6 @@ dialog.setup-dialog.entry .entry-panel .entry-actions #setup-cancel {
   dialog.entry .entry-panel .rule-option { margin:7px 0 0; }
   dialog.entry .entry-panel #ai-options .choice.with-icon { flex-direction:row; padding:3px; min-height:41px; gap:6px; }
   dialog.entry .entry-panel #ai-options .choice-icon svg { height:28px; width:auto; }
-  dialog.entry .entry-panel #ai-options:not([hidden]) { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
 }
 @media (max-width:700px) and (orientation:landscape) {
   .mode-choices button, .entry .mode-choices button { font-size:12px; }
@@ -321,7 +320,6 @@ dialog.entry .so-room { box-shadow:inset 0 1px 0 #ffffff12; }
   position:fixed; inset:0; z-index:1000; overflow:hidden; background:#183029;
   animation:reveal-board .26s 1.6s ease-out both;
 }
-.table-reveal img { width:100%; height:100%; object-fit:cover; filter:blur(12px) brightness(.78); transform:scale(1.08); }
 .game-layout:has(#board canvas[data-ready=true]) .table-reveal { animation-name:ready-board; animation-delay:0s; }
 .game-layout:has(.webgl-error) .table-reveal { display:none; }
 @keyframes reveal-board { to { opacity:0; visibility:hidden; } }
@@ -377,4 +375,48 @@ dialog.entry .so-room { box-shadow:inset 0 1px 0 #ffffff12; }
 @media (prefers-reduced-motion:no-preference) {
   .option-list:not([hidden]) { transform-origin:top; animation:drop-in .16s ease-out; }
   @keyframes drop-in { from { opacity:0; transform:translateY(-6px) scaleY(.94); } }
+}
+
+/* Let a short screen constrain both columns and keep the footer inside it. */
+dialog.play-sheet .mode-content, dialog.play-sheet .mode-head { min-height:0; }
+dialog.play-sheet.entry .entry-panel .setup-host { min-height:0; overflow-y:auto; padding-bottom:7px; }
+dialog.play-sheet.entry .entry-actions { flex-shrink:0; }
+.play-sheet .solo-model { display:none; }
+.play-sheet.confirm-only .solo-model {
+  display:block; position:absolute; left:50%; top:calc(50% - var(--action) / 2);
+  translate:-50% -50%; width:min(56%,43dvh); height:56%; object-fit:contain;
+  filter:drop-shadow(0 7px 6px #47321b24); pointer-events:none;
+}
+.play-sheet.entry.confirm-only[data-play] .mode-content { padding-top:0; }
+.play-sheet.entry.confirm-only .mode-choices {
+  top:calc(50% - var(--action) / 2); translate:0 -50%;
+  height:clamp(94px,min(15vw,29dvh),172px);
+}
+.play-sheet.entry.confirm-only .mode-choices button { gap:clamp(6px,1.5dvh,14px); }
+dialog.entry.confirm-only .entry-panel .setup-host { flex-grow:0; }
+dialog.entry .entry-panel #ai-options:not([hidden]) { grid-template-columns:1fr; }
+@media (orientation:landscape) and (max-height:560px) {
+  dialog.play-sheet:has(#jg-formation) { --pad:clamp(9px,3.2dvh,16px); --bar:clamp(44px,14.5dvh,66px); }
+  dialog.entry:has(#jg-formation) .entry-panel .ai-options {
+    margin:0; gap:clamp(5px,1.8dvh,10px);
+  }
+  dialog.entry:has(#jg-formation) .entry-panel .choice-group { gap:6px; }
+  dialog.entry:has(#jg-formation) .entry-panel .ai-options label:not([hidden]) {
+    grid-template-columns:minmax(58px,16%) minmax(0,1fr); align-items:center;
+    font-size:clamp(12px,1.55vw,14px); line-height:1.25; gap:5px;
+  }
+  dialog.entry:has(#jg-formation) .entry-panel .choice.with-icon { min-height:clamp(40px,12.8dvh,60px); padding:3px 1px; gap:2px; }
+  dialog.entry:has(#jg-formation) .entry-panel .choice-icon svg { width:auto; height:clamp(15px,5dvh,25px); }
+  dialog.entry:has(#jg-formation) .entry-panel .choice-text { font-size:clamp(11.5px,1.55vw,14px); white-space:nowrap; }
+  dialog.entry:has(#jg-formation) .entry-panel :is(#jg-level,#jg-side) .choice { flex-direction:row; gap:5px; }
+  dialog.entry:has(#jg-formation) .mode-choices button { gap:2px; }
+  dialog.entry:has(#jg-formation) .mode-choices button span { height:40%; }
+}
+@media (orientation:landscape) and (max-height:355px) {
+  dialog.play-sheet[open] { --pad:10px; --bar:48px; --action:40px; }
+  .play-sheet .mode-head { gap:5px; }
+  .play-sheet .mode-head p { font-size:12px; line-height:1.28; }
+  .play-sheet .mode-head .preview-frame { width:min(100%,64dvh); }
+  dialog.entry:has(#jg-formation) .entry-panel .choice-icon svg { height:15px; }
+  dialog.entry:has(#jg-formation) .entry-panel .choice { line-height:1.15; }
 }

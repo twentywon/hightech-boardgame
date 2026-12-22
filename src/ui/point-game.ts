@@ -465,7 +465,7 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     };
     if (config.stages) {
       $("pg-start").insertAdjacentHTML("beforebegin", stageCards());
-      bindStages(host, null);
+      bindStages(host);
     }
     if (merged) {
       host.querySelector(".featured")?.classList.add("stage-entry");
@@ -508,35 +508,46 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
     });
     return `<img class="board-map" src="${canvas.toDataURL("image/png")}" alt="">`;
   }
-  /** In the new-game window of a game with stages: a card with a picture for each, and a press on one starts it. */
+  /** Selecting a stage previews the choice. Only Start commits a new game. */
   function stagePicker(host: HTMLElement) {
     const dialog = host.closest("dialog");
     if (dialog) {
       dialog.querySelector("h2")!.textContent = config.newGameLabel ?? "스테이지 선택";
-      dialog.querySelector(".setup-note")!.textContent = "하고 싶은 배치를 고르세요. 하던 게임은 끝내고 새로 시작합니다.";
+      dialog.querySelector(".setup-note")!.textContent = "하고 싶은 배치를 고르세요.";
     }
-    host.innerHTML = stageCards();
-    bindStages(host, dialog);
+    host.innerHTML = stageCards() + '<button class="primary">새 게임 시작</button>';
+    bindStages(host);
+    host.querySelector<HTMLButtonElement>("button.primary")!.onclick = () => {
+      stageNo = 1;
+      start(false);
+    };
   }
-  /** The stage cards: a picture, a name and a note for each, the stage laid now marked. */
   function stageCards() {
-    return `<div class="stage-grid">${config.stages!.map((stage) => `<button class="stage-card${stage.value === preferences.variant ? " current" : ""}" data-stage="${stage.value}"><span class="stage-art" aria-hidden="true">${stage.art}</span><b>${stage.name}</b><small>${stage.note}</small></button>`).join("")}</div>`;
+    return `<div class="stage-grid">${config.stages!.map(stage => {
+      const selected = stage.value === preferences.variant;
+      return `<button type="button" class="stage-card${selected ? " current" : ""}" aria-pressed="${selected}" data-stage="${stage.value}"><span class="stage-art" aria-hidden="true">${stage.art}</span><b>${stage.name}</b><small>${stage.note}</small></button>`;
+    }).join("")}</div>`;
   }
-  /** A press on a stage card sits down at that stage, closing the window it is in. */
-  function bindStages(host: HTMLElement, dialog: HTMLDialogElement | null) {
-    host.querySelectorAll<HTMLButtonElement>(".stage-card").forEach(
-      (card) =>
-        (card.onclick = () => {
-          preferences = { ...preferences, variant: card.dataset.stage! };
-          nav.remember({ ...preferences });
-          // Drawn into the setup, the cards are carried into the entry window later: they close whichever holds them.
-          const holder = dialog ?? card.closest("dialog");
-          holder?.close();
-          holder?.remove();
-          stageNo = 1;
-          start(false);
-        }),
-    );
+  function bindStages(host: HTMLElement) {
+    const cards = host.querySelectorAll<HTMLButtonElement>(".stage-card");
+    cards.forEach(card => {
+      card.onclick = () => {
+        for (const item of cards) {
+          item.classList.toggle("current", card === item);
+          item.setAttribute("aria-pressed", String(card === item));
+        }
+      };
+    });
+    // The entry footer may move the start button out of the form. Keep the
+    // original handler and read the selection before that handler starts play.
+    const startButton = host.querySelector<HTMLButtonElement>("button.primary")!;
+    startButton.addEventListener("click", () => {
+      const variant = host.querySelector<HTMLElement>(".stage-card.current")?.dataset.stage;
+      if (variant) {
+        preferences = { ...preferences, variant };
+        nav.remember({ ...preferences });
+      }
+    }, true);
   }
   function start(pick = !!config.stages && !!config.stagesFirst) {
     // Online the room's window comes first; the game begins when the host starts it.

@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { atTheWheel, driver } from "../valet-driver";
 import { fastClock, tableAction, selectGame } from "./library";
@@ -246,8 +247,7 @@ test("valet parking: each lot has its own setting: the mart by day, the burger r
     const cards = page.locator("dialog[open] .stage-card");
     await expect(cards).toHaveCount(3);
     await expect(cards.nth(k)).toContainText(name);
-    // (Choosing a lot sits down at it.)
-    await cards.nth(k).click();
+    await startStage(cards.nth(k));
     await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
     await expect(canvas(page)).toHaveAttribute("data-scene", scene, { timeout: 30000 });
     // The lot works as ever: a customer's car rolls in to be taken.

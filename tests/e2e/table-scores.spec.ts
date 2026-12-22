@@ -1,7 +1,8 @@
+import { chooseStone } from "./table-start";
 import { test, expect, type Locator } from "@playwright/test";
 import { readFileSync, statSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
-import { selectGame } from "./library";
+import { chooseSetup } from "./library";
 
 const tables = {
   "구슬치기":"puzzle", "고기 굽기":"arcade", "인디언 포커":"cards", "배드민턴":"sports",
@@ -30,9 +31,10 @@ for (const [title, theme] of Object.entries(tables)) {
         .filter(a => !a.paused && a.currentTime > 0).map(a => a.src.length));
     const size = (name:string) => 4*Math.ceil(statSync("src/engine/tracks/"+name+".mp3").size / 3) + "data:audio/mpeg;base64,".length;
     await page.goto("/", wait);
-    await selectGame(page,title);
+    await chooseSetup(page,title);
     if (title === "구슬치기") await press(page.locator("dialog.entry .stage-card").nth(2));
-    else await press(page.locator(".game-stage button.primary").first());
+    await press(page.locator("dialog.entry[open] button.primary"));
+    if (title === "오목") await chooseStone(page);
     const canvas = page.locator("#board canvas");
     await expect(canvas).toBeVisible(wait);
     if (title !== "리버시" && title !== "오목") await expect(canvas).toHaveAttribute("data-ready","true",wait);

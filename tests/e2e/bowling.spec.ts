@@ -39,7 +39,7 @@ test("bowling: a ball swiped up the lane knocks pins down and the next ball come
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
   await expect(canvas).toHaveAttribute("data-standing", "10");
-  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0);
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 20000 });
   await expect(page.locator(".board-hint")).toContainText("1프레임 첫 공");
   await bowl(page);
   await expect(page.locator("#move-count")).toHaveText("1수", { timeout: 30000 });

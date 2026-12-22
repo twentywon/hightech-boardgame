@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
@@ -26,7 +27,7 @@ async function sit(page: Page, name: string, stage: string, cards: number) {
   await page.goto("/");
   await selectGame(page, name);
   await expect(page.getByRole("dialog").locator(".stage-card")).toHaveCount(cards);
-  await page.getByRole("dialog").locator(".stage-card").filter({ hasText: stage }).first().click();
+  await startStage(page.getByRole("dialog").locator(".stage-card").filter({ hasText: stage }).first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await rest(page);

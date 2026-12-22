@@ -202,6 +202,7 @@ function moveBall(b: Ball, world: World) {
     const speed = Math.hypot(b.vx, b.vd),
       dry = clamp((b.d - (OIL - 1.2)) / 2.6, 0, 1);
     if (speed > 0.05) {
+      let norm = speed;
       if (b.hook && b.budget > 0 && dry > 0) {
         // Sideways to the way it goes (to the right of it for a positive hook).
         const pull = b.hook * dry * DT,
@@ -214,9 +215,10 @@ function moveBall(b: Ball, world: World) {
         const now = Math.hypot(b.vx, b.vd);
         b.vx *= speed / now;
         b.vd *= speed / now;
+        norm = Math.hypot(b.vx, b.vd);
       }
       const slowed = Math.max(0, speed - (BALL_DRAG.oil + (BALL_DRAG.dry - BALL_DRAG.oil) * dry) * DT);
-      const k = slowed / Math.max(1e-9, Math.hypot(b.vx, b.vd));
+      const k = slowed / norm;
       b.vx *= k;
       b.vd *= k;
     } else b.vx = b.vd = 0;
@@ -357,26 +359,45 @@ interface Body {
   near: number;
   far: number;
 }
-function ballBody(ball: Ball): Body {
-  const { x, d } = ball;
-  return { ball, lobes: [{ x, d, y: BALL_R, r: BALL_R }], left: x - BALL_R, right: x + BALL_R, near: d - BALL_R, far: d + BALL_R };
+// Allocate the contact shapes once per throw, outside the serializable world.
+// The solver updates the same lobes as pins move at 360 Hz.
+const contactBuffers = new WeakMap<World, { ball: Body; pins: Body[]; active: Body[] }>();
+function shape(radii: number[]): Body {
+  const lobes = radii.map((r) => ({ x: 0, d: 0, y: 0, r }));
+  return { lobes, left: 0, right: 0, near: 0, far: 0 };
 }
-function pinBody(p: Pin): Body {
+const pinRadii = PROFILE.map(([, r]) => r);
+function ballBody(body: Body, ball: Ball) {
+  const { x, d } = ball;
+  body.ball = ball;
+  body.lobes[0].x = x;
+  body.lobes[0].d = d;
+  body.lobes[0].y = BALL_R;
+  body.left = x - BALL_R;
+  body.right = x + BALL_R;
+  body.near = d - BALL_R;
+  body.far = d + BALL_R;
+}
+function pinBody(body: Body, p: Pin) {
   const pose = pinPose(p),
-    dx = pose.ux * Math.sin(pose.lean),
-    dd = pose.ud * Math.sin(pose.lean),
+    sin = Math.sin(pose.lean),
+    dx = pose.ux * sin,
+    dd = pose.ud * sin,
     dy = Math.cos(pose.lean);
-  const body: Body = { pin: p, lobes: [], left: Infinity, right: -Infinity, near: Infinity, far: -Infinity };
-  for (const [h, r] of PROFILE) {
-    const x = pose.x + h * dx,
-      d = pose.d + h * dd;
-    body.lobes.push({ x, d, y: pose.y + h * dy, r });
-    body.left = Math.min(body.left, x - r);
-    body.right = Math.max(body.right, x + r);
-    body.near = Math.min(body.near, d - r);
-    body.far = Math.max(body.far, d + r);
+  body.pin = p;
+  body.left = body.near = Infinity;
+  body.right = body.far = -Infinity;
+  for (let i = 0; i < PROFILE.length; i++) {
+    const h = PROFILE[i][0],
+      l = body.lobes[i];
+    l.x = pose.x + h * dx;
+    l.d = pose.d + h * dd;
+    l.y = pose.y + h * dy;
+    body.left = Math.min(body.left, l.x - l.r);
+    body.right = Math.max(body.right, l.x + l.r);
+    body.near = Math.min(body.near, l.d - l.r);
+    body.far = Math.max(body.far, l.d + l.r);
   }
-  return body;
 }
 function move(body: Body, dx: number, dd: number) {
   const target = body.ball ?? body.pin!;
@@ -472,7 +493,7 @@ function landOn(top: Body, lower: Body, at: Lobe, overlap: number, nx: number, n
       p.td -= ud * lift;
       p.wx *= -BOUNCE.deck;
       p.wd *= -BOUNCE.deck;
-      Object.assign(top, pinBody(p));
+      pinBody(top, p);
       return true;
     }
   }
@@ -535,11 +556,27 @@ function wall(body: Body, world: World) {
   move(body, side * (KICK - edge), 0);
 }
 function bodiesOf(world: World) {
-  const bodies: Body[] = [],
+  let cache = contactBuffers.get(world);
+  if (!cache) {
+    cache = { ball: shape([BALL_R]), pins: world.pins.map(() => shape(pinRadii)), active: [] };
+    contactBuffers.set(world, cache);
+  }
+  const { active } = cache,
     b = world.ball;
-  if (!b.gone && !b.gutter && b.d < DECK_END) bodies.push(ballBody(b));
-  for (const p of world.pins) if (p.mode !== OUT) bodies.push(pinBody(p));
-  return bodies;
+  active.length = 0;
+  if (!b.gone && !b.gutter && b.d < DECK_END) {
+    ballBody(cache.ball, b);
+    active.push(cache.ball);
+  }
+  for (let i = 0; i < world.pins.length; i++) {
+    const p = world.pins[i];
+    if (p.mode === OUT) continue;
+    const body = cache.pins[i];
+    // An untouched pin has not moved since its shape was first built.
+    if (p.hit || body.pin !== p) pinBody(body, p);
+    active.push(body);
+  }
+  return active;
 }
 /**
  * Whether anything on the deck may still strike something. A pin caught leaning on another or on a kickback (a
@@ -556,10 +593,14 @@ const stirring = (p: Pin) =>
 export function step(world: World) {
   const { ball, pins } = world;
   moveBall(ball, world);
-  for (const p of pins) if (p.hit) movePin(p, world.time);
-  // Until the ball nears the rack and while nothing there moves, there is nothing to strike.
-  const near = !ball.gone && !ball.gutter && ball.d > HEAD - 0.5;
-  if (near || pins.some((p) => p.mode !== OUT && stirring(p))) {
+  // Skip contact work while the ball is still approaching an untouched rack.
+  let active = !ball.gone && !ball.gutter && ball.d > HEAD - 0.5;
+  for (const p of pins) {
+    if (!p.hit || p.mode === OUT) continue;
+    movePin(p, world.time);
+    active ||= p.mode !== OUT && stirring(p);
+  }
+  if (active) {
     const bodies = bodiesOf(world);
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < bodies.length; i++) {
@@ -576,7 +617,7 @@ export function step(world: World) {
 export function settled(world: World) {
   if (world.time >= MAX_TIME) return true;
   const b = world.ball;
-  if (!b.gone && Math.hypot(b.vx, b.vd) > 0.05) return false;
+  if (!b.gone && (b.vd > 0.05 || Math.hypot(b.vx, b.vd) > 0.05)) return false;
   return !world.pins.some((p) => p.mode !== OUT && (stirring(p) || (p.mode === UP && tilt(p) > 0.004)));
 }
 /**

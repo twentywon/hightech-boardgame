@@ -148,6 +148,23 @@ describe("bowling physics", () => {
     while (!settled(world)) step(world);
     expect(world.pins.map((p) => [p.mode, p.x, p.d])).toEqual(a.world.pins.map((p) => [p.mode, p.x, p.d]));
   });
+  it("reuses contacts without leaking poses between simultaneous throws or into a replay", () => {
+    const a = createWorld(rack(seeded(23)), { x: 0, angle: 0, speed: 8, spin: 0 }),
+      b = createWorld(rack(seeded(7)).slice(1), { x: -0.15, angle: 0.002, speed: 8.2, spin: 0 });
+    while (a.struck < 0 && !settled(a)) step(a);
+    expect(a.struck).toBeGreaterThan(0);
+    // Resume with no contact cache after the first impact, with another rack in flight.
+    const replay = structuredClone(a);
+    while (!settled(a) || !settled(b)) {
+      if (!settled(a)) step(a);
+      if (!settled(b)) step(b);
+      deepest(a);
+      deepest(b);
+    }
+    while (!settled(replay)) step(replay);
+    expect(a).toEqual(replay);
+    expect(b.struck).toBeGreaterThan(0);
+  });
   it("strikes most of the time with a hook into the pocket, and leaves pins, splits among them, on a ball at the head pin", () => {
     let hooks = 0,
       noses = 0,

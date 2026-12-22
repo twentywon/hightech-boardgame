@@ -1,3 +1,4 @@
+import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { selectGame } from "./library";
@@ -63,7 +64,7 @@ test("train tracks: a tap marks a cell, drags lay the railway, the train runs, a
   // The window it is entered through is its stage window, with its 게임 방법.
   await expect(dialog.locator(".stage-card")).toHaveCount(5);
   await expect(dialog.getByRole("button", { name: "게임 방법" })).toBeVisible();
-  await dialog.locator(".stage-card").first().click();
+  await startStage(dialog.locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);

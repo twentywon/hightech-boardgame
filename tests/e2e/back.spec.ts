@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { tableAction, selectGame } from "./library";
+import { chooseStone } from "./table-start";
 
 test("the browser's back button pauses and resumes before an explicit exit", async ({ page }) => {
   test.setTimeout(150000);
@@ -9,6 +10,7 @@ test("the browser's back button pauses and resumes before an explicit exit", asy
   for (const name of ["오목", "체커"]) {
     await selectGame(page, name);
     await page.locator(".game-stage button.primary").click();
+    if (name === "오목") await chooseStone(page);
     await expect(page.locator("canvas")).toBeVisible();
     await page.goBack();
     await expect(page.locator("dialog.pause-menu")).toBeVisible();
@@ -24,6 +26,7 @@ test("the browser's back button pauses and resumes before an explicit exit", asy
   // A window over the table is closed first.
   await selectGame(page, "오목");
   await page.locator(".game-stage button.primary").click();
+  await chooseStone(page);
   await tableAction(page, "rules");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.goBack();

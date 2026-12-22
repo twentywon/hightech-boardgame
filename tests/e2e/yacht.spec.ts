@@ -44,7 +44,7 @@ async function rollOnce(page: Page) {
 const faces = async (page: Page) =>
   Promise.all([0, 1, 2, 3, 4].map(async (i) => (await die(page, i).getAttribute("aria-label"))!.match(/: (\d)/)?.[1] ?? "-"));
 
-test("yacht dice opens directly for local play; roll, keep, score, and a whole local game", async ({ page }, info) => {
+test("yacht dice waits for Start for local play; roll, keep, score, and a whole local game", async ({ page }, info) => {
   test.setTimeout(150000);
   const errors: string[] = [],
     foreign: string[] = [];
@@ -70,6 +70,8 @@ test("yacht dice opens directly for local play; roll, keep, score, and a whole l
   await expect(modes.getByRole("button")).toHaveText(["AI 대전", "로컬 멀티", "온라인 방 만들기"]);
   await page.screenshot({ path: `test-results/${info.project.name}-yacht-setup.png`, fullPage: true });
   await modes.getByRole("button", { name: "로컬 멀티" }).click();
+  await expect(page.locator("#board")).toHaveCount(0);
+  await page.locator("dialog.entry button.primary").click();
   await settled(page);
   await expect(page.locator("dialog.entry, #yd-ai")).toHaveCount(0);
   await expect(turn(page)).toContainText("플레이어 1 차례");
@@ -209,7 +211,7 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await button(page, /시작/).click();
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
-  // Switching to local play opens a fresh game directly.
+  // After confirming Start in local play, the new game has its own scores.
   expect(await selectGame(page, "요트 다이스", "local")).toBe(false);
   await settled(page);
   await expect(page.locator("#yd-total-0")).toHaveText("0");
