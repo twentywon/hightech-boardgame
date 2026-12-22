@@ -6,7 +6,7 @@
 - Use Node.js 24 LTS and npm. Install with `npm ci` (in this cloud, `--cache /tmp/wtg-npm` if needed).
 - Start with `npm run dev`. Production check: `npm run build`. Rules: `npm test`. Browser: `CHROMIUM_PATH=/usr/bin/chromium npx playwright test tests/e2e/<game>.spec.ts` for the specs of what changed (install Playwright Chromium locally). Choose and run the recommended browser checks automatically, following the testing guidance below.
 - Keep rules and AI independent of Three.js and DOM. All moves must pass through `play`.
-- Only settings, AI preferences and gomoku results are stored (versioned keys). No game is saved or resumed: the user asked for that to be removed, so do not add it back unasked.
+- Persist only preferences, favorites, profile, aggregate results and challenge completion with versioned keys. Never persist playable board state or add game resumption unasked.
 - On the four board games a tap places or moves at once, like a click (the user asked for this; do not bring back the confirm step on touch). Preserve camera-transition input blocking and engine resource disposal.
 - Keep unimplemented games visibly disabled. No automatic public deployment or repository visibility changes.
 - Update README and ROADMAP for material changes. Test rule changes with Vitest and input/UI changes with Playwright.
