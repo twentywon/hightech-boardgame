@@ -1,6 +1,12 @@
 import { games } from "../core/catalog";
 import { idOf } from "../net/route";
 import { thumb } from "./thumbs";
+import { gomoku } from "./openings/gomoku";
+import { yacht } from "./openings/yacht";
+import { bowling } from "./openings/bowling";
+import { battleship } from "./openings/battleship";
+
+const scenes: Partial<Record<string, () => string>> = { gomoku, yacht, bowling, battleship };
 
 /** Keep the old menu visible while its replacement (including native dialogs) is laid out. */
 let current: ViewTransition | undefined;
@@ -48,41 +54,53 @@ export function revealTable(main: HTMLElement, game: string) {
   cover.append(image);
   main.append(cover);
 
-  // Match the reveal to the game, without covering the first live input. A native
-  // opening (actual cards dealt or pieces placed in 3D) takes precedence.
+  // Wait for the first paint. On a cold GPU, building the table can take longer
+  // than the entire scene. Never layer artwork over a native deal or piece drop.
   cover.addEventListener("animationstart", () => {
-    if (main.querySelector("[data-opening], .webgl-error") || !main.isConnected) return;
-    const flourish = document.createElement("div");
-    flourish.className = "table-opening";
-    flourish.dataset.kind = openingFor(game);
-    flourish.setAttribute("aria-hidden", "true");
-    const count = flourish.dataset.kind === "sticks" ? 4 : 3;
-    for (let i = 0; i < count; i++) {
-      const piece = document.createElement("i");
-      piece.style.setProperty("--i", String(i));
-      flourish.append(piece);
-    }
-    main.append(flourish);
-    const clear = () => {
-      flourish.remove();
-      main.removeEventListener("pointerdown", clear, true);
-      main.removeEventListener("keydown", clear, true);
-    };
-    main.addEventListener("pointerdown", clear, true);
-    main.addEventListener("keydown", clear, true);
-    flourish.addEventListener("animationend", event => {
-      if (event.target === flourish) clear();
-    });
-    flourish.addEventListener("animationcancel", clear);
+    if (!main.isConnected || main.hasAttribute("data-menu-paused") || main.querySelector("[data-opening], .webgl-error")) return;
+    const kind = openingFor(game);
+    showOpening(main, kind, scenes[kind]?.());
   }, { once: true });
   // A stopped game takes the cover with it. A renderer without a ready signal
   // gets the same fade after a bounded wait (including on older WebViews).
   cover.addEventListener("animationend", () => cover.remove(), { once: true });
 }
 
+function showOpening(main: HTMLElement, kind: string, scene?: string) {
+  const flourish = document.createElement("div");
+  flourish.className = "table-opening";
+  flourish.dataset.kind = kind;
+  flourish.setAttribute("aria-hidden", "true");
+  if (scene) {
+    flourish.dataset.scene = "";
+    flourish.innerHTML = scene; // Only the static artwork from scenes above.
+  } else {
+    const count = kind === "sticks" ? 4 : 3;
+    for (let i = 0; i < count; i++) {
+      const piece = document.createElement("i");
+      piece.style.setProperty("--i", String(i));
+      flourish.append(piece);
+    }
+  }
+  const clear = () => {
+    flourish.remove();
+    main.removeEventListener("pointerdown", clear, true);
+    main.removeEventListener("keydown", clear, true);
+  };
+  const finish = (event: AnimationEvent) => {
+    if (event.target === flourish) clear();
+  };
+  main.addEventListener("pointerdown", clear, true);
+  main.addEventListener("keydown", clear, true);
+  flourish.addEventListener("animationend", finish);
+  flourish.addEventListener("animationcancel", finish);
+  main.append(flourish);
+}
 
-/** Shared opening motifs, keyed by the same genre as the library. */
+/** Bespoke scenes take precedence over the shared motifs. */
 export function openingFor(game: string) {
+  if (game === "gomoku" || game === "bowling" || game === "battleship") return game;
+  if (game === "yacht-dice") return "yacht";
   if (game === "yut-nori") return "sticks";
   if (game === "continent-conquest") return "dice";
   const category = games.find(item => idOf(item.en) === game)?.category;

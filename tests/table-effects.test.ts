@@ -4,10 +4,13 @@ import { impact } from "../src/engine/haptics";
 import { openingFor } from "../src/ui/menu-motion";
 
 test("game opening motifs are tied to their catalogue genre with table-specific exceptions", () => {
-  expect(openingFor("gomoku")).toBe("stones");
+  expect(openingFor("gomoku")).toBe("gomoku");
+  expect(openingFor("battleship")).toBe("battleship");
+  expect(openingFor("bowling")).toBe("bowling");
+  expect(openingFor("chess")).toBe("stones");
   expect(openingFor("yut-nori")).toBe("sticks");
   expect(openingFor("one-card")).toBe("cards");
-  expect(openingFor("yacht-dice")).toBe("dice");
+  expect(openingFor("yacht-dice")).toBe("yacht");
   expect(openingFor("continent-conquest")).toBe("dice");
   expect(openingFor("soccer")).toBe("sprint");
   expect(openingFor("whack-a-mole")).toBe("coins");

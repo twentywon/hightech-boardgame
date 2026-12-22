@@ -1,3 +1,8 @@
+@import "./openings/gomoku.css";
+@import "./openings/yacht.css";
+@import "./openings/bowling.css";
+@import "./openings/battleship.css";
+
 /* Leave the final position visible around a small result card. */
 .game-layout .board-area .board-finale {
   --medal:#eeb050; --medal-ink:#6a3709;
@@ -82,6 +87,17 @@
   font-size:clamp(32px,8vmin,70px); animation:table-intro .59s ease-out both;
 }
 .game-layout:is([data-menu-paused],:has(.webgl-error)) .table-opening { display:none; }
+/* A tap skips the illustration without placing a stone on the hidden board. */
+.table-opening[data-scene] {
+  animation:scene-reveal 1.65s ease-in-out both;
+  pointer-events:auto; touch-action:manipulation; user-select:none;
+}
+.table-opening[data-scene] > svg { display:block; width:100%; height:100%; pointer-events:none; }
+@keyframes scene-reveal {
+  0% { opacity:0; }
+  8%,78% { opacity:1; }
+  100% { opacity:0; }
+}
 .table-opening i {
   position:relative; display:block; width:1em; height:1em; border-radius:50%; box-sizing:border-box;
   background:radial-gradient(circle at 32% 18%,#fff,#fff8e8 38%,#d4c5ad 86%);

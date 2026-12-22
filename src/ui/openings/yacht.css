@@ -1,0 +1,46 @@
+.table-opening[data-kind=yacht] {
+  /* The horizon of a centered 1200 × 600 viewBox is at y = 360. */
+  --yht-horizon:calc(50% + min(5vw,10vh));
+  background:linear-gradient(#033553,#0b7594 36%,#50b9bd 49%,#ffb465 var(--yht-horizon),
+    #19a5ad var(--yht-horizon),#02617b 73%,#04203f);
+}
+.yht-sun { animation:yht-rise .76s ease-out both; }
+.yht-cloud { animation:yht-drift 1.65s linear both; }
+.yht-gulls { animation:yht-fly 1.65s ease-out both; }
+.yht-reflection { animation:yht-glints .52s ease-in-out infinite alternate; }
+.yht-boat { transform-origin:320px 380px; animation:yht-sail-in 1.65s ease-out both; }
+.yht-sail { transform-origin:324px 145px; animation:yht-fill .74s ease-out both; }
+.yht-title { animation:yht-wordmark .56s .12s cubic-bezier(.16,.79,.23,1) both; }
+.yht-throw { animation:yht-cast .62s var(--yht-delay) both; }
+.yht-shadow { transform-origin:0 52px; animation:yht-contact .62s var(--yht-delay) both; }
+.yht-flash { animation:yht-twinkle .52s .69s ease-out both; }
+
+@keyframes yht-rise { from { transform:translateY(240px); } }
+@keyframes yht-drift { from { transform:translateX(45px); } }
+@keyframes yht-fly { from { transform:translate(86px,28px); opacity:0; } }
+@keyframes yht-glints { to { transform:translateX(16px); opacity:.44; } }
+@keyframes yht-sail-in {
+  from { transform:translate(-240px,16px) rotate(-6deg); opacity:0; }
+  20% { opacity:1; }
+  47% { transform:translate(-14px,-5px) rotate(1deg); }
+  71% { transform:translate(0,2px) rotate(-1deg); }
+  to { transform:translate(14px,-4px) rotate(1deg); }
+}
+@keyframes yht-fill { from { transform:scaleX(.63); } 62% { transform:scaleX(1.04); } }
+@keyframes yht-wordmark { from { transform:translate(94px,8px); opacity:0; } }
+@keyframes yht-cast {
+  from { transform:translate(-95px,-107px) rotate(-156deg) scale(.32); opacity:0; }
+  24% { opacity:1; }
+  54% { transform:translate(0,2px) rotate(8deg) scale(1.03,.95); }
+  73% { transform:translate(0,-21px) rotate(-5deg); }
+  90% { transform:translateY(1px) rotate(1deg); }
+}
+@keyframes yht-contact {
+  0%,30% { transform:scale(.4); opacity:0; }
+  54%,100% { transform:scale(1); opacity:.62; }
+  73% { transform:scale(.82); opacity:.37; }
+}
+@keyframes yht-twinkle {
+  0%,100% { transform:scale(0) rotate(-30deg); }
+  44% { transform:scale(1.35) rotate(0); }
+}
