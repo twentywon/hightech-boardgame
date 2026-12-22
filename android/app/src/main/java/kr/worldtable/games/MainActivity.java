@@ -85,10 +85,15 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (view != web || !GAME.equals(url) || !GAME.equals(view.getUrl()) || channel != null) return;
-                channel = new AppChannel(view, GAME);
-                if (!checkedRelease && AppRelease.PACKAGE.equals(getPackageName())) {
-                    checkedRelease = true;
-                    channel.checkRelease();
+                try {
+                    channel = new AppChannel(view, GAME);
+                    if (!checkedRelease && AppRelease.PACKAGE.equals(getPackageName())) {
+                        checkedRelease = true;
+                        channel.checkRelease();
+                    }
+                } catch (RuntimeException | LinkageError unavailable) {
+                    // The bundled game can run without the optional WebView channel.
+                    android.util.Log.w("WorldTableGames", "App integration unavailable", unavailable);
                 }
             }
 

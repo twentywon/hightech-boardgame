@@ -13,8 +13,6 @@ final class AppRelease {
     static final String PACKAGE = "kr.worldtable.games.preview";
     static final String DOWNLOAD = "https://raw.githubusercontent.com/twentywon/hightech-boardgame/android-download/World-Table-Games.apk";
     private static final String MANIFEST = "https://raw.githubusercontent.com/twentywon/share/main/full/update.json";
-    private static final Pattern VERSION = Pattern.compile(
-            "\\s*\\{\\s*\"versionCode\"\\s*:\\s*([1-9][0-9]{0,9})\\s*}\\s*");
 
     private AppRelease() {}
 
@@ -25,7 +23,11 @@ final class AppRelease {
         while (size < buffer.length) {
             int n = input.read(buffer, size, buffer.length - size);
             if (n == -1) {
-                Matcher match = VERSION.matcher(new String(buffer, 0, size, StandardCharsets.US_ASCII));
+                // Android's ICU requires both literal braces to be escaped. Keep compilation
+                // local to this optional request so it cannot fail during class initialization.
+                Pattern versionPattern = Pattern.compile(
+                        "\\s*\\{\\s*\"versionCode\"\\s*:\\s*([1-9][0-9]{0,9})\\s*\\}\\s*");
+                Matcher match = versionPattern.matcher(new String(buffer, 0, size, StandardCharsets.US_ASCII));
                 if (!match.matches()) return false;
                 long version = Long.parseLong(match.group(1));
                 return version > installed && version <= Integer.MAX_VALUE;

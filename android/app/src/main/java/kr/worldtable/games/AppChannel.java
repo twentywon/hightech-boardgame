@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.webkit.WebMessage;
 import android.webkit.WebMessagePort;
@@ -57,14 +58,23 @@ final class AppChannel {
         }
         // Page loading, offline play and the intro never wait for this one small request.
         new Thread(() -> {
-            if (AppRelease.available(installed)) {
-                view.post(() -> {
-                    if (!active()) return;
-                    updateAvailable = true;
-                    port.postMessage(new WebMessage("update-available"));
-                });
+            try {
+                if (AppRelease.available(installed)) view.post(this::notifyRelease);
+            } catch (RuntimeException | LinkageError unavailable) {
+                // Android ends the entire process for an uncaught worker exception.
+                Log.w("WorldTableGames", "Update check unavailable", unavailable);
             }
         }, "wtg-update").start();
+    }
+
+    private void notifyRelease() {
+        try {
+            if (!active()) return;
+            port.postMessage(new WebMessage("update-available"));
+            updateAvailable = true;
+        } catch (IllegalStateException ignored) {
+            // The renderer may have closed its port while the request was in flight.
+        }
     }
 
     private void handle(String action) {
