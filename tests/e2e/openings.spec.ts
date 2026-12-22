@@ -1,21 +1,25 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { leaveTable, selectGame } from "./library";
 
-test("illustrated openings fit the viewport, skip safely and give way to the live table", async ({ page, isMobile }, info) => {
-  test.setTimeout(220000);
-  const errors: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
+async function holdScenes(page: Page) {
   // Hold the real CSS animations for a reproducible capture, then let them finish normally.
   await page.addInitScript(() => {
     document.addEventListener("animationstart", event => {
       if (event.animationName !== "scene-reveal" || !(event.target instanceof HTMLElement)) return;
       for (const animation of event.target.getAnimations({ subtree: true })) {
         animation.pause();
-        animation.currentTime = 1120;
+        animation.currentTime = 1540;
       }
       event.target.dataset.held = "";
     });
   });
+}
+
+test("illustrated openings fit the viewport, skip safely and give way to the live table", async ({ page, isMobile }, info) => {
+  test.setTimeout(220000);
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await holdScenes(page);
   await page.goto("/");
   for (const [game, kind] of [["오목", "gomoku"], ["요트 다이스", "yacht"], ["볼링", "bowling"], ["배틀십", "battleship"]]) {
     const setup = await selectGame(page, game);
@@ -46,4 +50,54 @@ test("illustrated openings fit the viewport, skip safely and give way to the liv
   await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0);
   await leaveTable(page);
   expect(errors).toEqual([]);
+});
+
+test("opening skips consume keys, pass late taps to the board and defer the AI's first move", async ({ page, isMobile }) => {
+  test.setTimeout(160000);
+  await holdScenes(page);
+  await page.goto("/");
+  const scene = page.locator(".table-opening[data-scene][data-held]");
+  const canvas = page.locator("#board canvas").first();
+  const count = page.locator("#move-count");
+  async function start(mode: "ai" | "local") {
+    await selectGame(page, "오목", mode);
+    if (mode === "ai") await page.locator('#ai-color + .choice-group button[data-value="white"]').click();
+    await page.locator("dialog.entry[open] button.primary.entry-start").click();
+    await expect(scene).toHaveAttribute("data-kind", "gomoku", { timeout: 30000 });
+    await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
+    await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 50000 });
+  }
+
+  await start("local");
+  await canvas.focus();
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter"); // Holding the skip key must not also place a stone.
+  await page.keyboard.up("Enter");
+  await expect(scene).toHaveCount(0);
+  await expect(count).toHaveText("0수");
+  await leaveTable(page);
+
+  await start("local");
+  const seek = (time: number) => scene.evaluate((el, ms) => {
+    for (const a of el.getAnimations({ subtree: true })) a.currentTime = ms;
+  }, time);
+  await seek(1920);
+  await expect(scene.locator("svg")).toHaveCSS("opacity", "0");
+  await seek(2140);
+  await expect(scene).toHaveCSS("pointer-events", "none");
+  if (isMobile) await canvas.tap();
+  else await canvas.click();
+  await expect(count).toHaveText("1수");
+  await scene.evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.play()));
+  await expect(scene).toHaveCount(0);
+  await leaveTable(page);
+
+  await start("ai");
+  // Keep the opening up beyond the usual first AI turn on an empty board.
+  await page.waitForTimeout(1400);
+  await expect(count).toHaveText("0수");
+  await page.keyboard.press("Space");
+  await expect(scene).toHaveCount(0);
+  await expect(count).toHaveText("1수", { timeout: 10000 });
+  await leaveTable(page);
 });

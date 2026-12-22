@@ -1,13 +1,16 @@
-.table-opening[data-kind=bowling] {
+:is(.table-opening, .table-reveal)[data-kind=bowling] {
+  --bwl-roll:1.2s;
+  --bwl-start:.12s;
+  --bwl-impact:calc(var(--bwl-start) + var(--bwl-roll) * .45);
   background:radial-gradient(ellipse 60% 56% at 50% 63%,#314fca 0%,#321b7c 50%,#100e3b 83%,#090923);
 }
-.bwl-toss { animation:bwl-toss 1s var(--bwl-delay) cubic-bezier(.08,.6,.29,.99) both; }
-.bwl-arc { animation:bwl-arc .98s var(--bwl-delay) both; }
-.bwl-ball { animation:bwl-in .87s linear both; }
-.bwl-spin { animation:bwl-spin .93s ease-out both; }
-.bwl-strike { animation:bwl-strike .95s .395s ease-out both; }
-.bwl-sparks { animation:bwl-sparks .96s .41s cubic-bezier(.12,.6,.3,1) both; }
-.bwl-word { animation:bwl-word .76s cubic-bezier(.15,.72,.25,1) both; }
+.bwl-toss { animation:bwl-toss 1s calc(var(--bwl-impact) + var(--bwl-delay)) cubic-bezier(.12,.58,.24,.96) both; }
+.bwl-arc { animation:bwl-arc .98s calc(var(--bwl-impact) + var(--bwl-delay)) ease-in-out both; }
+.bwl-ball { animation:bwl-in var(--bwl-roll) var(--bwl-start) ease-in-out both; }
+.bwl-spin { animation:bwl-spin var(--bwl-roll) var(--bwl-start) ease-out both; }
+.bwl-strike { animation:bwl-strike 1.04s var(--bwl-impact) ease-out both; }
+.bwl-sparks { animation:bwl-sparks 1.19s var(--bwl-impact) cubic-bezier(.12,.6,.3,1) both; }
+.bwl-word { animation:bwl-word .92s .12s cubic-bezier(.15,.72,.25,1) both; }
 
 @keyframes bwl-toss {
   from { transform:scale(var(--from)); }
@@ -18,14 +21,19 @@
   40% { transform:translateY(-39px); }
 }
 @keyframes bwl-in {
-  0% { transform:translate(-175px,355px) scale(1.8); }
-  46% { transform:translate(0,-7px) scale(.84); }
-  68% { transform:translate(0,-15px) scale(1.02); }
+  0% { transform:translate(-175px,420px) scale(1.8); animation-timing-function:cubic-bezier(.23,.33,.66,.81); }
+  45% { transform:translate(0,-7px) scale(.84); animation-timing-function:ease-out; }
+  68% { transform:translate(0,-15px) scale(1.02); animation-timing-function:ease-in; }
   80% { transform:translateY(3px) scale(1,.975); }
   90% { transform:translateY(-5px); }
   100% { transform:translateY(0); }
 }
-@keyframes bwl-spin { from { transform:rotate(-194deg); } to { transform:rotate(0); } }
+@keyframes bwl-spin {
+  from { transform:rotate(-274deg); }
+  45% { transform:rotate(-44deg); }
+  73% { transform:rotate(5deg); }
+  to { transform:rotate(0); }
+}
 @keyframes bwl-strike {
   from { transform:scale(.1); opacity:0; }
   22% { opacity:.92; }

@@ -40,30 +40,59 @@ export function moveMenu(update: () => void, step: "dismiss" | "launch" = "dismi
   transition.finished.then(done, done);
 }
 
-/** Keep the first empty canvas out of sight. Never delay the real game loop or move its hit targets. */
+// A visit starts in the collection or when a room switches games. Replaying a
+// round rebuilds the table without returning to either of those entry points.
+let pendingVisit: string | null = null;
+export function beginTableVisit(game: string | null) {
+  pendingVisit = game;
+}
+
 export function revealTable(main: HTMLElement, game: string) {
+  const first = pendingVisit === game;
+  pendingVisit = null;
+  const kind = openingFor(game);
+  const scene = scenes[kind];
+  if (scene && !first) return;
   if (document.hidden || document.documentElement.dataset.capture === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const picture = thumb(game);
-  if (!picture) return;
   const cover = document.createElement("div");
   cover.className = "table-reveal";
   cover.setAttribute("aria-hidden", "true");
-  const image = new Image();
-  image.alt = "";
-  image.src = picture;
-  cover.append(image);
-  main.append(cover);
-
-  // Wait for the first paint. On a cold GPU, building the table can take longer
-  // than the entire scene. Never layer artwork over a native deal or piece drop.
+  if (scene) {
+    // Hold the opening's own background through the menu transition and GPU
+    // warm-up. The illustration starts moving only when the board can paint.
+    cover.dataset.kind = kind;
+    cover.addEventListener("pointerdown", () => cover.remove(), { once: true });
+  } else {
+    const picture = thumb(game);
+    if (!picture) return;
+    const image = new Image();
+    image.alt = "";
+    image.src = picture;
+    cover.append(image);
+  }
   cover.addEventListener("animationstart", () => {
-    if (!main.isConnected || main.hasAttribute("data-menu-paused") || main.querySelector("[data-opening], .webgl-error")) return;
-    const kind = openingFor(game);
-    showOpening(main, kind, scenes[kind]?.());
+    if (!cover.isConnected || main.hasAttribute("data-menu-paused") || main.querySelector("[data-opening], .webgl-error")) return;
+    showOpening(main, kind, scene?.());
+    if (scene) cover.remove();
   }, { once: true });
-  // A stopped game takes the cover with it. A renderer without a ready signal
-  // gets the same fade after a bounded wait (including on older WebViews).
   cover.addEventListener("animationend", () => cover.remove(), { once: true });
+  main.append(cover);
+}
+
+// The initial focus can be on the body, a button, or the canvas. Consume the
+// skip before a focused control can turn the same keystroke into a game move.
+let skipKey = "";
+export function handleOpeningKey(event: KeyboardEvent) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+  if (event.key !== "Enter" && event.key !== " ") return;
+  if (!event.repeat) skipKey = "";
+  const layer = document.querySelector<HTMLElement>(".table-opening[data-scene], .table-reveal[data-kind]");
+  if (layer?.getClientRects().length && getComputedStyle(layer).pointerEvents !== "none" && !document.querySelector("dialog[open]")) {
+    skipKey = event.key;
+    layer.remove();
+  } else if (!event.repeat || skipKey !== event.key) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
 }
 
 function showOpening(main: HTMLElement, kind: string, scene?: string) {
@@ -74,6 +103,9 @@ function showOpening(main: HTMLElement, kind: string, scene?: string) {
   if (scene) {
     flourish.dataset.scene = "";
     flourish.innerHTML = scene; // Only the static artwork from scenes above.
+    // The layer receives the entire skip gesture. During the final fade it
+    // stops hit testing, so a fresh pointerdown goes directly to the board.
+    flourish.addEventListener("pointerdown", () => flourish.remove(), { once: true });
   } else {
     const count = kind === "sticks" ? 4 : 3;
     for (let i = 0; i < count; i++) {
@@ -90,8 +122,10 @@ function showOpening(main: HTMLElement, kind: string, scene?: string) {
   const finish = (event: AnimationEvent) => {
     if (event.target === flourish) clear();
   };
-  main.addEventListener("pointerdown", clear, true);
-  main.addEventListener("keydown", clear, true);
+  if (!scene) {
+    main.addEventListener("pointerdown", clear, true);
+    main.addEventListener("keydown", clear, true);
+  }
   flourish.addEventListener("animationend", finish);
   flourish.addEventListener("animationcancel", finish);
   main.append(flourish);

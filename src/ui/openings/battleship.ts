@@ -1,3 +1,12 @@
+// Bearings are clockwise from north, matching the sweep from -120° to 360°.
+function contact(bearing: number, distance: number) {
+  const fraction = (bearing + 120) / 480;
+  return `<g transform="rotate(${bearing}) translate(0 -${distance})" style="--bts-fraction:${fraction}">
+    <circle class="bts-echo" r="12" stroke="#ffb06a" stroke-width="2"/>
+    <use href="#bts-contact" class="bts-ping"/>
+  </g>`;
+}
+
 /** A painted broadside and radar contacts. Nothing is derived from the players' fleets. */
 export function battleship(): string {
   return `<svg viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg">
@@ -48,10 +57,10 @@ export function battleship(): string {
           <path d="M0 0l-221.7-128A256 256 0 0 1 0-256Z" fill="url(#bts-beam)" stroke="none"/>
           <path d="M0 0V-256" stroke="#a5ffde" stroke-width="3"/>
         </g>
+        ${contact(-36, 228)}
+        ${contact(36, 214)}
+        ${contact(168, 221)}
       </g>
-      <use href="#bts-contact" x="-147" y="-148" class="bts-ping"/>
-      <use href="#bts-contact" x="164" y="-123" class="bts-ping bts-east"/>
-      <use href="#bts-contact" x="222" y="67" class="bts-ping bts-south"/>
     </g>
 
     <g class="bts-ship">

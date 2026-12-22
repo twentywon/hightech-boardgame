@@ -1,11 +1,11 @@
 // A rack seen down the lane. The head pin moves first, then the two wings.
-// Each row gives start x/y, landing x/y, angle, final scale and impact delay.
+// Start x/y, landing x/y, angle, final scale and ms after the head pin is hit.
 const rack = [
-  [492, 330, 118, 402, -70, .65, 515], [564, 330, 429, 368, 25, .81, 500],
-  [636, 330, 767, 357, 29, .76, 490], [708, 330, 1083, 370, 67, .64, 510],
-  [515, 347, 326, 247, -26, .94, 465], [600, 347, 875, 240, 19, .91, 460],
-  [685, 347, 825, 493, 115, .82, 470], [552, 364, 380, 496, -116, .78, 430],
-  [648, 364, 943, 381, 53, 1.26, 435], [600, 384, 264, 375, -49, 1.28, 400],
+  [492, 330, 118, 402, -70, .65, 115], [564, 330, 429, 368, 25, .81, 100],
+  [636, 330, 767, 357, 29, .76, 90], [708, 330, 1083, 370, 67, .64, 110],
+  [515, 347, 326, 247, -26, .94, 65], [600, 347, 875, 240, 19, .91, 60],
+  [685, 347, 825, 493, 115, .82, 70], [552, 364, 380, 496, -116, .78, 30],
+  [648, 364, 943, 381, 53, 1.26, 35], [600, 384, 264, 375, -49, 1.28, 0],
 ];
 
 function pins() {
@@ -65,6 +65,10 @@ export function bowling(): string {
     <radialGradient id="bwl-flare">
       <stop stop-color="#90edff"/><stop offset="1" stop-color="#0432ff" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="bwl-shade">
+      <stop stop-color="#060525"/><stop offset=".52" stop-color="#120b41" stop-opacity=".87"/>
+      <stop offset="1" stop-color="#180d54" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="bwl-chrome" x2="0" y2="1">
       <stop stop-color="white"/><stop offset=".5" stop-color="#e8ffff"/><stop offset="1" stop-color="#76f4ff"/>
     </linearGradient>
@@ -78,7 +82,6 @@ export function bowling(): string {
   <path fill="url(#bwl-light)" d="M520 292L68 600H40ZM680 292L1132 600H1160ZM480 292L14 556H0Z
     M720 292L1186 556H1200ZM548 292L265 600H258ZM652 292L935 600H942Z"/>
   <ellipse cx="600" cy="515" rx="320" ry="51" fill="url(#bwl-flare)"/>
-  <ellipse cx="600" cy="518" rx="117" ry="13" fill="#120b41" opacity=".84"/>
   <g transform="translate(600 380)">
     <g class="bwl-strike">
       <ellipse rx="500" ry="232" fill="url(#bwl-flare)"/>
@@ -90,6 +93,8 @@ export function bowling(): string {
   ${pins()}
   <g transform="translate(600 401)">
     <g class="bwl-ball">
+      <!-- The footprint stays at the bottom of the ball, even during compression. -->
+      <ellipse cy="117" rx="132" ry="17" fill="url(#bwl-shade)"/>
       <circle r="117" fill="url(#bwl-resin)" stroke="#adfaff" stroke-width="2"/>
       <path fill="#85fcff" opacity=".37" d="M-113 0Q-95 -105 -12 -113Q-106 -75 -113 0
         M-102 48Q-34 127 88 -40Q64 24 38 35Q-62 127 -102 48"/>

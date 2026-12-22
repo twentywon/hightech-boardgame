@@ -1,18 +1,22 @@
-.table-opening[data-kind=battleship] {
+:is(.table-opening, .table-reveal)[data-kind=battleship] {
+  --bts-start:.1s;
+  --bts-duration:2s;
   background:
     radial-gradient(ellipse at 50% 48%, transparent 24%, #001122ab 78%, #010c1d),
     linear-gradient(#5bd6e40d 1px, transparent 1px) center / 6vmin 6vmin,
     linear-gradient(90deg, #5bd6e40d 1px, transparent 1px) center / 6vmin 6vmin,
     radial-gradient(ellipse at 50% 43%, #116b80, #062e45 49%, #031329);
 }
-.bts-dial { animation:bts-dial .48s cubic-bezier(.2,.8,.3,1) both; }
-.bts-sweep { animation:bts-sweep 1.65s linear both; }
-.bts-ping { animation:bts-ping .39s .26s ease-out both; }
-.bts-east { animation-delay:.59s; }
-.bts-south { animation-delay:.77s; }
-.bts-ship { animation:bts-pass 1.65s cubic-bezier(.15,.65,.2,1) both; }
-.bts-spray { animation:bts-water .29s ease-in-out alternate 6; }
-.bts-lock { animation:bts-lock .42s .37s cubic-bezier(.2,.82,.38,1) both; }
+.bts-dial { animation:bts-dial .52s .08s cubic-bezier(.2,.8,.3,1) both; }
+.bts-sweep { animation:bts-sweep var(--bts-duration) var(--bts-start) linear both; }
+.bts-ping { animation:bts-ping .81s ease-out both; }
+.bts-echo { animation:bts-echo .56s ease-out both; }
+.bts-ping, .bts-echo {
+  animation-delay:calc(var(--bts-start) + var(--bts-duration) * var(--bts-fraction));
+}
+.bts-ship { animation:bts-pass 1.88s .1s cubic-bezier(.15,.65,.2,1) both; }
+.bts-spray { animation:bts-water .32s .1s ease-in-out alternate 6; }
+.bts-lock { animation:bts-lock .53s .52s cubic-bezier(.2,.82,.38,1) both; }
 @keyframes bts-dial {
   from { opacity:0; transform:scale(.55); }
 }
@@ -22,8 +26,13 @@
 }
 @keyframes bts-ping {
   0% { opacity:0; }
-  20%,100% { opacity:1; }
-  55% { opacity:.42; }
+  8%,65%,100% { opacity:1; }
+  38%,84% { opacity:.65; }
+}
+@keyframes bts-echo {
+  0% { opacity:0; transform:scale(.65); }
+  12% { opacity:1; }
+  100% { opacity:0; transform:scale(2.05); }
 }
 @keyframes bts-pass {
   0% { opacity:0; transform:translate(-200px,22px); }

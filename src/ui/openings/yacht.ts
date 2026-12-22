@@ -1,10 +1,32 @@
-// Five matching faces are a yacht. Keep each throw in its own local coordinate
-// system so the bounce, spin and contact shadow all end at the same spot.
+// Pip indices on a 3 × 3 grid. The face opposite five is always two.
+const faces = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+
+function dieFaces() {
+  return faces.map((pips, i) => {
+    const dots = pips.map(n => {
+      const x = ((n % 3) - 1) * 23, y = (Math.floor(n / 3) - 1) * 23;
+      return `<circle cx="${x}" cy="${y}" r="${n === 4 ? 9.5 : 8.5}" fill="${n === 4 ? "#f34831" : "#073654"}"/>`;
+    });
+    return `<g id="yht-face-${i + 1}" stroke="#ffffed" stroke-width="1.5">
+      <rect x="-44" y="-44" width="88" height="88" rx="16" fill="url(#yht-ivory)"/>
+      ${dots.join("")}
+    </g>`;
+  }).join("");
+}
+
 function throwFive(i: number) {
   const x = 581 + 108 * i;
-  return `<g transform="translate(${x} 391)" style="--yht-delay:${120 + i * 65}ms">
+  const side = [3, 6, 1, 4, 3][i];
+  return `<g transform="translate(${x} 391)" style="--yht-delay:${310 + i * 82}ms">
     <ellipse class="yht-shadow" cy="52" rx="50" ry="8" fill="#032d48" opacity=".62"/>
-    <g class="yht-throw"><use href="#yht-five"/></g>
+    <g class="yht-throw">
+      <rect x="-45" y="-38" width="90" height="89" rx="17" fill="#418298"/>
+      <rect x="-45" y="-41" width="90" height="88" rx="17" fill="#8db9c3"/>
+      <rect x="-45" y="-44" width="90" height="88" rx="16" fill="#e4f2f1"/>
+      <use class="yht-out" href="#yht-face-2"/>
+      <g class="yht-side"><use class="yht-in" href="#yht-face-${side}"/></g>
+      <use class="yht-final" href="#yht-face-5"/>
+    </g>
   </g>`;
 }
 
@@ -21,16 +43,7 @@ export function yacht() {
         <stop stop-color="#fff3ce"/><stop offset=".46" stop-color="white"/><stop offset="1" stop-color="#c6e1e9"/>
       </linearGradient>
       <clipPath id="yht-sky"><path d="M0 0H1200V360H0Z"/></clipPath>
-      <g id="yht-five">
-        <rect x="-45" y="-38" width="90" height="89" rx="17" fill="#418298"/>
-        <rect x="-45" y="-41" width="90" height="88" rx="17" fill="#8db9c3"/>
-        <rect x="-44" y="-45" width="88" height="87" rx="16" fill="url(#yht-ivory)" stroke="#ffffed" stroke-width="2"/>
-        <g fill="#073654" stroke="#fbffff" stroke-width="1.5">
-          <circle cx="-23" cy="-24" r="8.5"/><circle cx="23" cy="-24" r="8.5"/>
-          <circle cx="-23" cy="22" r="8.5"/><circle cx="23" cy="22" r="8.5"/>
-          <circle cy="-1" r="9.5" fill="#f34831"/>
-        </g>
-      </g>
+      ${dieFaces()}
       <!-- Geometric lettering for 요트 다이스 -->
       <g id="yht-word" fill="none" stroke-width="16">
         <circle cx="47" cy="29" r="23"/>
@@ -90,6 +103,6 @@ export function yacht() {
     </g>
     ${Array.from({ length: 5 }, (_, i) => throwFive(i)).join("")}
     <g transform="translate(539 350)"><use class="yht-flash" href="#yht-spark"/></g>
-    <g transform="translate(1055 343)"><use class="yht-flash" href="#yht-spark" style="animation-delay:920ms"/></g>
+    <g transform="translate(1055 343)"><use class="yht-flash" href="#yht-spark" style="animation-delay:1270ms"/></g>
   </svg>`;
 }
