@@ -62,7 +62,7 @@ function questionTitle(field: Field) {
 
 /** Present one question at a time, leaving each game's original form responsible
  * for its constraints, remembered choices and final start handler. */
-export function settingSteps(panel: HTMLElement, body: HTMLElement) {
+export function settingSteps(panel: HTMLElement, body: HTMLElement, answers: Map<string, string>) {
   const initial = questions(panel);
   if (!initial.length || (initial.length === 1 && initial[0] instanceof HTMLSelectElement && !panel.querySelector("[data-dependent-variant]"))) return;
   const picker = document.createElement("section");
@@ -85,11 +85,15 @@ export function settingSteps(panel: HTMLElement, body: HTMLElement) {
     group.style.setProperty("--count", String(options.length));
     group.dataset.count = String(options.length);
     const current = field instanceof HTMLInputElement && field.type === "checkbox" ? String(field.checked) : field.value;
+    // Back may revisit an answer even after the form was rebuilt. A default
+    // imposed by another setting is only highlighted if the player chose it.
+    const answered = answers.get(field.id) === current;
     for (const option of options) {
       const button = choiceButton(field.id, option, true);
-      button.setAttribute("aria-pressed", String(option.value === current));
+      button.setAttribute("aria-pressed", String(answered && option.value === current));
       button.onclick = () => {
         if (!button.isConnected || !picker.closest("dialog[open]")) return;
+        answers.set(field.id, option.value);
         if (option.value !== current) {
           if (field instanceof HTMLInputElement && field.type === "checkbox") field.checked = option.value === "true";
           else field.value = option.value;

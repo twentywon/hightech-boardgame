@@ -1,17 +1,17 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { games } from "../../src/core/catalog";
 import { commitSetup, chooseSetup, leaveTable, selectGame, leaveSetup } from "./library";
 
 async function checkFilm(page: Page) {
   const film = page.locator(".table-opening video.playing");
   await expect(film).toBeVisible({ timeout: 15000 });
-  await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(.1);
+  await expect(film).toHaveJSProperty("paused", true, { timeout: 15000 });
+  expect(await film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(.1);
   const original = ["chess", "gomoku", "reversi"].includes((await page.locator(".table-opening").getAttribute("data-kind"))!);
   expect(await film.evaluate((v: HTMLVideoElement) =>
     [v.videoWidth, v.videoHeight, v.duration, v.muted, v.playsInline, v.controls, v.currentSrc.startsWith("data:video/mp4")]))
     .toEqual([...(original ? [1280, 720] : [1120, 630]), 3, true, true, false, true]);
   await film.evaluate((v: HTMLVideoElement) => {
-    v.pause();
     v.currentTime = 1.56;
   });
   await page.waitForFunction(() => !document.querySelector<HTMLVideoElement>(".table-opening video")?.seeking);
@@ -29,10 +29,42 @@ async function holdScenes(page: Page) {
           animation.pause();
           animation.currentTime = 1540;
         }
+        // The board's first WebGL draw may take longer than the entire movie.
+        // Stop after playback starts, before "ended" can reveal the title.
+        const video = layer.querySelector("video");
+        if (video) video.addEventListener("timeupdate", function pauseOnce() {
+          if (video.currentTime <= .1) return;
+          video.removeEventListener("timeupdate", pauseOnce);
+          video.pause();
+        });
         layer.dataset.held = "";
       }
     }).observe(document, { childList: true, subtree: true });
   });
+}
+
+async function checkTitle(scene: Locator, name: string) {
+  const title = scene.locator(".opening-title");
+  await expect(title).toHaveCount(0);
+  // Keep only the parent's fade paused for the screenshot. The actual video
+  // ending (or bowling's SVG animation) must trigger the title by itself.
+  await scene.evaluate(async el => {
+    const film = el.querySelector("video");
+    if (film) await film.play();
+    else el.querySelector(":scope > svg")!.getAnimations({ subtree: true }).forEach(a => a.play());
+  });
+  await expect(scene).toHaveAttribute("data-hold", "", { timeout: 15000 });
+  await expect(title).toHaveAttribute("aria-label", name);
+  await title.evaluate(async el => {
+    await Promise.all(el.getAnimations({ subtree: true })
+      .filter(a => a.effect?.getTiming().iterations === 1).map(a => a.finished));
+  });
+  await expect(title).toBeInViewport({ ratio: .99 });
+  const offset = await title.evaluate(el => {
+    const { x, width } = el.getBoundingClientRect();
+    return Math.abs((x + width / 2) / innerWidth - .5);
+  });
+  expect(offset).toBeGreaterThan(.1);
 }
 
 test("illustrated openings fit the viewport, skip safely and give way to the live table", async ({ page, isMobile }, info) => {
@@ -53,18 +85,20 @@ test("illustrated openings fit the viewport, skip safely and give way to the liv
     await expect(page.locator(".table-opening")).toHaveCount(1);
     const filmed = kind !== "bowling";
     if (filmed) await checkFilm(page);
-    const size = await scene.locator(filmed ? "video" : "svg").boundingBox();
+    const size = await scene.locator(filmed ? "video" : ":scope > svg").boundingBox();
     expect(size).toEqual({ x: 0, y: 0, ...page.viewportSize() });
     await page.screenshot({ path: info.outputPath(`${kind}.png`) });
+    await checkTitle(scene, game);
+    await page.screenshot({ path: info.outputPath(`${kind}-title.png`) });
     if (kind === "gomoku") {
       if (isMobile) await scene.tap();
       else await scene.click();
       await expect(page.locator("#move-count")).toHaveText("0수");
       await page.locator("[data-stone=black]").click();
     } else {
-      await scene.evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.play()));
+      await scene.evaluate(el => el.getAnimations().forEach(a => a.play()));
     }
-    await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0);
+    await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0, { timeout: 12000 });
     if (twoSteps) {
       await expect(setup).toHaveClass(/table-options/);
       await commitSetup(page);
@@ -111,10 +145,10 @@ test("opening skips consume keys, release pointer events and wait for a stone ch
   await leaveTable(page);
 
   await start("local");
-  const seek = (time: number) => scene.evaluate((el, ms) => {
-    for (const a of el.getAnimations({ subtree: true })) a.currentTime = ms;
-  }, time);
-  await seek(3010);
+  await scene.evaluate(el => {
+    const fade = el.getAnimations()[0];
+    fade.currentTime = Number(fade.effect!.getComputedTiming().endTime) - 50;
+  });
   await expect(scene).toHaveCSS("pointer-events", "none");
   await expect(page.locator(".stone-picker")).toHaveCount(0);
   await scene.evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.play()));
@@ -134,6 +168,37 @@ test("opening skips consume keys, release pointer events and wait for a stone ch
   await page.locator("[data-stone=white]").click();
   await expect(count).toHaveText("1수", { timeout: 10000 });
   await leaveTable(page);
+});
+
+test("the final frame holds the title until dismissal or skip, before the first choice", async ({ page, isMobile }) => {
+  test.setTimeout(120000);
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/");
+  const name = "주사위 대륙 쟁탈전";
+  const film = page.locator(".table-opening video.playing");
+  const title = page.locator(".table-opening[data-hold] .opening-title");
+  const choices = page.locator("dialog.table-options[open]");
+  // Use normal playback and fade timing, including the second visit.
+  for (const skip of [false, true]) {
+    const entry = await chooseSetup(page, name);
+    await entry.locator("button.primary").click();
+    await expect(film).toBeVisible({ timeout: 30000 });
+    await expect(title).toHaveCount(0);
+    await expect(title).toHaveAttribute("aria-label", name, { timeout: 15000 });
+    await expect(film).toHaveJSProperty("ended", true);
+    await expect(choices).toHaveCount(0);
+    if (skip) {
+      if (isMobile) await page.locator(".table-opening").tap();
+      else await page.keyboard.press("Enter");
+      await expect(title).toHaveCount(0, { timeout: 900 });
+    }
+    await expect(choices).toBeVisible({ timeout: 12000 });
+    await expect(page.locator(".table-opening")).toHaveCount(0);
+    await expect(choices.locator(".step-picker [aria-pressed=true]")).toHaveCount(0);
+    await leaveSetup(page);
+  }
+  expect(errors).toEqual([]);
 });
 
 // The viewport test above also follows these three films through to the live board.
@@ -160,6 +225,8 @@ for (let i = 0; i < boards.length; i += 6) {
       await checkFilm(page);
       await expect(opening.locator("video").first()).toBeInViewport({ratio:.99});
       await page.screenshot({path:info.outputPath(kind + ".png")});
+      await checkTitle(opening, name);
+      await page.screenshot({path:info.outputPath(kind + "-title.png")});
       if (info.project.name === "mobile") await opening.tap();
       else await page.keyboard.press("Enter");
       await expect(opening).toHaveCount(0);

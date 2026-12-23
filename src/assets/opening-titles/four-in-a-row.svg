@@ -1,0 +1,9 @@
+<svg class="opening-title" aria-label="사목" data-corner="br" viewBox="0 0 360 193" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="t-face" x2="0" y2="1"><stop stop-color="#fffffa"/><stop offset=".46" stop-color="#fffef5"/><stop offset="1" stop-color="#ffd12e"/></linearGradient>
+<g id="t-symbol"><circle cx="15" cy="18" r="12" fill="currentColor"/><circle cx="45" cy="18" r="12" fill="currentColor"/><circle cx="75" cy="18" r="12" fill="currentColor"/><circle cx="105" cy="18" r="12" fill="currentColor"/><path d="M0 18H120" stroke="ivory" stroke-width="3"/><circle cx="15" cy="18" r="4" fill="ivory"/><circle cx="45" cy="18" r="4" fill="ivory"/><circle cx="75" cy="18" r="4" fill="ivory"/><circle cx="105" cy="18" r="4" fill="ivory"/></g>
+<path id="t-row-0" d="M-110 407H-4V618H-110V1070H-374V0H-110ZM-634 266Q-634 522 -584 653Q-534 784 -436 817L-521 1028Q-584 1016 -648 966Q-712 915 -763 828Q-817 915 -881 966Q-945 1016 -1009 1028L-1094 817Q-995 783 -943 651Q-890 520 -890 266V14H-634ZM721 522H1094V721H80V522H453V470H108V8H1066V470H721ZM373 206V272H801V206ZM108 988V777H1066V1070H801V988Z" transform="scale(.1)"/>
+</defs>
+<g transform="translate(93 7) scale(1.45)" color="#ffd12e"><use href="#t-symbol" fill="#082567" stroke="#082567" stroke-linejoin="round" stroke-width="4.5"/><use href="#t-symbol" fill="#fffcee"/></g>
+<g transform="translate(180.0 73) skewX(0)"><use href="#t-row-0" fill="#082567" stroke="#082567" stroke-linejoin="round" stroke-width="100" y="6"/><use href="#t-row-0" fill="#082567" stroke="#082567" stroke-linejoin="round" stroke-width="100"/><use href="#t-row-0" fill="url(#t-face)" stroke="url(#t-face)" stroke-width="0"/></g>
+</svg>

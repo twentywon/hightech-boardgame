@@ -81,7 +81,8 @@ dialog.play-sheet.entry.table-options .entry-panel :is(.entry-actions,button.pri
   display:none !important;
 }
 dialog.play-sheet.entry.table-options .entry-panel .setup-host { padding-bottom:5px; }
-dialog.table-options.entry .entry-panel :is(.choice,.stage-card):not([aria-pressed=true]):not(:hover) {
+/* The previous tap can leave a stationary pointer over the next question. */
+dialog.play-sheet.table-options.entry .entry-panel :is(.choice,.stage-card):not([aria-pressed=true]):not(:active) {
   background:#fffcf6; border-color:#ddd4bf; box-shadow:0 3px #e4dfcf;
 }
 dialog.play-sheet.entry.table-options:is(:has(.so-room:not([hidden])),:has(.stage-grid),:has(#cq-move))[open] {
@@ -228,7 +229,7 @@ dialog.play-sheet.table-options .step-picker .choice-icon svg { height:clamp(42p
 dialog.play-sheet.table-options .step-picker .choice-group .choice[aria-pressed=true] {
   background:#e7f5ed; border-color:#226751; box-shadow:0 3px #226751;
 }
-dialog.play-sheet.table-options .step-picker .choice-group .choice:is(:hover,:focus-visible) { border-color:#226751; }
+dialog.play-sheet.table-options .step-picker .choice-group .choice:focus-visible { border-color:#226751; }
 dialog.play-sheet.table-options .step-picker .choice-group .choice:active { translate:0 2px; box-shadow:none; }
 dialog.play-sheet.table-options .step-picker.many .choice-group {
   grid-template-columns:repeat(10,minmax(0,1fr)); gap:clamp(4px,1.3vmin,9px);

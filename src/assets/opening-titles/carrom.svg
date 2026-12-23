@@ -1,0 +1,9 @@
+<svg class="opening-title" aria-label="카롬" data-corner="br" viewBox="0 0 360 193" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="t-face" x2="0" y2="1"><stop stop-color="#fffffa"/><stop offset=".46" stop-color="#fffef5"/><stop offset="1" stop-color="#ffbc42"/></linearGradient>
+<g id="t-symbol"><path fill="currentColor" d="M3 22L45 14L37 10L61 13L41 26L46 19ZM26 26L49 22L43 26Z"/><circle cx="78" cy="18" r="17"/><circle cx="78" cy="18" r="14" fill="#17171f"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M64 21L78 34M68 12L88 29M73 5L92 21M69 28L86 7M76 33L91 15M64 21L78 4"/><circle cx="69" cy="13" r="11" stroke="#17171f" stroke-width="1.5"/><circle cx="69" cy="13" r="7" fill="none" stroke="#17171f" stroke-width="2"/></g>
+<path id="t-row-0" d="M-681 565H-1023V413H-659L-623 158H-1029V6H-445V158L-575 1063H-749ZM-277 1070V0H-127V366H-11V515H-127V1070ZM953 302H291V345H953V475H625V515H1029V659H57V515H461V475H133V177H794V136H133V6H953ZM964 701V1070H122V701ZM806 833H280V939H806Z" transform="scale(.1)"/>
+</defs>
+<g transform="translate(93 7) scale(1.45)" color="#ffbc42"><use href="#t-symbol" fill="#441724" stroke="#441724" stroke-linejoin="round" stroke-width="4.5"/><use href="#t-symbol" fill="#fffcee"/></g>
+<g transform="translate(172.3 73) skewX(-8)"><use href="#t-row-0" fill="#441724" stroke="#441724" stroke-linejoin="round" stroke-width="90" y="6"/><use href="#t-row-0" fill="#441724" stroke="#441724" stroke-linejoin="round" stroke-width="90"/><use href="#t-row-0" fill="url(#t-face)" stroke="url(#t-face)" stroke-width="10"/></g>
+</svg>

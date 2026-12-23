@@ -10,8 +10,6 @@
 .bwl-spin { animation:bwl-spin var(--bwl-roll) var(--bwl-start) ease-out both; }
 .bwl-strike { animation:bwl-strike 1.04s var(--bwl-impact) ease-out both; }
 .bwl-sparks { animation:bwl-sparks 1.19s var(--bwl-impact) cubic-bezier(.12,.6,.3,1) both; }
-.bwl-word { animation:bwl-word .92s .12s cubic-bezier(.15,.72,.25,1) both; }
-
 @keyframes bwl-toss {
   from { transform:scale(var(--from)); }
   to { transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(var(--to)); }
@@ -43,10 +41,4 @@
   from { transform:scale(.18); opacity:0; }
   34%,75% { opacity:1; }
   to { transform:scale(1.05); opacity:.55; }
-}
-@keyframes bwl-word {
-  from { transform:translateY(-42px) scale(.62); opacity:0; }
-  48% { transform:scale(.92); opacity:1; }
-  67% { transform:scale(1.075); }
-  to { transform:scale(1); opacity:1; }
 }

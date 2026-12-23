@@ -21,9 +21,12 @@ test("back retains level and side, supports changing mode and exits separately",
   await level.click();
   await openOptions(page);
   const side = sheet.locator('.step-picker[data-step="jg-color"] .choice[data-value=white]');
+  await expect(sheet.locator('.step-picker [aria-pressed=true]')).toHaveCount(0);
   await side.click();
   const formation = sheet.locator('.step-picker[data-step="jg-formation"] .choice');
   await expect(formation).toHaveCount(4);
+  await expect(sheet.locator('.step-picker [aria-pressed=true]')).toHaveCount(0);
+  await expect.poll(() => formation.evaluateAll(cards => new Set(cards.map(c => getComputedStyle(c).borderColor)).size)).toBe(1);
   const back = sheet.getByRole("button", { name: "뒤로", exact: true });
   await expect(back).toBeInViewport({ ratio: .99 });
   await page.screenshot({ path: info.outputPath("janggi-options.png"), animations: "disabled" });
@@ -47,6 +50,7 @@ test("back retains level and side, supports changing mode and exits separately",
   await sheet.locator(".mode-choices [data-play=local]").click();
   await openOptions(page);
   await expect(sheet).toHaveAttribute("data-play", "local");
+  await expect(sheet.locator('.step-picker [aria-pressed=true]')).toHaveCount(0);
   await page.keyboard.press("Escape");
   await firstStep(page);
   await sheet.locator(".mode-choices [data-play=net]").click();
@@ -63,10 +67,12 @@ test("solo stage picker goes back before choosing, and a second back exits to th
   await openOptions(page);
   const stage = sheet.locator(".stage-card").nth(1);
   await expect(stage).toBeVisible();
+  await expect(sheet.locator(".stage-card.current, .stage-card[aria-pressed=true]")).toHaveCount(0);
   await page.goBack();
   await firstStep(page);
   await openOptions(page);
   await expect(stage).toBeVisible();
+  await expect(sheet.locator(".stage-card.current, .stage-card[aria-pressed=true]")).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "시작" })).toHaveCount(0);
   await sheet.locator("#setup-back").click();
   await firstStep(page);
@@ -82,6 +88,7 @@ test("changing football sides after going back preserves the chosen team sizes",
   await pick("team","0").click();
   await pick("red","3").click();
   await expect(pick("blue","1")).toBeVisible();
+  await expect(sheet.locator('.step-picker [aria-pressed=true]')).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(pick("red","3")).toHaveAttribute("aria-pressed","true");
   await sheet.locator("#setup-back").click();
@@ -104,6 +111,7 @@ test("short landscape screens fit the starting player and both rows of stages", 
       await sheet.locator('.step-picker .choice[data-value="nim"]').click();
       const rings = sheet.locator('.step-picker[data-step="pg-set-rings"]');
       await expect(rings.locator(".choice")).toHaveCount(46);
+      await expect(rings.locator("[aria-pressed=true]")).toHaveCount(0);
       await expect(rings.locator(".choice").last()).toBeInViewport({ ratio:.99 });
       await rings.locator('[data-value="50"]').click();
       await sheet.locator("#setup-back").click();
@@ -111,6 +119,7 @@ test("short landscape screens fit the starting player and both rows of stages", 
       await page.screenshot({ path: info.outputPath("nim-small.png"), animations: "disabled" });
       await rings.locator('[data-value="5"]').click();
       await sheet.locator('.step-picker[data-step="pg-set-most"] .choice').first().click();
+      await expect(sheet.locator('.step-picker[data-step="pg-set-misere"] [aria-pressed=true]')).toHaveCount(0);
       await sheet.locator('.step-picker[data-step="pg-set-misere"] .choice').first().click();
       await expect(sheet.locator('.step-picker[data-step="pg-set-first"] .choice').last()).toBeInViewport({ ratio:.99 });
       await expect(sheet.getByRole("button", { name:/^(시작|다음)$/ })).toHaveCount(0);

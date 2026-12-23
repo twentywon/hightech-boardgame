@@ -1,5 +1,8 @@
 import { bowling } from "./openings/bowling";
 
+// Outlined Korean lettering stays identical across devices, including offline.
+const titles = import.meta.glob<string>("../assets/opening-titles/*.svg", { query: "?raw", import: "default", eager: true });
+
 // Rendered from the same 3D models as the game. Inline the films so a table
 // never depends on another download, including the single-file and APK builds.
 const films = import.meta.glob<string>("../assets/openings/*.mp4", { query: "?inline", import: "default", eager: true });
@@ -92,34 +95,50 @@ function showOpening(main: HTMLElement, kind: string) {
   layer.dataset.scene = "";
   layer.setAttribute("aria-hidden", "true");
   const film = filmFor(kind);
-  if (film) {
+  const video = film ? document.createElement("video") : null;
+  // Advance the same fade clock on the actual last frame, not on a guess
+  // about when video decoding started. Its CSS delay also bounds a stall.
+  function hold() {
+    if (!layer.isConnected || layer.hasAttribute("data-hold")) return;
+    layer.dataset.hold = "";
+    layer.insertAdjacentHTML("beforeend", titles[`../assets/opening-titles/${kind}.svg`]);
+    const fade = layer.getAnimations()[0];
+    fade?.effect?.updateTiming({ delay: Number(fade.currentTime) + 1450 });
+  }
+
+  const dismiss = () => layer.remove();
+  if (video) {
     layer.dataset.film = "";
-    const video = document.createElement("video");
     video.muted = true;
     video.playsInline = true;
     video.disablePictureInPicture = true;
     video.addEventListener("playing", () => video.classList.add("playing"), { once: true });
+    video.addEventListener("ended", hold, { once: true });
     video.src = film;
     layer.append(video);
-    // Skip paths include a tap, keyboard, Android back and the natural fade.
-    // Release the decoder on all four, even for a film skipped before playback.
-    const cleanup = new MutationObserver(() => {
-      if (layer.isConnected) return;
-      cleanup.disconnect();
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-    });
-    cleanup.observe(main, { childList: true });
-    video.play().catch(() => layer.remove());
   } else if (kind === "bowling") layer.innerHTML = bowling();
-  layer.addEventListener("click", () => layer.remove(), { once: true });
-  const finish = (event: AnimationEvent) => {
-    if (event.target === layer) layer.remove();
-  };
-  layer.addEventListener("animationend", finish);
-  layer.addEventListener("animationcancel", finish);
+
+  layer.addEventListener("click", dismiss, { once: true });
+  layer.addEventListener("animationend", event => {
+    if (event.target === layer) dismiss();
+    else if (event.animationName === "scene-art") hold();
+  });
+  layer.addEventListener("animationcancel", event => {
+    if (event.target === layer) dismiss();
+  });
   main.append(layer);
+  if (!video) return;
+
+  // Release the decoder on a tap, keyboard skip, Back or natural fade.
+  const cleanup = new MutationObserver(() => {
+    if (layer.isConnected) return;
+    cleanup.disconnect();
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  });
+  cleanup.observe(main, { childList: true });
+  void video.play().catch(dismiss);
 }
 
 export function openingFor(game: string) {

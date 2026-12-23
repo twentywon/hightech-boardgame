@@ -118,14 +118,19 @@ export async function expectAssists(page: Page, ids: string[]) {
   expect.soft(metrics.overlap).toEqual([]);
 }
 
-/** Commit the visible option, including the selected default, just like a player. */
+/** Tap a stage or the option matching the form's cached value. The table
+ * initially shows every option as unpressed. */
 export async function commitSetup(page: Page, press: (control: Locator) => Promise<void> = control => control.click()) {
   const sheet = page.locator("dialog.entry[open]");
   if (!await sheet.count()) return;
   if (await sheet.locator(".step-picker").count()) return finishSteps(page);
   if (await sheet.evaluate(el => el.classList.contains("table-options"))) {
     await expect(sheet.getByRole("button", { name: /^(시작|다음)$/ })).toHaveCount(0);
-    await press(sheet.locator('.stage-card.current:visible, .choice[aria-pressed=true]:visible'));
+    const stages = sheet.locator(".stage-card:visible");
+    if (await stages.count()) return press(stages.first());
+    const group = sheet.locator(".choice-group:visible");
+    const index = await group.evaluate(el => (el.previousElementSibling as HTMLSelectElement).selectedIndex);
+    await press(group.locator(".choice").nth(index));
   } else {
     await press(sheet.locator("button.primary"));
   }
@@ -139,8 +144,9 @@ export async function finishSteps(page: Page, values: Record<string, string> = {
   const remaining = new Set(Object.keys(values));
   while (await question.count()) {
     const id = (await question.getAttribute("data-step"))!;
-    const selector = id in values ? `[data-value="${values[id]}"]` : '[aria-pressed="true"]';
-    const button = question.locator(".choice" + selector);
+    const value = values[id] ?? await sheet.locator("#" + id).evaluate((field: HTMLSelectElement | HTMLInputElement) =>
+      field.type === "checkbox" ? String((field as HTMLInputElement).checked) : field.value);
+    const button = question.locator(`.choice[data-value="${value}"]`);
     await expect(button).toBeInViewport({ ratio: .98 });
     await button.click();
     await expect(sheet.locator(`.step-picker[data-step="${id}"]`)).toHaveCount(0);

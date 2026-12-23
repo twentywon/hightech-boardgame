@@ -46,9 +46,9 @@ export function messageDialog(
  * The setup's lists offered as rows of buttons, as the puzzles offer their stages (the user asked: no lists in the
  * settings window). Each list stays in the page, a pixel and unseen, as the control it always was (its label, its
  * value, its change event, which the setup listens to); its buttons follow it: rebuilt when its options change,
- * pressed as its value is, hidden or disabled with it. A setup that redraws itself gets buttons for its new lists.
+ * hidden or disabled with it. A setup that redraws itself gets buttons for its new lists.
  */
-function buttonize(host: HTMLElement) {
+function buttonize(host: HTMLElement, showValue: (select: HTMLSelectElement) => boolean = () => true) {
   const groups = new Map<HTMLSelectElement, HTMLElement>(),
     rebuild = (select: HTMLSelectElement, group: HTMLElement) => {
       // Up to five choices stand in one row (the user asked for the five levels of the computer on one line).
@@ -83,8 +83,9 @@ function buttonize(host: HTMLElement) {
         }
         // Only what changes is written: the watch below sees `disabled` and `hidden`, and writing a disabled button's
         // attribute again (even unchanged) is a mutation, which would sync again for ever.
+        const selected = showValue(select) ? select.value : undefined;
         buttons.forEach((button, i) => {
-          const pressed = String(options[i].value === select.value);
+          const pressed = String(options[i].value === selected);
           if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
           const off = select.disabled || options[i].disabled;
           if (button.disabled !== off) button.disabled = off;
@@ -227,7 +228,10 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
     button.textContent = "시작";
     actions.append(button);
   });
-  buttonize(host);
+  // AI level is an editable default on the first sheet. The table's one-tap
+  // choices start neutral, even when the underlying form remembers a value.
+  buttonize(host, select => select.id === level?.id);
+  const answers = new Map<string, string>();
   startInRow(d, host);
   // The first screen still requires Start. On the table, a tap on a single
   // setting (including its current value) or a stage commits the live form.
@@ -268,7 +272,7 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
         host.autofocus = true;
         host.scrollTop = 0;
         button.disabled = invalidDetails;
-        const steps = settingSteps(panel, body);
+        const steps = settingSteps(panel, body, answers);
         if (steps) host.autofocus = false;
         const restoreLibrary = enterTable();
         const back = setupBackButton(() => {

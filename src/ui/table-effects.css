@@ -81,17 +81,14 @@
   justify-content:center; align-items:center; gap:.12em; overflow:hidden;
 }
 .game-layout:is([data-menu-paused],:has(.webgl-error)) .table-opening { display:none; }
-/* Artwork leaves before the background. This keeps two boards from showing
-   through each other and releases input as the live table becomes visible. */
+/* Normal playback shortens the fallback delay when the final frame is reached.
+   Keep the controls covered through the hold and the first half of the fade. */
 .table-opening[data-scene] {
-  --scene-time:2.2s;
-  animation:scene-reveal var(--scene-time) ease-in-out both;
+  animation:scene-reveal .28s ease-in-out 6.5s both;
   touch-action:manipulation; user-select:none;
 }
-/* The film covers GPU warmup. A bounded CSS clock releases the table
-   even if a decoder stalls, and the native play overlay is never exposed. */
 .table-reveal[data-film] { animation-delay:0s; }
-.table-opening[data-film] { --scene-time:3.1s; background:#14241e; }
+.table-opening[data-film] { background:#14241e; }
 :is(.table-opening,.table-reveal)[data-kind=gomoku] { background:#5a321c; }
 :is(.table-opening,.table-reveal)[data-kind=chess] { background:#281914; }
 .table-opening > video {
@@ -103,19 +100,37 @@
   content:""; position:absolute; inset:0; pointer-events:none;
   background:radial-gradient(ellipse at center, transparent 45%, #120b0540 100%);
 }
-.table-opening[data-scene] > svg {
+.table-opening[data-scene] > svg:not(.opening-title) {
   display:block; width:100%; height:100%; pointer-events:none;
-  animation:scene-art var(--scene-time) ease-in-out both;
+  animation:scene-art 1.95s ease-in-out both;
+}
+/* Keep the board centre clear and allow for rounded edges and display cutouts. */
+.table-opening .opening-title {
+  position:absolute; z-index:1; pointer-events:none; height:auto;
+  width:min(26vw,46vmin,510px);
+  --inset-x:2.8vw; --inset-y:5.4vh; --from:-8%;
+  filter:drop-shadow(0 .35vmin .35vmin #09040b80) drop-shadow(0 0 1.6vmin #1f101994);
+  animation:title-settle .36s cubic-bezier(.18,.78,.2,1) both;
+}
+.opening-title[data-corner$=l] { left:max(var(--inset-x),env(safe-area-inset-left)); }
+.opening-title[data-corner$=r] { right:max(var(--inset-x),env(safe-area-inset-right)); --from:8%; }
+.opening-title[data-corner^=t] { top:max(var(--inset-y),env(safe-area-inset-top)); }
+.opening-title[data-corner^=b] { bottom:max(var(--inset-y),env(safe-area-inset-bottom)); }
+@media (max-aspect-ratio: 4/3) {
+  .table-opening .opening-title { width:min(40vw,37vh); }
+}
+@keyframes title-settle {
+  from { opacity:0; transform:translateX(var(--from)) scale(.92); }
+  to { opacity:1; transform:none; }
 }
 @keyframes scene-art {
   0% { opacity:0; transform:scale(.975); }
-  14%,76% { opacity:1; transform:scale(1); }
-  87%,100% { opacity:0; transform:scale(1.015); }
+  15%,100% { opacity:1; transform:scale(1); }
 }
 @keyframes scene-reveal {
-  0%,87% { opacity:1; }
+  0% { opacity:1; }
   100% { opacity:0; }
-  0%,93% { pointer-events:auto; }
-  93.01%,100% { pointer-events:none; }
+  0%,50% { pointer-events:auto; }
+  50.01%,100% { pointer-events:none; }
 }
 @media (prefers-reduced-motion:reduce) { .table-opening { display:none; } }

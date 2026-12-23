@@ -69,14 +69,6 @@ export function bowling(): string {
       <stop stop-color="#060525"/><stop offset=".52" stop-color="#120b41" stop-opacity=".87"/>
       <stop offset="1" stop-color="#180d54" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="bwl-chrome" x2="0" y2="1">
-      <stop stop-color="white"/><stop offset=".5" stop-color="#e8ffff"/><stop offset="1" stop-color="#76f4ff"/>
-    </linearGradient>
-    <!-- Hand-lettered 볼링 -->
-    <path id="bwl-type" fill-rule="evenodd" d="M15 0H41V18H116V0H142V61H15Z M41 34V44H116V34Z
-      M66 68H92V81H157V99H0V81H66Z M14 107H143V156H41V165H145V184H14V137H117V126H14Z
-      M183 0H282V55H209V68H285V89H183V35H256V22H183Z M302 0H329V97H302Z
-      M326 144A69 44 0 1 1 188 144A69 44 0 1 1 326 144Z M298 144A41 22 0 1 0 216 144A41 22 0 1 0 298 144Z"/>
   </defs>
   <path fill="url(#bwl-floor)" d="M520 292H680L1130 600H70Z"/>
   <path fill="url(#bwl-light)" d="M520 292L68 600H40ZM680 292L1132 600H1160ZM480 292L14 556H0Z
@@ -105,15 +97,6 @@ export function bowling(): string {
       <path d="M-83 -52Q-56 -96 7 -96L-25 -78Q-53 -72 -76 -47Z" fill="#fff" opacity=".9"/>
       <path d="M-88 -34L-69 -42L-77 -16L-95 -9Z" fill="#dfffff" opacity=".8"/>
       <path d="M109 -3Q104 80 24 105Q115 92 109 -3" fill="#ff91fb"/>
-    </g>
-  </g>
-  <g transform="translate(600 142)">
-    <g class="bwl-word">
-      <path fill="#ff68b0" d="M-400 -31H-212L-217 -12ZM-358 8H-221L-225 22ZM400 -31H234L230 -12ZM363 8H225L221 22Z"/>
-      <g transform="translate(-166 -91) skewX(-10) scale(1.12 .95)">
-        <use href="#bwl-type" y="8" fill="#ff4b9d" stroke="#180f47" stroke-width="10" paint-order="stroke"/>
-        <use href="#bwl-type" fill="url(#bwl-chrome)" stroke="#180f47" stroke-width="8" paint-order="stroke"/>
-      </g>
     </g>
   </g>
 </svg>`;

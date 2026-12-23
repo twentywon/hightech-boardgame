@@ -1,0 +1,9 @@
+<svg class="opening-title" aria-label="배틀십" data-corner="bl" viewBox="0 0 360 193" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="t-face" x2="0" y2="1"><stop stop-color="#fffffa"/><stop offset=".46" stop-color="#fffef5"/><stop offset="1" stop-color="#6fddff"/></linearGradient>
+<g id="t-symbol"><path d="M14 19H79L84 17H106L95 27H25ZM30 17L32 13H43L46 17ZM41 12L54 11V14H41ZM72 17L74 13H85L87 17ZM83 13L98 10V13L84 15ZM48 19V8H54V12H58V7H68V19ZM55 6V4H61V1H63V4H70V6Z"/><path fill="#17171f" d="M60 9H67V11H60ZM72 21H88L85 23H72Z"/><path fill="currentColor" d="M2 27L27 29H99L118 26L104 31H14ZM34 33H88L70 35H46Z"/></g>
+<path id="t-row-0" d="M-1094 1064H-1544V6H-1388V380H-1251V6H-1094ZM-606 1070H-763V530H-851V1070H-1004V0H-851V380H-763V0H-606ZM-1251 910V534H-1388V910ZM498 481V599H-475V481ZM433 910H-263V948H433V1070H-410V793H286V758H-410V639H433ZM-399 441V6H421V124H-240V164H421V281H-240V322H421V441ZM845 693H1385V0H1544V1070H687V612H845ZM845 922H1385V833H845ZM1023 6 1255 526H1071L930 208L789 526H605L837 6Z" transform="scale(.1)"/>
+</defs>
+<g transform="translate(93 7) scale(1.45)" color="#6fddff"><use href="#t-symbol" fill="#051f44" stroke="#051f44" stroke-linejoin="round" stroke-width="4.5"/><use href="#t-symbol" fill="#fffcee"/></g>
+<g transform="translate(172.3 73) skewX(-8)"><use href="#t-row-0" fill="#051f44" stroke="#051f44" stroke-linejoin="round" stroke-width="90" y="6"/><use href="#t-row-0" fill="#051f44" stroke="#051f44" stroke-linejoin="round" stroke-width="90"/><use href="#t-row-0" fill="url(#t-face)" stroke="url(#t-face)" stroke-width="10"/></g>
+</svg>

@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { games } from "../src/core/catalog";
 import { UPDATES } from "../src/core/updates";
@@ -25,6 +25,20 @@ it("ships a separate film for every board game", () => {
   const files = readdirSync("src/assets/openings");
   for (const game of games.filter(g => g.category === "보드게임")) {
     expect(files, game.name).toContain(game.en.toLowerCase().replaceAll(" ", "-") + ".mp4");
+  }
+});
+
+it("pairs every opening with its Korean title artwork", () => {
+  const folder = "src/assets/opening-titles";
+  const kinds = readdirSync("src/assets/openings").filter(f => f.endsWith(".mp4")).map(f => f.slice(0, -4));
+  kinds.push("bowling");
+  expect(readdirSync(folder).sort()).toEqual(kinds.map(k => k + ".svg").sort());
+  for (const kind of kinds) {
+    const id = kind === "yacht" ? "yacht-dice" : kind;
+    const game = games.find(g => g.en.toLowerCase().replaceAll(" ", "-") === id);
+    const svg = readFileSync(`${folder}/${kind}.svg`, "utf8");
+    expect(svg).toContain(`aria-label="${game!.name}"`);
+    expect(svg).toMatch(/data-corner="[tb][lr]"/);
   }
 });
 

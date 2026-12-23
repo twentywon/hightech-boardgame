@@ -21,7 +21,7 @@ test("only a dedicated intro uses the first-frame cover, unless motion is reduce
     expect(settings).toBe(game !== "2048");
     if (settings) {
       const start = game === "두더지 잡기"
-        ? page.locator("dialog.table-options .stage-card.current")
+        ? page.locator("dialog.table-options .stage-card").first()
         : page.getByRole("button", {name:"시작",exact:true});
       if (isMobile) await start.tap();
       else await start.click();

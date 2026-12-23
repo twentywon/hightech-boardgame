@@ -1,0 +1,9 @@
+<svg class="opening-title" aria-label="리버시" data-corner="br" viewBox="0 0 360 191" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="t-face" x2="0" y2="1"><stop stop-color="#fffffa"/><stop offset=".46" stop-color="#fffef5"/><stop offset="1" stop-color="#56ffd3"/></linearGradient>
+<g id="t-symbol"><circle cx="20" cy="20" r="14" fill="ivory"/><circle cx="20" cy="20" r="11" fill="#17171f"/><ellipse cx="60" cy="15" rx="13" ry="4" transform="rotate(-28 60 15)"/><path d="M48 10Q54 0 70 3l-3-3 11 5-12 4 4-4Q59 3 48 10Z" fill="currentColor"/><path d="M49 24Q65 22 73 11Q70 23 49 24Z" fill="#17171f"/><circle cx="100" cy="20" r="14" fill="ivory"/></g>
+<path id="t-row-0" d="M-649 3H-908V1052H-649ZM-1028 17H-1615V224H-1286V403H-1615V1010H-1001V803H-1355V610H-1028ZM224 0H483V1052H224V636H133V1010H-483V14H-224V312H-127V14H133V429H224ZM-127 803V519H-224V803ZM1355 3H1615V1052H1355ZM1079 264Q1079 413 1107 530Q1135 647 1184 715Q1233 783 1293 790L1238 1010Q1164 1005 1089 956Q1015 907 958 813Q900 907 825 956Q751 1005 676 1010L621 790Q730 780 783 640Q835 501 835 264V17H1079Z" transform="scale(.1)"/>
+</defs>
+<g transform="translate(93 7) scale(1.45)" color="#56ffd3"><use href="#t-symbol" fill="#032e2c" stroke="#032e2c" stroke-linejoin="round" stroke-width="4.5"/><use href="#t-symbol" fill="#fffcee"/></g>
+<g transform="translate(180.0 73) skewX(0)"><use href="#t-row-0" fill="#032e2c" stroke="#032e2c" stroke-linejoin="round" stroke-width="100" y="6"/><use href="#t-row-0" fill="#032e2c" stroke="#032e2c" stroke-linejoin="round" stroke-width="100"/><use href="#t-row-0" fill="url(#t-face)" stroke="url(#t-face)" stroke-width="0"/></g>
+</svg>

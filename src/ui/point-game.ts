@@ -520,16 +520,16 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       dialog.querySelector("h2")!.textContent = config.newGameLabel ?? "스테이지 선택";
       dialog.querySelector(".setup-note")!.textContent = "하고 싶은 배치를 고르세요.";
     }
-    host.innerHTML = stageCards() + '<button class="primary">새 게임 시작</button>';
+    host.innerHTML = stageCards(preferences.variant) + '<button class="primary">새 게임 시작</button>';
     bindStages(host);
     host.querySelector<HTMLButtonElement>("button.primary")!.onclick = () => {
       stageNo = 1;
       start(false);
     };
   }
-  function stageCards() {
+  function stageCards(current?: string) {
     return `<div class="stage-grid">${config.stages!.map(stage => {
-      const selected = stage.value === preferences.variant;
+      const selected = stage.value === current;
       return `<button type="button" class="stage-card${selected ? " current" : ""}" aria-pressed="${selected}" data-stage="${stage.value}"><span class="stage-art" aria-hidden="true">${stage.art}</span><b>${stage.name}</b><small>${stage.note}</small></button>`;
     }).join("")}</div>`;
   }

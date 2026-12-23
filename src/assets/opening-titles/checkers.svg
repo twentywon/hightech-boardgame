@@ -1,0 +1,9 @@
+<svg class="opening-title" aria-label="체커" data-corner="bl" viewBox="0 0 360 193" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="t-face" x2="0" y2="1"><stop stop-color="#fffffa"/><stop offset=".46" stop-color="#fffef5"/><stop offset="1" stop-color="#ffcd3d"/></linearGradient>
+<g id="t-symbol"><path fill="currentColor" d="M42 24q18 9 36 0v5c0 8-36 8-36 0z M47 7l8 4 5-10 5 10 8-4-4 9H51z"/> <path d="M46 15c-7 8 35 8 28 0 11 4 2 12-14 12s-25-8-14-12Z"/> <path d="M10 30h12v-8h12v-8h5v11H27v8H10zM110 30H98v-8H86v-8h-5v11h12v8h17z"/> <path fill="currentColor" d="M23 3l2.5 6 6 2-6 2-2.5 6-2.5-6-6-2 6-2Z M97 3l2.5 6 6 2-6 2-2.5 6-2.5-6-6-2 6-2Z"/></g>
+<path id="t-row-0" d="M-659 86H-508V214L-639 566L-450 1066H-607L-717 782L-822 1067H-984L-670 221H-961V86H-812V0H-659ZM-261 1070H-403V561H-536V418H-403V37H-261ZM-44 1070H-186V37H-44ZM343 583H89V435H364L399 190H83V42H570V190L445 1063H277ZM830 1070V588H616V434H830V37H984V1070Z" transform="scale(.1)"/>
+</defs>
+<g transform="translate(93 7) scale(1.45)" color="#ffcd3d"><use href="#t-symbol" fill="#561327" stroke="#561327" stroke-linejoin="round" stroke-width="4.5"/><use href="#t-symbol" fill="#fffcee"/></g>
+<g transform="translate(172.3 73) skewX(-8)"><use href="#t-row-0" fill="#561327" stroke="#561327" stroke-linejoin="round" stroke-width="90" y="6"/><use href="#t-row-0" fill="#561327" stroke="#561327" stroke-linejoin="round" stroke-width="90"/><use href="#t-row-0" fill="url(#t-face)" stroke="url(#t-face)" stroke-width="10"/></g>
+</svg>

@@ -67,11 +67,11 @@ test("janggi opens inline; pointer and keyboard moves, pass, undo, views and res
   // Two local players choose their own formations in order. The second choice starts play.
   const picker = page.locator(".step-picker");
   await expect(picker).toHaveAttribute("data-step", "jg-formation");
-  await expect(picker.locator('[data-value="NENE"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(picker.locator('[aria-pressed=true]')).toHaveCount(0);
   await expect(button(page, /^(다음|시작)$/)).toHaveCount(0);
   await picker.locator('[data-value="ENEN"]').click();
   await expect(picker).toHaveAttribute("data-step", "jg-formation-2");
-  await expect(picker.locator('[data-value="NENE"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(picker.locator('[aria-pressed=true]')).toHaveCount(0);
   await expect(page.locator("#jg-formation")).toHaveValue("ENEN");
   await expect(page.locator("canvas")).toHaveCount(0);
   expect(page.url()).toBe(url);
@@ -171,7 +171,8 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   await expect(picker).toHaveAttribute("data-step", "jg-color");
   await picker.locator('[data-value="white"]').click();
   await expect(picker).toHaveAttribute("data-step", "jg-formation");
-  await expect(picker.locator('[data-value="ENEN"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#jg-formation")).toHaveValue("ENEN");
+  await expect(picker.locator('[aria-pressed=true]')).toHaveCount(0);
   await finishSteps(page);
   await ready(page);
   await expect(page.locator("#board")).toHaveAttribute("data-facing", "han");

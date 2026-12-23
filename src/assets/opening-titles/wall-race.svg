@@ -1,0 +1,9 @@
+<svg class="opening-title" aria-label="길막기" data-corner="tl" viewBox="0 0 360 189" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="t-face" x2="0" y2="1"><stop stop-color="#fffffa"/><stop offset=".46" stop-color="#fffef5"/><stop offset="1" stop-color="#ffce43"/></linearGradient>
+<g id="t-symbol"><path fill="currentColor" d="M6 32V12H18V7H1V32ZM11 23H32V4H27V18H11ZM114 4V24H102V29H119V4ZM109 13H88V32H93V18H109Z"/><path d="M26 29H49Q54 25 56 14H64Q66 25 71 29H94V33H26Z"/><circle cx="60" cy="9" r="8" fill="ivory"/></g>
+<path id="t-row-0" d="M-641 0H-894V460H-641ZM-1588 460Q-1375 460 -1261 436Q-1147 413 -1078 317Q-1010 221 -1010 14H-1588V187H-1288Q-1288 244 -1380 271Q-1472 298 -1615 298ZM-641 839V501H-1561V650H-894V690H-1561V1028H-627V880H-1306V839ZM485 0H231V635H485V418H587V215H485ZM-465 608H139V11H-465ZM-210 405V215H-116V405ZM485 1028V682L-438 683V886H231V1028ZM1361 0V1028H1615V0ZM681 988Q848 988 976 893Q1104 798 1175 623Q1246 448 1246 214V11H668V214H991Q991 424 937 551Q883 679 806 732Q729 785 654 785Z" transform="scale(.1)"/>
+</defs>
+<g transform="translate(93 7) scale(1.45)" color="#ffce43"><use href="#t-symbol" fill="#4a160d" stroke="#4a160d" stroke-linejoin="round" stroke-width="4.5"/><use href="#t-symbol" fill="#fffcee"/></g>
+<g transform="translate(180.0 73) skewX(0)"><use href="#t-row-0" fill="#4a160d" stroke="#4a160d" stroke-linejoin="round" stroke-width="100" y="6"/><use href="#t-row-0" fill="#4a160d" stroke="#4a160d" stroke-linejoin="round" stroke-width="100"/><use href="#t-row-0" fill="url(#t-face)" stroke="url(#t-face)" stroke-width="0"/></g>
+</svg>
