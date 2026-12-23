@@ -1,8 +1,9 @@
 import "./stone-picker.css";
+import { setupBackButton } from "./dialog";
 
 /** Arm the selector on the live table, once the illustration (if any) has left.
  * Observe this table only: a table replaced during launch can never open a stale picker. */
-export function pickStone(main: HTMLElement, local: boolean, choose: (color: "black" | "white") => void, exit: () => void) {
+export function pickStone(main: HTMLElement, local: boolean, choose: (color: "black" | "white") => void, exit: () => void, previous: () => void) {
   const d = document.createElement("dialog");
   d.className = "stone-picker";
   d.setAttribute("aria-labelledby", "stone-heading");
@@ -16,7 +17,13 @@ export function pickStone(main: HTMLElement, local: boolean, choose: (color: "bl
     d.remove();
     exit();
   };
-  d.oncancel = event => { event.preventDefault(); leave(); };
+  const back = setupBackButton(() => {
+    d.close();
+    d.remove();
+    previous();
+  });
+  d.prepend(back);
+  d.oncancel = event => { event.preventDefault(); back.click(); };
   d.querySelector<HTMLButtonElement>(".stone-exit")!.onclick = leave;
   d.querySelectorAll<HTMLButtonElement>("[data-stone]").forEach(button => {
     button.onclick = () => {

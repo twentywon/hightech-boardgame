@@ -31,9 +31,26 @@ dialog.table-options .mode-head {
 }
 dialog.table-options :is(.mode-choices,.preview-frame,#choose-goal,.mode-close,.solo-model) { display:none !important; }
 dialog.table-options .mode-title { justify-content:start; gap:12px; line-height:1.2; }
-dialog.table-options .mode-title h2 { font-size:clamp(20px,4.4vmin,29px); }
+dialog.table-options .mode-title h2 { font-size:clamp(20px,4.4vmin,29px); outline:none; }
 .table-options .chosen-mode { color:#43675b; font-size:clamp(13px,2.6vmin,16px); font-weight:650; }
 .table-options .chosen-mode:empty { display:none; }
+dialog #setup-back {
+  display:inline-flex; flex:none; align-items:center; justify-content:center; gap:4px;
+  min-height:40px; padding:0 14px 0 10px; border-radius:99px; background:#f1f5ee;
+  color:#194f41; border:1px solid #c8d6cc; font-size:14px; font-weight:700;
+}
+dialog #setup-back:is(:hover, :focus-visible) { background:#dfefe3; border-color:#548575; }
+.stone-picker #setup-back { position:absolute; top:10px; left:10px; }
+dialog.stone-picker h2 { margin-inline:62px; }
+@media (max-width:680px) {
+  dialog #setup-back { min-height:36px; width:36px; padding:0; }
+  dialog #setup-back span { display:none; }
+  dialog.stone-picker h2 { margin-inline:36px; }
+  dialog.table-options .mode-title { gap:8px; }
+}
+@media (max-height:440px) {
+  dialog #setup-back { min-height:36px; }
+}
 .table-options .mode-title .entry-rules { margin-inline-start:auto; }
 dialog.table-options.entry .mode-content { padding:0; }
 dialog.play-sheet.table-options .entry-panel { padding-top:clamp(10px,2.6dvh,20px); }
@@ -75,12 +92,26 @@ dialog.table-options .entry-panel .choice.with-icon:has(img.board-map) img { wid
 
 /* A full second row of puzzles must fit above the fixed action bar. */
 @media (orientation:landscape) and (max-height:560px) {
-  dialog.table-options .stage-grid:has(> :nth-child(7)) .stage-art { width:clamp(34px,calc(23dvh - 24px),74px); }
-  dialog.table-options .stage-grid:has(> :nth-child(7)) .stage-card { padding:4px 2px; gap:1px; }
-  dialog.table-options .stage-grid:has(> :nth-child(7)) b { font-size:clamp(11px,1.6vw,14px); }
-  dialog.table-options .stage-grid:has(> :nth-child(7)) small { display:none; }
+  dialog.table-options .entry-panel .stage-card small {
+    max-width:100%; white-space:normal; text-wrap:balance; line-height:1.3;
+  }
+  dialog.table-options .entry-panel .stage-grid:has(> :nth-child(7)) .stage-art { max-width:clamp(30px,calc(24dvh - 33px),74px); }
+  dialog.table-options .entry-panel .stage-grid:has(> :nth-child(7)) .stage-card { padding:3px 2px; gap:1px; }
+  dialog.table-options .entry-panel .stage-grid:has(> :nth-child(7)) b { margin-top:0; font-size:clamp(12px,1.6vw,14px); line-height:1.3; }
+  dialog.table-options .entry-panel .stage-grid:has(> :nth-child(7)) small { display:none; }
   dialog.play-sheet.table-options:has(#pg-set-rings) .ai-options { grid-template-columns:1fr 1fr; gap:8px 18px; }
   dialog.play-sheet.table-options:has(#pg-set-rings) .ai-options > :not(.pg-number) { grid-column:1/-1; }
   dialog.play-sheet.table-options:has(#pg-set-rings) .stepper button { width:34px; height:36px; }
   dialog.play-sheet.table-options:has(#pg-set-rings) .stepper input { width:44px; height:36px; }
+}
+
+@media (orientation:landscape) and (max-height:375px) {
+  dialog.play-sheet.table-options:has(#pg-set-rings) .ai-options { gap:5px 14px; }
+  dialog.table-options:has(#pg-set-rings) .ai-options:has([data-setting=first]:not([hidden]))
+    > :is(label:has(#pg-variant), label[data-setting=first]) {
+    grid-row:1; grid-column:auto; grid-template-columns:auto minmax(0,1fr);
+  }
+  dialog.table-options:has(#pg-set-rings) .choice-group { gap:4px; }
+  dialog.table-options:has(#pg-set-rings) .choice.with-icon .choice-icon { display:none; }
+  dialog.table-options:has(#pg-set-rings) .choice { min-height:40px; padding-inline:4px; }
 }

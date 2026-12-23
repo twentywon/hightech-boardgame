@@ -32,7 +32,7 @@ test("short landscape screens show all janggi options and actions", async ({ pag
   for (const [width, height] of [[667,320], [844,390], [1280,720]]) {
     await page.setViewportSize({ width, height });
     await page.waitForFunction(() => document.getAnimations().filter(a => (a.effect as KeyframeEffect)?.target?.closest("dialog")).every(a => a.playState === "finished"));
-    for (const selector of ["#jg-formation + .choice-group", "#jg-side", "#setup-cancel", "#jg-start"]) {
+    for (const selector of ["#jg-formation + .choice-group", "#jg-side", "#setup-back", "#setup-cancel", "#jg-start"]) {
       await expect(sheet.locator(selector)).toBeInViewport({ ratio:.98 });
     }
     expect(await sheet.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);

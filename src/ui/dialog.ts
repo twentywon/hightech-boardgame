@@ -201,8 +201,20 @@ export function setupDialog(fill: (host: HTMLElement) => void) {
   d.showModal();
   return d;
 }
+export function setupBackButton(back: () => void) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "setup-back";
+  button.setAttribute("aria-label", "뒤로");
+  button.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>뒤로</span>`;
+  button.onclick = () => moveMenu(() => {
+    if (button.closest("dialog[open]")) back();
+  });
+  return button;
+}
+
 /** Fill the right pane without replacing the open dialog or the game's live form. */
-export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable: () => void, rules?: () => void) {
+export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable: () => () => void, rules?: () => void) {
   d.classList.remove("mode-sheet");
   d.classList.add("setup-dialog", "entry");
   if (panel.dataset.play) d.dataset.play = panel.dataset.play;
@@ -243,6 +255,14 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
   });
   buttonize(host);
   startInRow(d, host);
+  // Team validation only applies at the table. An incomplete lineup must not
+  // prevent the player from returning to that step to finish editing it.
+  let invalidDetails = false;
+  const start = body.querySelector<HTMLButtonElement>("button.primary");
+  if (details && start?.disabled) {
+    invalidDetails = true;
+    start.disabled = false;
+  }
   // Snapshot the open sheet before a game replaces it. Keep the live form connected:
   // several games read settings by ID and the online lobby listens on the form itself.
   body.addEventListener("click", event => {
@@ -267,13 +287,35 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
         title.autofocus = true;
         title.after(summary);
         host.scrollTop = 0;
-        enterTable();
+        button.disabled = invalidDetails;
+        const restoreLibrary = enterTable();
+        const back = setupBackButton(() => {
+          invalidDetails = button.disabled;
+          button.disabled = false;
+          back.remove();
+          summary.remove();
+          title.removeAttribute("tabindex");
+          title.autofocus = false;
+          d.classList.remove("table-options");
+          d.classList.toggle("confirm-only", !level);
+          d.setAttribute("aria-describedby", "choose-goal");
+          host.scrollTop = 0;
+          restoreLibrary();
+          const selected = d.querySelector<HTMLButtonElement>('.mode-choices [aria-pressed="true"]');
+          (selected ?? button).focus({ preventScroll: true });
+        });
+        title.before(back);
       }, "launch");
       return;
     }
+    const close = () => {
+      d.close();
+      // Release the detached collection before passing control to the game.
+      d.querySelector("#setup-back")?.remove();
+    };
     if (!canTransition()) {
       // Keep the original tap, even for a programmatic click in an older WebView.
-      d.close();
+      close();
       setTimeout(() => d.isConnected && !d.open && d.remove());
       return;
     }
@@ -281,7 +323,7 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
     event.stopPropagation();
     moveMenu(() => {
       if (!d.open || !button.isConnected) return;
-      d.close();
+      close();
       // The closed dialog no longer intercepts the button's own start handler.
       button.click();
       d.remove();

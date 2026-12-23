@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "World Table Games",
+  "short_name": "World Table Games",
+  "description": "보드, 카드, 주사위, 퍼즐, 아케이드와 스포츠 게임을 한자리에서 즐기세요.",
+  "lang": "ko",
+  "categories": ["games"],
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "theme_color": "#204e43",
+  "background_color": "#07221d",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

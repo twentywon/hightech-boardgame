@@ -165,7 +165,12 @@ export function playSheet(id: string, back: () => void, modes: Play[] = [], sele
     dialog.remove();
     if (dialog.classList.contains("entry")) back();
   });
-  dialog.oncancel = e => { e.preventDefault(); close(); };
+  dialog.oncancel = e => {
+    e.preventDefault();
+    const back = dialog.querySelector<HTMLButtonElement>("#setup-back");
+    if (back) back.click();
+    else close();
+  };
   dialog.onclick = e => {
     if (e.target instanceof Element && e.target.closest("#setup-cancel, .mode-close")) return close();
     if (e.target !== dialog) return;

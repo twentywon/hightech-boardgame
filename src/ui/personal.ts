@@ -7,6 +7,7 @@ import { audioOn, setAudio, setVibration, vibrationOn, onlineScores, type AudioO
 import { getPlayerName, setPlayerName } from "../core/storage";
 import { cleanName } from "../net/room";
 import { idOf } from "../net/route";
+import { installLabel, showWebApp, webApp } from "./web-app";
 
 const glyph = (paths: string) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const arrow = glyph('<path d="m9 6 6 6-6 6"/>');
@@ -169,13 +170,15 @@ export function personalSettings(updateLog: () => string) {
   document.body.append(d);
   const close = () => d.close();
   d.addEventListener("close", () => d.remove(), { once: true });
-  const pages = { settings: "개인 설정", records: "플레이 기록", medals: "업적과 메달", history: "온라인 전적", updates: "업데이트 로그" };
+  const pages = { settings: "개인 설정", records: "플레이 기록", medals: "업적과 메달", history: "온라인 전적", updates: "업데이트 로그", app: installLabel() };
   function show(page: keyof typeof pages) {
     const main = page === "settings";
     d.dataset.page = page;
     const heading = pages[page];
     d.innerHTML = `<div class="pref-titlebar">${main ? "" : `<button class="pref-back" aria-label="개인 설정으로 돌아가기">${arrow}</button>`}
-      <h2 id="pref-title" tabindex="-1" autofocus>${heading}</h2><button class="pref-close" aria-label="닫기">${cross}</button></div>
+      <h2 id="pref-title" tabindex="-1" autofocus>${heading}</h2>
+      ${main && webApp ? `<button id="web-app">${glyph('<path d="M12 3v11m-5-5 5 5 5-5M4 15v5h16v-5"/>')}${installLabel()}</button>` : ""}
+      <button class="pref-close" aria-label="닫기">${cross}</button></div>
       <div class="pref-body">${main ? `
         <div class="pref-profile">
         <button id="profile-medals">${badgeIcon(profileBadge()) || medal}업적과 메달</button>
@@ -185,7 +188,9 @@ export function personalSettings(updateLog: () => string) {
         <div class="pref-links"><button id="play-history">${stats}플레이 기록${arrow}</button>
           <button id="online-history">${trophy}온라인 전적${arrow}</button>
           <button id="update-log">${log}업데이트 로그${arrow}</button></div>`
-        : page === "history" ? standings() : page === "records" ? recordSheet() : page === "medals" ? profileSheet() : updateLog()}</div>`;
+        : page === "history" ? standings() : page === "records" ? recordSheet() : page === "medals" ? profileSheet() : page === "app" ? "" : updateLog()}</div>`;
+    if (page === "app") showWebApp(d.querySelector<HTMLElement>(".pref-body")!);
+    d.querySelector("#web-app")?.addEventListener("click", () => show("app"));
     d.querySelector<HTMLButtonElement>(".pref-close")!.onclick = close;
     d.querySelector<HTMLButtonElement>(".pref-back")?.addEventListener("click", () => show("settings"));
     if (d.open) d.querySelector<HTMLElement>("h2")!.focus();

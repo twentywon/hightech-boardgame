@@ -92,8 +92,9 @@ window.addEventListener("popstate", () => {
     return;
   }
   const open = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].pop();
-  if (open?.classList.contains("mode-sheet")) {
+  if (open?.classList.contains("mode-sheet") || open?.classList.contains("table-options")) {
     appBack();
+    if (open.classList.contains("table-options")) remember();
     return;
   }
   // Each Back press moves one step towards the collection.

@@ -547,7 +547,7 @@ function fillGomokuSetup(host: HTMLElement) {
 }
 type GameId = NonNullable<GameSelection>;
 
-function pickGame(id: GameId) {
+function pickGame(id: GameId, restoreMode?: Play) {
   const config = pointGames[id]?.config;
   const solo = config?.solo || id === "spider" || id === "klondike" || id === "freecell";
   const modes: Play[] = ["ai"];
@@ -556,6 +556,10 @@ function pickGame(id: GameId) {
   if (solo || modes.length === 1) return enter(id);
   const sheet = playSheet(id, leave, modes, play => enter(id, sheet, play));
   openSheet(sheet);
+  if (restoreMode) {
+    sheet.querySelector<HTMLButtonElement>(`.mode-choices [data-play="${restoreMode}"]`)?.click();
+    beginTableVisit(null);
+  }
 }
 
 function openSheet(sheet: HTMLDialogElement, panel?: HTMLElement, rules?: () => void) {
@@ -604,7 +608,10 @@ function prepareTable(sheet: HTMLDialogElement) {
   const table = roomBackdrop(thumb(id));
   table.classList.add("table-preparation");
   table.removeAttribute("aria-hidden");
-  app.querySelector("main.library")!.replaceWith(table);
+  const library = app.querySelector<HTMLElement>("main.library")!;
+  const rail = library.querySelector<HTMLElement>("#game-rail")!;
+  const position = rail.scrollLeft;
+  library.replaceWith(table);
   // An online table plays its opening when everyone starts together.
   if (sheet.dataset.play !== "net") revealTable(table, id);
   const present = () => {
@@ -615,6 +622,10 @@ function prepareTable(sheet: HTMLDialogElement) {
   const changes = new MutationObserver(present);
   changes.observe(table, {childList:true});
   present();
+  return () => {
+    table.replaceWith(library);
+    rail.scrollTo({ left: position, behavior: "instant" });
+  };
 }
 
 function roomBackdrop(shot?: string) {
@@ -887,7 +898,12 @@ function game(askColor = false) {
       update();
       view?.renderer.domElement.focus({ preventScroll: true });
       scheduleAI();
-    }, leave);
+    }, leave, () => {
+      // Gomoku has a live board while picking stones. Release it before returning.
+      const previous = mode;
+      leave();
+      pickGame("gomoku", previous);
+    });
     return;
   }
   pickingStone = false;

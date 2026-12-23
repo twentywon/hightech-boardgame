@@ -42,6 +42,22 @@ dialog.personal-sheet[open] { display:flex; flex-direction:column; row-gap:20px;
   display:grid; place-items:center; width:39px; height:39px; min-height:0; padding:0; border:1px solid var(--sand); border-radius:50%;
 }
 .personal-sheet .pref-close { margin-left:auto; }
+.personal-sheet #web-app, .personal-sheet #web-install {
+  border-radius:30px; background:var(--pine); color:white; padding:9px 16px; min-height:38px; font-size:14px;
+}
+.personal-sheet #web-app { display:flex; align-items:center; gap:6px; margin-left:auto; }
+.personal-sheet #web-app svg { width:18px; height:18px; }
+.personal-sheet #web-app + .pref-close { margin-left:0; }
+.web-app-info { display:grid; justify-items:center; text-align:center; gap:12px; padding:6px; }
+.web-app-info img { border-radius:17px; }
+.web-app-info strong { font-size:21px; }
+.web-app-info p { margin:0; word-break:keep-all; line-height:1.55; }
+.web-app-info #offline-status { color:var(--pine); font-weight:700; }
+@media (max-height:440px) {
+  .web-app-info { gap:6px; font-size:14px; }
+  .web-app-info img { width:44px; height:44px; border-radius:11px; }
+  .web-app-info strong { font-size:17px; }
+}
 .personal-sheet .pref-back svg { transform:rotate(180deg); }
 .personal-sheet button:hover { background-color:#efeadd; }
 .pref-body { min-height:0; display:grid; gap:16px; overflow:auto; overscroll-behavior:contain; }
