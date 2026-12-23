@@ -3,7 +3,7 @@ import { setupBackButton } from "./dialog";
 
 /** Arm the selector on the live table, once the illustration (if any) has left.
  * Observe this table only: a table replaced during launch can never open a stale picker. */
-export function pickStone(main: HTMLElement, local: boolean, choose: (color: "black" | "white") => void, exit: () => void, previous: () => void) {
+export function pickStone(main: HTMLElement, local: boolean, choose: (color: "black" | "white") => void, previous: () => void) {
   const d = document.createElement("dialog");
   d.className = "stone-picker";
   d.setAttribute("aria-labelledby", "stone-heading");
@@ -11,12 +11,7 @@ export function pickStone(main: HTMLElement, local: boolean, choose: (color: "bl
     <div class="stone-options">
       <button data-stone="black"><i aria-hidden="true"></i><b>흑돌</b><span>선공</span></button>
       <button data-stone="white"><i aria-hidden="true"></i><b>백돌</b><span>후공</span></button>
-    </div>
-    <button class="stone-exit" aria-label="나가기"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button>`;
-  const leave = () => {
-    d.remove();
-    exit();
-  };
+    </div>`;
   const back = setupBackButton(() => {
     d.close();
     d.remove();
@@ -24,7 +19,6 @@ export function pickStone(main: HTMLElement, local: boolean, choose: (color: "bl
   });
   d.prepend(back);
   d.oncancel = event => { event.preventDefault(); back.click(); };
-  d.querySelector<HTMLButtonElement>(".stone-exit")!.onclick = leave;
   d.querySelectorAll<HTMLButtonElement>("[data-stone]").forEach(button => {
     button.onclick = () => {
       d.close();

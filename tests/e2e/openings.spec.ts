@@ -1,5 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
-import { chooseSetup, leaveTable, selectGame } from "./library";
+import { chooseSetup, leaveTable, selectGame, leaveSetup } from "./library";
+
+async function checkFilm(page: Page) {
+  const film = page.locator(".table-opening video.playing");
+  await expect(film).toBeVisible({ timeout: 15000 });
+  await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(.1);
+  expect(await film.evaluate((v: HTMLVideoElement) =>
+    [v.videoWidth, v.videoHeight, v.duration, v.muted, v.playsInline, v.controls, v.currentSrc.startsWith("data:video/mp4")]))
+    .toEqual([1280, 720, 3, true, true, false, true]);
+  await film.evaluate((v: HTMLVideoElement) => {
+    v.pause();
+    v.currentTime = 1.56;
+  });
+  await page.waitForFunction(() => !document.querySelector<HTMLVideoElement>(".table-opening video")?.seeking);
+}
 
 async function holdScenes(page: Page) {
   // Hold the real CSS animations for a reproducible capture, then let them finish normally.
@@ -31,7 +45,9 @@ test("illustrated openings fit the viewport, skip safely and give way to the liv
     if (twoSteps) await expect(page.locator("#board, dialog.entry[open]")).toHaveCount(0);
     else await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 50000 });
     await expect(page.locator(".table-opening")).toHaveCount(1);
-    const size = await scene.locator("svg").boundingBox();
+    const filmed = kind === "gomoku" || kind === "reversi";
+    if (filmed) await checkFilm(page);
+    const size = await scene.locator(filmed ? "video" : "svg").boundingBox();
     expect(size).toEqual({ x: 0, y: 0, ...page.viewportSize() });
     await page.screenshot({ path: info.outputPath(`${kind}.png`) });
     if (kind === "gomoku") {
@@ -92,9 +108,7 @@ test("opening skips consume keys, release pointer events and wait for a stone ch
   const seek = (time: number) => scene.evaluate((el, ms) => {
     for (const a of el.getAnimations({ subtree: true })) a.currentTime = ms;
   }, time);
-  await seek(1920);
-  await expect(scene.locator("svg")).toHaveCSS("opacity", "0");
-  await seek(2140);
+  await seek(3010);
   await expect(scene).toHaveCSS("pointer-events", "none");
   await expect(page.locator(".stone-picker")).toHaveCount(0);
   await scene.evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.play()));
@@ -128,7 +142,8 @@ test("classic boards show their own scene before table options, including local 
     const opening = page.locator(".table-opening[data-held]");
     await expect(opening).toHaveAttribute("data-kind", kind, { timeout: 45000 });
     await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
-    await expect(opening.locator("svg").first()).toBeInViewport({ratio:.99});
+    if (kind === "chess") await checkFilm(page);
+    await expect(opening.locator(kind === "chess" ? "video" : "svg").first()).toBeInViewport({ratio:.99});
     await page.screenshot({path:info.outputPath(kind + ".png")});
     if (info.project.name === "mobile") await opening.tap();
     else await page.keyboard.press("Enter");
@@ -137,7 +152,7 @@ test("classic boards show their own scene before table options, including local 
       await expect(entry).toBeVisible();
       await expect(entry.locator(".mode-choices")).toBeHidden();
       await expect(page.locator("#board, main.library")).toHaveCount(0);
-      await entry.locator("#setup-cancel").click();
+      await leaveSetup(page);
     } else await leaveTable(page);
     await expect(page.locator("main.library")).toBeVisible();
   }

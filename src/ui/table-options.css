@@ -6,34 +6,57 @@ dialog.entry:not(.table-options).confirm-only .game-detail .ai-options,
 dialog.entry.table-options[data-level] .game-detail label:has(> :is(select[id$="-difficulty"], #pg-level)) {
   display:none !important;
 }
+/* All games use the full right pane for the single first-step decision. */
+dialog.play-sheet.entry:not(.table-options) {
+  --bar:clamp(56px,18dvh,108px);
+  --action:clamp(46px,12.5dvh,60px);
+  --level-size:clamp(16px,min(2.15vw,4.8dvh),20px);
+}
+dialog.entry:not(.table-options) .featured { overflow:visible; }
 dialog.entry:not(.table-options) .so-entry .feature-copy { display:block; }
 dialog.entry:not(.table-options) .entry-panel .ai-options:has(select[id$="-difficulty"], #pg-level) {
-  grid-template-columns:minmax(0,1fr); max-width:none;
+  grid-template-columns:minmax(0,1fr); max-width:none; margin:0;
 }
 dialog.entry:not(.table-options) .entry-panel .ai-options label:has(> :is(select[id$="-difficulty"], #pg-level)) {
-  grid-template-columns:minmax(0,1fr); gap:clamp(6px,1.6dvh,14px);
+  grid-template-columns:minmax(0,1fr); gap:clamp(8px,2.2dvh,16px);
+  font-size:var(--level-size); font-weight:700; line-height:1.3;
 }
-dialog.entry:not(.table-options) .ai-options .choice { min-height:clamp(56px,13dvh,92px); }
-dialog.entry:not(.table-options) .ai-options .choice .choice-icon svg { height:clamp(20px,4.2dvh,32px); }
+dialog.entry:not(.table-options) :is(select[id$="-difficulty"], #pg-level) + .choice-group {
+  gap:clamp(7px,1vw,16px);
+}
+dialog.entry:not(.table-options) :is(select[id$="-difficulty"], #pg-level) + .choice-group .choice.with-icon {
+  flex-direction:column; min-height:clamp(64px,20dvh,120px); padding:4px 2px; gap:clamp(4px,1dvh,9px);
+}
+dialog.entry:not(.table-options) :is(select[id$="-difficulty"], #pg-level) + .choice-group .choice-icon svg {
+  height:clamp(26px,7.8dvh,44px);
+}
+dialog.entry:not(.table-options) :is(select[id$="-difficulty"], #pg-level) + .choice-group .choice-text {
+  font-weight:700; font-size:var(--level-size);
+}
+dialog.play-sheet.entry:not(.table-options) .entry-panel .entry-actions #setup-cancel {
+  padding-inline:clamp(26px,4.5vw,40px); font-size:clamp(16px,2vw,18px);
+}
+dialog.play-sheet.entry:not(.table-options) .entry-panel button.primary:is(.entry-start,[data-entry-action]) {
+  /* Form and stage starts have different containing blocks. Keep their tap targets identical. */
+  flex:none; min-width:min(26vw,224px); font-size:clamp(17px,2.2vw,20px);
+}
 
 main.table-preparation > img { filter:blur(2px); }
 dialog.play-sheet.entry.table-options[open] {
   --pad:clamp(16px,3.6vmin,30px);
-  width:min(670px,92vw); height:fit-content; min-height:0;
+  --action:clamp(42px,10dvh,54px);
+  width:min(680px,92vw); height:fit-content; min-height:0;
   grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr);
   border:1px solid #fff9; border-radius:clamp(18px,4vmin,26px);
-  background:#fffef9; box-shadow:0 16px 60px #100e0c45;
+  color:#192f28; background:#fbf8f0; box-shadow:0 20px 80px #1d110950;
 }
-dialog.play-sheet.table-options::backdrop { background:#0e191951; backdrop-filter:none; }
+dialog.play-sheet.table-options::backdrop { background:#22190770; backdrop-filter:none; }
 dialog.table-options .mode-head {
-  display:block; background:transparent; padding:var(--pad) var(--pad) 0;
+  display:block; background:transparent; padding:10px 10px 0;
   border:none; min-height:auto;
 }
-dialog.table-options :is(.mode-choices,.preview-frame,#choose-goal,.mode-close,.solo-model) { display:none !important; }
-dialog.table-options .mode-title { justify-content:start; gap:12px; line-height:1.2; }
-dialog.table-options .mode-title h2 { font-size:clamp(20px,4.4vmin,29px); outline:none; }
-.table-options .chosen-mode { color:#43675b; font-size:clamp(13px,2.6vmin,16px); font-weight:650; }
-.table-options .chosen-mode:empty { display:none; }
+dialog.table-options :is([hidden],.mode-choices,.preview-frame,#choose-goal,.solo-model) { display:none !important; }
+dialog.table-options .mode-title { min-height:0; }
 dialog #setup-back {
   display:inline-flex; flex:none; align-items:center; justify-content:center; gap:4px;
   min-height:40px; padding:0 14px 0 10px; border-radius:99px; background:#f1f5ee;
@@ -46,17 +69,28 @@ dialog.stone-picker h2 { margin-inline:62px; }
   dialog #setup-back { min-height:36px; width:36px; padding:0; }
   dialog #setup-back span { display:none; }
   dialog.stone-picker h2 { margin-inline:36px; }
-  dialog.table-options .mode-title { gap:8px; }
 }
 @media (max-height:440px) {
   dialog #setup-back { min-height:36px; }
 }
-.table-options .mode-title .entry-rules { margin-inline-start:auto; }
 dialog.table-options.entry .mode-content { padding:0; }
-dialog.play-sheet.table-options .entry-panel { padding-top:clamp(10px,2.6dvh,20px); }
-dialog.play-sheet.table-options .entry-panel .setup-host { margin-block:0; }
+dialog.play-sheet.table-options .entry-panel { padding-top:clamp(8px,1.5dvh,14px); }
+dialog.play-sheet.table-options .entry-panel .setup-host { margin-block:0; outline:none; }
+dialog.table-options .featured { overflow:visible; }
 dialog.play-sheet.table-options .entry-panel .ai-options { margin:0; }
-dialog.play-sheet.table-options .entry-panel .entry-actions { margin-top:clamp(12px,2.6dvh,22px); }
+dialog.play-sheet.entry.table-options .entry-panel .entry-actions {
+  margin-top:clamp(6px,2dvh,18px); justify-content:center;
+}
+/* Each game owns its start handler. Centre both the in-form and the stage grid's footer button. */
+dialog.play-sheet.entry.table-options .entry-panel button.primary:is(.entry-start,[data-entry-action]) {
+  flex:none; min-width:min(48%,218px); font-size:clamp(17px,3.5dvh,19px);
+}
+dialog.play-sheet.entry.table-options .entry-panel .setup-host button.primary.entry-start {
+  right:50%; translate:50% 0;
+}
+dialog.table-options.entry .entry-panel :is(.choice,.stage-card):not([aria-pressed=true]):not(:hover) {
+  background:#fffcf6; border-color:#ddd4bf; box-shadow:0 3px #e4dfcf;
+}
 dialog.play-sheet.entry.table-options:is(:has(.so-room:not([hidden])),:has(.stage-grid),:has(#cq-move))[open] {
   width:min(820px,95vw); grid-template-columns:minmax(0,1fr);
 }
@@ -67,13 +101,16 @@ dialog.table-options .entry-panel .choice.with-icon:has(img.board-map) img { wid
   dialog.play-sheet.entry.table-options[open] { --pad:clamp(10px,3.6dvh,18px); --action:40px; width:min(600px,90vw); }
   dialog.play-sheet.table-options .entry-panel { padding-top:8px; }
   dialog.play-sheet.table-options .entry-panel .entry-actions { margin-top:6px; }
-  dialog.table-options .mode-title { min-height:32px; }
-  dialog.play-sheet.table-options .mode-title .entry-rules { min-height:32px; font-size:13px; }
   dialog.play-sheet.table-options .entry-panel .ai-options { gap:7px; }
-  dialog.play-sheet.table-options .entry-panel .ai-options label:not([hidden]):has(> .choice-group):not(.rule-option) {
+  dialog.play-sheet.table-options:not([data-single-choice]) .entry-panel .ai-options label:not([hidden]):has(> .choice-group):not(.rule-option) {
     grid-template-columns:minmax(59px,16%) minmax(0,1fr); gap:5px; align-items:center;
   }
-  dialog.play-sheet.table-options .entry-panel .choice { min-height:38px; }
+  dialog.play-sheet.table-options .entry-panel .choice { min-height:clamp(40px,12dvh,52px); }
+  dialog.play-sheet.table-options:not([data-single-choice]):has(#jg-formation) .entry-panel .choice.with-icon {
+    min-height:clamp(58px,19dvh,80px); gap:4px;
+  }
+  dialog.play-sheet.table-options:not([data-single-choice]):has(#jg-formation) .entry-panel .choice-icon svg { height:clamp(24px,8dvh,32px); }
+  dialog.play-sheet.table-options:not([data-single-choice]):has(#jg-formation) .entry-panel .choice-text { font-size:clamp(13px,1.8vw,16px); }
   dialog.play-sheet.table-options .so-entry .feature-copy { display:grid; grid-template-columns:1.25fr 1fr; gap:14px; align-items:center; }
   dialog.play-sheet.table-options .so-entry .so-room[hidden] + .so-settings { grid-column:1/-1; }
   dialog.play-sheet.table-options .so-settings .choice-group { gap:4px; }
@@ -84,6 +121,51 @@ dialog.table-options .entry-panel .choice.with-icon:has(img.board-map) img { wid
   dialog.play-sheet.table-options:has(#cq-move) .entry-panel .ai-options label:not([hidden]):has(> .choice-group):not(.rule-option) {
     grid-template-columns:minmax(0,1fr);
   }
+}
+/* A single decision is its own heading. Leave room beside it for Back and
+   carry the choices across the full sheet underneath, as in the stone picker. */
+dialog.play-sheet.table-options[data-single-choice][open] {
+  --pad:clamp(16px,4dvh,30px); --action:clamp(44px,12dvh,54px);
+  width:min(620px,92vw); grid-template-rows:minmax(0,1fr);
+}
+dialog.table-options[data-single-choice] .mode-head {
+  position:absolute; top:10px; left:10px; padding:0; z-index:2;
+}
+dialog.table-options[data-single-choice] .entry-panel { padding-top:var(--pad); }
+dialog.table-options[data-single-choice] .entry-panel :is(.ai-options, #tour-here):not([hidden]) {
+  grid-template-columns:minmax(0,1fr); margin:0;
+}
+dialog.table-options[data-single-choice] :is(.entry-panel,#tour-here) label:not([hidden]):has(> .choice-group) {
+  --reserve:clamp(42px,10vw,76px);
+  grid-template-columns:minmax(0,1fr); padding-inline:var(--reserve); text-align:center;
+  font-size:clamp(19px,5dvh,24px); line-height:1.35; font-weight:750; color:#192f28;
+  gap:clamp(14px,4dvh,22px);
+}
+dialog.table-options[data-single-choice] .entry-panel label > .choice-group {
+  width:auto; margin-inline:calc(-1 * var(--reserve));
+}
+dialog.table-options[data-single-choice] .entry-panel .choice-group .choice {
+  min-height:clamp(66px,20dvh,106px); font-size:clamp(16px,4.4dvh,19px);
+  border-radius:clamp(14px,4dvh,18px); padding:8px 5px; gap:6px;
+}
+dialog.table-options[data-single-choice] .entry-panel .choice-group .choice-text {
+  font-size:clamp(15px,4.3dvh,18px); white-space:normal;
+}
+dialog.table-options[data-single-choice] .entry-panel :is(.ai-options,#tour-here) .choice.with-icon {
+  flex-direction:column; min-height:clamp(96px,30dvh,150px);
+}
+dialog.table-options[data-single-choice] .entry-panel .choice-group .choice-icon { max-width:100%; }
+dialog.table-options[data-single-choice] .entry-panel :is(.ai-options,#tour-here) .choice-icon svg {
+  width:auto; height:clamp(42px,15dvh,74px);
+}
+dialog.table-options[data-single-choice] .entry-panel .choice-group[data-count="5"] .choice-text {
+  font-size:clamp(13px,1.9vw,16px);
+}
+dialog.table-options[data-single-choice] .entry-panel :is(.ai-options,#tour-here) .choice-group:has(> :nth-child(6)) .choice {
+  min-height:clamp(68px,22dvh,120px); padding:4px; gap:2px;
+}
+dialog.table-options[data-single-choice] .entry-panel .choice-group:has(> :nth-child(6)) .choice-icon img {
+  width:clamp(38px,13dvh,76px);
 }
 @media (prefers-reduced-motion:no-preference) {
   dialog.table-options[open] { animation:table-picker-in .24s cubic-bezier(.2,.85,.3,1) both; }
@@ -103,6 +185,7 @@ dialog.table-options .entry-panel .choice.with-icon:has(img.board-map) img { wid
   dialog.play-sheet.table-options:has(#pg-set-rings) .ai-options > :not(.pg-number) { grid-column:1/-1; }
   dialog.play-sheet.table-options:has(#pg-set-rings) .stepper button { width:34px; height:36px; }
   dialog.play-sheet.table-options:has(#pg-set-rings) .stepper input { width:44px; height:36px; }
+  dialog.table-options:has(#pg-set-rings) .choice.with-icon { flex-direction:row; gap:6px; }
 }
 
 @media (orientation:landscape) and (max-height:375px) {

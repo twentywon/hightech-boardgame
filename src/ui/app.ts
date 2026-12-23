@@ -898,7 +898,7 @@ function game(askColor = false) {
       update();
       view?.renderer.domElement.focus({ preventScroll: true });
       scheduleAI();
-    }, leave, () => {
+    }, () => {
       // Gomoku has a live board while picking stones. Release it before returning.
       const previous = mode;
       leave();

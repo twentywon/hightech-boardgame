@@ -6,7 +6,6 @@ dialog.stone-picker {
 }
 dialog.stone-picker::backdrop { background:#22190770; backdrop-filter:blur(2px); }
 .stone-picker h2 { font-size:clamp(19px,5dvh,24px); margin:0 32px clamp(12px,3.5dvh,22px); text-align:center; line-height:1.35; }
-.stone-picker .stone-exit { position:absolute; top:10px; right:10px; width:36px; min-height:36px; padding:0; display:grid; place-items:center; border-radius:50%; }
 .stone-options { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
 .stone-options button {
   display:grid; justify-items:center; gap:3px; color:#192f28;

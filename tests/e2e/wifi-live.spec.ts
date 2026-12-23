@@ -173,7 +173,7 @@ test("table soccer on two devices: offered over Wi-Fi though it has no two at on
   await host.getByRole("button", { name: "테이블 사커 살펴보기", exact: true }).click();
   const modes = host.locator("dialog.mode-sheet[open]");
   await expect(modes.locator(".mode-choices button")).toHaveText(["AI 대전", "온라인 방 만들기"]);
-  await modes.getByRole("button", { name: "닫기" }).click();
+  await modes.getByRole("button", { name: "나가기" }).click();
   await expect(modes).toHaveCount(0);
   await begin(host, guest, "테이블 사커");
   await expect(guest.locator("#pg-side-1")).toContainText("나 (노랑)");

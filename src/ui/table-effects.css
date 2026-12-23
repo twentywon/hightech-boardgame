@@ -1,6 +1,4 @@
 @import "./openings/classics.css";
-@import "./openings/reversi.css";
-@import "./openings/gomoku.css";
 @import "./openings/yacht.css";
 @import "./openings/bowling.css";
 @import "./openings/battleship.css";
@@ -92,6 +90,21 @@
   --scene-time:2.2s;
   animation:scene-reveal var(--scene-time) ease-in-out both;
   touch-action:manipulation; user-select:none;
+}
+/* The film covers GPU warmup. A bounded CSS clock releases the table
+   even if a decoder stalls, and the native play overlay is never exposed. */
+.table-reveal[data-film] { animation-delay:0s; }
+.table-opening[data-film] { --scene-time:3.1s; background:#14241e; }
+:is(.table-opening,.table-reveal)[data-kind=gomoku] { background:#5a321c; }
+:is(.table-opening,.table-reveal)[data-kind=chess] { background:#281914; }
+.table-opening > video {
+  pointer-events:none; display:block; width:100%; height:100%; object-fit:cover;
+  opacity:0; transition:opacity .17s ease-out;
+}
+.table-opening > video.playing { opacity:1; }
+.table-opening[data-film]::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 45%, #120b0540 100%);
 }
 .table-opening[data-scene] > svg {
   display:block; width:100%; height:100%; pointer-events:none;

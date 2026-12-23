@@ -225,7 +225,9 @@ test("stone choices appear only on the board and can be cancelled before play", 
   await expect(picker.locator("[data-stone=black]")).toContainText("선공");
   await expect(picker.locator("[data-stone=white]")).toContainText("후공");
   await page.screenshot({ path: info.outputPath("on-board-colour.png") });
-  await picker.getByRole("button", { name: "나가기" }).click();
+  await expect(picker.getByRole("button", { name: /닫기|나가기/ })).toHaveCount(0);
+  await picker.getByRole("button", { name: "뒤로" }).click();
+  await page.locator("#setup-cancel").click();
   await expect(page.locator("main.library")).toBeVisible();
   await expect(page.locator("dialog.stone-picker, #board")).toHaveCount(0);
 });

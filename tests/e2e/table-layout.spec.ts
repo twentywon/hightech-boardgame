@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import { chooseSetup, leaveTable, openOptions } from "./library";
+import { chooseSetup, leaveTable, openOptions, leaveSetup } from "./library";
 
 test.setTimeout(150000);
 const shot = (page: Page, info: TestInfo, name: string) =>
@@ -89,7 +89,7 @@ test("entry: title and choices without subtitles or puzzle instructions", async 
       await expect(start).toBeInViewport({ ratio: .99 });
       await shot(page, info, id + "-stages");
     }
-    await d.locator("#setup-cancel").click();
+    await leaveSetup(page);
   }
 });
 

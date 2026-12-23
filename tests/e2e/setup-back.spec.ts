@@ -32,15 +32,13 @@ test("back retains level and formation, supports changing mode and exits separat
   await expect(sheet.locator(".mode-choices [data-play=ai]")).toBeFocused();
   await openOptions(page);
   await expect(placement).toHaveAttribute("aria-pressed", "true");
-  await sheet.locator("#entry-rules").click();
-  await page.goBack();
-  await expect(page.locator(".game-guide")).toHaveCount(0);
+  await expect(sheet.locator("#entry-rules, #choose-title, #setup-cancel").filter({ visible:true })).toHaveCount(0);
   await expect(back).toBeVisible();
   await page.goBack();
   await firstStep(page);
   await sheet.locator(".mode-choices [data-play=local]").click();
   await openOptions(page);
-  await expect(sheet.locator(".chosen-mode")).toHaveText("로컬 멀티");
+  await expect(sheet).toHaveAttribute("data-play", "local");
   await page.keyboard.press("Escape");
   await firstStep(page);
   await sheet.locator(".mode-choices [data-play=net]").click();
@@ -103,6 +101,7 @@ test("short landscape screens fit the starting player and both rows of stages", 
       await expect(page.locator("#board canvas")).toBeVisible({ timeout: 30000 });
       await expect(page.locator("dialog.entry, .table-preparation")).toHaveCount(0);
     } else {
+      await sheet.locator("#setup-back").click();
       await sheet.locator("#setup-cancel").click();
       await expect(sheet).toHaveCount(0);
     }

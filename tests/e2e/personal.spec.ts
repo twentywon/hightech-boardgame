@@ -1,5 +1,5 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
-import { openOptions } from "./library";
+import { openOptions, leaveSetup } from "./library";
 
 test.setTimeout(160000);
 const capture = (page: Page, info: TestInfo, name: string) =>
@@ -151,7 +151,7 @@ test("personal: available mode icons and guides for a board, two dice games and 
       await expect(counts).toHaveCount(3);
       for (const count of await counts.all()) await expect(count).toBeInViewport({ ratio: .97 });
     }
-    await page.locator("#setup-cancel").click();
+    await leaveSetup(page);
     await expect(page.locator("main.library")).toBeVisible();
   }
 });

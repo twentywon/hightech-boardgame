@@ -58,7 +58,7 @@ test("setup retains AI choices, local seat counts and online match options", asy
   await levels.locator('[data-value="hard"]').click();
   await openOptions(page);
   await expect(page.locator("main.table-preparation")).toBeVisible();
-  await expect(settings.locator(".chosen-mode")).toContainText("어려움");
+  await expect(settings.locator(".chosen-mode")).toHaveCount(0);
   await expect(settings.locator("#chess-difficulty")).toHaveValue("hard");
   await expect(levels).toBeHidden();
   await expect(colors).toBeVisible();
@@ -185,13 +185,14 @@ for (const [name, hud] of [["두더지 잡기", ""], ["배드민턴", "aside.gam
 }
 
 test("table help preserves the water puzzle's stage picker and its instructions", async ({ page }, info) => {
-  expect(await selectGame(page, "물 나누기")).toBe(true);
+  await chooseSetup(page, "물 나누기");
   const stage = page.locator("dialog.entry .stage-card").first();
-  await expect(stage).toBeVisible();
+  await expect(stage).toBeHidden();
   await page.locator("#entry-rules").click();
   const guide = page.locator("dialog.game-guide[open]");
   await expect(guide.locator("h2")).toHaveText("물 나누기");
   await guide.locator(".dialog-actions button").click();
+  await openOptions(page);
   await stage.click();
   await expect(stage).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#board")).toHaveCount(0);

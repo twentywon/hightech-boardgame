@@ -70,7 +70,7 @@ function buttonize(host: HTMLElement) {
             picture.className = "choice-icon";
             picture.setAttribute("aria-hidden", "true");
             picture.innerHTML = icon.svg;
-            words.className = icon.only ? "sr-only" : "choice-text";
+            words.className = icon.only && !host.closest("[data-single-choice]") ? "sr-only" : "choice-text";
             words.textContent = label;
             button.append(picture, words);
             if (icon.only) button.title = label;
@@ -242,7 +242,9 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
   const fields = [...panel.querySelectorAll<HTMLElement>("button:enabled, input:enabled, select:enabled, textarea:enabled")]
     .filter(el => !el.closest(".mode-select, [hidden]") && !el.matches('input[type="hidden"],button.primary'));
   const level = fields.find(el => el.matches('select[id$="-difficulty"], select#pg-level'));
-  const details = fields.some(field => field !== level);
+  const options = fields.filter(field => field !== level);
+  const details = options.length > 0;
+  d.toggleAttribute("data-single-choice", options.length === 1 && options[0] instanceof HTMLSelectElement);
   d.classList.toggle("confirm-only", !level);
   d.toggleAttribute("data-details", details);
   d.toggleAttribute("data-level", !!level);
@@ -277,15 +279,12 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
         d.classList.remove("confirm-only", "mode-reveal");
         d.classList.add("table-options");
         d.removeAttribute("aria-describedby");
-        const summary = document.createElement("span");
-        summary.className = "chosen-mode";
-        const mode = d.querySelector('.mode-choices [aria-pressed="true"]')?.textContent;
-        const difficulty = (level as HTMLSelectElement | undefined)?.selectedOptions[0]?.textContent;
-        summary.textContent = [mode, difficulty].filter(Boolean).join(" · ");
-        const title = head.querySelector("h2")!;
-        title.tabIndex = -1;
-        title.autofocus = true;
-        title.after(summary);
+        // The table needs only its choices. Keep the title as the accessible
+        // name of the dialog and return all navigation to the first step.
+        const firstStep = d.querySelectorAll<HTMLElement>("#choose-title, #entry-rules, #setup-cancel");
+        firstStep.forEach(el => el.hidden = true);
+        host.tabIndex = -1;
+        host.autofocus = true;
         host.scrollTop = 0;
         button.disabled = invalidDetails;
         const restoreLibrary = enterTable();
@@ -293,9 +292,9 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
           invalidDetails = button.disabled;
           button.disabled = false;
           back.remove();
-          summary.remove();
-          title.removeAttribute("tabindex");
-          title.autofocus = false;
+          firstStep.forEach(el => el.hidden = false);
+          host.removeAttribute("tabindex");
+          host.autofocus = false;
           d.classList.remove("table-options");
           d.classList.toggle("confirm-only", !level);
           d.setAttribute("aria-describedby", "choose-goal");
@@ -304,7 +303,7 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
           const selected = d.querySelector<HTMLButtonElement>('.mode-choices [aria-pressed="true"]');
           (selected ?? button).focus({ preventScroll: true });
         });
-        title.before(back);
+        head.prepend(back);
       }, "launch");
       return;
     }

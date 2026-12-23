@@ -32,7 +32,7 @@ test("game settings sound follows effects and plays only once per game selection
   const muted = await tones();
   await press(button("오목 살펴보기"));
   await expect(sheet).toBeVisible();
-  await press(sheet.getByRole("button", { name: "닫기" }));
+  await press(sheet.getByRole("button", { name: "나가기" }));
   await expect(sheet).toHaveCount(0);
   expect(await tones()).toBe(muted);
 

@@ -142,9 +142,8 @@ export function playSheet(id: string, back: () => void, modes: Play[] = [], sele
   dialog.setAttribute("aria-describedby", "choose-goal");
   dialog.innerHTML = `<div class="mode-head">
     <div class="preview-frame"><img alt="" class="mode-preview"></div>
-    <div class="mode-copy"><div class="mode-title"><h2 id="choose-title">${game.name}</h2></div>
-      <p id="choose-goal"></p></div>
-    <button class="mode-close" aria-label="닫기">${icon('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div>
+    <div class="mode-copy"><div class="mode-title"><h2 id="choose-title">${game.name}</h2>${modes.length ? '<button type="button" class="mode-return">나가기</button>' : ""}</div>
+      <p id="choose-goal"></p></div></div>
     <div class="mode-content">${modes.length ? `<div class="mode-choices" role="group" aria-label="대전 방식">
       ${modes.map(m => `<button data-play="${m}" aria-pressed="false"><span>${modeIcon(m)}</span>${names[m]}</button>`).join("")}
     </div>` : ""}</div>`;
@@ -172,8 +171,8 @@ export function playSheet(id: string, back: () => void, modes: Play[] = [], sele
     else close();
   };
   dialog.onclick = e => {
-    if (e.target instanceof Element && e.target.closest("#setup-cancel, .mode-close")) return close();
-    if (e.target !== dialog) return;
+    if (e.target instanceof Element && e.target.closest("#setup-cancel, .mode-return")) return close();
+    if (e.target !== dialog || dialog.classList.contains("table-options")) return;
     const box = dialog.getBoundingClientRect();
     if (e.clientY < box.top || e.clientY > box.bottom || e.clientX < box.left || e.clientX > box.right) close();
   };

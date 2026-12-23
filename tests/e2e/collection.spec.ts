@@ -1,6 +1,6 @@
 import { chooseStone } from "./table-start";
 import { test, expect } from "@playwright/test";
-import { selectGame, chooseSetup, openOptions } from "./library";
+import { selectGame, chooseSetup, openOptions, leaveSetup } from "./library";
 import { server, roomPin } from "./online-directory";
 import { games } from "../../src/core/catalog";
 
@@ -45,7 +45,7 @@ test("a tile offers modes and asks game settings in a window, without navigation
   await expect(window.getByLabel("플레이어 색상")).toBeVisible();
   await expect(window.getByLabel("플레이어 색상")).toHaveValue("black");
   await expect(window.getByLabel("AI 난이도")).toBeHidden();
-  await window.getByRole("button", { name: "나가기" }).click();
+  await leaveSetup(page);
   await expect(page.locator("main.library")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "리버시 살펴보기" })).toBeFocused();
 
@@ -157,7 +157,7 @@ test("the sheet offers only supported modes, applies them to settings and starts
   await expect(dialog.locator("#so-wifi")).toBeHidden();
   await expect(dialog.locator("#so-camps")).toBeHidden();
   await expect(dialog.locator("#so-level-field")).toBeHidden();
-  await dialog.locator("#setup-cancel").click();
+  await leaveSetup(page);
   await expect(page.locator("main.library")).toBeVisible();
   await expect(sheet).toHaveCount(0);
   await selectGame(page, "세계마블", "local");
@@ -165,7 +165,7 @@ test("the sheet offers only supported modes, applies them to settings and starts
   await dialog.locator("#tour-human-field").getByRole("button", { name: "3명" }).click();
   await expect(dialog.locator("#tour-humans")).toHaveValue("3");
   await page.screenshot({ path: info.outputPath("local.png"), animations: "disabled" });
-  await dialog.locator("#setup-cancel").click();
+  await leaveSetup(page);
   await selectGame(page, "세계마블", "ai");
   await expect(dialog.locator("#tour-human-field")).toBeHidden();
   await expect(dialog.locator("#tour-here")).toBeVisible();
@@ -258,7 +258,7 @@ test("miniature pages fit all 107 titles and support gestures, dots, keys and re
   await dots.nth(1).click();
   await ready(1);
   await selectGame(page, "세계마블", "local");
-  await page.locator("#setup-cancel").click();
+  await leaveSetup(page);
   await expect(page.locator("dialog.mode-sheet")).toHaveCount(0);
   await ready(1);
   await expect(page.locator("#select-game-15")).toBeFocused();

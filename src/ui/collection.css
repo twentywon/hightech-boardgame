@@ -160,16 +160,13 @@ dialog.play-sheet::backdrop { background:#0c1b1996; backdrop-filter:blur(6px); }
   margin:clamp(5px,1.3dvh,14px) 0 0; color:#475951; text-wrap:pretty;
   font:500 clamp(15px,min(1.65vw,2.8dvh),20px)/1.55 var(--sans);
 }
-.mode-close {
-  position:absolute; z-index:2; top:calc(var(--pad) * .65); right:calc(var(--pad) * .65);
-  display:grid; place-items:center; width:clamp(40px,6dvh,46px); aspect-ratio:1;
-  padding:0; min-height:0; border-radius:50%; color:#193c31;
-}
-.entry .mode-close, dialog.entry[data-play] .mode-select { display:none !important; }
+.entry .mode-return, dialog.entry[data-play] .mode-select { display:none !important; }
+dialog.mode-sheet .mode-return,
 dialog.setup-dialog.entry .entry-rules {
   flex:none; background:#fffefa; color:#224d41; min-height:38px; padding:0 14px;
   font-size:14px; font-weight:650; border-radius:99px; border:1px solid #c8cfc4;
 }
+.mode-sheet .mode-return:is(:hover,:focus-visible) { background:#edf5ec; border-color:#7cab90; }
 .mode-content { position:relative; min-width:0; display:flex; flex-direction:column; }
 .mode-choices {
   position:absolute; z-index:1; top:50%; translate:0 -50%; inset-inline:var(--pad);
@@ -189,7 +186,7 @@ dialog.setup-dialog.entry .entry-rules {
 .mode-choices button:active { transform:translateY(2px); box-shadow:none; }
 .entry .mode-choices { top:var(--pad); translate:0 0; height:var(--bar); }
 .entry .mode-choices button {
-  gap:4px; font-size:clamp(13px,min(1.52vw,4dvh),17px); border-radius:15px; box-shadow:0 2px #e2e4da;
+  gap:4px; font-size:clamp(14px,min(1.9vw,4.25dvh),19px); border-radius:15px; box-shadow:0 2px #e2e4da;
 }
 .entry .mode-choices button[aria-pressed=true] {
   color:#fff; background:#194f41; border-color:#194f41; box-shadow:0 2px #0e3c30;
@@ -237,7 +234,8 @@ dialog.setup-dialog.entry .entry-panel .entry-actions #setup-cancel {
   .mode-title h2 { font-size:clamp(18px,2.6vw,24px); }
   .mode-head p { font-size:clamp(13px,1.7vw,16px); line-height:1.4; margin-top:4px; }
   .mode-preview { width:min(100%, 73dvh); }
-  dialog.setup-dialog.entry .entry-rules { padding:0 10px; min-height:33px; font-size:13px; }
+  dialog.mode-sheet .mode-return,
+  dialog.setup-dialog.entry .entry-rules { padding:0 10px; min-height:36px; font-size:13px; }
   .entry .mode-choices button { gap:2px; border-radius:12px; }
   .entry-panel .setup-host { padding-block:1px 4px; }
   dialog.entry .entry-panel :is(.ai-options label, label:has(> .choice-group), .rule-option) { gap:3px; font-size:13px; }
@@ -246,12 +244,11 @@ dialog.setup-dialog.entry .entry-panel .entry-actions #setup-cancel {
   dialog.setup-dialog.entry .entry-panel .entry-actions { margin-top:8px; }
   dialog.entry .entry-panel .ai-options { gap:7px; margin-block:5px 0; }
   dialog.entry .entry-panel .rule-option { margin:7px 0 0; }
-  dialog.entry .entry-panel #ai-options .choice.with-icon { flex-direction:row; padding:3px; min-height:41px; gap:6px; }
-  dialog.entry .entry-panel #ai-options .choice-icon svg { height:28px; width:auto; }
 }
 @media (max-width:700px) and (orientation:landscape) {
-  .mode-choices button, .entry .mode-choices button { font-size:12px; }
+  .mode-choices button, .entry .mode-choices button { font-size:13px; }
   .mode-title h2 { font-size:17px; }
+  dialog.mode-sheet .mode-return,
   dialog.setup-dialog.entry .entry-rules { padding-inline:6px; font-size:12px; }
 }
 @media (max-width:720px) and (orientation:portrait) {
@@ -270,7 +267,7 @@ dialog.entry .so-room .so-room-note:not(.problem) { color:#c6cfda; }
 dialog.entry .so-room { box-shadow:inset 0 1px 0 #ffffff12; }
 /* Extra space for team lists. Keep score and difficulty together next to the teams on short displays. */
 @media (orientation:landscape) {
-  dialog.play-sheet[open]:has(.so-entry .so-room:not([hidden])) {
+  dialog.play-sheet[open]:where(.table-options):has(.so-entry .so-room:not([hidden])) {
     --side:max(1.5vw,env(safe-area-inset-left),env(safe-area-inset-right));
     --end:max(6px,env(safe-area-inset-top),env(safe-area-inset-bottom));
     width:min(1320px,100vw - 2 * var(--side));
@@ -292,7 +289,7 @@ dialog.entry .so-room { box-shadow:inset 0 1px 0 #ffffff12; }
   dialog.entry .so-room .so-empty { padding-inline:0; }
 }
 @media (orientation:landscape) and (max-height:540px) {
-  dialog.play-sheet[open]:has(.so-entry .so-room:not([hidden])) {
+  dialog.play-sheet[open]:where(.table-options):has(.so-entry .so-room:not([hidden])) {
     --pad:clamp(9px,3dvh,14px); --bar:clamp(48px,15dvh,64px);
     grid-template-columns:33% minmax(0,1fr);
   }
@@ -396,27 +393,25 @@ dialog.play-sheet.entry .entry-actions { flex-shrink:0; }
 dialog.entry.confirm-only .entry-panel .setup-host { flex-grow:0; }
 dialog.entry .entry-panel #ai-options:not([hidden]) { grid-template-columns:1fr; }
 @media (orientation:landscape) and (max-height:560px) {
-  dialog.play-sheet:has(#jg-formation) { --pad:clamp(9px,3.2dvh,16px); --bar:clamp(44px,14.5dvh,66px); }
-  dialog.entry:has(#jg-formation) .entry-panel .ai-options {
+  dialog.table-options:where(:not([data-single-choice])):has(#jg-formation) { --pad:clamp(9px,3.2dvh,16px); }
+  dialog.table-options:where(:not([data-single-choice])):has(#jg-formation) .entry-panel .ai-options {
     margin:0; gap:clamp(5px,1.8dvh,10px);
   }
-  dialog.entry:has(#jg-formation) .entry-panel .choice-group { gap:6px; }
-  dialog.entry:has(#jg-formation) .entry-panel .ai-options label:not([hidden]) {
+  dialog.table-options:where(:not([data-single-choice])):has(#jg-formation) .entry-panel .choice-group { gap:6px; }
+  dialog.table-options:where(:not([data-single-choice])):has(#jg-formation) .entry-panel .ai-options label:not([hidden]) {
     grid-template-columns:minmax(58px,16%) minmax(0,1fr); align-items:center;
     font-size:clamp(12px,1.55vw,14px); line-height:1.25; gap:5px;
   }
-  dialog.entry:has(#jg-formation) .entry-panel .choice.with-icon { min-height:clamp(40px,12.8dvh,60px); padding:3px 1px; gap:2px; }
-  dialog.entry:has(#jg-formation) .entry-panel .choice-icon svg { width:auto; height:clamp(15px,5dvh,25px); }
-  dialog.entry:has(#jg-formation) .entry-panel .choice-text { font-size:clamp(11.5px,1.55vw,14px); white-space:nowrap; }
-  dialog.entry:has(#jg-formation) .entry-panel :is(#jg-level,#jg-side) .choice { flex-direction:row; gap:5px; }
-  dialog.entry:has(#jg-formation) .mode-choices button { gap:2px; }
-  dialog.entry:has(#jg-formation) .mode-choices button span { height:40%; }
+  dialog.table-options:where(:not([data-single-choice])):has(#jg-formation) .entry-panel .choice.with-icon { min-height:clamp(40px,12.8dvh,60px); padding:3px 1px; gap:2px; }
+  dialog.table-options:where(:not([data-single-choice])):has(#jg-formation) .entry-panel .choice-icon svg { width:auto; height:clamp(15px,5dvh,25px); }
+  dialog.table-options:where(:not([data-single-choice])):has(#jg-formation) .entry-panel .choice-text { font-size:clamp(11.5px,1.55vw,14px); white-space:nowrap; }
+  dialog.table-options:where(:not([data-single-choice])):has(#jg-formation) .entry-panel #jg-side .choice { flex-direction:row; gap:5px; }
 }
 @media (orientation:landscape) and (max-height:355px) {
   dialog.play-sheet[open] { --pad:10px; --bar:48px; --action:40px; }
   .play-sheet .mode-head { gap:5px; }
   .play-sheet .mode-head p { font-size:12px; line-height:1.28; }
   .play-sheet .mode-head .preview-frame { width:min(100%,64dvh); }
-  dialog.entry:has(#jg-formation) .entry-panel .choice-icon svg { height:15px; }
-  dialog.entry:has(#jg-formation) .entry-panel .choice { line-height:1.15; }
+  dialog.table-options:where(:not([data-single-choice])):has(#jg-formation) .entry-panel .choice-icon svg { height:15px; }
+  dialog.table-options:where(:not([data-single-choice])):has(#jg-formation) .entry-panel .choice { line-height:1.15; }
 }

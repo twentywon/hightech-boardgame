@@ -1,10 +1,19 @@
 import { expect, type Page } from "@playwright/test";
 
+/** The table has Back only. Exit to the collection from the first step. */
+export async function leaveSetup(page: Page) {
+  const sheet = page.locator("dialog.entry[open]");
+  if (await sheet.locator("#setup-back").count()) await sheet.locator("#setup-back").click();
+  await sheet.locator("#setup-cancel").click();
+  await expect(sheet).toHaveCount(0);
+}
+
 /** Choose a mode and return the open setup dialog before the player presses Start. */
 export async function chooseSetup(page: Page, name = "오목", mode: "ai" | "local" | "net" = "ai") {
-  if (await page.locator("main.game-layout, main.entry-backdrop, dialog.entry[open]").count())
+  if (await page.locator("dialog.entry[open]").count()) await leaveSetup(page);
+  if (await page.locator("main.game-layout, main.entry-backdrop").count())
     await page.evaluate(() => {
-      const leave = document.querySelector<HTMLButtonElement>("dialog.entry[open] #setup-cancel, dialog.net-lobby[open] #net-cancel");
+      const leave = document.querySelector<HTMLButtonElement>("dialog.net-lobby[open] #net-cancel");
       if (leave) return leave.click();
       document.querySelector<HTMLButtonElement>("#resume")?.click();
       document.querySelectorAll("dialog").forEach((d) => d.remove());

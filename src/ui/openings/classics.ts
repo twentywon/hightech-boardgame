@@ -54,50 +54,6 @@ function frame(title: string, size: number, table: string, crest: string, defs =
   </svg>`;
 }
 
-/** A knight jumps from c3 to d5. On d5 it attacks the king on e7. */
-function chess() {
-  const base = `<path d="M-26-38Q-24-23-40-17L-43-7Q-44 8 0 8T43-7L40-17Q24-23 26-38Z"/>
-    <ellipse cy="-18" rx="36" ry="7"/><rect x="-32" y="-38" width="64" height="8" rx="4" fill="url(#cl-metal)"/>
-    <path d="M-41-12Q0-2 41-12" fill="none" stroke="#fff9cb" stroke-opacity=".55"/>`;
-  const knight = `<g fill="url(#cl-ivory)" stroke="#714827" stroke-width="1.8" stroke-linejoin="round">
-    <path d="M-27-35C-42-68-39-121 9-136L14-150L24-132Q36-130 34-117L54-94L51-81L40-76L12-89Q4-65 26-35Z"/>
-    <path d="M-24-46Q-33-101 4-132Q-36-128-48-89L-39-94L-45-73L-36-76L-38-54Z" fill="url(#cl-metal)"/>
-    <path d="M-10-42Q-17-74 11-91Q1-72 17-44" fill="#a97234" opacity=".4" stroke="none"/>
-    <path d="M13-115L26-119Q24-109 13-115M44-90L49-89L45-94Z" fill="#38231a"/>${base}</g>`;
-  const king = (side: string, stroke: string) => `<g fill="url(#cl-${side})" stroke="${stroke}" stroke-width="2">
-    <path d="M-8-169H8V-156H21V-143H8V-130H-8V-143H-21V-156H-8Z" fill="url(#cl-metal)"/>
-    <path d="M-25-37Q-10-65-21-102L-32-122Q-33-142 0-132Q33-142 32-122L21-102Q10-65 25-37Z"/>
-    <ellipse rx="30" ry="8" cy="-99" fill="url(#cl-metal)"/>${base}</g>`;
-  const pawn = `<path d="M-27-36Q-10-60-15-87H15Q10-60 27-36Z"/><circle cy="-105" r="24"/><ellipse rx="26" ry="6" cy="-82" fill="url(#cl-metal)"/>${base}`;
-  // The board recedes toward the top of the frame.
-  function point(x: number, y: number) {
-    const k = 1 / (1 - .044 * (y - 4));
-    return [349 + (x - 4) * 67 * k + (y - 4) * 8, 319 + (y - 4) * 49 * k - (x - 4) * 7 * k];
-  }
-  function square(x: number, y: number, n: number) {
-    return `M${point(x,y)}L${point(x+n,y)}L${point(x+n,y+n)}L${point(x,y+n)}Z`;
-  }
-  function place(x: number, y: number, figure: string, scale: number, moving = false) {
-    const [px, py] = point(x + .5, y + .5);
-    return at(px, py, `<g ${moving ? 'class="cl-leap"' : ""}>
-      <ellipse cy="6" cx="11" rx="61" ry="22" stroke="none" fill="url(#cl-shade)"/>${figure}</g>`, `scale(${scale})`);
-  }
-  const board = `<path d="${square(-.17,-.17,8.34)}" stroke-linejoin="round" stroke="#131320" stroke-width="12" fill="#131320" transform="translate(0 21)"/>
-    <path d="${square(-.17,-.17,8.34)}" stroke-linejoin="round" stroke="url(#cl-metal)" stroke-width="8" fill="#15213b"/>
-    <path d="${square(0,0,8)}" fill="url(#cl-letter)"/>
-    <path d="${repeat(8, r => repeat(4, i => square(2*i + (1 - r % 2),r,1)))}" fill="url(#cl-slate)"/>
-    <path d="${square(0,0,8)}" stroke="#ffdc8a" fill="none" stroke-width="2"/>
-    <g fill="url(#cl-black)" stroke="#070923" stroke-width="2.5">
-      ${place(0,1,pawn,.59)}${place(4,1,king("black","#060917"),.95)}${place(6,1,pawn,.58)}${place(1,2,pawn,.63)}
-    </g>
-    <path class="cl-check" d="${square(4,1,1)}" stroke="#ffe288" fill="none" stroke-width="5"/>
-    ${place(3,3,knight,1.05,true)}
-    <g fill="url(#cl-ivory)" stroke="#875c32" stroke-width="2.5">${place(0,6,pawn,.89)}${place(4,6,pawn,.83)}${place(6,7,king("ivory","#89542c"),1.02)}</g>`;
-  const crown = `<g fill="url(#cl-metal)"><path d="M-85-30L-38 0L0-55L38 0L85-30L64 30H-64ZM-64 38H64V47H-64Z"/>
-    <circle r="9" cy="-59"/><circle r="8" cx="-88" cy="-33"/><circle r="8" cx="88" cy="-33"/></g>${sparkle(0,-59,630)}`;
-  return frame("체스", 172, board, crown, gradient("slate", ["#484b72", "#1c2947"]));
-}
-
 function wood(x: number, y: number, w: number, h: number, face = "maple") {
   const top = `x="${x}" y="${y}" width="${w}" height="${h}" rx="12"`;
   return `<ellipse rx="${w * .73}" ry="${h * .24}" cy="${h * .48}" fill="url(#cl-shade)"/>
@@ -247,5 +203,5 @@ function morris() {
 }
 
 export const classicScenes: Record<string, () => string> = {
-  chess, janggi, "yut-nori": yut, "hexa-germ-war": hexa, "nine-men's-morris": morris,
+  janggi, "yut-nori": yut, "hexa-germ-war": hexa, "nine-men's-morris": morris,
 };

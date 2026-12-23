@@ -41,7 +41,7 @@ test("favorites distinguish a hold from a swipe, persist, and restrict random pl
   await expect(list).toHaveCount(1);
   await random.click();
   await expect(page.locator("#choose-title")).toHaveText("오목");
-  await page.locator(".mode-close").click();
+  await page.locator(".mode-return").click();
   await star.click();
   await expect(random).toBeHidden();
   await expect(page.locator(".empty-games")).toBeVisible();

@@ -1,7 +1,7 @@
 import { chooseStone } from "./table-start";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { server } from "./online-directory";
-import { chooseSetup, openOptions, selectGame } from "./library";
+import { chooseSetup, leaveSetup, openOptions, selectGame } from "./library";
 
 test.setTimeout(150000);
 const capture = (page: Page, info: TestInfo, name: string) =>
@@ -155,10 +155,10 @@ test("first settings use AI and one start label, including stage pickers", async
     if (["장기","오목","요트 다이스","주사위 대륙 쟁탈전"].includes(name)) await capture(page, info, name);
     if (name === "오목") {
       await selectGame(page, "오목", "local");
-      await page.locator("#setup-cancel").click();
+      await leaveSetup(page);
       await entry(page, name);
     }
-    await page.locator("#setup-cancel").click();
+    await leaveSetup(page);
   }
 });
 test("scores, enlarged play controls and pause are usable on the board", async ({ page }, info) => {

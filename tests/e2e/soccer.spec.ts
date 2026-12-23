@@ -61,7 +61,7 @@ for (const [title, mode, cap] of [["평면축구", "flat", 3], ["중력축구", 
           [e.className, e.scrollHeight-e.clientHeight, e.scrollWidth-e.clientWidth]).filter(([, y, x]) => +y>1 || +x>1)
       );
       expect.soft(overflow, `${title} ${size.width}×${size.height}`).toEqual([]);
-      for (const selector of ["#so-start","#setup-cancel",".so-camp-head",".so-add","#so-goals + .choice-group .choice:last-child"])
+      for (const selector of ["#so-start","#setup-back",".so-camp-head",".so-add","#so-goals + .choice-group .choice:last-child"])
         await expect.soft(dialog(page).locator(selector).last()).toBeInViewport({ratio:.98});
     }
     await dialog(page).locator("#so-start").click();

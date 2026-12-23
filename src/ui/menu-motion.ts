@@ -1,13 +1,15 @@
 import { modernScenes } from "./openings/modern";
 import { strategyScenes } from "./openings/strategy";
 import { classicScenes } from "./openings/classics";
-import { reversi } from "./openings/reversi";
-import { gomoku } from "./openings/gomoku";
 import { yacht } from "./openings/yacht";
 import { bowling } from "./openings/bowling";
 import { battleship } from "./openings/battleship";
 
-const scenes: Partial<Record<string, () => string>> = { gomoku, reversi, yacht, bowling, battleship, ...classicScenes, ...strategyScenes, ...modernScenes };
+// Rendered from the same 3D models as the game. Inline the films so a table
+// never depends on another download, including the single-file and APK builds.
+const films = import.meta.glob<string>("../assets/openings/*.mp4", { query: "?inline", import: "default", eager: true });
+const filmFor = (kind: string) => films[`../assets/openings/${kind}.mp4`];
+const scenes: Partial<Record<string, () => string>> = { yacht, bowling, battleship, ...classicScenes, ...strategyScenes, ...modernScenes };
 
 /** Keep the old menu visible while its replacement (including native dialogs) is laid out. */
 let current: ViewTransition | undefined;
@@ -53,18 +55,18 @@ export function revealTable(main: HTMLElement, game: string) {
   pendingVisit = null;
   const kind = openingFor(game);
   if (!first || !kind) return;
-  const scene = scenes[kind]!;
   if (document.hidden || document.documentElement.dataset.capture === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   // The setup photograph is already available. No WebGL readiness wait here.
-  if (main.classList.contains("table-preparation")) return showOpening(main, kind, scene());
+  if (main.classList.contains("table-preparation")) return showOpening(main, kind);
   const cover = document.createElement("div");
   cover.className = "table-reveal";
   cover.setAttribute("aria-hidden", "true");
   cover.dataset.kind = kind;
+  if (filmFor(kind)) cover.dataset.film = "";
   cover.addEventListener("pointerdown", () => cover.remove(), { once: true });
   cover.addEventListener("animationstart", () => {
     if (!cover.isConnected || main.hasAttribute("data-menu-paused") || main.querySelector("[data-opening], .webgl-error")) return;
-    showOpening(main, kind, scene());
+    showOpening(main, kind);
     cover.remove();
   }, { once: true });
   cover.addEventListener("animationend", () => cover.remove(), { once: true });
@@ -87,13 +89,34 @@ export function handleOpeningKey(event: KeyboardEvent) {
   event.stopImmediatePropagation();
 }
 
-function showOpening(main: HTMLElement, kind: string, scene: string) {
+function showOpening(main: HTMLElement, kind: string) {
   const layer = document.createElement("div");
   layer.className = "table-opening";
   layer.dataset.kind = kind;
   layer.dataset.scene = "";
   layer.setAttribute("aria-hidden", "true");
-  layer.innerHTML = scene;
+  const film = filmFor(kind);
+  if (film) {
+    layer.dataset.film = "";
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.disablePictureInPicture = true;
+    video.addEventListener("playing", () => video.classList.add("playing"), { once: true });
+    video.src = film;
+    layer.append(video);
+    // Skip paths include a tap, keyboard, Android back and the natural fade.
+    // Release the decoder on all four, even for a film skipped before playback.
+    const cleanup = new MutationObserver(() => {
+      if (layer.isConnected) return;
+      cleanup.disconnect();
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    });
+    cleanup.observe(main, { childList: true });
+    video.play().catch(() => layer.remove());
+  } else layer.innerHTML = scenes[kind]!();
   layer.addEventListener("pointerdown", () => layer.remove(), { once: true });
   const finish = (event: AnimationEvent) => {
     if (event.target === layer) layer.remove();
@@ -105,5 +128,5 @@ function showOpening(main: HTMLElement, kind: string, scene: string) {
 
 export function openingFor(game: string) {
   const kind = game === "yacht-dice" ? "yacht" : game;
-  return Object.hasOwn(scenes, kind) ? kind : null;
+  return filmFor(kind) || Object.hasOwn(scenes, kind) ? kind : null;
 }

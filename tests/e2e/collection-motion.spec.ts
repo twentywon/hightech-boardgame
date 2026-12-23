@@ -51,6 +51,8 @@ test("anchored player list, illustrated mode preview and direct return to the gr
     const card = button(title+" 살펴보기");
     await card.click();
     await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("button", { name:"닫기" })).toHaveCount(0);
+    await expect(sheet.locator(".mode-return")).toHaveText("나가기");
     await expect(sheet.locator("#choose-title")).toHaveText(title);
     await expect(sheet.locator("#choose-goal")).toHaveText(gameGuides[id].goal);
     await sheet.locator("img").evaluate(img => (img as HTMLImageElement).decode());
@@ -99,6 +101,7 @@ test("anchored player list, illustrated mode preview and direct return to the gr
     await expect(entry.locator("#choose-goal")).toHaveText(gameGuides[id].goal);
     await expect(entry.locator('.mode-choices button[aria-pressed="true"]')).toHaveText(mode === "ai" ? "AI 대전" : mode === "local" ? "로컬 멀티" : "온라인 방 만들기");
     await expect(entry.locator(".mode-head")).toBeInViewport({ratio:.98});
+    await expect(entry.locator(".mode-return")).toBeHidden();
     await expect(entry.locator("#setup-cancel")).toHaveText("나가기");
     await expect(button("시작")).toBeInViewport({ratio:.98});
     if (mode==="net") await expect(entry.locator("#so-camps")).toBeHidden();
@@ -118,14 +121,14 @@ test("anchored player list, illustrated mode preview and direct return to the gr
     await capture("preview-small");
     for (const element of await sheet.locator("img, p, button").all())
       await expect.soft(element).toBeInViewport({ratio:.98});
-    await button("닫기").click();
+    await button("나가기").click();
     await expect(sheet).toHaveCount(0);
     await settle();
   }
   await page.emulateMedia({reducedMotion:"reduce"});
   await button("오목 살펴보기").click();
   await expect(sheet).toBeVisible();
-  await button("닫기").click();
+  await button("나가기").click();
   await expect(sheet).toHaveCount(0);
   expect(errors).toEqual([]);
 });
