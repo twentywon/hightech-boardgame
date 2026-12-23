@@ -1,13 +1,9 @@
-import { modernScenes } from "./openings/modern";
-import { strategyScenes } from "./openings/strategy";
 import { bowling } from "./openings/bowling";
-import { battleship } from "./openings/battleship";
 
 // Rendered from the same 3D models as the game. Inline the films so a table
 // never depends on another download, including the single-file and APK builds.
 const films = import.meta.glob<string>("../assets/openings/*.mp4", { query: "?inline", import: "default", eager: true });
 const filmFor = (kind: string) => films[`../assets/openings/${kind}.mp4`];
-const scenes: Partial<Record<string, () => string>> = { bowling, battleship, ...strategyScenes, ...modernScenes };
 
 /** Keep the old menu visible while its replacement (including native dialogs) is laid out. */
 let current: ViewTransition | undefined;
@@ -116,7 +112,7 @@ function showOpening(main: HTMLElement, kind: string) {
     });
     cleanup.observe(main, { childList: true });
     video.play().catch(() => layer.remove());
-  } else layer.innerHTML = scenes[kind]!();
+  } else if (kind === "bowling") layer.innerHTML = bowling();
   layer.addEventListener("click", () => layer.remove(), { once: true });
   const finish = (event: AnimationEvent) => {
     if (event.target === layer) layer.remove();
@@ -128,5 +124,5 @@ function showOpening(main: HTMLElement, kind: string) {
 
 export function openingFor(game: string) {
   const kind = game === "yacht-dice" ? "yacht" : game;
-  return filmFor(kind) || Object.hasOwn(scenes, kind) ? kind : null;
+  return filmFor(kind) || kind === "bowling" ? kind : null;
 }

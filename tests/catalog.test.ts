@@ -21,6 +21,13 @@ it("has a preview and tabletop miniature for every game in the grid", () => {
   }
 });
 
+it("ships a separate film for every board game", () => {
+  const files = readdirSync("src/assets/openings");
+  for (const game of games.filter(g => g.category === "보드게임")) {
+    expect(files, game.name).toContain(game.en.toLowerCase().replaceAll(" ", "-") + ".mp4");
+  }
+});
+
 it("lists the online invitation, pause controls and lobby track in nonempty update entries", () => {
   expect(UPDATES.every((day) => day.items.length > 0 && day.items.every((item) => item.trim()))).toBe(true);
   const history = UPDATES.flatMap((day) => day.items).join(" ");

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { games } from "../../src/core/catalog";
 import { commitSetup, chooseSetup, leaveTable, selectGame, leaveSetup } from "./library";
 
 async function checkFilm(page: Page) {
@@ -50,7 +51,7 @@ test("illustrated openings fit the viewport, skip safely and give way to the liv
     if (twoSteps) await expect(page.locator("#board, dialog.entry[open]")).toHaveCount(0);
     else await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 50000 });
     await expect(page.locator(".table-opening")).toHaveCount(1);
-    const filmed = ["gomoku", "reversi", "yacht"].includes(kind);
+    const filmed = kind !== "bowling";
     if (filmed) await checkFilm(page);
     const size = await scene.locator(filmed ? "video" : "svg").boundingBox();
     expect(size).toEqual({ x: 0, y: 0, ...page.viewportSize() });
@@ -135,36 +136,46 @@ test("opening skips consume keys, release pointer events and wait for a stone ch
   await leaveTable(page);
 });
 
-test("classic boards show their own scene before table options, including local Yut", async ({ page }, info) => {
-  test.setTimeout(320000);
-  await holdScenes(page);
-  await page.goto("/");
-  for (const [name,kind] of [["체스","chess"], ["장기","janggi"], ["윷놀이","yut-nori"],
-    ["헥사 세균전","hexa-germ-war"], ["나인 멘스 모리스","nine-men's-morris"],
-    ["고누","gonu"], ["체커","checkers"], ["닷츠 앤 박시스","dots-and-boxes"], ["헥스","hex"]]) {
-    const entry = await chooseSetup(page, name, kind === "yut-nori" ? "local" : "ai");
-    const twoSteps = await entry.getAttribute("data-details") !== null;
-    await entry.locator("button.primary").click();
-    const opening = page.locator(".table-opening[data-held]");
-    await expect(opening).toHaveAttribute("data-kind", kind, { timeout: 45000 });
-    await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
-    await checkFilm(page);
-    await expect(opening.locator("video").first()).toBeInViewport({ratio:.99});
-    await page.screenshot({path:info.outputPath(kind + ".png")});
-    if (info.project.name === "mobile") await opening.tap();
-    else await page.keyboard.press("Enter");
-    await expect(opening).toHaveCount(0);
-    if (twoSteps) {
-      // A skip tap above a colour or formation must not also commit it.
-      await expect(entry).toBeVisible();
-      await expect(entry.locator(".mode-choices")).toBeHidden();
-      await expect(page.locator("#board, main.library")).toHaveCount(0);
-      if (kind === "janggi") {
-        await expect(entry.locator(".step-picker")).toHaveAttribute("data-step", "jg-color");
-        await expect(entry.getByRole("button", { name: /^(시작|다음)$/ })).toHaveCount(0);
-      }
-      await leaveSetup(page);
-    } else await leaveTable(page);
-    await expect(page.locator("main.library")).toBeVisible();
-  }
-});
+// The viewport test above also follows these three films through to the live board.
+const boards = games.filter(game => game.category === "보드게임")
+  .map(({name, en}) => [name, en.toLowerCase().replaceAll(" ", "-")])
+  .filter(([,kind]) => !["gomoku", "reversi", "battleship"].includes(kind));
+
+// Split up the collection so that a failed launch doesn't mask the remaining films.
+for (let i = 0; i < boards.length; i += 6) {
+  const batch = boards.slice(i, i + 6);
+  test(`board films play and skip before options or play · ${batch.map(([name]) => name).join(", ")}`, async ({ page }, info) => {
+    test.setTimeout(320000);
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await holdScenes(page);
+    await page.goto("/");
+    for (const [name,kind] of batch) {
+      const entry = await chooseSetup(page, name, kind === "yut-nori" ? "local" : "ai");
+      const twoSteps = await entry.getAttribute("data-details") !== null;
+      await entry.locator("button.primary").click();
+      const opening = page.locator(".table-opening[data-held]");
+      await expect(opening).toHaveAttribute("data-kind", kind, { timeout: 45000 });
+      await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
+      await checkFilm(page);
+      await expect(opening.locator("video").first()).toBeInViewport({ratio:.99});
+      await page.screenshot({path:info.outputPath(kind + ".png")});
+      if (info.project.name === "mobile") await opening.tap();
+      else await page.keyboard.press("Enter");
+      await expect(opening).toHaveCount(0);
+      if (twoSteps) {
+        // A skip tap above a colour or formation must not also commit it.
+        await expect(entry).toBeVisible();
+        await expect(entry.locator(".mode-choices")).toBeHidden();
+        await expect(page.locator("#board, main.library")).toHaveCount(0);
+        if (kind === "janggi") {
+          await expect(entry.locator(".step-picker")).toHaveAttribute("data-step", "jg-color");
+          await expect(entry.getByRole("button", { name: /^(시작|다음)$/ })).toHaveCount(0);
+        }
+        await leaveSetup(page);
+      } else await leaveTable(page);
+      await expect(page.locator("main.library")).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+}

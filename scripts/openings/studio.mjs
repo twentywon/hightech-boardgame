@@ -5,13 +5,14 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { originalOpenings } from "./collection.mjs";
 
 export async function shoot(kind, setup) {
   if (process.argv.length > 2 && !process.argv.slice(2).includes(kind)) return;
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
     // Offscreen readback of large canvases can block on software GPUs.
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas", "--disable-gpu-watchdog"],
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-gpu-compositing", "--disable-accelerated-2d-canvas", "--disable-gpu-watchdog"],
   });
   let output;
   try {
@@ -28,10 +29,12 @@ export async function shoot(kind, setup) {
     const preview = process.env.STILL_DIR;
     const file = join("src/assets/openings", `.wtg-${kind}-${process.pid}.mp4.part`);
     if (preview) mkdirSync(preview, { recursive: true });
-    else output = spawn("ffmpeg", [
+    // Limit the new collection's footprint in the offline and installable editions.
+    const compact = !originalOpenings.has(kind);
+    if (!preview) output = spawn("ffmpeg", [
       "-loglevel", "error", "-y", "-threads", "1", "-framerate", "30", "-f", "image2pipe", "-vcodec", "mjpeg", "-i", "-",
-      "-an", "-vcodec", "libx264", "-threads", "1", "-preset", "medium", "-crf", "21", "-maxrate", "2000k",
-      "-bufsize", "850k", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-f", "mp4", file,
+      "-an", "-vcodec", "libx264", "-threads", "1", "-preset", "medium", "-crf", "21", "-maxrate", compact ? "1350k" : "2000k",
+      "-bufsize", compact ? "560k" : "850k", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-f", "mp4", file,
     ], { stdio: ["pipe", "ignore", "inherit"] });
     for (const frame of preview ? [0, 32, 54, 81] : Array.from({ length: 90 }, (_, i) => i)) {
       const bytes = Buffer.from(await page.evaluate(n => window.frame(n), frame), "base64");

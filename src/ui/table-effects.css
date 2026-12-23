@@ -1,5 +1,4 @@
 @import "./openings/bowling.css";
-@import "./openings/battleship.css";
 
 /* Leave the final position visible around a small result card. */
 .game-layout .board-area .board-finale {

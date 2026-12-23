@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { originalOpenings } from "./openings/collection.mjs";
 
 // GitHub's upload API rejects the full offline HTML. Put pictures, models, music and films in static module
 // imports so that it is all present before the collection opens, including on first play.
@@ -14,11 +15,18 @@ if (!html.includes(tag) || end < start || html.includes("__wtgArt")) throw new E
 const source = html.slice(start, end);
 const packs = [];
 // Keep movies separate so that adding a film doesn't invalidate cached models and music.
+// Identify the original videos by their contents, independent of Vite's
+// variable names and import order. Keep their pack intact on an upgrade.
+const assetsRoot = new URL("../src/assets/", import.meta.url);
+const originals = ["opening.mp4", ...Array.from(originalOpenings, key => `openings/${key}.mp4`)];
+const originalURLs = new Set(await Promise.all(originals.map(async file =>
+  "data:video/mp4;base64," + await readFile(new URL(file, assetsRoot), "base64")
+)));
 const active = new Map();
 // Vite emits variable initializers and object properties with complete ASCII data URLs. Keep their original quotes.
 const code = source.replace(/[=:](["'`])(data:(?:image\/webp|video\/mp4|audio\/mpeg|application\/x-glb-packed);base64,[\w+/]+=*)\1/g,
   (match, _quote, url) => {
-    const group = url.startsWith("data:video/") ? "films" : "art";
+    const group = !url.startsWith("data:video/") ? "art" : originalURLs.has(url) ? "originals" : "films";
     let pack = active.get(group);
     if (!pack || pack.size + match.length > limit) {
       pack = { index: packs.push([]) - 1, size: 32 };
