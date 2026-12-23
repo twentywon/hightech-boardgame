@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import { leaveTable, selectGame } from "./library";
+import { chooseSetup, leaveTable, openOptions } from "./library";
 
 test.setTimeout(150000);
 const shot = (page: Page, info: TestInfo, name: string) =>
@@ -43,8 +43,7 @@ test("intro: wait for a decoded frame before displaying the film", async ({ page
 });
 
 async function settings(page: Page, name: string) {
-  await selectGame(page, name);
-  const d = page.locator("dialog.entry[open]");
+  const d = await chooseSetup(page, name);
   await expect(d.locator("#choose-title")).toHaveText(name);
   await expect(d.locator(":scope > .setup-note, .feature-copy > p:not(.session-note)")).toHaveCount(0);
   await expect(d.locator("#entry-rules")).toBeVisible();
@@ -61,7 +60,7 @@ test("entry: title and choices without subtitles or puzzle instructions", async 
     const d = await settings(page, name);
     if (id === "gomoku" && page.viewportSize()!.height >= 900)
       expect((await d.boundingBox())!.height).toBeLessThanOrEqual(601);
-    if (id === "peg") await expect(d.locator(".stage-card")).toHaveCount(6);
+    if (id === "peg" || id === "mole") await expect(d.locator(".stage-card:visible")).toHaveCount(0);
     const start = d.getByRole("button", { name: "시작", exact: true });
     await expect(start).toBeInViewport({ ratio: .99 });
     const exit = (await d.locator("#setup-cancel").boundingBox())!;
@@ -83,6 +82,13 @@ test("entry: title and choices without subtitles or puzzle instructions", async 
       await expect(d).toBeVisible();
     }
     await shot(page, info, id);
+    if (id === "peg" || id === "mole") {
+      await openOptions(page);
+      await expect(d.locator(".stage-card:visible")).toHaveCount(id === "peg" ? 6 : 3);
+      await expect(d.locator(".mode-choices")).toBeHidden();
+      await expect(start).toBeInViewport({ ratio: .99 });
+      await shot(page, info, id + "-stages");
+    }
     await d.locator("#setup-cancel").click();
   }
 });
@@ -105,6 +111,7 @@ for (const [id, name] of [["arrows", "테트리스"], ["claw", "인형뽑기"], 
     await page.goto("/");
     const d = await settings(page, name);
     await shot(page, info, id + "-setup");
+    await openOptions(page);
     await d.locator(id === "soccer" ? "#so-start" : "#pg-start").click();
     await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 60000 });
     await inset(page.locator("#pg-pause"), "left", "top");

@@ -2,6 +2,7 @@ import "./style.css";
 import "./ui/personal.css";
 import "./ui/app-update";
 import "./ui/collection.css";
+import "./ui/table-options.css";
 import { Sound } from "./engine/sound";
 import { appBack, firstNickname } from "./ui/personal";
 import { playIntro } from "./ui/intro";
@@ -24,7 +25,7 @@ let opening = appLaunch || desktopIntro();
 const syncMusic = attachMusic(() => {
   if (opening) return null;
   if (root.querySelector(":scope > main.library")) return "lounge";
-  if (!root.querySelector(":scope > main.game-layout:not([data-menu-paused])")) return null;
+  if (!root.querySelector(":scope > main.game-layout:not([data-menu-paused]), :scope > main.table-preparation")) return null;
   return musicFor(document.documentElement.dataset.game ?? "");
 });
 const menuChanges = new MutationObserver(syncMusic);
@@ -84,6 +85,12 @@ new MutationObserver(() => {
 window.addEventListener("popstate", () => {
   if (!atTable() || history.state?.table) return;
   // The topmost window first: the 게임 방법 opened over the window a game is entered through is closed before it.
+  const prelude = root.querySelector(".table-preparation .table-opening");
+  if (prelude) {
+    prelude.remove();
+    remember();
+    return;
+  }
   const open = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].pop();
   if (open?.classList.contains("mode-sheet")) {
     appBack();

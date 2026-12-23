@@ -4,7 +4,7 @@ import { test, expect, type Browser, type Page, type TestInfo } from "@playwrigh
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
-import { fastClock, selectGame, leaveTable } from "./library";
+import { chooseSetup, fastClock, selectGame, leaveTable } from "./library";
 
 const newDevice = deviceContexts();
 
@@ -132,7 +132,10 @@ test("four-digit main screen invitation routes straight to the host's game", asy
   await guest.screenshot({ path: info.outputPath("seats.png"), animations: "disabled" });
   await host.screenshot({ path: info.outputPath("ready.png"), animations: "disabled" });
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  for (const page of [host, guest]) {
+    await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   await tap(host, 4);
   await agree([host, guest], 1);
   await tap(guest, 0);
@@ -148,7 +151,10 @@ test("four-digit main screen invitation routes straight to the host's game", asy
   await expect(guest.locator("dialog.net-lobby:not(.net-join) .net-seats")).toBeVisible({ timeout: 20000 });
   await expect(guest.locator("dialog.net-lobby h2")).toHaveText("오목");
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(canvas(page)).toBeVisible({ timeout: 30000 });
+  for (const page of [host, guest]) {
+    await expect(canvas(page)).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   await keyed(host, ["Enter"], 1);
   await agree([host, guest], 1);
   await keyed(guest, ["ArrowRight", "Enter"], 2);
@@ -169,7 +175,10 @@ test("in the app: the host leaving ends the room for everyone, and the guest is 
   await joinWithPin(host, guest);
   await expect(guest.locator("dialog.net-lobby:not(.net-join) .net-seats")).toBeVisible({ timeout: 20000 });
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  for (const page of [host, guest]) {
+    await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   await tap(host, 4);
   await agree([host, guest], 1);
   await leaveTable(host);
@@ -225,6 +234,7 @@ test("online four-digit invitation, immediate entry, direct play and automatic r
   await host.locator("#net-start").click();
   for (const p of [host, guest]) {
     await expect(canvas(p)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    await expect(p.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
     const { servers } = await server.status(p);
     expect(servers.length).toBeGreaterThan(0);
     for (const url of servers) expect(url).toMatch(/^stun:/);
@@ -260,6 +270,7 @@ test("local pair still plays on one screen without a signalling socket", async (
   await selectGame(page, "틱택토", "local");
   await page.locator(".game-stage button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await tap(page, 4);
   await agree([page], 1);
   await tap(page, 0);
@@ -279,8 +290,10 @@ for (const inPlay of [false, true]) {
     };
     const start = async () => {
       await host.locator("#net-start").click();
-      for (const page of [host, guest])
+      for (const page of [host, guest]) {
         await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+        await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+      }
     };
     try {
       await hostRoom(host, "틱택토");
@@ -333,7 +346,7 @@ test("profile: names from settings, code-only invitation and normal stand-in aft
   const host = a.page, guest = b.page;
   try {
     await profile(host, "다온");
-    await selectGame(host, "체스");
+    await chooseSetup(host, "체스");
     await expect(host.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
     await host.locator('#chess-difficulty + .choice-group [data-value="hard"]').click();
     await expect(host.locator("#chess-difficulty")).toHaveValue("hard");
@@ -367,10 +380,16 @@ test("same online room across rematch, game change and reconnection", async ({ b
     await expect(guest.locator("#net-ready")).toHaveAttribute("aria-pressed", "true");
     await expect(host.locator(".net-ready-mark").first()).toBeVisible();
     await host.locator("#net-start").click();
-    for (const page of pair) await expect(canvas(page)).toBeVisible({ timeout: 30000 });
+    for (const page of pair) {
+      await expect(canvas(page)).toBeVisible({ timeout: 30000 });
+      await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+    }
   };
   const win = async () => {
-    for (const page of pair) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    for (const page of pair) {
+      await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+      await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+    }
     for (const [i, cell] of [4, 0, 3, 1, 5].entries()) {
       await tap(pair[i % 2], cell);
       await agree(pair, i + 1);

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { server } from "./online-directory";
-import { selectGame } from "./library";
+import { chooseSetup, selectGame } from "./library";
 
 const games = [
   ["체커", "pg-level"], ["오목", "ai-difficulty"], ["리버시", "rv-difficulty"],
@@ -17,7 +17,7 @@ test("profile: three levels remain local and setup no longer edits names", async
   const entry = page.locator("dialog.entry[open]");
   const capture = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
   for (const [game, id] of games) {
-    await selectGame(page, game);
+    await chooseSetup(page, game);
     await expect(entry).not.toContainText("설정을 고른 뒤 시작하세요");
     await expect(entry.locator("input[maxlength]")).toHaveCount(0);
     await expect(entry).toHaveAttribute("data-play", "ai");
@@ -48,7 +48,7 @@ test("profile: three levels remain local and setup no longer edits names", async
       await expect(lobby).not.toContainText("AI 난이도");
       await lobby.locator("#net-cancel").click();
     }
-    await selectGame(page, game);
+    await chooseSetup(page, game);
     await expect(choices).toBeVisible();
     await expect(entry.locator(`#${id}`)).toHaveValue("hard");
     await entry.locator("#setup-cancel").click();

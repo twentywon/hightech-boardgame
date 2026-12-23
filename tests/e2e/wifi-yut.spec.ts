@@ -42,7 +42,13 @@ async function table(browser: Browser, info: TestInfo, game: string, prepare?: (
   await prepare?.(host);
   // The first table is drawn on the click: a software-drawn page may be busy a while.
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });
-  for (const page of [host, guest]) await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
+  for (const page of [host, guest]) {
+    const surface = page.locator("main.game-layout canvas");
+    await expect(surface).toBeVisible({ timeout: 120000 });
+    // Software WebGL can still be compiling the first frame of each of the linked devices.
+    await expect(surface).toHaveAttribute("data-ready", "true", { timeout: 120000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   return {
     host,
     guest,
@@ -127,7 +133,13 @@ test("yut nori for four on four devices: the host starts, every device lays the 
   for (const [k, name] of ["민수", "지아", "하늘"].entries()) await pair(host, pages[k + 1], "윷놀이", name);
   for (const [k, name] of ["민수", "지아", "하늘"].entries()) await expect(host.locator(".net-seat").nth(k + 1)).toContainText(name);
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });
-  for (const page of pages) await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
+  for (const page of pages) {
+    const surface = page.locator("main.game-layout canvas");
+    await expect(surface).toBeVisible({ timeout: 120000 });
+    // Software WebGL can still be compiling the first frame of each of the linked devices.
+    await expect(surface).toHaveAttribute("data-ready", "true", { timeout: 120000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   // The host's page still answers (it froze here: the user's tablet went down when the game began).
   await expect.poll(() => host.evaluate(() => document.querySelectorAll(".yut-sides li").length), { timeout: 60000 }).toBe(4);
   for (const page of pages) await resting(page);
@@ -164,7 +176,13 @@ test("yut nori for three: a device that leaves mid-game has its seat played by t
   await pair(host, jia, "윷놀이", "지아");
   // The fourth seat is left open: it is closed when the game begins, a game of three.
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });
-  for (const page of pages) await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
+  for (const page of pages) {
+    const surface = page.locator("main.game-layout canvas");
+    await expect(surface).toBeVisible({ timeout: 120000 });
+    // Software WebGL can still be compiling the first frame of each of the linked devices.
+    await expect(surface).toHaveAttribute("data-ready", "true", { timeout: 120000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   for (const page of pages) await expect(page.locator(".yut-sides li")).toHaveCount(3);
   for (const page of pages) await resting(page);
   // Lose connectivity, retaining the original device and ticket.
@@ -225,7 +243,13 @@ test("yut nori with the third seat closed: the one on the fourth seat plays as �
   await pair(host, jia, "윷놀이", "지아");
   await expect(host.locator(".net-seat").nth(3)).toContainText("지아");
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });
-  for (const page of pages) await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
+  for (const page of pages) {
+    const surface = page.locator("main.game-layout canvas");
+    await expect(surface).toBeVisible({ timeout: 120000 });
+    // Software WebGL can still be compiling the first frame of each of the linked devices.
+    await expect(surface).toHaveAttribute("data-ready", "true", { timeout: 120000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   for (const page of pages) {
     await expect(page.locator(".yut-sides li")).toHaveCount(3);
     // The third player is 지아 (나 on 지아's own device), in the fourth seat's colour and name: 황, never 녹.
@@ -350,7 +374,13 @@ test("yut nori over Wi-Fi keeps the screens on while in the room (a phone gone d
   await pair(host, guest, "윷놀이", "민수");
   for (const page of [host, guest]) await expect.poll(async () => (await locks(page)).held).toBe(1);
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });
-  for (const page of [host, guest]) await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
+  for (const page of [host, guest]) {
+    const surface = page.locator("main.game-layout canvas");
+    await expect(surface).toBeVisible({ timeout: 120000 });
+    // Software WebGL can still be compiling the first frame of each of the linked devices.
+    await expect(surface).toHaveAttribute("data-ready", "true", { timeout: 120000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   // Put away and shown again: the browser let the lock go, and it is taken again.
   await hide(guest);
   await expect.poll(async () => (await locks(guest)).held).toBe(0);

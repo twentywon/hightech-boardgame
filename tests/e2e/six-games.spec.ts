@@ -7,8 +7,8 @@ import { tableAction, selectGame } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 const board = (page: Page) => page.locator("#board");
-const rest = async (page: Page) => {
-  await expect(board(page)).toHaveAttribute("data-animating", "false", { timeout: 30000 });
+const rest = async (page: Page, timeout = 30000) => {
+  await expect(board(page)).toHaveAttribute("data-animating", "false", { timeout });
   await page.waitForTimeout(260);
 };
 async function sit(page: Page, name: string, before?: () => Promise<void>) {
@@ -17,6 +17,7 @@ async function sit(page: Page, name: string, before?: () => Promise<void>) {
   await before?.();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await rest(page);
   await page.locator("canvas").focus();
 }
@@ -54,6 +55,7 @@ test("number baseball: I fix my number, throw, and the computer throws back; its
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await page.locator("canvas").focus();
   await expect(page.locator("#turn")).toContainText("내 숫자 3자리를 정하세요");
   await expect(page.getByRole("button", { name: "무르기", exact: true })).toBeHidden();
@@ -108,6 +110,7 @@ test("dominoes: a tile is laid, the computer answers, and the tools lie on the t
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await page.locator("canvas").focus();
   await expect(page.locator("#pg-count-0")).toHaveText("패 7장");
   // The first tile of my hand: it goes down at once.
@@ -156,6 +159,7 @@ test("alkkagi with janggi pieces: sixteen a side stand ready and no stones are s
 
 test("carrom: the striker is pulled back on the base line and let go", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "the pull is made with the mouse here");
+  test.setTimeout(150000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await sit(page, "카롬");
@@ -164,7 +168,8 @@ test("carrom: the striker is pulled back on the base line and let go", async ({ 
     x = slotX(14);
   await pull(page, await onScreen(page, subject, x, 0.07, BASE), await onScreen(page, subject, x, 0.07, BASE + 1.2));
   await expect(count(page)).not.toHaveText("0수", { timeout: 30000 });
-  await rest(page);
+  // The computer keeps shooting each time it pockets one of its own pieces.
+  await rest(page, 90000);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -177,6 +182,7 @@ test("tile rummy: drawing ends my turn, the computer plays its own, and the rack
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await expect(page.locator("#pg-count-0")).toHaveText("타일 14개 · 등록 전");
   const draw = page.locator(".board-area .pg-tools").getByRole("button", { name: "한 장 가져오기" });
   await expect(draw).toBeVisible();

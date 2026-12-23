@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { worldMap } from "../../src/games/conquest/world";
-import { chooseSetup } from "./library";
+import { chooseSetup, openOptions } from "./library";
 
 const wait = { timeout: 90000 };
 for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주사위 대륙 쟁탈전"]) {
@@ -16,6 +16,7 @@ for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주
       if (/^https?:/.test(r.url()) && (r.resourceType() === "image" || /\/assets\/models\/|\.(?:glb|webp|png|jpe?g)(?:\?|$)/i.test(r.url()))) downloads.push(r.url());
     });
     await chooseSetup(page, game);
+    await openOptions(page);
     const dialog = page.locator("dialog.entry");
     const board = page.locator("#board"), canvas = board.locator("canvas");
     const rest = () => expect(board).toHaveAttribute("data-animating", "false", wait);
@@ -32,7 +33,7 @@ for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주
         const row = nodes.map(n => n.getBoundingClientRect());
         const first = row[0], last = row[row.length - 1];
         const dialog = nodes[0].closest("dialog")!;
-        const panel = dialog.getBoundingClientRect();
+        const panel = dialog.querySelector(".entry-panel")!.getBoundingClientRect();
         const footer = dialog.querySelector(".entry-actions")!.getBoundingClientRect();
         const gap = row[1].left - first.right;
         return [first.left - panel.left - (panel.right - last.right), ...row.flatMap((card, i) => [

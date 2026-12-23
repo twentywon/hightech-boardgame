@@ -9,7 +9,7 @@ import * as tourRules from "../../src/games/knight/rules";
 import * as amazonRules from "../../src/games/amazons/rules";
 import { amazonSubject, squareAt as amazonAt } from "../../src/games/amazons/view";
 import { QUEEN_TOP, cellAt as queenAt, queensSubject } from "../../src/games/queens/view";
-import { selectGame } from "./library";
+import { selectGame, chooseSetup, openOptions } from "./library";
 
 /**
  * The five puzzles the user asked to have upgraded (water pouring, the Amazons, queens on the board, the knight tour,
@@ -204,9 +204,10 @@ test("game of the Amazons: on the 6×6 board an amazon moves and shoots, and the
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "아마존스");
-  await page.locator("#pg-variant").selectOption("6");
+  await chooseSetup(page, "아마존스");
   await page.locator("#pg-level").selectOption("hard");
+  await openOptions(page);
+  await page.locator("#pg-variant").selectOption("6");
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await rest(page);

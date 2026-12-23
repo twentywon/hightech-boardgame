@@ -87,7 +87,10 @@ test("four-digit app invitation, incorrect codes, play and automatic reconnect",
   await expect(host.locator(".net-people li", { hasText: "민수" })).toBeVisible();
 
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(page.locator("main.game-layout canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  for (const page of [host, guest]) {
+    await expect(page.locator("main.game-layout canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   await tap(host, 4);
   await agree([host, guest], 1);
   await tap(guest, 0);
@@ -121,7 +124,10 @@ test("table tennis in the app: the guest's finger moves its blue paddle on the h
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await host.locator("#net-start").click();
   const canvasOf = (page: Page) => page.locator("main.game-layout canvas");
-  for (const page of [host, guest]) await expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  for (const page of [host, guest]) {
+    await expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   await expect(guest.locator("#turn")).toContainText("내 서브");
   const paddles = async () => ((await canvasOf(host).getAttribute("data-paddles")) ?? "NaN,NaN;NaN,NaN").split(";").map((p) => p.split(",").map(Number));
   const box = (await canvasOf(guest).boundingBox())!,
@@ -160,7 +166,11 @@ test("yut nori for four in the app: the host starts the game with three guests a
     await expect(host.locator(".net-people li", { hasText: name })).toBeVisible({ timeout: 15000 });
   }
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });
-  for (const page of pages) await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
+  for (const page of pages) {
+    await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
+    await expect(page.locator("main.game-layout canvas")).toHaveAttribute("data-ready", "true", { timeout: 120000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   await expect.poll(() => host.evaluate(() => document.querySelectorAll(".yut-sides li").length), { timeout: 60000 }).toBe(4);
   const turnOf = () => host.locator("#board").getAttribute("data-turn");
   for (let k = 0; k < 4; k++) {
@@ -192,7 +202,11 @@ test("yut nori in the app: a phone whose Wi-Fi drops comes back to its seat by i
   await joinWithPin(host, guest);
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 15000 });
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });
-  for (const page of [host, guest]) await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
+  for (const page of [host, guest]) {
+    await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
+    await expect(page.locator("main.game-layout canvas")).toHaveAttribute("data-ready", "true", { timeout: 120000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   const yard = (page: Page) => page.evaluate(() => [document.getElementById("board")!.dataset.turn, document.getElementById("yut-pending")?.textContent, document.getElementById("move-count")?.textContent].join(" | "));
   const rest = (page: Page) => expect(page.locator("#board")).not.toHaveAttribute("data-animating", "true", { timeout: 60000 });
   // The guest's Wi-Fi goes for a while: both are told, and the host's computer stands in for the guest meanwhile.

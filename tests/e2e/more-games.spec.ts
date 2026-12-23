@@ -21,6 +21,7 @@ async function sit(page: Page, game: string, mode: "local" | "ai", variant?: str
   if (variant) await page.locator("#pg-variant").selectOption(variant);
   if (hasSetup) await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await settled(page);
   await page.locator("canvas").scrollIntoViewIfNeeded();
 }
@@ -185,6 +186,7 @@ test("spider solitaire: a hint, a card dragged to its column, undo and a new row
   await expect(page.getByLabel("무늬 수")).toHaveValue("1");
   await page.getByRole("button", { name: /시작/ }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await settled(page);
   await page.locator("canvas").scrollIntoViewIfNeeded();
   await expect(page.locator("#sp-done")).toHaveText("0 / 8");
@@ -258,6 +260,7 @@ test("world tour: buy a city, the computer takes its turn, a building goes up", 
   await page.locator("#tour-opponents").selectOption("1");
   await page.getByRole("button", { name: /시작/ }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await settled(page);
   await expect(page.locator("#tour-money-0")).toHaveText("2,000만원");
   await expect(page.locator("#tour-offer")).toBeHidden();

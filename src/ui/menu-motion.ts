@@ -1,10 +1,13 @@
+import { modernScenes } from "./openings/modern";
+import { strategyScenes } from "./openings/strategy";
+import { classicScenes } from "./openings/classics";
 import { reversi } from "./openings/reversi";
 import { gomoku } from "./openings/gomoku";
 import { yacht } from "./openings/yacht";
 import { bowling } from "./openings/bowling";
 import { battleship } from "./openings/battleship";
 
-const scenes: Partial<Record<string, () => string>> = { gomoku, reversi, yacht, bowling, battleship };
+const scenes: Partial<Record<string, () => string>> = { gomoku, reversi, yacht, bowling, battleship, ...classicScenes, ...strategyScenes, ...modernScenes };
 
 /** Keep the old menu visible while its replacement (including native dialogs) is laid out. */
 let current: ViewTransition | undefined;
@@ -52,6 +55,8 @@ export function revealTable(main: HTMLElement, game: string) {
   if (!first || !kind) return;
   const scene = scenes[kind]!;
   if (document.hidden || document.documentElement.dataset.capture === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // The setup photograph is already available. No WebGL readiness wait here.
+  if (main.classList.contains("table-preparation")) return showOpening(main, kind, scene());
   const cover = document.createElement("div");
   cover.className = "table-reveal";
   cover.setAttribute("aria-hidden", "true");

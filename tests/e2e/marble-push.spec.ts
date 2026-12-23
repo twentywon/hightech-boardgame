@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { chooseSetup, openOptions } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { REST_Y, TOP, arrowAt, cellAt, pushSubject } from "../../src/games/push/layout";
 import { cellOf } from "../../src/games/push/rules";
@@ -40,7 +40,9 @@ async function enter(page: Page, mode: "ai" | "local" = "ai") {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "구슬 밀어내기", mode);
+  const sheet = await chooseSetup(page, "구슬 밀어내기", mode);
+  if (mode === "ai") await sheet.locator(".choice[data-label='쉬움']").click();
+  await openOptions(page);
   return errors;
 }
 async function sitDown(page: Page) {
@@ -95,7 +97,6 @@ test("marble push: against the computer a dragged group moves sideways and the c
     dialog = page.locator("dialog.entry");
   await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await dialog.locator(".choice[data-value='standard']").click();
-  await dialog.locator(".choice[data-label='쉬움']").click();
   await sitDown(page);
   // A drag across three of mine in the third row chooses them all.
   const from = await screenAt(page, cellPoint(-2, 2)),

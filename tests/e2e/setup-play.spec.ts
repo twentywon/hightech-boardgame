@@ -1,7 +1,7 @@
 import { chooseStone } from "./table-start";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { server } from "./online-directory";
-import { selectGame } from "./library";
+import { chooseSetup, openOptions, selectGame } from "./library";
 
 test.setTimeout(150000);
 const capture = (page: Page, info: TestInfo, name: string) =>
@@ -10,6 +10,7 @@ const mode = (page: Page, value: string) => page.locator(`dialog.entry .mode-sel
 const start = (page: Page) => page.getByRole("button", { name: "시작", exact: true });
 const ready = async (page: Page) => {
   await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 40000 });
+  await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0, { timeout: 20000 });
   await expect(page.locator("#board")).toHaveAttribute("data-animating", "false", { timeout: 20000 });
 };
 async function entry(page: Page, name: string) {
@@ -143,8 +144,12 @@ test("twist previews both players' marbles before turning", async ({ page }, inf
 
 test("first settings use AI and one start label, including stage pickers", async ({ page }, info) => {
   for (const name of ["오목", "체스", "장기", "리버시", "주사위 대륙 쟁탈전", "요트 다이스", "물 나누기", "두더지 잡기", "평면축구"]) {
-    await entry(page, name);
-    const dialog = page.locator("dialog.entry");
+    const dialog = await chooseSetup(page, name);
+    if (await mode(page, "ai").count()) await expect(mode(page, "ai")).toBeChecked();
+    await expect(start(page)).toBeInViewport({ ratio: .98 });
+    await expect(dialog.locator(".stage-card:visible, .pg-number:visible, .so-camps:visible")).toHaveCount(0);
+    await openOptions(page);
+    await expect(start(page)).toBeInViewport({ ratio: .98 });
     await expect(dialog).not.toContainText(/선택한 설정은|상차림은|꺼면 열린|끄면 열린|전적 ·|혼자 하기/);
     if (name === "요트 다이스") await expect(dialog.locator(".mode-select label")).toHaveText(["AI 대전", "로컬 멀티", "온라인 방 만들기"]);
     if (["장기","오목","요트 다이스","주사위 대륙 쟁탈전"].includes(name)) await capture(page, info, name);

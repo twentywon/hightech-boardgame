@@ -1,6 +1,6 @@
 import { chooseStone } from "./table-start";
 import { test, expect } from "@playwright/test";
-import { selectGame } from "./library";
+import { selectGame, chooseSetup, openOptions } from "./library";
 import { server, roomPin } from "./online-directory";
 import { games } from "../../src/core/catalog";
 
@@ -21,7 +21,7 @@ test("a tile offers modes and asks game settings in a window, without navigation
   await expect(page.getByRole("button", { name: "시작" })).toHaveCount(0);
   await page.screenshot({ path: `test-results/${info.project.name}-collection.png`, fullPage: true });
 
-  await selectGame(page, "리버시");
+  await chooseSetup(page, "리버시");
   const window = page.locator("dialog[open]");
   await expect(window.getByRole("heading", { name: "리버시", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "리버시 대국 설정" })).toBeVisible();
@@ -34,12 +34,17 @@ test("a tile offers modes and asks game settings in a window, without navigation
   await expect(window.getByRole("button", { name: "쉬움", exact: true })).toHaveAttribute("aria-pressed", "true");
   await window.getByLabel("AI 난이도").selectOption("normal");
   await expect(window.getByRole("button", { name: "보통", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(window.getByLabel("플레이어 색상")).toHaveValue("black");
-  // The game list remains in place through both decisions.
+  await expect(window.getByLabel("플레이어 색상")).toBeHidden();
+  // The collection stays visible while choosing the mode and difficulty.
   await expect(page.locator("canvas")).toHaveCount(0);
   await expect(page.locator("main.entry-backdrop, main.game-layout")).toHaveCount(0);
   await expect(page.locator("main.library")).toBeVisible();
   await page.screenshot({ path: `test-results/${info.project.name}-entry-reversi.png` });
+  await openOptions(page);
+  await expect(page.locator(".table-preparation")).toBeVisible();
+  await expect(window.getByLabel("플레이어 색상")).toBeVisible();
+  await expect(window.getByLabel("플레이어 색상")).toHaveValue("black");
+  await expect(window.getByLabel("AI 난이도")).toBeHidden();
   await window.getByRole("button", { name: "나가기" }).click();
   await expect(page.locator("main.library")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "리버시 살펴보기" })).toBeFocused();
@@ -122,13 +127,13 @@ test("inline game selections keep independent preferences when storage writes ar
   await selectGame(page);
   await page.getByLabel("AI 난이도").selectOption("hard");
   await expect(page.getByLabel("플레이어 색상")).toHaveCount(0);
-  await selectGame(page, "리버시");
+  await chooseSetup(page, "리버시");
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await page.getByLabel("AI 난이도").selectOption("easy");
   await selectGame(page);
   await expect(page.getByLabel("AI 난이도")).toHaveValue("hard");
   await expect(page.getByLabel("플레이어 색상")).toHaveCount(0);
-  await selectGame(page, "리버시");
+  await chooseSetup(page, "리버시");
   await expect(page.getByLabel("AI 난이도")).toHaveValue("easy");
 });
 

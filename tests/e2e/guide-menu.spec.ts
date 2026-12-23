@@ -2,7 +2,7 @@ import { expect, test, type Locator } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { cameraDistance, FOV } from "../../src/engine/camera";
 import { pourSubject, vesselXs } from "../../src/games/pour/layout";
-import { chooseSetup } from "./library";
+import { chooseSetup, openOptions } from "./library";
 
 const wait = { timeout: 60000 };
 
@@ -40,6 +40,7 @@ for (const { name, stage } of games)
     await page.screenshot({ path: info.outputPath("help.png"), ...wait });
     await closeGuide();
     await expect(page.locator("dialog.entry[open]")).toBeVisible();
+    await openOptions(page);
     if (stage) {
       // The tallest possible beaker for each layout: 16/12/8 litres and 18/12/10/4 litres.
       await page.evaluate((draws) => {

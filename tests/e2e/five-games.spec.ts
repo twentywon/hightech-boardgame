@@ -16,6 +16,7 @@ async function sit(page: Page, name: string) {
   await selectGame(page, name);
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await rest(page);
   await page.locator("canvas").focus();
   return errors;
@@ -107,6 +108,7 @@ test("pocket ball: after the white ball goes down the next player sets it where 
   await selectGame(page, "포켓볼", "local");
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await rest(page);
   const subject = { half: 6.3, halfZ: 4.1, height: 0.6, lookY: 0, tilt: 1.02 },
     drag = async (from: [number, number], to: [number, number]) => {
@@ -150,6 +152,7 @@ test("pocket ball: nine-ball is chosen in the setup, the one is struck first and
   await page.locator("#pg-variant").selectOption("nine");
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await rest(page);
   await expect(page.locator("#turn")).toContainText("1번을 먼저 맞히세요");
   // Straight up the table at the rack's front ball: the cue drives through the white ball and the shot is made.

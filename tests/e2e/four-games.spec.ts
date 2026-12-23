@@ -57,7 +57,10 @@ test("fox and geese: a goose steps forward and the computer's fox answers", asyn
   await go(indexOf(0, 3));
   await expect(moves(page)).toHaveText("2수", { timeout: 20000 });
   await settled(page);
-  await expect(page.locator(".board-hint")).toContainText("거위");
+  // A repeated prompt can be silent for 18s. Verify the active side and the permanent status.
+  await expect(page.locator("#turn")).toContainText("거위");
+  await expect(page.locator("#pg-side-0")).toHaveClass(/active/);
+  await expect(page.locator('.board-hint[data-tone="thinking"]')).toBeHidden();
   expect(errors).toEqual([]);
 });
 

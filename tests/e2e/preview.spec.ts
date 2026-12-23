@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chooseSetup } from "./library";
+import { chooseSetup, openOptions } from "./library";
 
 test("the original still thumbnail and player count stay in place until Start", async ({ page }, info) => {
   test.setTimeout(120000);
@@ -22,10 +22,17 @@ test("short landscape screens show all janggi options and actions", async ({ pag
   test.setTimeout(120000);
   await page.goto("/");
   const sheet = await chooseSetup(page, "장기");
+  await expect(sheet.locator("#jg-level")).toBeVisible();
+  await expect(sheet.locator("#jg-formation + .choice-group")).toBeHidden();
+  await page.screenshot({path:info.outputPath("janggi-mode.png")});
+  await openOptions(page);
+  await expect(sheet.locator("#jg-level")).toBeHidden();
+  await expect(sheet.locator(".mode-choices")).toBeHidden();
+  await expect(page.locator("main.library, #board")).toHaveCount(0);
   for (const [width, height] of [[667,320], [844,390], [1280,720]]) {
     await page.setViewportSize({ width, height });
     await page.waitForFunction(() => document.getAnimations().filter(a => (a.effect as KeyframeEffect)?.target?.closest("dialog")).every(a => a.playState === "finished"));
-    for (const selector of ["#jg-formation + .choice-group", "#jg-level", "#jg-side", "#setup-cancel", "#jg-start"]) {
+    for (const selector of ["#jg-formation + .choice-group", "#jg-side", "#setup-cancel", "#jg-start"]) {
       await expect(sheet.locator(selector)).toBeInViewport({ ratio:.98 });
     }
     expect(await sheet.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);

@@ -51,7 +51,10 @@ async function table(browser: Browser, info: TestInfo, game: string) {
   await expect(host.locator(".net-seat").nth(0)).toContainText("나");
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(canvas(page)).toBeVisible({ timeout: 30000 });
+  for (const page of [host, guest]) {
+    await expect(canvas(page)).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   return {
     host,
     guest,

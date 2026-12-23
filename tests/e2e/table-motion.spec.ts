@@ -5,7 +5,7 @@ import { cameraDistance, FOV, type Subject } from "../../src/engine/camera";
 import { lodgeCamera, fanCard, holdOf } from "../../src/games/oldmaid/layout";
 import { idealThrow } from "../../src/games/basketball/sim";
 import { swipeFor } from "../../src/games/basketball/layout";
-import { chooseSetup } from "./library";
+import { chooseSetup, openOptions } from "./library";
 
 const games = ["요트 다이스", "인디언 포커", "도둑잡기", "물 나누기", "강 건너기", "두더지 잡기", "인형뽑기", "농구", "금화 쟁탈전"];
 const longWait = { timeout: 60000 };
@@ -59,6 +59,7 @@ for (const [id, name] of games.entries())
       await press(page.locator(".pref-close"));
     }
     await chooseSetup(page, name);
+    await openOptions(page);
     if (name === "강 건너기" || name === "물 나누기") await press(page.locator("dialog[open] .stage-card").first());
     await press(page.locator("dialog.entry[open] button.primary"));
     await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 90000 });

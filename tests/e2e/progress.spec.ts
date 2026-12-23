@@ -1,3 +1,4 @@
+import { openOptions } from "./library";
 import { test, expect } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
@@ -20,10 +21,12 @@ test("daily game launches and earns a profile medal only after a finished round"
   await capture("daily");
   await click(".daily-start");
   await click('.mode-choices [data-play="local"]');
+  await openOptions(page);
   await page.locator("#pg-variant").selectOption("classic");
   await click(".game-stage button.primary");
   const canvas = page.locator("#board canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0);
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("wtg.progress.v1") || "{}"));
   expect((await saved()).days).toBe(0);
   const box = (await canvas.boundingBox())!;
@@ -37,6 +40,8 @@ test("daily game launches and earns a profile medal only after a finished round"
   let moves = 0;
   for (const cell of [0, 3, 1, 4, 2]) {
     await expect(page.locator("#board")).toHaveAttribute("data-animating", "false");
+    // The brief guard against double taps can outlast the board's animation.
+    if (moves > 0) await expect(page.locator("#pg-undo")).toBeEnabled();
     const p = cellPos("classic", cell);
     const v = new Vector3(p.x, p.y + 0.05, p.z).project(camera);
     const x = box.x + (v.x + 1) * box.width / 2, y = box.y + (1 - v.y) * box.height / 2;

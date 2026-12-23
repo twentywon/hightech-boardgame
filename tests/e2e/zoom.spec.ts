@@ -48,6 +48,9 @@ test("two fingers zoom the table, and once lifted it glides back; the pinch is n
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const canvas = await gomoku(page);
+  // A canvas screenshot also includes the temporary turn notice drawn over it.
+  // Compare the same unobscured table before and after the pinch.
+  await expect(page.locator(".board-hint")).toBeHidden({ timeout: 10000 });
   const box = (await canvas.boundingBox())!;
   const before = await canvas.screenshot();
   const cdp = await page.context().newCDPSession(page);

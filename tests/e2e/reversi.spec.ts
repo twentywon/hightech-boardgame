@@ -1,11 +1,11 @@
 import { chooseStone } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
-import { leaveTable, tableAction, selectGame } from "./library";
+import { chooseSetup, openOptions, leaveTable, tableAction, selectGame } from "./library";
 import { PerspectiveCamera, Vector3 } from "three";
 import { toWorld } from "../../src/games/reversi/coordinates";
 import { SUBJECTS, cameraDistance } from "../../src/engine/camera";
 async function open(page: Page) {
-  await selectGame(page, "리버시");
+  await chooseSetup(page, "리버시");
 }
 
 async function cell(page: Page, row: number, col: number, top = false) {
@@ -103,14 +103,17 @@ test("Reversi difficulty/color persist independently; changes apply next match",
   await open(page);
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
-  await expect(page.getByLabel("플레이어 색상")).toHaveValue("black");
+  await expect(page.getByLabel("플레이어 색상")).toBeHidden();
   await expect(page.getByLabel("AI 난이도").locator("option")).toHaveText(["쉬움", "보통", "어려움"]);
   await page.getByLabel("AI 난이도").selectOption("easy");
+  await openOptions(page);
+  await expect(page.getByLabel("플레이어 색상")).toHaveValue("black");
   await page.getByLabel("플레이어 색상").selectOption("white");
   await page.reload();
   await open(page);
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("easy");
+  await openOptions(page);
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   const openingWorker = page.waitForEvent("worker", { timeout: 15000 });
   await page.getByRole("button", { name: "시작" }).click();
@@ -139,10 +142,13 @@ test("Reversi difficulty/color persist independently; changes apply next match",
 });
 /** Sits down against the expert as black and plays a first move, so that it starts thinking. */
 async function provoke(page: Page, game: "오목" | "리버시") {
-  await selectGame(page, game);
+  await chooseSetup(page, game);
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("AI 난이도").selectOption("hard");
-  if (game === "리버시") await page.getByLabel("플레이어 색상").selectOption("black");
+  if (game === "리버시") {
+    await openOptions(page);
+    await page.getByLabel("플레이어 색상").selectOption("black");
+  }
   await page.getByRole("button", { name: "시작" }).click();
   if (game === "오목") await chooseStone(page);
   await page.locator("canvas").focus();
@@ -208,6 +214,7 @@ test("Reversi random color is resolved once and storage failure is safe", async 
   await page.goto("/");
   await open(page);
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
+  await openOptions(page);
   await page.getByLabel("플레이어 색상").selectOption("random");
   await page.getByRole("button", { name: "시작" }).click();
   const human = (await page.locator(".player").first().textContent())!.includes("나") ? 1 : 2;

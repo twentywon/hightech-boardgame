@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { selectGame, chooseSetup, openOptions } from "./library";
 
 /*
  * 땅따먹기 against the computer: the field, the board of shares, the map, steering by the keys (and on a touch
@@ -14,9 +14,10 @@ async function sit(page: Page, computers = "1", level = "easy", variant = "180")
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "땅따먹기");
-  await page.locator("#pg-variant").selectOption(variant);
+  await chooseSetup(page, "땅따먹기");
   await page.locator("#pg-level").selectOption(level);
+  await openOptions(page);
+  await page.locator("#pg-variant").selectOption(variant);
   await page.locator("#pg-set-computers").selectOption(computers);
   await page.locator(".game-stage button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 60_000 });

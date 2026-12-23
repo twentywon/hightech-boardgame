@@ -48,7 +48,10 @@ async function begin(host: Page, guest: Page, game: string) {
   await expect(guest.locator(".net-seats")).toBeVisible({ timeout: 30000 });
   await expect(host.locator(".net-people li", { hasText: "민수" })).toBeVisible();
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  for (const page of [host, guest]) {
+    await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
 }
 /** Both pages show `count` moves, at rest, with the same state. */
 async function agree(pages: Page[], count: number) {

@@ -46,12 +46,14 @@ test("the collection plays one jazz loop that pauses from game entry until retur
   await page.screenshot({ path: info.outputPath("collection.png"), animations: "disabled" });
 
   await selectGame(page);
-  expect(await music()).toMatchObject({ count: 1, paused: true });
-  const stopped = (await music()).time;
+  // The mode sheet still belongs to the collection. Music changes when we actually enter.
+  expect(await music()).toMatchObject({ count: 1, playing: 1, paused: false });
   await page.getByRole("button", { name: "시작" }).click();
   await chooseStone(page);
   await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 20000 });
-  await expect.poll(music).toMatchObject({ count: 2, playing: 1, paused: true, time: stopped });
+  await expect.poll(music).toMatchObject({ count: 2, playing: 1, paused: true });
+  const stopped = (await music()).time;
+  await expect.poll(async () => (await music()).time).toBe(stopped);
   await leaveTable(page);
   await expect(page.locator("main.library")).toBeVisible();
   await expect.poll(async () => (await music()).time).toBeGreaterThan(stopped + 0.1);

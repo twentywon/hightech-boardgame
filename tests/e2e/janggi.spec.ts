@@ -1,6 +1,6 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { leaveTable, tableAction, selectGame } from "./library";
+import { chooseSetup, openOptions, leaveTable, tableAction, selectGame } from "./library";
 import { FOV, OVERHEAD, SUBJECTS, TILT, cameraDistance } from "../../src/engine/camera";
 import { toWorld } from "../../src/games/janggi/view";
 import { sq } from "../janggi-fixtures";
@@ -60,9 +60,11 @@ test("janggi opens inline; pointer and keyboard moves, pass, undo, views and res
   const url = page.url();
   await card.click();
   await page.locator('.mode-choices [data-play="local"]').click();
-  await expect(page.getByRole("region", { name: "장기 대국 설정" })).toBeVisible();
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toBeHidden();
+  await expect(page.getByLabel("초(1P) 상차림")).toBeHidden();
+  await openOptions(page);
+  await expect(page.getByRole("region", { name: "장기 대국 설정" })).toBeVisible();
   // Two local players each choose their own formation.
   await expect(page.getByLabel("초(1P) 상차림")).toHaveValue("NENE");
   await expect(page.getByLabel("한(2P) 상차림")).toHaveValue("NENE");
@@ -128,10 +130,12 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "장기");
+  await chooseSetup(page, "장기");
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
   await page.getByLabel("AI 난이도").selectOption("easy");
+  await expect(page.getByLabel("내 상차림")).toBeHidden();
+  await openOptions(page);
   await expect(page.getByLabel("한(2P) 상차림")).toBeHidden();
   await page.getByLabel("내 상차림").selectOption("ENEN");
   await button(page, /시작/).click();
@@ -154,8 +158,9 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   // Leave while it is still my turn and come back as Han: the computer opens.
   await leaveTable(page);
   await expect(page.locator("canvas")).toHaveCount(0);
-  await selectGame(page, "장기");
+  await chooseSetup(page, "장기");
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
+  await openOptions(page);
   await expect(page.getByLabel("내 상차림")).toHaveValue("ENEN");
   await page.getByLabel("내 진영").selectOption("white");
   await button(page, /시작/).click();

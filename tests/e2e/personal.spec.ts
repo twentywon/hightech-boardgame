@@ -1,5 +1,5 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
-import { selectGame } from "./library";
+import { openOptions } from "./library";
 
 test.setTimeout(160000);
 const capture = (page: Page, info: TestInfo, name: string) =>
@@ -134,8 +134,9 @@ test("personal: available mode icons and guides for a board, two dice games and 
     expect(await buttons.evaluateAll(items => items.every(i => i.scrollWidth <= i.clientWidth + 2))).toBe(true);
     if (modes.length) await buttons.first().click();
     if (id === "checkers" || id === "tour") {
-      const choices = entry.locator(id === "tour" ? "#tour-here .choice:visible" : "#pg-level-field .choice");
-      await expect(choices.first()).toBeVisible();
+      const choices = entry.locator(id === "tour" ? "#tour-difficulty-field .choice" : "#pg-level-field .choice");
+      await expect(choices).toHaveCount(3);
+      await expect(entry.locator("#tour-opponents + .choice-group")).toBeHidden();
       for (const choice of await choices.all()) await expect(choice).toBeInViewport({ ratio: 0.97 });
     }
     await capture(page, info, id);
@@ -143,6 +144,13 @@ test("personal: available mode icons and guides for a board, two dice games and 
     await expect(page.locator(".game-guide h3")).toHaveText(controls ? ["기본 규칙", "조작법"] : ["기본 규칙"]);
     if (id === "checkers" || id === "pour") await capture(page, info, id + "-help");
     await page.locator(".game-guide .dialog-actions button").first().click();
+    if (id === "tour") {
+      await openOptions(page);
+      await expect(entry.locator("#tour-difficulty-field")).toBeHidden();
+      const counts = entry.locator("#tour-opponents + .choice-group .choice");
+      await expect(counts).toHaveCount(3);
+      for (const count of await counts.all()) await expect(count).toBeInViewport({ ratio: .97 });
+    }
     await page.locator("#setup-cancel").click();
     await expect(page.locator("main.library")).toBeVisible();
   }

@@ -202,7 +202,7 @@ export function setupDialog(fill: (host: HTMLElement) => void) {
   return d;
 }
 /** Fill the right pane without replacing the open dialog or the game's live form. */
-export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, rules?: () => void) {
+export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable: () => void, rules?: () => void) {
   d.classList.remove("mode-sheet");
   d.classList.add("setup-dialog", "entry");
   if (panel.dataset.play) d.dataset.play = panel.dataset.play;
@@ -225,11 +225,16 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, rules?: ()
   const host = d.querySelector<HTMLElement>(".setup-host")!;
   host.setAttribute("aria-label", `${head.querySelector("h2")!.textContent} 대국 설정`);
   host.append(panel);
-  // Leave the modes at full size if there are no additional choices.
-  const controls = panel.querySelectorAll("button:enabled, input:enabled, select:enabled, textarea:enabled");
-  const hasChoices = Array.from(controls).some(el =>
-    !el.closest(".mode-select, [hidden]") && !el.matches('input[type="hidden"],button.primary'));
-  d.classList.toggle("confirm-only", !hasChoices);
+  // Retain one live form. Games read it by ID and can redraw dependent rows
+  // (teams, seats, maps). The first step only exposes the initial AI level.
+  const fields = [...panel.querySelectorAll<HTMLElement>("button:enabled, input:enabled, select:enabled, textarea:enabled")]
+    .filter(el => !el.closest(".mode-select, [hidden]") && !el.matches('input[type="hidden"],button.primary'));
+  const level = fields.find(el => el.matches('select[id$="-difficulty"], select#pg-level'));
+  const details = fields.some(field => field !== level);
+  d.classList.toggle("confirm-only", !level);
+  d.toggleAttribute("data-details", details);
+  d.toggleAttribute("data-level", !!level);
+  d.classList.remove("table-options");
   // Stage grids keep their start button in the fixed action row.
   const actions = d.querySelector<HTMLElement>(".dialog-actions")!;
   host.querySelectorAll("[data-entry-action]").forEach((button) => {
@@ -243,6 +248,29 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, rules?: ()
   body.addEventListener("click", event => {
     const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>("button.primary");
     if (!button || !d.open) return;
+    if (details && !d.classList.contains("table-options")) {
+      event.preventDefault();
+      event.stopPropagation();
+      moveMenu(() => {
+        if (!d.open || !button.isConnected) return;
+        d.close();
+        d.classList.remove("confirm-only", "mode-reveal");
+        d.classList.add("table-options");
+        d.removeAttribute("aria-describedby");
+        const summary = document.createElement("span");
+        summary.className = "chosen-mode";
+        const mode = d.querySelector('.mode-choices [aria-pressed="true"]')?.textContent;
+        const difficulty = (level as HTMLSelectElement | undefined)?.selectedOptions[0]?.textContent;
+        summary.textContent = [mode, difficulty].filter(Boolean).join(" · ");
+        const title = head.querySelector("h2")!;
+        title.tabIndex = -1;
+        title.autofocus = true;
+        title.after(summary);
+        host.scrollTop = 0;
+        enterTable();
+      }, "launch");
+      return;
+    }
     if (!canTransition()) {
       // Keep the original tap, even for a programmatic click in an older WebView.
       d.close();

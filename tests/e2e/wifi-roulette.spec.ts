@@ -56,13 +56,16 @@ async function agree(pages: Page[], count: number) {
 const turned = (list: string[], seat: number) => list.map((_, i) => list[(i + seat) % list.length]);
 
 test("russian roulette by codes: the toy goes round two devices, each sees the table from its own seat, and every pull agrees", async ({ browser }, info) => {
+  test.setTimeout(480000);
   const a = await device(browser, info),
     b = await device(browser, info),
     pages = [a.page, b.page],
     [host, guest] = pages;
   await pair(host, guest, "민수");
   await host.locator("#net-start").click();
-  await Promise.all(pages.map(page => expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 90000 })));
+  // Both WebGL scenes share one software renderer on CI. Keep the play deadlines separate.
+  await Promise.all(pages.map(page => expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 270000 })));
+  for (const page of pages) await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await expect(turn(host)).toContainText("나 (1번) 차례");
   await expect(turn(guest)).toContainText("방장 (1번) 차례");
   // Two people: seats 3번 and 4번 are closed, out from the start; each device sits near.

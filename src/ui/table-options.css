@@ -1,0 +1,86 @@
+/* Two steps share the same form. Keep dependent controls and the original
+   start button connected for games which recalculate their settings. */
+dialog.entry:not(.table-options) .game-detail :is(.stage-grid, .so-room, .pg-number, .rule-option, [data-setting], .session-note),
+dialog.entry:not(.table-options) .game-detail label:not(:has(> :is(select[id$="-difficulty"], #pg-level))),
+dialog.entry:not(.table-options).confirm-only .game-detail .ai-options,
+dialog.entry.table-options[data-level] .game-detail label:has(> :is(select[id$="-difficulty"], #pg-level)) {
+  display:none !important;
+}
+dialog.entry:not(.table-options) .so-entry .feature-copy { display:block; }
+dialog.entry:not(.table-options) .entry-panel .ai-options:has(select[id$="-difficulty"], #pg-level) {
+  grid-template-columns:minmax(0,1fr); max-width:none;
+}
+dialog.entry:not(.table-options) .entry-panel .ai-options label:has(> :is(select[id$="-difficulty"], #pg-level)) {
+  grid-template-columns:minmax(0,1fr); gap:clamp(6px,1.6dvh,14px);
+}
+dialog.entry:not(.table-options) .ai-options .choice { min-height:clamp(56px,13dvh,92px); }
+dialog.entry:not(.table-options) .ai-options .choice .choice-icon svg { height:clamp(20px,4.2dvh,32px); }
+
+main.table-preparation > img { filter:blur(2px); }
+dialog.play-sheet.entry.table-options[open] {
+  --pad:clamp(16px,3.6vmin,30px);
+  width:min(670px,92vw); height:fit-content; min-height:0;
+  grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr);
+  border:1px solid #fff9; border-radius:clamp(18px,4vmin,26px);
+  background:#fffef9; box-shadow:0 16px 60px #100e0c45;
+}
+dialog.play-sheet.table-options::backdrop { background:#0e191951; backdrop-filter:none; }
+dialog.table-options .mode-head {
+  display:block; background:transparent; padding:var(--pad) var(--pad) 0;
+  border:none; min-height:auto;
+}
+dialog.table-options :is(.mode-choices,.preview-frame,#choose-goal,.mode-close,.solo-model) { display:none !important; }
+dialog.table-options .mode-title { justify-content:start; gap:12px; line-height:1.2; }
+dialog.table-options .mode-title h2 { font-size:clamp(20px,4.4vmin,29px); }
+.table-options .chosen-mode { color:#43675b; font-size:clamp(13px,2.6vmin,16px); font-weight:650; }
+.table-options .chosen-mode:empty { display:none; }
+.table-options .mode-title .entry-rules { margin-inline-start:auto; }
+dialog.table-options.entry .mode-content { padding:0; }
+dialog.play-sheet.table-options .entry-panel { padding-top:clamp(10px,2.6dvh,20px); }
+dialog.play-sheet.table-options .entry-panel .setup-host { margin-block:0; }
+dialog.play-sheet.table-options .entry-panel .ai-options { margin:0; }
+dialog.play-sheet.table-options .entry-panel .entry-actions { margin-top:clamp(12px,2.6dvh,22px); }
+dialog.play-sheet.entry.table-options:is(:has(.so-room:not([hidden])),:has(.stage-grid),:has(#cq-move))[open] {
+  width:min(820px,95vw); grid-template-columns:minmax(0,1fr);
+}
+dialog.table-options .stage-grid { margin:0; }
+dialog.table-options .entry-panel .choice.with-icon:has(img.board-map) img { width:min(14vmin,78px); height:auto; }
+
+@media (max-height:540px) and (orientation:landscape) {
+  dialog.play-sheet.entry.table-options[open] { --pad:clamp(10px,3.6dvh,18px); --action:40px; width:min(600px,90vw); }
+  dialog.play-sheet.table-options .entry-panel { padding-top:8px; }
+  dialog.play-sheet.table-options .entry-panel .entry-actions { margin-top:6px; }
+  dialog.table-options .mode-title { min-height:32px; }
+  dialog.play-sheet.table-options .mode-title .entry-rules { min-height:32px; font-size:13px; }
+  dialog.play-sheet.table-options .entry-panel .ai-options { gap:7px; }
+  dialog.play-sheet.table-options .entry-panel .ai-options label:not([hidden]):has(> .choice-group):not(.rule-option) {
+    grid-template-columns:minmax(59px,16%) minmax(0,1fr); gap:5px; align-items:center;
+  }
+  dialog.play-sheet.table-options .entry-panel .choice { min-height:38px; }
+  dialog.play-sheet.table-options .so-entry .feature-copy { display:grid; grid-template-columns:1.25fr 1fr; gap:14px; align-items:center; }
+  dialog.play-sheet.table-options .so-entry .so-room[hidden] + .so-settings { grid-column:1/-1; }
+  dialog.play-sheet.table-options .so-settings .choice-group { gap:4px; }
+  dialog.play-sheet.table-options .entry-panel .so-settings label:not([hidden]):has(> .choice-group):not(.rule-option) {
+    grid-template-columns:minmax(0,1fr);
+  }
+  dialog.play-sheet.table-options:has(#cq-move) .entry-panel .ai-options { grid-template-columns:1fr 1fr; gap:8px 16px; }
+  dialog.play-sheet.table-options:has(#cq-move) .entry-panel .ai-options label:not([hidden]):has(> .choice-group):not(.rule-option) {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  dialog.table-options[open] { animation:table-picker-in .24s cubic-bezier(.2,.85,.3,1) both; }
+  @keyframes table-picker-in { from { opacity:0; transform:translateY(10px) scale(.975); } }
+}
+
+/* A full second row of puzzles must fit above the fixed action bar. */
+@media (orientation:landscape) and (max-height:560px) {
+  dialog.table-options .stage-grid:has(> :nth-child(7)) .stage-art { width:clamp(34px,calc(23dvh - 24px),74px); }
+  dialog.table-options .stage-grid:has(> :nth-child(7)) .stage-card { padding:4px 2px; gap:1px; }
+  dialog.table-options .stage-grid:has(> :nth-child(7)) b { font-size:clamp(11px,1.6vw,14px); }
+  dialog.table-options .stage-grid:has(> :nth-child(7)) small { display:none; }
+  dialog.play-sheet.table-options:has(#pg-set-rings) .ai-options { grid-template-columns:1fr 1fr; gap:8px 18px; }
+  dialog.play-sheet.table-options:has(#pg-set-rings) .ai-options > :not(.pg-number) { grid-column:1/-1; }
+  dialog.play-sheet.table-options:has(#pg-set-rings) .stepper button { width:34px; height:36px; }
+  dialog.play-sheet.table-options:has(#pg-set-rings) .stepper input { width:44px; height:36px; }
+}

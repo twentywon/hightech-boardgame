@@ -120,7 +120,9 @@ test("old maid: a card is drawn from the left hand and the computers play on to 
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
   await expect(moves(page)).not.toHaveText("0수", { timeout: 20000 });
-  await expect(page.locator(".board-hint")).toContainText(/뽑으세요|도둑|이겼/, { timeout: 30000 });
+  // Repeated instructions are not flashed again on a quick turn.
+  await expect(page.locator("#turn")).toContainText(/뽑으세요|도둑|이겼/, { timeout: 30000 });
+  await expect(page.locator('.board-hint[data-tone="thinking"]')).toBeHidden();
   expect(errors).toEqual([]);
 });
 

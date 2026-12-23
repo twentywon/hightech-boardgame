@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { chooseSetup, openOptions } from "./library";
 
 const canvas = (page: Page) => page.locator("#board canvas");
 /** Each bandit's place in the valley (x, y), as the canvas tells it. */
@@ -9,13 +9,25 @@ async function men(page: Page) {
 /** The heights a bandit stands at: the road and the ledges (in the short valley a bandit near its gate may stand under one). */
 const LANDS = [0, 1.6, 3.2];
 const counts = async (page: Page, what: string) => ((await canvas(page).getAttribute(`data-${what}`)) ?? "").split(",").map(Number);
-async function sit(page: Page, mode: "ai" | "local", level = "easy", variant = "100") {
+async function sit(page: Page, mode: "ai" | "local", level = "easy", variant = "100", seed?: number) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "금화 쟁탈전", mode);
-  await page.locator("#pg-variant").selectOption(variant);
+  await chooseSetup(page, "금화 쟁탈전", mode);
   if (mode === "ai") await page.locator("#pg-level").selectOption(level);
+  await openOptions(page);
+  await page.locator("#pg-variant").selectOption(variant);
+  // This test drives along the road. Supply a world with a reachable first
+  // drop, without changing the physics, the steering, or Three's random IDs.
+  if (seed !== undefined) await page.evaluate(value => {
+    const original = Math.random;
+    Math.random = () => {
+      const canvas = document.querySelector('#board canvas[aria-label="금화 쟁탈전 판"]:not([data-time])');
+      if (!canvas) return original();
+      Math.random = original;
+      return (value - 0.5) / 2e9;
+    };
+  }, seed);
   await page.locator(".game-stage button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
   await expect(canvas(page)).toHaveAttribute("data-phase", "play");
@@ -123,7 +135,7 @@ test("gold raid: gold picked up and brought to my gate raises my treasury on the
   test.setTimeout(480_000);
   // Two at one screen, the other bandit left standing: the computer robs a laden bandit before anything else, and
   // would take every pouch off mine on the way home.
-  const errors = await sit(page, "local");
+  const errors = await sit(page, "local", "easy", "100", 900000006);
   // Played in the page by what the canvas tells: to the nearest gold lying on the road, then home with it.
   const gold = await page.evaluate(
     () =>
@@ -199,6 +211,7 @@ const tap = (page: Page, side: number, id: number) =>
 
 test("gold raid: on a touch screen the lever runs (the further the faster) and jumps when leaned up, and 치기 strikes", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "the lever is a touch screen's");
+  test.setTimeout(240_000);
   const errors = await sit(page, "ai");
   await expect(page.locator(".gr-pad .gr-stick")).toHaveCount(1);
   await expect(page.locator(".gr-pad .gr-btn")).toHaveCount(1);
@@ -250,14 +263,18 @@ test("gold raid: on a touch screen the lever runs (the further the faster) and j
   // A half lean runs slower than a full one.
   const pace = async (lean: number) => {
     await settle(page);
-    const from = (await men(page))[0][0],
-      t0 = await page.evaluate(() => performance.now());
+    // Compare distance per simulated second, even when a slow frame is capped.
+    const sample = () => canvas(page).evaluate(el => ({
+      x: Number(el.getAttribute("data-men")!.split(",")[0]),
+      time: Number(el.getAttribute("data-time")),
+    }));
+    const before = await sample();
     await lever(page, "pointerdown", 14, lean, 0);
-    await expect.poll(async () => (await men(page))[0][0] - from, { timeout: 20_000 }).toBeGreaterThan(0.6);
-    const ran = (await men(page))[0][0] - from,
-      t1 = await page.evaluate(() => performance.now());
+    await expect.poll(async () => (await sample()).x - before.x, { timeout: 20_000 }).toBeGreaterThan(0.6);
+    const after = await sample();
     await lever(page, "pointerup", 14);
-    return ran / (t1 - t0);
+    expect(after.time).toBeGreaterThan(before.time);
+    return (after.x - before.x) / (after.time - before.time);
   };
   const half = await pace(0.45),
     full = await pace(0.95);

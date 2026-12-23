@@ -160,7 +160,9 @@ async function begin(host: Page, guest: Page, game: string) {
   await lobby(host, game, "방장");
   await pair(host, guest, game, "민수");
   await host.locator("#net-start").click();
-  await Promise.all([host, guest].map(page => expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout: 90000 })));
+  // Two valleys compile in the same software renderer before either can draw.
+  const timeout = game === "금화 쟁탈전" ? 210000 : 90000;
+  await Promise.all([host, guest].map(page => expect(canvasOf(page)).toHaveAttribute("data-ready", "true", { timeout })));
 }
 
 test("table soccer on two devices: offered over Wi-Fi though it has no two at one screen, the guest's keys push its yellow rods on the host", async ({ browser }, info) => {
@@ -350,6 +352,7 @@ test("badminton on two devices: the guest stands behind the far end, its strokes
 });
 
 test("gold raid on two devices: the guest's keys run, jump and strike its blue bandit on the host, each follows its own bandit, and both see the same valley", async ({ browser }, info) => {
+  test.setTimeout(420000);
   const a = await device(browser, info),
     b = await device(browser, info),
     host = a.page,

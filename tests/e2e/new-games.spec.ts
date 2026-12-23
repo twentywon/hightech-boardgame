@@ -8,6 +8,7 @@ async function sit(page: Page, name: string, local = false) {
   const hasSetup = await selectGame(page, name, local ? "local" : "ai");
   if (hasSetup) await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await expect(board(page)).toHaveAttribute("data-animating", "false", { timeout: 15000 });
   await page.locator("canvas").focus();
 }
@@ -98,6 +99,7 @@ test("battleship: I lay my fleet, a shot lands in the other waters, the computer
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await page.locator("canvas").focus();
   await expect(page.locator("#turn")).toContainText("항공모함(5칸)을 내 해역에 놓으세요 — 가로");
   await expect(page.locator("#pg-count-0 .fleet-count")).toHaveText("배 0 / 5척 배치");
@@ -153,6 +155,7 @@ test("hare and hounds as the hare: the computer's hounds move first, then the ha
   await page.getByLabel("내 말 (AI 대전)").selectOption("hare");
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await expect(page.locator("#pg-side-0")).toContainText("나 (토끼)");
   await expect(page.locator("#pg-side-1")).toContainText("(사냥개)");
   await expect(count(page)).toHaveText("1수", { timeout: 20000 });

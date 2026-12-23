@@ -60,7 +60,10 @@ async function joinCode(host: Page, guest: Page, game: string, name: string) {
 }
 async function start(host: Page, pages: Page[]) {
   await host.locator("#net-start").click();
-  for (const page of pages) await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  for (const page of pages) {
+    await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
 }
 /** Every page shows `count` moves, rests, and its canvas carries the same `attrs`. */
 async function agree(pages: Page[], count: number, attrs: string[] = []) {

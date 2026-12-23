@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { tableAction, selectGame } from "./library";
+import { tableAction, selectGame, chooseSetup, openOptions } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { iceSubject, nimShift, nimSubject, ringRim, scoopTop } from "../../src/games/nim/layout";
 
@@ -43,7 +43,9 @@ async function enter(page: Page, mode: "ai" | "local" = "ai") {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "님 게임", mode);
+  const sheet = await chooseSetup(page, "님 게임", mode);
+  if (mode === "ai") await sheet.locator(".choice[data-label='어려움']").click();
+  await openOptions(page);
   return errors;
 }
 async function sitDown(page: Page) {
@@ -77,7 +79,6 @@ test("nim: numbers set in the entry window, then a game won against the computer
   // The last ring wins here: with ten and two at a time, the first to move wins by leaving nine.
   await dialog.getByLabel("마지막을 가져가면 진다").uncheck();
   await dialog.locator(".choice[data-label='나']").click();
-  await dialog.locator(".choice[data-label='어려움']").click();
   await sitDown(page);
   await expect(canvas(page)).toHaveAttribute("data-total", "10");
   await expect(page.locator("#turn")).toContainText("1~2개");

@@ -1,5 +1,5 @@
 import { pickStone } from "./stone-picker";
-import { beginTableVisit, handleOpeningKey, moveMenu } from "./menu-motion";
+import { beginTableVisit, handleOpeningKey, moveMenu, revealTable } from "./menu-motion";
 import { escapeHtml } from "./text";
 import { bindCollection, collectionMarkup, playSheet, type Play } from "./collection";
 import { handheld } from "./soccer-room";
@@ -561,7 +561,7 @@ function pickGame(id: GameId) {
 function openSheet(sheet: HTMLDialogElement, panel?: HTMLElement, rules?: () => void) {
   // Keep the form connected when its native selects become buttons.
   if (!sheet.isConnected) app.append(sheet);
-  if (panel) entryDialog(sheet, panel, rules);
+  if (panel) entryDialog(sheet, panel, () => prepareTable(sheet), rules);
   if (sheet.open) return;
   sheet.showModal();
   sound.menuOpen();
@@ -594,6 +594,27 @@ function enter(id: GameId, sheet?: HTMLDialogElement, play?: Play) {
   }, true);
   const rules = id === "gomoku" ? showRules : (tableController ?? spider ?? patience)?.rules;
   openSheet(sheet ?? playSheet(id, leave), panel, rules);
+}
+
+/** Enter the game before selecting its layout. The full table photograph stays
+ * behind the picker until its settings are final, so previews never deal cards,
+ * consume a turn, create a room, or start a clock. */
+function prepareTable(sheet: HTMLDialogElement) {
+  const id = document.documentElement.dataset.game!;
+  const table = roomBackdrop(thumb(id));
+  table.classList.add("table-preparation");
+  table.removeAttribute("aria-hidden");
+  app.querySelector("main.library")!.replaceWith(table);
+  // An online table plays its opening when everyone starts together.
+  if (sheet.dataset.play !== "net") revealTable(table, id);
+  const present = () => {
+    if (table.querySelector(".table-opening, .table-reveal")) return;
+    changes.disconnect();
+    if (sheet.isConnected && table.isConnected && !sheet.open) sheet.showModal();
+  };
+  const changes = new MutationObserver(present);
+  changes.observe(table, {childList:true});
+  present();
 }
 
 function roomBackdrop(shot?: string) {

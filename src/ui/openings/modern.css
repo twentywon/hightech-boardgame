@@ -1,0 +1,141 @@
+/* Carry the same colours through the brief render curtain and the illustration. */
+:is(.table-opening,.table-reveal):is([data-kind=alkkagi],[data-kind=go],[data-kind=nim]) {
+  background:radial-gradient(ellipse at 25% 33%,#ac7042,#583c36 42%,#241526 83%);
+}
+:is(.table-opening,.table-reveal):is([data-kind=carrom],[data-kind=tile-rummy],[data-kind=chinese-checkers]) {
+  background:radial-gradient(ellipse at 29% 51%,#49a780,#115353 49%,#00222d);
+}
+:is(.table-opening,.table-reveal):is([data-kind=tic-tac-toe],[data-kind=laser-chess],[data-kind=russian-roulette]) {
+  background:radial-gradient(ellipse at 81% 18%,#8b276b99,transparent 59%),
+    radial-gradient(ellipse at 27% 46%,#51479c,#1e1b54 53%,#0c1028);
+}
+:is(.table-opening,.table-reveal):is([data-kind=number-code],[data-kind=continent-conquest],[data-kind=hex-conquest],[data-kind=marble-push]) {
+  background:radial-gradient(ellipse at 30% 32%,#337892,#143759 49%,#07132a);
+}
+:is(.table-opening,.table-reveal)[data-kind=tactical-battle] {
+  background:radial-gradient(ellipse at 28% 44%,#ae4033,#432134 38%,#1f182d 66%,#090c1e);
+}
+
+.mo-scene text { font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+.mo-table { animation:mo-enter .48s cubic-bezier(.16,.72,.32,1) both; }
+.mo-type { animation:mo-rise .52s ease-out both; }
+.mo-badge { animation:mo-badge .56s cubic-bezier(.2,.86,.38,1.31) both; }
+.mo-trim { animation:mo-trim .52s ease-out both; }
+.mo-spark { animation:mo-spark .58s ease-out both; }
+.mo-flash { animation:mo-flash .36s ease-out both; }
+.mo-shot { animation:mo-shot .51s linear both; }
+.mo-flick { animation:mo-flick .61s ease-out both; }
+.mo-strike { animation:mo-strike .44s ease-in-out both; }
+.mo-pocket { animation:mo-pocket .67s ease-out both; }
+.mo-deal { animation:mo-deal .42s ease-out both; }
+.mo-hop { animation:mo-hop .88s linear both; }
+.mo-draw,.mo-beam { stroke-dasharray:1; animation:mo-draw .33s ease-in-out both; }
+.mo-beam { animation-duration:.65s; }
+.mo-take { animation:mo-take .47s ease-in both; }
+.mo-ring { animation:mo-ring .62s ease-out both; }
+.mo-slide { animation:mo-slide .43s ease-in both; }
+.mo-mirror { animation:mo-mirror .4s ease-in-out both; }
+.mo-fold { animation:mo-fold .2s ease-in both; }
+.mo-unfold { animation:mo-unfold .22s ease-out both; }
+.mo-lens { animation:mo-lens 1.15s ease-in-out both; }
+.mo-roll { animation:mo-roll .88s cubic-bezier(.2,.65,.38,1) both; }
+.mo-charge { animation:mo-charge .81s ease-in-out both; }
+.mo-recoil { animation:mo-recoil .52s ease-out both; }
+.mo-march { animation:mo-march .63s ease-in-out both; }
+.mo-push { animation:mo-push .52s ease-in-out both; }
+.mo-tumble { animation:mo-tumble .89s ease-in-out both; }
+.mo-spin { animation:mo-spin .95s cubic-bezier(.15,.55,.2,1) both; }
+.mo-pop { animation:mo-pop .56s ease-out both; }
+
+@keyframes mo-enter { from { transform:translate(-48px,20px) scale(.95); opacity:0; } }
+@keyframes mo-rise { from { transform:translateY(24px); opacity:0; } }
+@keyframes mo-badge { from { transform:scale(.43) rotate(-8deg); opacity:0; } }
+@keyframes mo-trim { from { transform:scaleX(.1); opacity:0; } }
+@keyframes mo-spark {
+  0%,100% { transform:scale(0) rotate(-25deg); }
+  50% { transform:scale(1.22) rotate(9deg); }
+}
+@keyframes mo-flash {
+  from { transform:scale(.1); opacity:.4; }
+  34% { transform:scale(1); opacity:1; }
+  to { transform:scale(1.4); opacity:0; }
+}
+@keyframes mo-shot {
+  from { transform:translateX(-219px); }
+  49% { transform:translateX(0); }
+  100% { transform:translate(-18px,15px); }
+}
+@keyframes mo-flick {
+  0% { transform:translateX(0); }
+  56% { transform:translate(232px,-15px); opacity:1; }
+  to { transform:translate(321px,76px) rotate(25deg) scaleY(.39); opacity:0; }
+}
+@keyframes mo-strike {
+  0% { transform:translate(-96px,160px); }
+  80% { transform:translate(0); }
+  100% { transform:translate(-2px,8px); }
+}
+@keyframes mo-pocket {
+  0% { transform:translate(-108px,176px); }
+  72% { transform:translate(0) scale(1); }
+  to { transform:translateY(6px) scale(0); }
+}
+@keyframes mo-deal {
+  0% { opacity:0; transform:translate(7px,-90px) rotate(9deg); }
+  72% { transform:translateY(0); opacity:1; }
+  85% { transform:translateY(-7px); }
+}
+@keyframes mo-hop {
+  0% { transform:translate(0,156px); }
+  22% { transform:translate(-21px,65px) scale(1.41); }
+  48% { transform:translate(-45px,78px); }
+  55% { transform:translate(-45px,78px); }
+  76% { transform:translate(-20px,-10px) scale(1.4); }
+  100% { transform:translate(0); }
+}
+@keyframes mo-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@keyframes mo-take { to { transform:translateY(-110px) scale(.4); opacity:0; } }
+@keyframes mo-ring { to { transform:scale(1.75); opacity:0; } }
+@keyframes mo-slide {
+  0% { transform:translate(0); }
+  70% { transform:translateX(-133px); opacity:1; }
+  to { transform:translate(-139px,85px) rotate(57deg); opacity:0; }
+}
+@keyframes mo-mirror { from { transform:rotate(-90deg); } }
+@keyframes mo-fold { to { transform:scaleY(0); } }
+@keyframes mo-unfold { from { transform:scaleY(0); } }
+@keyframes mo-lens {
+  0% { transform:translate(216px,-202px); opacity:0; }
+  34% { transform:translate(102px,-94px); opacity:1; }
+  62%,100% { transform:translate(0); }
+}
+@keyframes mo-roll {
+  0% { opacity:0; transform:translate(-103px,-222px) rotate(-190deg); }
+  58% { opacity:1; transform:translate(-22px,6px) rotate(-48deg); }
+  76% { transform:translate(-9px,-31px) rotate(-21deg); }
+  100% { transform:translate(0) rotate(0); }
+}
+@keyframes mo-charge {
+  0% { transform:translate(-74px,28px); }
+  36% { transform:translate(-44px,-19px) rotate(-10deg); }
+  57% { transform:translate(7px,-1px) rotate(6deg); }
+  100% { transform:translate(0); }
+}
+@keyframes mo-recoil { 36% { transform:translate(-30px,-13px) rotate(-13deg); } }
+@keyframes mo-march {
+  0% { transform:translateX(-109px); }
+  45% { transform:translate(-54px,-27px); }
+  100% { transform:translate(0); }
+}
+@keyframes mo-push { to { transform:translateX(60px); } }
+@keyframes mo-tumble {
+  0% { transform:translate(0); }
+  47% { transform:translate(59px,0); opacity:1; }
+  100% { transform:translate(95px,126px) scale(.69); opacity:0; }
+}
+@keyframes mo-spin { from { transform:rotate(-660deg); } }
+@keyframes mo-pop {
+  from { opacity:0; transform:translateY(-79px); }
+  28% { opacity:1; }
+  to { opacity:0; transform:translateY(-290px) rotate(150deg); }
+}

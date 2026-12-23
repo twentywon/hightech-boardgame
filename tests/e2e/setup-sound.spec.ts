@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { leaveTable } from "./library";
+import { leaveTable, openOptions } from "./library";
 
 test("game settings sound follows effects and plays only once per game selection", async ({ page, isMobile }, info) => {
   test.setTimeout(120000);
@@ -60,10 +60,14 @@ test("game settings sound follows effects and plays only once per game selection
   await press(solo);
   await expect(entry).toBeVisible();
   await expect(entry.locator(".mode-choices")).toBeHidden();
-  await expect(entry.locator(".stage-card")).toHaveCount(3);
+  await expect(entry.locator(".stage-card:visible")).toHaveCount(0);
   await entry.locator(".mode-preview").evaluate(img => (img as HTMLImageElement).decode());
   await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
   await page.screenshot({ path: info.outputPath("setup-solo.png"), animations: "disabled" });
+  expect((await tones()) - beforeSolo).toBe(after - before);
+  await openOptions(page);
+  await expect(entry.locator(".stage-card:visible")).toHaveCount(3);
+  await expect(page.locator("main.table-preparation")).toBeVisible();
   expect((await tones()) - beforeSolo).toBe(after - before);
   await press(entry.locator('.stage-card[data-stage="2"]'));
   await expect(entry.locator(".stage-card.current")).toHaveAttribute("data-stage", "2");

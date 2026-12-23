@@ -2,7 +2,7 @@ import { chooseStone } from "./table-start";
 import { test, expect, type Locator } from "@playwright/test";
 import { readFileSync, statSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
-import { chooseSetup } from "./library";
+import { chooseSetup, openOptions } from "./library";
 
 const tables = {
   "구슬치기":"puzzle", "고기 굽기":"arcade", "인디언 포커":"cards", "배드민턴":"sports",
@@ -32,6 +32,7 @@ for (const [title, theme] of Object.entries(tables)) {
     const size = (name:string) => 4*Math.ceil(statSync("src/engine/tracks/"+name+".mp3").size / 3) + "data:audio/mpeg;base64,".length;
     await page.goto("/", wait);
     await chooseSetup(page,title);
+    await openOptions(page);
     if (title === "구슬치기") await press(page.locator("dialog.entry .stage-card").nth(2));
     await press(page.locator("dialog.entry[open] button.primary"));
     if (title === "오목") await chooseStone(page);

@@ -84,8 +84,18 @@ test("anchored player list, illustrated mode preview and direct return to the gr
     expect(await entry.locator(".mode-preview").boundingBox()).toEqual(photo);
     if (id === "gomoku") await expect(entry.locator(".mode-choices")).toHaveAttribute("data-raised", "yes");
     const raised = (await entry.locator(".mode-choices").boundingBox())!;
-    expect(raised.y).toBeLessThan(modes.y - 30);
-    expect((await entry.locator(".setup-host").boundingBox())!.y).toBeGreaterThan(raised.y + raised.height);
+    if (await entry.evaluate(el => el.hasAttribute("data-level"))) {
+      expect(raised.y).toBeLessThan(modes.y - 30);
+      expect((await entry.locator(".setup-host").boundingBox())!.y).toBeGreaterThan(raised.y + raised.height);
+      await expect(entry.locator(".setup-host .choice-group:visible")).toHaveCount(1);
+      await expect(entry.locator(".setup-host .choice:visible")).toHaveText(["쉬움", "보통", "어려움"]);
+    } else {
+      // No AI level to choose. The large mode buttons stay centered above Start.
+      await expect(entry.locator(".setup-host .choice-group:visible")).toHaveCount(0);
+      expect(raised.height).toBeGreaterThanOrEqual(modes.height * .8);
+      expect(raised.y + raised.height).toBeLessThan((await button("시작").boundingBox())!.y);
+    }
+    await expect(entry.locator(".stage-card:visible, .pg-number:visible, .so-camps:visible")).toHaveCount(0);
     await expect(entry.locator("#choose-goal")).toHaveText(gameGuides[id].goal);
     await expect(entry.locator('.mode-choices button[aria-pressed="true"]')).toHaveText(mode === "ai" ? "AI 대전" : mode === "local" ? "로컬 멀티" : "온라인 방 만들기");
     await expect(entry.locator(".mode-head")).toBeInViewport({ratio:.98});

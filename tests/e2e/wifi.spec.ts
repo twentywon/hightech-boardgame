@@ -79,7 +79,10 @@ test("tic-tac-toe on two devices: each moves in turn, both boards agree, a move 
   await expect(host.locator(".net-seat").nth(0)).toContainText("나");
   await expect(guest.locator(".net-seat").nth(1)).toContainText("나");
   await host.locator("#net-start").click();
-  for (const page of [host, guest]) await expect(page.locator("main.game-layout canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  for (const page of [host, guest]) {
+    await expect(page.locator("main.game-layout canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   await expect(guest.locator("#turn")).toContainText("방장 (X) 차례입니다");
 
   // X moves first: the guest's tap is refused with words and nothing is played anywhere.
@@ -125,6 +128,7 @@ test("hex conquest for three on three devices: one nation each, the map and ever
   await host.locator("#net-start").click();
   const canvases = [host, g1, g2].map((p) => p.locator("main.game-layout canvas"));
   for (const c of canvases) await expect(c).toHaveAttribute("data-phase", "setup", { timeout: 60000 });
+  for (const page of [host, g1, g2]) await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   // The map is the same on every device: laid from the room's seed.
   const places = await canvases[0].getAttribute("data-places");
   for (const c of canvases) expect(await c.getAttribute("data-places")).toBe(places);

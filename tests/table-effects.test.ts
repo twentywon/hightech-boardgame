@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { vibrationOn, setVibration } from "../src/core/personal";
 import { impact } from "../src/engine/haptics";
+import { games } from "../src/core/catalog";
 import { openingFor } from "../src/ui/menu-motion";
 
 test("only the illustrated titles get opening scenes", () => {
-  for (const id of ["gomoku", "reversi", "battleship", "bowling"]) expect(openingFor(id)).toBe(id);
-  expect(openingFor("yacht-dice")).toBe("yacht");
-  for (const id of ["chess", "yut-nori", "one-card", "continent-conquest", "soccer", "whack-a-mole", "2048"])
-    expect(openingFor(id)).toBeNull();
+  for (const { en, category } of games) {
+    const id = en.toLowerCase().replaceAll(" ", "-");
+    const expected = category === "보드게임" || id === "bowling" ? id : id === "yacht-dice" ? "yacht" : null;
+    expect(openingFor(id), id).toBe(expected);
+  }
 });
 
 describe("table haptics", () => {

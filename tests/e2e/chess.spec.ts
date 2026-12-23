@@ -2,11 +2,12 @@ import { chooseStone } from "./table-start";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import type { Square } from "chess.js";
-import { expectAssists, leaveTable, tableAction, selectGame } from "./library";
+import { chooseSetup, openOptions, expectAssists, leaveTable, tableAction, selectGame } from "./library";
 import { games } from "../../src/core/catalog";
 import { toWorld } from "../../src/games/chess/coordinates";
 import { SUBJECTS, cameraDistance } from "../../src/engine/camera";
 async function ready(page: Page) {
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", {
     timeout: 20000,
   });
@@ -124,11 +125,14 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
 }, info) => {
   test.setTimeout(120000);
   await page.goto("/");
-  await selectGame(page, "체스");
+  await chooseSetup(page, "체스");
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
-  await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
+  await expect(page.getByLabel("플레이어 색상")).toBeHidden();
   await page.getByLabel("AI 난이도").selectOption("hard");
+  await openOptions(page);
+  await expect(page.getByLabel("AI 난이도")).toBeHidden();
+  await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   await page.getByLabel("플레이어 색상").selectOption("black");
   const worker = page.waitForEvent("worker");
   await page.getByRole("button", { name: "시작" }).click();
@@ -170,9 +174,10 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await page.waitForTimeout(3200);
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
-  await selectGame(page, "체스");
+  await chooseSetup(page, "체스");
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("AI 난이도").selectOption("easy");
+  await openOptions(page);
   await page.getByLabel("플레이어 색상").selectOption("white");
   await page.getByRole("button", { name: "시작" }).click();
   await ready(page);
@@ -251,9 +256,10 @@ test("chess underpromotion can be cancelled; reload has no saved game or prefere
   ).toEqual([]);
   await page.reload();
   await expect(page.locator(".featured")).toHaveCount(0);
-  await selectGame(page, "체스");
+  await chooseSetup(page, "체스");
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await expect(page.getByLabel("AI 난이도")).toHaveValue("normal");
+  await openOptions(page);
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   await expect(page.getByRole("button", { name: /이어하기/ })).toHaveCount(0);
 });

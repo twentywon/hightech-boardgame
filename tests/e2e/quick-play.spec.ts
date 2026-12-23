@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { chooseSetup, leaveTable, selectGame } from "./library";
+import { chooseSetup, leaveTable, openOptions, selectGame } from "./library";
 import { roomPin, server } from "./online-directory";
 
 test.setTimeout(120000);
@@ -50,16 +50,30 @@ test("a host without extra options still confirms Start before creating a four-d
 test("setup retains AI choices, local seat counts and online match options", async ({ page }, info) => {
   await server.attach(page);
   const settings = page.locator("dialog.entry[open]");
-  expect(await selectGame(page, "체스", "ai")).toBe(true);
-  await expect(settings.locator("#chess-options .choice-group").first()).toBeVisible();
-  expect(await selectGame(page, "세계마블", "local")).toBe(true);
+  await chooseSetup(page, "체스", "ai");
+  const levels = settings.locator("#chess-difficulty + .choice-group");
+  const colors = settings.locator("#chess-color + .choice-group");
+  await expect(levels).toBeVisible();
+  await expect(colors).toBeHidden();
+  await levels.locator('[data-value="hard"]').click();
+  await openOptions(page);
+  await expect(page.locator("main.table-preparation")).toBeVisible();
+  await expect(settings.locator(".chosen-mode")).toContainText("어려움");
+  await expect(settings.locator("#chess-difficulty")).toHaveValue("hard");
+  await expect(levels).toBeHidden();
+  await expect(colors).toBeVisible();
+  await chooseSetup(page, "세계마블", "local");
+  await expect(settings.locator("#tour-human-field")).toBeHidden();
+  await openOptions(page);
   await settings.locator("#tour-human-field").getByRole("button", { name: "3명" }).click();
   await expect(settings.locator("#tour-humans")).toHaveValue("3");
   await page.screenshot({ path: info.outputPath("local-count.png"), animations: "disabled" });
   expect(await selectGame(page, "오목", "local")).toBe(true);
   await expect(settings.locator(".rule-option, #ai-color")).toHaveCount(0);
   await expect(settings.locator("button.primary")).toBeVisible();
-  expect(await selectGame(page, "중력축구", "net")).toBe(true);
+  await chooseSetup(page, "중력축구", "net");
+  await expect(settings.locator("#so-goals + .choice-group")).toBeHidden();
+  await openOptions(page);
   await expect(settings.locator("#so-goals + .choice-group")).toBeVisible();
   await expect(page.locator(".net-lobby")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("net-goals.png"), animations: "disabled" });

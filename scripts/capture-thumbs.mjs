@@ -956,6 +956,10 @@ for (const game of games) {
   if (await ai.count()) await ai.click();
   await page.locator("dialog.entry[open]").waitFor();
   await wait(800);
+  if (await page.locator("dialog.entry[open][data-details]").count()) {
+    await page.locator("dialog.entry[open] button.primary").click();
+    await page.locator("dialog.table-options[open]").waitFor();
+  }
   // A puzzle entered through its stage window sits down in its own step (`stage`).
   if (!(await page.locator("dialog[open] .stage-entry").count())) {
     await page.locator(".game-stage button.primary").first().click();

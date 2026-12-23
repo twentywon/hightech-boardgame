@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { leaveTable, selectGame } from "./library";
+import { chooseSetup, leaveTable, selectGame } from "./library";
 
 async function holdScenes(page: Page) {
   // Hold the real CSS animations for a reproducible capture, then let them finish normally.
@@ -22,12 +22,14 @@ test("illustrated openings fit the viewport, skip safely and give way to the liv
   await holdScenes(page);
   await page.goto("/");
   for (const [game, kind] of [["오목", "gomoku"], ["리버시", "reversi"], ["요트 다이스", "yacht"], ["볼링", "bowling"], ["배틀십", "battleship"]]) {
-    const setup = await selectGame(page, game);
-    if (setup) await page.getByRole("button", { name: "시작", exact: true }).click();
+    const setup = await chooseSetup(page, game);
+    const twoSteps = (await setup.getAttribute("data-details")) !== null;
+    await setup.getByRole("button", { name: "시작", exact: true }).click();
     const scene = page.locator(".table-opening[data-scene][data-held]");
     await expect(scene).toHaveAttribute("data-kind", kind, { timeout: 30000 });
     await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
-    await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 50000 });
+    if (twoSteps) await expect(page.locator("#board, dialog.entry[open]")).toHaveCount(0);
+    else await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 50000 });
     await expect(page.locator(".table-opening")).toHaveCount(1);
     const size = await scene.locator("svg").boundingBox();
     expect(size).toEqual({ x: 0, y: 0, ...page.viewportSize() });
@@ -41,6 +43,12 @@ test("illustrated openings fit the viewport, skip safely and give way to the liv
       await scene.evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.play()));
     }
     await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0);
+    if (twoSteps) {
+      await expect(setup).toHaveClass(/table-options/);
+      await setup.locator("button.primary").click();
+      await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 50000 });
+      await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0);
+    }
     await page.screenshot({ path: info.outputPath(kind + "-play.png") });
     await leaveTable(page);
   }
@@ -106,4 +114,31 @@ test("opening skips consume keys, release pointer events and wait for a stone ch
   await page.locator("[data-stone=white]").click();
   await expect(count).toHaveText("1수", { timeout: 10000 });
   await leaveTable(page);
+});
+
+test("classic boards show their own scene before table options, including local Yut", async ({ page }, info) => {
+  test.setTimeout(180000);
+  await holdScenes(page);
+  await page.goto("/");
+  for (const [name,kind] of [["체스","chess"], ["장기","janggi"], ["윷놀이","yut-nori"],
+    ["헥사 세균전","hexa-germ-war"], ["나인 멘스 모리스","nine-men's-morris"]]) {
+    const entry = await chooseSetup(page, name, kind === "yut-nori" ? "local" : "ai");
+    const twoSteps = await entry.getAttribute("data-details") !== null;
+    await entry.locator("button.primary").click();
+    const opening = page.locator(".table-opening[data-held]");
+    await expect(opening).toHaveAttribute("data-kind", kind, { timeout: 45000 });
+    await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
+    await expect(opening.locator("svg").first()).toBeInViewport({ratio:.99});
+    await page.screenshot({path:info.outputPath(kind + ".png")});
+    if (info.project.name === "mobile") await opening.tap();
+    else await page.keyboard.press("Enter");
+    await expect(opening).toHaveCount(0);
+    if (twoSteps) {
+      await expect(entry).toBeVisible();
+      await expect(entry.locator(".mode-choices")).toBeHidden();
+      await expect(page.locator("#board, main.library")).toHaveCount(0);
+      await entry.locator("#setup-cancel").click();
+    } else await leaveTable(page);
+    await expect(page.locator("main.library")).toBeVisible();
+  }
 });

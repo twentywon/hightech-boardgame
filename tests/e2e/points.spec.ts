@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { chooseSetup, openOptions } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { hexaBoard } from "../../src/games/hexa/board";
 import { at as cell } from "../../src/games/hexa/rules";
@@ -14,13 +14,15 @@ const turn = (page: Page) => page.locator("#turn");
 const moves = (page: Page) => page.locator("#move-count");
 async function sit(page: Page, game: string, mode: "local" | "ai", variant?: string, level?: string) {
   await page.goto("/");
-  const hasSetup = await selectGame(page, game, mode);
+  await chooseSetup(page, game, mode);
   // The difficulty belongs to the computer: it is offered only against it.
   await expect(page.getByLabel("AI 난이도")).toBeVisible({ visible: mode === "ai" });
   if (level) await page.getByLabel("AI 난이도").selectOption(level);
+  await openOptions(page);
   if (variant) await page.locator("#pg-variant").selectOption(variant);
-  if (hasSetup) await page.locator("dialog.entry button.primary").click();
+  await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
+  await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await settled(page);
   await page.locator("canvas").scrollIntoViewIfNeeded();
 }

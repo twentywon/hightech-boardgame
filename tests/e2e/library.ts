@@ -29,9 +29,23 @@ export async function chooseSetup(page: Page, name = "오목", mode: "ai" | "loc
   return entry;
 }
 
-/** Most play tests have no choices to make when only the Start action is present. */
+/** Advance the mode sheet only when the game has options to choose at the table. */
+export async function openOptions(page: Page) {
+  const first = page.locator("dialog.entry[open][data-details]:not(.table-options)");
+  if (await first.count()) {
+    await first.locator("button.primary").click();
+    await expect(page.locator("dialog.table-options[open]")).toBeVisible({ timeout: 45000 });
+    await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
+  }
+}
+
+/** Stop at the last configurable step, or confirm a game with no options. */
 export async function selectGame(page: Page, name = "오목", mode: "ai" | "local" | "net" = "ai") {
   const entry = await chooseSetup(page, name, mode);
+  if (await entry.evaluate(el => el.hasAttribute("data-details"))) {
+    await openOptions(page);
+    return true;
+  }
   if (name === "오목" || !await entry.evaluate(el => el.classList.contains("confirm-only"))) return true;
   await entry.locator("button.primary").click();
   await expect(entry).toHaveCount(0, { timeout: 30000 });

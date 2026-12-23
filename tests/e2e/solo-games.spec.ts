@@ -888,6 +888,9 @@ test("haunted mirrors: a monster is dragged from the row in front onto a square,
     errors = await sit(page, "할로윈 퍼즐");
   await startStage(page.getByRole("dialog").locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
+  // Raw pointer coordinates need the first rendered frame, after the menu transition.
+  await expect(page.locator("#board canvas")).toHaveAttribute("data-ready", "true", { timeout: 60000 });
+  await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
   await rest(page);
   hauntRules.createGame(1, random);
   const state = hauntRules.createGame(1, random),
@@ -965,6 +968,9 @@ test("building puzzle: a building is dragged from the row in front, raised by a 
     errors = await sit(page, "빌딩 퍼즐");
   await startStage(page.getByRole("dialog").locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
+  // Raw pointer coordinates need the first rendered frame, after the menu transition.
+  await expect(page.locator("#board canvas")).toHaveAttribute("data-ready", "true", { timeout: 60000 });
+  await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
   await rest(page);
   cityRules.createGame(1, random);
   const state = cityRules.createGame(1, random),

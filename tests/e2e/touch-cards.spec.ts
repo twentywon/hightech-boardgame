@@ -14,6 +14,7 @@ async function enter(page: Page, game: string, local = false) {
   const canvas = page.locator("#board canvas").first();
   await expect(canvas).toBeVisible(wait);
   if (game !== "리버시" && game !== "요트 다이스") await expect(canvas).toHaveAttribute("data-ready", "true", wait);
+  await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0, wait);
   if (game !== "리버시") await settled(page);
   await page.waitForTimeout(550);
   return canvas;

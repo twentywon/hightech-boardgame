@@ -16,6 +16,7 @@ test("claw machine: the claw is steered by held keys, the lever and a press on t
   await selectGame(page, "인형뽑기");
   await page.locator(".game-stage button.primary").click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 60000 });
+  await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
   const start = await tries(page);
   expect(start).toBeGreaterThan(0);
   await page.locator("canvas").focus();
@@ -31,9 +32,11 @@ test("claw machine: the claw is steered by held keys, the lever and a press on t
     drop = (await page.getByRole("button", { name: "집게 내리기" }).boundingBox())!;
   expect(drop.x).toBeGreaterThan(canvasBox.x + canvasBox.width / 2);
   expect(stick.x + stick.width).toBeLessThan(canvasBox.x + canvasBox.width / 2);
-  await page.mouse.move(stick.x + stick.width / 2, stick.y + stick.height / 2);
+  const lever = page.locator(".pg-stick");
+  await lever.hover();
   await page.mouse.down();
-  await page.mouse.move(stick.x + stick.width, stick.y + stick.height / 2, { steps: 4 });
+  await page.mouse.move(stick.x + stick.width * .95, stick.y + stick.height / 2, { steps: 4 });
+  await expect(lever).toHaveClass(/\bon\b/);
   await page.waitForTimeout(400);
   await expect.poll(() => moves(page)).toBe(held + 1);
   await page.mouse.up();

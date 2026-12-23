@@ -43,7 +43,13 @@ async function table(browser: Browser, info: TestInfo, game: string, prepare?: (
   await prepare?.(host);
   // The first table is drawn on the click: a software-drawn page may be busy a while.
   await host.locator("#net-start").click({ noWaitAfter: true, timeout: 120000 });
-  for (const page of [host, guest]) await expect(page.locator("main.game-layout canvas")).toBeVisible({ timeout: 120000 });
+  for (const page of [host, guest]) {
+    const surface = page.locator("main.game-layout canvas");
+    await expect(surface).toBeVisible({ timeout: 120000 });
+    // Software WebGL can still be compiling the first frame of each of the linked devices.
+    if (game === "윷놀이") await expect(surface).toHaveAttribute("data-ready", "true", { timeout: 120000 });
+    await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
+  }
   return {
     host,
     guest,
