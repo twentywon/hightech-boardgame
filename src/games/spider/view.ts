@@ -383,7 +383,6 @@ export class SpiderView {
     if (this.disposed) return;
     const before = this.state;
     this.opening = !before && animate && !this.reducedMotion;
-    if (this.opening) this.host.dataset.opening = "deal";
     this.state = state;
     this.dirty = true;
     this.clearMarks();

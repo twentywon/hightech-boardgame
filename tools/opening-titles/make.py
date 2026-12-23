@@ -14,11 +14,12 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
 import classic
+import deck
 import modern
 import table
 
 ROOT = Path(__file__).resolve().parents[2] / "src/assets/opening-titles"
-MARKS = {**classic.marks, **modern.marks, **table.marks}
+MARKS = {**classic.marks, **modern.marks, **table.marks, **deck.marks}
 # Font filename, keyline, optical boldening, slant. A separate cut for each mood.
 FACES = {
     "brush": ("NanumBrushScript-Regular", 8, 2, -6),
@@ -31,6 +32,18 @@ FACES = {
 }
 # Corner chosen for the negative space in the last shot. A slash denotes a line break.
 DESIGNS = {
+    "spider": ("스파이더", "tl", "chip", "9ceaff", "17254e"),
+    "indian-poker": ("인디언 포커", "br", "block", "ffc568", "4a1435"),
+    "old-maid": ("도둑잡기", "tl", "round", "ffcc67", "541030"),
+    "hula": ("훌라", "tl", "sport", "ff858e", "491533"),
+    "one-card": ("원카드", "bl", "race", "fff173", "192756"),
+    "klondike": ("클론다이크", "br", "royal", "ffd97e", "222214"),
+    "freecell": ("프리셀", "tl", "block", "88ffe2", "093e48"),
+    "world-tour": ("세계마블", "br", "round", "ffdf67", "122f5e"),
+    "ludo": ("루도", "bl", "round", "fff284", "16236b"),
+    "snakes-and-ladders": ("뱀과 사다리", "tr", "sport", "a8fc57", "142e32"),
+    "backgammon": ("백개먼", "tr", "royal", "ffcf78", "511517"),
+    "royal-game-of-ur": ("우르/왕실 게임", "tr", "royal", "ffdd66", "102e63"),
     "gomoku": ("오목", "tl", "brush", "ffb24c", "331609"),
     "reversi": ("리버시", "br", "block", "56ffd3", "032e2c"),
     "chess": ("체스", "bl", "royal", "ffcd64", "291126"),

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { games } from "../src/core/catalog.ts";
 import { originalOpenings } from "./openings/collection.mjs";
 
 // GitHub's upload API rejects the full offline HTML. Put pictures, models, music and films in static module
@@ -19,14 +20,22 @@ const packs = [];
 // variable names and import order. Keep their pack intact on an upgrade.
 const assetsRoot = new URL("../src/assets/", import.meta.url);
 const originals = ["opening.mp4", ...Array.from(originalOpenings, key => `openings/${key}.mp4`)];
-const originalURLs = new Set(await Promise.all(originals.map(async file =>
-  "data:video/mp4;base64," + await readFile(new URL(file, assetsRoot), "base64")
-)));
+// Adding the twelve card and dice films should not make existing players
+// fetch the 25 board films again. The older Yacht film stays with the originals.
+const deck = games.filter(g => (g.category === "카드게임" || g.category === "주사위게임") && g.en !== "YACHT DICE")
+  .map(g => `openings/${g.en.toLowerCase().replaceAll(" ", "-")}.mp4`);
+const filmGroups = new Map();
+for (const [group, files] of [["originals", originals], ["deck", deck]]) {
+  for (const file of files) {
+    const data = await readFile(new URL(file, assetsRoot), "base64");
+    filmGroups.set("data:video/mp4;base64," + data, group);
+  }
+}
 const active = new Map();
 // Vite emits variable initializers and object properties with complete ASCII data URLs. Keep their original quotes.
 const code = source.replace(/[=:](["'`])(data:(?:image\/webp|video\/mp4|audio\/mpeg|application\/x-glb-packed);base64,[\w+/]+=*)\1/g,
   (match, _quote, url) => {
-    const group = !url.startsWith("data:video/") ? "art" : originalURLs.has(url) ? "originals" : "films";
+    const group = url.startsWith("data:video/") ? filmGroups.get(url) ?? "films" : "art";
     let pack = active.get(group);
     if (!pack || pack.size + match.length > limit) {
       pack = { index: packs.push([]) - 1, size: 32 };

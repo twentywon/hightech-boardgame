@@ -47,3 +47,21 @@ export function light(scene, color, radius) {
   scene.add(lamp);
   return lamp;
 }
+
+// The game warms the deck well before play. Our blank studio page goes
+// straight to the table, so wait for these same inline images to decode.
+export async function prepareDeck() {
+  const Original = window.Image, cards = [];
+  window.Image = class extends Original {
+    constructor() {
+      super();
+      cards.push(this);
+    }
+  };
+  try {
+    await import("/src/games/cards/faces.ts");
+    await Promise.all(cards.map(card => card.decode()));
+  } finally {
+    window.Image = Original;
+  }
+}

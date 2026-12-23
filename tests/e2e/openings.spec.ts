@@ -201,27 +201,36 @@ test("the final frame holds the title until dismissal or skip, before the first 
   expect(errors).toEqual([]);
 });
 
-// The viewport test above also follows these three films through to the live board.
-const boards = games.filter(game => game.category === "보드게임")
-  .map(({name, en}) => [name, en.toLowerCase().replaceAll(" ", "-")])
-  .filter(([,kind]) => !["gomoku", "reversi", "battleship"].includes(kind));
+// The viewport test above follows four films and bowling through to the live table.
+// Split the rest into batches so that a failed launch doesn't mask the remaining films.
+function batches(categories: string[], size: number) {
+  const films = games.filter(game => categories.includes(game.category))
+    .map(({ name, en }) => [name, en.toLowerCase().replaceAll(" ", "-")])
+    .filter(([, kind]) => !["gomoku", "reversi", "battleship", "yacht-dice"].includes(kind));
+  return Array.from({ length: Math.ceil(films.length / size) }, (_, i) => films.slice(i * size, (i + 1) * size));
+}
 
-// Split up the collection so that a failed launch doesn't mask the remaining films.
-for (let i = 0; i < boards.length; i += 6) {
-  const batch = boards.slice(i, i + 6);
-  test(`board films play and skip before options or play · ${batch.map(([name]) => name).join(", ")}`, async ({ page }, info) => {
+for (const { group, batch } of [
+  ...batches(["보드게임"], 6).map(batch => ({ group: "board", batch })),
+  ...batches(["카드게임", "주사위게임"], 4).map(batch => ({ group: "card and dice", batch })),
+]) {
+  test(`${group} films play and skip before options or play · ${batch.map(([name]) => name).join(", ")}`, async ({ page }, info) => {
     test.setTimeout(320000);
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await holdScenes(page);
     await page.goto("/");
-    for (const [name,kind] of batch) {
-      const entry = await chooseSetup(page, name, kind === "yut-nori" ? "local" : "ai");
+    for (const [name, kind] of batch) {
+      // Solitaire games have no mode sheet. chooseSetup opens their Start screen directly.
+      const local = ["yut-nori", "world-tour", "snakes-and-ladders"].includes(kind);
+      const entry = await chooseSetup(page, name, local ? "local" : "ai");
+      await expect(page.locator("html")).toHaveAttribute("data-game", kind);
       const twoSteps = await entry.getAttribute("data-details") !== null;
       await entry.locator("button.primary").click();
       const opening = page.locator(".table-opening[data-held]");
       await expect(opening).toHaveAttribute("data-kind", kind, { timeout: 45000 });
       await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
+      if (twoSteps) await expect(page.locator("dialog.entry[open], #board")).toHaveCount(0);
       await checkFilm(page);
       await expect(opening.locator("video").first()).toBeInViewport({ratio:.99});
       await page.screenshot({path:info.outputPath(kind + ".png")});
@@ -239,8 +248,20 @@ for (let i = 0; i < boards.length; i += 6) {
           await expect(entry.locator(".step-picker")).toHaveAttribute("data-step", "jg-color");
           await expect(entry.getByRole("button", { name: /^(시작|다음)$/ })).toHaveCount(0);
         }
-        await leaveSetup(page);
-      } else await leaveTable(page);
+        if (group === "card and dice") {
+          await expect(entry).toHaveClass(/table-options/);
+          await page.screenshot({ path: info.outputPath(kind + "-setup.png") });
+          await commitSetup(page);
+        }
+      }
+      if (group === "card and dice") {
+        await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 50000 });
+        await expect(page.locator("html")).toHaveAttribute("data-game", kind);
+        await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0);
+        await page.screenshot({ path: info.outputPath(kind + "-play.png") });
+      }
+      if (twoSteps && group === "board") await leaveSetup(page);
+      else await leaveTable(page);
       await expect(page.locator("main.library")).toBeVisible();
     }
     expect(errors).toEqual([]);

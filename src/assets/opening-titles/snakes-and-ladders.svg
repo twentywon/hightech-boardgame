@@ -1,0 +1,9 @@
+<svg class="opening-title" aria-label="뱀과 사다리" data-corner="tr" viewBox="0 0 360 147" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="t-face" x2="0" y2="1"><stop stop-color="#fffffa"/><stop offset=".46" stop-color="#fffef5"/><stop offset="1" stop-color="#a8fc57"/></linearGradient>
+<g id="t-symbol"><path fill="none" stroke="#fffcee" stroke-width="4" d="M35 34L62 2M59 34L86 2M55 10H79M48 18H72M41 26H65"/><path fill="currentColor" d="M3 22Q18-1 38 13C50 21 65 38 78 12Q85 1 99 9L107 17Q99 25 85 20C65 50 43 23 30 17Q17 11 3 22Z"/><circle cx="94" cy="12" r="2.4" fill="#17171f"/><path fill="currentColor" d="M104 17L111 15L117 11L115 16L118 21L111 18Z"/></g>
+<path id="t-row-0" d="M-1578 386H-1177V206H-1229V331H-1317V0H-1229V120H-1177V0H-1087V614H-1578ZM-1615 324V3H-1524V88H-1448V3H-1356V324ZM-1488 536H-1177V466H-1488ZM-1524 240H-1448V171H-1524ZM-915 240H-819V532H-580V0H-484V190H-417V278H-484V614H-1001V532H-915ZM-657 3V433H-752V87H-985V3ZM107 611 19 212 -70 611H-165L-25 3H62L202 611ZM351 195H417V283H351V614H261V0H351ZM795 3V89H579V524H799V612H479V3ZM1040 207V292H974V614H882V0H974V207ZM1615 614H1526V0H1615ZM1417 3V354H1193V526H1424V611H1102V261H1326V92H1102V3Z" transform="scale(.1)"/>
+</defs>
+<g transform="translate(93 7) scale(1.45)" color="#a8fc57"><use href="#t-symbol" fill="#142e32" stroke="#142e32" stroke-linejoin="round" stroke-width="4.5"/><use href="#t-symbol" fill="#fffcee"/></g>
+<g transform="translate(175.6 73) skewX(-8)"><use href="#t-row-0" fill="#142e32" stroke="#142e32" stroke-linejoin="round" stroke-width="90" y="6"/><use href="#t-row-0" fill="#142e32" stroke="#142e32" stroke-linejoin="round" stroke-width="90"/><use href="#t-row-0" fill="url(#t-face)" stroke="url(#t-face)" stroke-width="10"/></g>
+</svg>

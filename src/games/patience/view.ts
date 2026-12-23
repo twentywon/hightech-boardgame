@@ -344,7 +344,7 @@ export class PatienceView<S> {
     const quick = !animate || this.reducedMotion,
       now = performance.now();
     const stock = this.layout.slots.find(slot => slot.mark === "stock");
-    if (this.opening) this.host.dataset.opening = "deal";
+    // Deal under the film on first entry. A replay still shows the deal by itself.
     let order = 0;
     this.piles.forEach((cards, pile) =>
       cards.forEach((card, index) => {

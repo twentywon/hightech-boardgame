@@ -96,6 +96,12 @@
   opacity:0; transition:opacity .17s ease-out;
 }
 .table-opening > video.playing { opacity:1; }
+/* Keep the raised card, finish squares and low spreads in frame on wide phones. */
+.table-opening[data-kind=indian-poker] > video { object-position:50% 12%; }
+.table-opening[data-kind=snakes-and-ladders] > video { object-position:50% 41%; }
+.table-opening[data-kind=world-tour] > video { object-position:50% 62%; }
+.table-opening[data-kind=spider] > video { object-position:50% 74%; }
+.table-opening:is([data-kind=hula],[data-kind=one-card]) > video { object-position:50% 94%; }
 .table-opening[data-film]::after {
   content:""; position:absolute; inset:0; pointer-events:none;
   background:radial-gradient(ellipse at center, transparent 45%, #120b0540 100%);

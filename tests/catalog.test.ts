@@ -21,12 +21,15 @@ it("has a preview and tabletop miniature for every game in the grid", () => {
   }
 });
 
-it("ships a separate film for every board game", () => {
-  const files = readdirSync("src/assets/openings");
-  for (const game of games.filter(g => g.category === "보드게임")) {
-    expect(files, game.name).toContain(game.en.toLowerCase().replaceAll(" ", "-") + ".mp4");
-  }
-});
+for (const [category, label] of [["보드게임", "board"], ["카드게임", "card"], ["주사위게임", "dice"]]) {
+  it(`ships a separate film for every ${label} game`, () => {
+    const files = readdirSync("src/assets/openings");
+    for (const game of games.filter(g => g.category === category)) {
+      const id = game.en.toLowerCase().replaceAll(" ", "-");
+      expect(files, game.name).toContain(id === "yacht-dice" ? "yacht.mp4" : id + ".mp4");
+    }
+  });
+}
 
 it("pairs every opening with its Korean title artwork", () => {
   const folder = "src/assets/opening-titles";
