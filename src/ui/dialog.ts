@@ -1,7 +1,8 @@
 import { trackSetup } from "./progress";
 import { canTransition, moveMenu } from "./menu-motion";
 import { games } from "../core/catalog";
-import { choiceIcon, modeIcon } from "./choice-icons";
+import { settingSteps, choiceButton, optionChoice } from "./setting-steps";
+import { modeIcon } from "./choice-icons";
 import { shownGuide } from "./guide";
 type DialogAction = { text: string; action: () => void };
 
@@ -55,26 +56,7 @@ function buttonize(host: HTMLElement) {
       group.dataset.count = String(select.options.length);
       group.replaceChildren(
         ...[...select.options].map((option) => {
-          const button = document.createElement("button"),
-            label = option.textContent ?? "",
-            // A setup may give an option its own picture (`data-icon`, as the point games' boards); else one is drawn.
-            icon = option.dataset.icon ? { svg: option.dataset.icon, only: false } : choiceIcon(select.id, option.value, label, document.documentElement.dataset.game);
-          button.type = "button";
-          button.className = icon ? "choice with-icon" : "choice";
-          button.dataset.value = option.value;
-          button.dataset.label = label;
-          // What a picture can show is shown as one (the user asked); the words stay for readers, or under it.
-          if (icon) {
-            const picture = document.createElement("span"),
-              words = document.createElement("span");
-            picture.className = "choice-icon";
-            picture.setAttribute("aria-hidden", "true");
-            picture.innerHTML = icon.svg;
-            words.className = icon.only && !host.closest("[data-single-choice]") ? "sr-only" : "choice-text";
-            words.textContent = label;
-            button.append(picture, words);
-            if (icon.only) button.title = label;
-          } else button.textContent = label;
+          const button = choiceButton(select.id, optionChoice(option), !!host.closest("[data-single-choice]"));
           button.onclick = () => {
             if (select.value !== option.value) {
               select.value = option.value;
@@ -287,10 +269,14 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
         host.autofocus = true;
         host.scrollTop = 0;
         button.disabled = invalidDetails;
+        const steps = settingSteps(panel, body);
+        if (steps) host.autofocus = false;
         const restoreLibrary = enterTable();
         const back = setupBackButton(() => {
-          invalidDetails = button.disabled;
-          button.disabled = false;
+          if (steps?.back()) return;
+          const current = body.querySelector<HTMLButtonElement>("button.primary")!;
+          invalidDetails = current.disabled;
+          current.disabled = false;
           back.remove();
           firstStep.forEach(el => el.hidden = false);
           host.removeAttribute("tabindex");
@@ -301,7 +287,7 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
           host.scrollTop = 0;
           restoreLibrary();
           const selected = d.querySelector<HTMLButtonElement>('.mode-choices [aria-pressed="true"]');
-          (selected ?? button).focus({ preventScroll: true });
+          (selected ?? current).focus({ preventScroll: true });
         });
         head.prepend(back);
       }, "launch");

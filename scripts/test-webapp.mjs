@@ -18,8 +18,6 @@ let indexFolder = folder, workerFolder = folder;
 const types = { ".html": "text/html", ".js": "text/javascript", ".webmanifest": "application/manifest+json", ".png": "image/png" };
 const server = createServer((request, response) => {
   const { pathname } = new URL(request.url, "http://127.0.0.1");
-  // A same-origin page outside the app's scope can observe a waiting worker activate.
-  if (pathname === "/share/") return response.writeHead(200, { "Content-Type": "text/html" }).end("<title>Observer</title>");
   const file = pathname.slice(path.length) || "index.html";
   if (!pathname.startsWith(path) || !files.includes(file) || !types[extname(file)]) {
     response.writeHead(404).end();
@@ -30,10 +28,32 @@ const server = createServer((request, response) => {
   createReadStream(join(root, file)).on("error", () => response.destroy()).pipe(response);
 });
 
+async function openUpdate(page) {
+  await page.locator("#personal").click({ timeout: 20000 });
+  await page.locator("#web-app").click();
+  await expect(page.locator("#web-update")).toHaveText("업데이트 확인");
+}
+
+async function play2048(page) {
+  await page.getByRole("button", { name: "2048 살펴보기", exact: true }).click();
+  await page.getByRole("button", { name: "시작", exact: true }).click();
+  const canvas = page.locator("#board canvas").first();
+  await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 45000 });
+  await canvas.focus();
+  for (const key of ["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"]) {
+    await page.keyboard.press(key);
+    await expect(page.locator("#board")).toHaveAttribute("data-animating", "false", { timeout: 15000 });
+    if (await page.locator("#move-count").textContent() !== "0수") break;
+  }
+  await expect(page.locator("#move-count")).not.toHaveText("0수");
+}
+
 async function check(context, base) {
   const errors = [];
   context.on("weberror", error => errors.push(error.error().message));
   const first = await context.newPage();
+  let loads = 0;
+  first.on("load", () => loads++);
   await first.goto(base);
   await expect(first.locator(".game-entry")).toHaveCount(games.length);
   await first.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
@@ -74,14 +94,26 @@ async function check(context, base) {
     assert(cached.includes(base + file), "Missing offline resource " + file);
   }
   assert(!cached.includes(base + "update.json"));
-  await first.locator("#personal").click({ timeout: 20000 });
-  await first.getByRole("button", { name: "웹앱 설치" }).click();
+  assert(!cached.includes(base + "update.html"));
+  await openUpdate(first);
   await expect(first.locator("#offline-status")).toHaveText("오프라인 실행 준비 완료");
   await expect(first.locator("#web-install:visible, #web-install-tip:visible")).toHaveCount(1);
+  await first.locator("#web-update").click();
+  await expect(first.locator("#update-status")).toHaveText("최신 버전입니다.", { timeout: 20000 });
+  assert.equal(loads, 1, "First installation must not trigger a reload");
   if (process.env.SHOT_DIR) {
     const name = first.viewportSize().width > 1000 ? "pc" : "mobile";
     await first.screenshot({ path: join(process.env.SHOT_DIR, name + "-install.png"), animations: "disabled" });
   }
+  // An earlier worker intercepts the home page even when it has a new query
+  // string. The separate update path must be network reachable and return home.
+  const recovery = await context.newPage();
+  const response = await recovery.goto(base + "update.html");
+  assert(response.ok() && !response.fromServiceWorker());
+  await recovery.waitForURL(base);
+  await expect(recovery.locator(".game-entry")).toHaveCount(games.length);
+  await expect(recovery.locator('meta[name="wtg-build"]')).toHaveAttribute("content", /^[a-f0-9]{8}$/);
+  await recovery.close();
   await first.close();
 
   // A fresh tab needs the entire application, including every art chunk, with no network.
@@ -94,17 +126,7 @@ async function check(context, base) {
   await page.goto(new URL(manifest.start_url, manifestURL).href);
   await expect(page.locator(".game-entry")).toHaveCount(games.length);
   for (const file of ["", ...art]) assert(offline.has(base + file), "Worker did not serve " + file);
-  await page.getByRole("button", { name: "2048 살펴보기", exact: true }).click();
-  await page.getByRole("button", { name: "시작", exact: true }).click();
-  const canvas = page.locator("#board canvas").first();
-  await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 45000 });
-  await canvas.focus();
-  for (const key of ["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"]) {
-    await page.keyboard.press(key);
-    await expect(page.locator("#board")).toHaveAttribute("data-animating", "false", { timeout: 15000 });
-    if (await page.locator("#move-count").textContent() !== "0수") break;
-  }
-  await expect(page.locator("#move-count")).not.toHaveText("0수");
+  await play2048(page);
   assert.deepEqual(errors, []);
 }
 
@@ -122,8 +144,17 @@ async function checkUpgrade(context, base) {
     const page = await context.newPage();
     await page.goto(base);
     await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
-    await expect(page.locator('meta[name="previous-webapp"]')).toHaveCount(1);
-    const install = () => page.evaluate(async () => {
+    const previousPage = 'meta[name="previous-webapp"]';
+    await expect(page.locator(previousPage)).toHaveCount(1);
+    await play2048(page);
+    const moves = await page.locator("#move-count").textContent();
+    const settings = await context.newPage();
+    await settings.goto(base);
+    await openUpdate(settings);
+    await expect(settings.locator(previousPage)).toHaveCount(1);
+    // The worker has arrived but the CDN still serves the previous HTML.
+    workerFolder = folder;
+    const incomplete = await page.evaluate(async () => {
       const registration = await navigator.serviceWorker.ready;
       const result = new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error("No service worker update")), 30000);
@@ -140,24 +171,31 @@ async function checkUpgrade(context, base) {
       await registration.update();
       return result;
     });
-    // The worker has arrived but the CDN still serves the previous HTML.
-    workerFolder = folder;
-    assert.equal(await install(), "redundant");
+    assert.equal(incomplete, "redundant");
     assert(await page.evaluate(async () => (await (await fetch("index.html")).text()).includes("previous-webapp")));
     indexFolder = folder;
-    assert.equal(await install(), "installed");
-    await expect(page.locator('meta[name="previous-webapp"]')).toHaveCount(1);
-    await page.goto(new URL("../", base).href);
-    await page.waitForFunction(async url => {
-      const registration = await navigator.serviceWorker.getRegistration(url);
-      return registration?.active?.state === "activated" && !registration.waiting;
-    }, base);
-    await context.setOffline(true);
-    const launch = await page.goto(base);
-    assert(launch.fromServiceWorker());
+    // Two live tabs must not prevent activation. The open dialog and the
+    // current game both keep their old document until the player is ready.
+    await settings.locator("#web-update").click();
+    await expect(settings.locator("#update-status")).toContainText("업데이트 준비 완료", { timeout: 30000 });
+    await expect(settings.locator("#web-update")).toHaveText("새 버전으로 열기");
+    await expect(settings.locator(previousPage)).toHaveCount(1);
+    await Promise.all([settings.waitForEvent("load", { timeout: 30000 }), settings.locator("#web-update").click()]);
+    await expect(settings.locator(previousPage)).toHaveCount(0);
+    await expect(settings.locator(".game-entry")).toHaveCount(games.length);
+    await page.bringToFront();
+    await expect(page.locator(previousPage)).toHaveCount(1);
+    await expect(page.locator("#move-count")).toHaveText(moves);
+    await page.locator("#pg-pause").click();
+    await Promise.all([page.waitForEvent("load", { timeout: 30000 }), page.locator("dialog.pause-menu #back").click()]);
+    await expect(page.locator(previousPage)).toHaveCount(0);
     await expect(page.locator(".game-entry")).toHaveCount(games.length);
-    await expect(page.locator('meta[name="previous-webapp"]')).toHaveCount(0);
-    console.log("Partial update rejected, complete release activated after closing the old game and launched offline");
+    await context.setOffline(true);
+    const offline = await context.newPage();
+    const launch = await offline.goto(base);
+    assert(launch.fromServiceWorker());
+    await expect(offline.locator(".game-entry")).toHaveCount(games.length);
+    await expect(offline.locator(previousPage)).toHaveCount(0);
   } finally {
     indexFolder = workerFolder = folder;
     await temp.remove();
@@ -179,8 +217,14 @@ try {
     } finally {
       await context.close();
     }
+    const upgrade = await browser.newContext(devices[device]);
+    try {
+      await checkUpgrade(upgrade, base);
+      console.log(device, "partial update rejected, manual update, safe game exit and offline relaunch passed");
+    } finally {
+      await upgrade.close();
+    }
   }
-  await checkUpgrade(await browser.newContext(), base);
 } finally {
   server.close();
   await browser.close();

@@ -41,6 +41,10 @@ test("profile: three levels remain local and setup no longer edits names", async
     }
     await expect(choices).toBeHidden();
     await expect(entry.locator("label:visible").filter({ hasText: "AI 난이도" })).toHaveCount(0);
+    if (game === "주사위 대륙 쟁탈전") {
+      await expect(entry.locator(".step-picker")).toHaveAttribute("data-step", "cq-move");
+      await expect(entry.getByRole("button", { name: /^(다음|시작)$/ })).toHaveCount(0);
+    }
     await capture(id + "-online");
     if (!hasSetup) {
       const lobby = page.locator("dialog.net-lobby[open]");

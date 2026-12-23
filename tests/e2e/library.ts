@@ -3,7 +3,10 @@ import { expect, type Page } from "@playwright/test";
 /** The table has Back only. Exit to the collection from the first step. */
 export async function leaveSetup(page: Page) {
   const sheet = page.locator("dialog.entry[open]");
-  if (await sheet.locator("#setup-back").count()) await sheet.locator("#setup-back").click();
+  while (await sheet.locator("#setup-back").count()) {
+    await sheet.locator("#setup-back").click();
+    await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
+  }
   await sheet.locator("#setup-cancel").click();
   await expect(sheet).toHaveCount(0);
 }
@@ -113,4 +116,23 @@ export async function expectAssists(page: Page, ids: string[]) {
   expect.soft(metrics.bottom).toBeGreaterThan(8);
   expect.soft(metrics.bottom).toBeLessThan(40);
   expect.soft(metrics.overlap).toEqual([]);
+}
+
+/** Choose the requested values in order, retaining the current value of unspecified fields. */
+export async function finishSteps(page: Page, values: Record<string, string> = {}) {
+  const sheet = page.locator("dialog.table-options[open]");
+  const question = sheet.locator(".step-picker");
+  await expect(question).toBeVisible();
+  const remaining = new Set(Object.keys(values));
+  while (await question.count()) {
+    const id = (await question.getAttribute("data-step"))!;
+    const selector = id in values ? `[data-value="${values[id]}"]` : '[aria-pressed="true"]';
+    const button = question.locator(".choice" + selector);
+    await expect(button).toBeInViewport({ ratio: .98 });
+    await button.click();
+    await expect(sheet.locator(`.step-picker[data-step="${id}"]`)).toHaveCount(0);
+    remaining.delete(id);
+  }
+  expect([...remaining]).toEqual([]);
+  await expect(sheet).toHaveCount(0);
 }

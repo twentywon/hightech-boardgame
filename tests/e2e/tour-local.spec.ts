@@ -1,6 +1,6 @@
 import { profile } from "./online-directory";
 import { test, expect } from "@playwright/test";
-import { selectGame } from "./library";
+import { finishSteps, selectGame } from "./library";
 import { loadShuffles } from "./shuffles";
 
 const die = (...faces: number[]) => faces.map((f) => (f - 0.5) / 6);
@@ -12,11 +12,9 @@ test("world tour for several people: one device profile is used, and each takes 
   await page.goto("/");
   await profile(page, "철수");
   await selectGame(page, "세계마블", "local");
-  await page.locator("#tour-humans").selectOption("2");
   await expect(page.locator(".tour-name")).toHaveCount(0);
   // Two people may play without a computer.
-  await page.locator("#tour-opponents").selectOption("0");
-  await page.locator("#tour-start").click();
+  await finishSteps(page, { "tour-humans": "2", "tour-opponents": "0" });
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator("#tour-players li")).toHaveCount(2);
   await expect(page.locator("#tour-players")).toContainText("철수");
@@ -48,9 +46,7 @@ test("world tour on one screen: the second person sells their own deed in their 
   await page.goto("/");
   await profile(page, "철수");
   await selectGame(page, "세계마블", "local");
-  await page.locator("#tour-humans").selectOption("2");
-  await page.locator("#tour-opponents").selectOption("0");
-  await page.locator("#tour-start").click();
+  await finishSteps(page, { "tour-humans": "2", "tour-opponents": "0" });
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   const settled = () => expect(page.locator("#board")).toHaveAttribute("data-animating", "false", { timeout: 20000 });
   await settled();

@@ -161,9 +161,9 @@ test("the sheet offers only supported modes, applies them to settings and starts
   await expect(page.locator("main.library")).toBeVisible();
   await expect(sheet).toHaveCount(0);
   await selectGame(page, "세계마블", "local");
-  await expect(dialog.locator("#tour-human-field")).toBeVisible();
-  await dialog.locator("#tour-human-field").getByRole("button", { name: "3명" }).click();
+  await dialog.locator('.step-picker[data-step="tour-humans"] .choice[data-value="3"]').click();
   await expect(dialog.locator("#tour-humans")).toHaveValue("3");
+  await expect(dialog.locator('.step-picker[data-step="tour-opponents"] .choice')).toHaveText(["0명", "1명"]);
   await page.screenshot({ path: info.outputPath("local.png"), animations: "disabled" });
   await leaveSetup(page);
   await selectGame(page, "세계마블", "ai");

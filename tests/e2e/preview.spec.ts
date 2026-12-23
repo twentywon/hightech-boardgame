@@ -18,7 +18,7 @@ test("the original still thumbnail and player count stay in place until Start", 
   }
 });
 
-test("short landscape screens show all janggi options and actions", async ({ page }, info) => {
+test("short landscape screens fit both janggi questions and their back controls", async ({ page }, info) => {
   test.setTimeout(120000);
   await page.goto("/");
   const sheet = await chooseSetup(page, "장기");
@@ -29,14 +29,19 @@ test("short landscape screens show all janggi options and actions", async ({ pag
   await expect(sheet.locator("#jg-level")).toBeHidden();
   await expect(sheet.locator(".mode-choices")).toBeHidden();
   await expect(page.locator("main.library, #board")).toHaveCount(0);
-  for (const [width, height] of [[667,320], [844,390], [1280,720]]) {
-    await page.setViewportSize({ width, height });
-    await page.waitForFunction(() => document.getAnimations().filter(a => (a.effect as KeyframeEffect)?.target?.closest("dialog")).every(a => a.playState === "finished"));
-    for (const selector of ["#jg-formation + .choice-group", "#jg-side", "#setup-back", "#jg-start"]) {
-      await expect(sheet.locator(selector)).toBeInViewport({ ratio:.98 });
+  for (const [id, count] of [["jg-color", 3], ["jg-formation", 4]] as const) {
+    const choices = sheet.locator(`.step-picker[data-step="${id}"] .choice`);
+    await expect(choices).toHaveCount(count);
+    await expect(sheet.getByRole("button", { name: /^(시작|다음)$/ })).toHaveCount(0);
+    for (const [width, height] of [[667,320], [844,390], [1280,720]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(() => document.getAnimations().filter(a => (a.effect as KeyframeEffect)?.target?.closest("dialog")).every(a => a.playState === "finished"));
+      await expect(sheet.locator("#setup-back")).toBeInViewport({ ratio:.98 });
+      for (const choice of await choices.all()) await expect(choice).toBeInViewport({ ratio:.98 });
+      expect(await sheet.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+      await page.screenshot({path:info.outputPath(`janggi-${id}-${width}.png`)});
     }
-    expect(await sheet.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-    await page.screenshot({path:info.outputPath(`janggi-${width}.png`)});
+    if (id === "jg-color") await choices.first().click();
   }
 });
 

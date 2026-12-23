@@ -8,8 +8,9 @@ const resources = new Map(Object.keys(assets).map(name => [
   new URL(name, scope).href, name.startsWith("art-") ? artwork : shell,
 ]));
 
-// Keep the old worker in control until all of its games have closed. A failed
-// download leaves the last complete release available for offline play.
+// This application loads all game code and artwork up front. Claim future
+// navigations only after the complete release has passed its integrity checks.
+// Existing games stay in memory until the page itself is ready to reload.
 async function install() {
   const page = await caches.open(shell);
   const art = await caches.open(artwork);
@@ -26,6 +27,7 @@ async function install() {
       if (!response.ok) throw new Error("Cannot cache " + name);
       await (immutable ? art : page).put(url, response);
     }
+    await self.skipWaiting();
   } catch (error) {
     await caches.delete(shell);
     throw error;

@@ -198,3 +198,62 @@ dialog.table-options[data-single-choice] .entry-panel .choice-group:has(> :nth-c
   dialog.table-options:has(#pg-set-rings) .choice.with-icon .choice-icon { display:none; }
   dialog.table-options:has(#pg-set-rings) .choice { min-height:40px; padding-inline:4px; }
 }
+
+/* Multiple settings share the table backdrop. Only the current question
+   participates in layout and keyboard navigation. */
+dialog.play-sheet.entry.table-options:has(.step-picker)[open] {
+  --pad:clamp(15px,4.7vmin,30px);
+  width:min(680px,94vw); grid-template-rows:minmax(0,1fr);
+}
+dialog.play-sheet.table-options:has(.step-picker) .mode-head {
+  position:absolute; left:10px; top:10px; z-index:2; padding:0;
+}
+dialog.play-sheet.table-options:has(.step-picker) .entry-panel { display:none; }
+dialog.play-sheet.table-options .step-picker {
+  --slide:10px; padding:10px var(--pad) var(--pad); overflow:auto;
+}
+dialog.table-options .step-picker.reverse { --slide:-10px; }
+dialog.table-options .step-picker h2 {
+  min-height:40px; display:grid; align-content:center; margin:0 72px clamp(12px,3dvh,20px);
+  color:#192f28; font-size:clamp(18px,4.6vmin,24px); font-weight:750;
+  line-height:1.3; text-wrap:balance; word-break:keep-all; text-align:center; outline:none;
+}
+dialog.play-sheet.table-options .step-picker .choice-group {
+  display:grid; grid-template-columns:repeat(var(--count),minmax(0,1fr)); gap:clamp(6px,1.45vmin,12px);
+}
+dialog.play-sheet.table-options .step-picker .choice-group .choice {
+  min-width:0; min-height:clamp(76px,26dvh,122px); padding:10px 4px; gap:8px;
+  background:#fffefa; color:#1b3c33; border:1.5px solid #d9d5c8; border-radius:16px;
+  box-shadow:0 3px #e3dfd2; font-size:clamp(16px,3.7vmin,20px); font-weight:700;
+  line-height:1.32; word-break:keep-all; text-wrap:balance; touch-action:manipulation;
+}
+dialog.play-sheet.table-options .step-picker .choice-group:has(.with-icon) .choice {
+  min-height:clamp(108px,33dvh,154px);
+}
+dialog.play-sheet.table-options .step-picker .choice .choice-text { font-size:clamp(14px,3.7vmin,18px); white-space:normal; }
+dialog.play-sheet.table-options .step-picker .choice-icon { max-width:96%; }
+dialog.play-sheet.table-options .step-picker .choice-icon svg { height:clamp(42px,15dvh,72px); max-width:100%; }
+dialog.play-sheet.table-options .step-picker .choice-group .choice[aria-pressed=true] {
+  background:#e7f5ed; border-color:#226751; box-shadow:0 3px #226751;
+}
+dialog.play-sheet.table-options .step-picker .choice-group .choice:is(:hover,:focus-visible) { border-color:#226751; }
+dialog.play-sheet.table-options .step-picker .choice-group .choice:active { translate:0 2px; box-shadow:none; }
+dialog.play-sheet.table-options .step-picker.many .choice-group {
+  grid-template-columns:repeat(10,minmax(0,1fr)); gap:clamp(4px,1.3vmin,9px);
+}
+dialog.play-sheet.table-options .step-picker.many .choice-group .choice {
+  min-height:clamp(36px,12dvh,52px); padding:3px; border-radius:10px; font-size:clamp(15px,4vmin,18px);
+}
+@media (max-width:540px) {
+  dialog.play-sheet.table-options .step-picker h2 { margin-inline:64px; }
+  dialog.play-sheet.table-options .step-picker .choice-group:has(:nth-child(4)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  dialog.play-sheet.table-options .step-picker .choice-group:has(:nth-child(5)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  dialog.play-sheet.table-options .step-picker.many .choice-group:has(:nth-child(5)) { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  dialog.play-sheet.table-options .step-picker .choice-group .choice { min-height:68px; }
+  dialog.play-sheet.table-options .step-picker .choice-group:has(.with-icon) .choice { min-height:112px; }
+  dialog.play-sheet.table-options .step-picker .choice-icon svg { height:48px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  dialog.table-options .step-picker > * { animation:question-in .2s cubic-bezier(.18,.76,.3,1) both; }
+  @keyframes question-in { from { opacity:0; transform:translateX(var(--slide)); } }
+}

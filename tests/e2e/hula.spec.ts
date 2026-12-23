@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { finishSteps, selectGame } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import * as R from "../../src/games/hula/rules";
 import { HULA, handX } from "../../src/games/hula/layout";
@@ -49,9 +49,7 @@ test("hula: against one computer, a turn by taps (draw, register, discard) and o
   await selectGame(page, "훌라");
   const dialog = page.locator("dialog.entry");
   await expect(dialog.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
-  await dialog.locator("#pg-set-rivals").selectOption("1");
-  await dialog.locator("#pg-variant").selectOption("3");
-  await page.locator(".game-stage button.primary").click();
+  await finishSteps(page, { "pg-variant": "3", "pg-set-rivals": "1" });
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);

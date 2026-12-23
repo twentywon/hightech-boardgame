@@ -2,7 +2,7 @@ import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
-import { selectGame } from "./library";
+import { finishSteps, selectGame } from "./library";
 
 const newDevice = deviceContexts();
 
@@ -25,7 +25,9 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, game: string, name: string) {
   await profile(page, name);
-  if (await selectGame(page, game, "net")) await page.locator("dialog.entry button.primary").click();
+  const hasSetup = await selectGame(page, game, "net");
+  if (game === "주사위 대륙 쟁탈전") await finishSteps(page);
+  else if (hasSetup) await page.locator("dialog.entry button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

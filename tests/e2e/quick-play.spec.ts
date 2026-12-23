@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { chooseSetup, leaveTable, openOptions, selectGame } from "./library";
+import { chooseSetup, leaveTable, openOptions, finishSteps, selectGame } from "./library";
 import { roomPin, server } from "./online-directory";
 
 test.setTimeout(120000);
@@ -65,9 +65,13 @@ test("setup retains AI choices, local seat counts and online match options", asy
   await chooseSetup(page, "세계마블", "local");
   await expect(settings.locator("#tour-human-field")).toBeHidden();
   await openOptions(page);
-  await settings.locator("#tour-human-field").getByRole("button", { name: "3명" }).click();
+  const seats = settings.locator('.step-picker[data-step="tour-humans"] .choice[data-value="3"]');
+  await seats.click();
+  await expect(settings.locator('.step-picker[data-step="tour-opponents"] .choice')).toHaveCount(2);
   await expect(settings.locator("#tour-humans")).toHaveValue("3");
   await page.screenshot({ path: info.outputPath("local-count.png"), animations: "disabled" });
+  await settings.locator("#setup-back").click();
+  await expect(seats).toHaveAttribute("aria-pressed", "true");
   expect(await selectGame(page, "오목", "local")).toBe(true);
   await expect(settings.locator(".rule-option, #ai-color")).toHaveCount(0);
   await expect(settings.locator("button.primary")).toBeVisible();
@@ -131,8 +135,9 @@ for (const name of ["2048", "프리셀"]) {
 
 test("table help shows the new janggi draws without points and two passes end the game", async ({ page }, info) => {
   expect(await selectGame(page, "장기", "local")).toBe(true);
-  await expect(page.locator("#jg-rival")).toBeVisible();
-  await page.locator("#jg-start").click();
+  await page.locator('.step-picker[data-step="jg-formation"] .choice').first().click();
+  await expect(page.locator(".step-picker")).toHaveAttribute("data-step", "jg-formation-2");
+  await finishSteps(page);
   await expect(page.locator("#board canvas")).toHaveAttribute("data-ready", "true", { timeout: 45000 });
   const players = page.locator(".janggi-game .player");
   await expect(players).toHaveCount(2);
@@ -162,7 +167,8 @@ for (const [name, hud] of [["두더지 잡기", ""], ["배드민턴", "aside.gam
   test(`table help pauses ${name} directly and keeps the controls clear`, async ({ page }, info) => {
     expect(await selectGame(page, name)).toBe(true);
     if (name === "두더지 잡기") await expect(page.locator(".stage-card")).toHaveCount(3);
-    await page.locator("dialog.entry button.primary").click();
+    if (name === "땅따먹기") await finishSteps(page);
+    else await page.locator("dialog.entry button.primary").click();
     const board = page.locator("#board");
     await expect(board.locator("canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 60000 });
     if (hud) {
@@ -202,4 +208,25 @@ test("table help preserves the water puzzle's stage picker and its instructions"
   await page.keyboard.press("Escape");
   await expect(guide).toHaveCount(0);
   await leaveTable(page);
+});
+
+test("the final online choice opens the room once, including branches that have no more questions", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await server.attach(page);
+  const lobby = page.locator("dialog.net-lobby[open]");
+  for (const [game, answers] of [
+    ["님 게임", { "pg-variant": "31" }],
+    ["주사위 대륙 쟁탈전", { "cq-mode": "turns" }],
+    ["다빈치 코드", { "pg-set-jokers": "false", "pg-set-helper": "true" }],
+  ] as const) {
+    await selectGame(page, game, "net");
+    await expect(lobby).toHaveCount(0);
+    await finishSteps(page, answers);
+    await roomPin(page);
+    await expect(lobby).toHaveCount(1);
+    await expect(lobby.locator("h2")).toContainText(game);
+    await expect(page.locator("dialog.entry, #board")).toHaveCount(0);
+    await lobby.locator("#net-cancel").click();
+    await expect(page.locator("main.library")).toBeVisible();
+  }
 });

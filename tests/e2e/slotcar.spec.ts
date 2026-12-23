@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fastClock, selectGame } from "./library";
+import { fastClock, finishSteps, selectGame } from "./library";
 
 const canvas = (page: Page) => page.locator("#board canvas");
 /** How far each car has come, along the track (laps and the way into this one). */
@@ -10,12 +10,12 @@ async function sit(page: Page, choose: { mode?: "ai" | "local"; course?: string;
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "슬롯 카", choose.mode);
-  const dialog = page.locator("dialog[open]");
-  if (choose.course) await dialog.locator("#pg-variant").selectOption(choose.course);
-  if (choose.laps) await dialog.locator("#pg-set-laps").selectOption(String(choose.laps));
-  if (choose.computers) await dialog.locator("#pg-set-computers").selectOption(String(choose.computers));
-  if (choose.people) await dialog.locator("#pg-set-people").selectOption(String(choose.people));
-  await page.locator(".game-stage button.primary").click();
+  const choices: Record<string, string> = {};
+  if (choose.course) choices["pg-variant"] = choose.course;
+  if (choose.laps) choices["pg-set-laps"] = String(choose.laps);
+  if (choose.computers) choices["pg-set-computers"] = String(choose.computers);
+  if (choose.people) choices["pg-set-people"] = String(choose.people);
+  await finishSteps(page, choices);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   return errors;
 }

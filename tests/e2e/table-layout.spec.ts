@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import { chooseSetup, leaveTable, openOptions, leaveSetup } from "./library";
+import { chooseSetup, leaveTable, openOptions, leaveSetup, finishSteps } from "./library";
 
 test.setTimeout(150000);
 const shot = (page: Page, info: TestInfo, name: string) =>
@@ -112,7 +112,8 @@ for (const [id, name] of [["arrows", "테트리스"], ["claw", "인형뽑기"], 
     const d = await settings(page, name);
     await shot(page, info, id + "-setup");
     await openOptions(page);
-    await d.locator(id === "soccer" ? "#so-start" : "#pg-start").click();
+    if (id === "soccer") await finishSteps(page);
+    else await d.locator("#pg-start").click();
     await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 60000 });
     await inset(page.locator("#pg-pause"), "left", "top");
     await shot(page, info, id);

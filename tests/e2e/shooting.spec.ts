@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { finishSteps, selectGame } from "./library";
 import { RIGS, type Mode } from "../../src/games/shooting/layout";
 
 /** Fixes the world's seed (and so where targets light, clays fly and animals come out) and the sights' wander. */
@@ -20,8 +20,7 @@ const score = async (page: Page) => Number((await data(page)).score ?? 0);
 async function enter(page: Page, mode: Mode) {
   await page.goto("/");
   await selectGame(page, "사격");
-  await page.locator("#pg-variant").selectOption(mode);
-  await page.locator(".game-stage button.primary").click();
+  await finishSteps(page, { "pg-variant": mode });
   await expect(page.locator("#board canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   await expect(page.locator("#board canvas")).toHaveAttribute("data-mode", mode);
 }

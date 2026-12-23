@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { tableAction, selectGame, chooseSetup, openOptions } from "./library";
+import { tableAction, finishSteps, selectGame, chooseSetup, openOptions } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { iceSubject, nimShift, nimSubject, ringRim, scoopTop } from "../../src/games/nim/layout";
 
@@ -48,8 +48,7 @@ async function enter(page: Page, mode: "ai" | "local" = "ai") {
   await openOptions(page);
   return errors;
 }
-async function sitDown(page: Page) {
-  await page.locator(".game-stage button.primary").click();
+async function expectReady(page: Page) {
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
@@ -64,22 +63,12 @@ test("nim: numbers set in the entry window, then a game won against the computer
     most = dialog.locator("#pg-set-most");
   await expect(rings).toHaveValue("21");
   await expect(most).toHaveValue("3");
-  // A number typed past its bounds is brought within them; − and + step one at a time.
-  await rings.fill("99");
-  await rings.blur();
-  await expect(rings).toHaveValue("50");
-  await expect(dialog.getByRole("button", { name: "고리 수 늘리기" })).toBeDisabled();
-  await rings.fill("12");
-  await rings.blur();
-  for (let k = 0; k < 2; k++) await dialog.getByRole("button", { name: "고리 수 줄이기" }).click();
-  await expect(rings).toHaveValue("10");
-  await dialog.getByRole("button", { name: "한 번에 가져갈 수 있는 최대 개수 줄이기" }).click();
-  await expect(most).toHaveValue("2");
-  await expect(dialog.getByRole("button", { name: "한 번에 가져갈 수 있는 최대 개수 줄이기" })).toBeDisabled();
-  // The last ring wins here: with ten and two at a time, the first to move wins by leaving nine.
-  await dialog.getByLabel("마지막을 가져가면 진다").uncheck();
-  await dialog.locator(".choice[data-label='나']").click();
-  await sitDown(page);
+  // With ten rings and two at a time, the first to move wins by leaving nine.
+  await dialog.locator('.step-picker[data-step="pg-variant"] .choice[data-value="nim"]').click();
+  await expect(dialog.locator(".step-picker")).toHaveAttribute("data-step", "pg-set-rings");
+  await expect(dialog.getByRole("button", { name: /^(다음|시작)$/ })).toHaveCount(0);
+  await finishSteps(page, { "pg-set-rings": "10", "pg-set-most": "2", "pg-set-misere": "false", "pg-set-first": "me" });
+  await expectReady(page);
   await expect(canvas(page)).toHaveAttribute("data-total", "10");
   await expect(page.locator("#turn")).toContainText("1~2개");
   // Three at once are refused, and the screen says why.
@@ -113,7 +102,18 @@ test("nim: numbers set in the entry window, then a game won against the computer
   // 새 게임 offers the numbers as they were set; 아이스크림 31 has its own.
   await tableAction(page, "restart");
   const again = page.locator("dialog.setup-dialog[open]");
-  await expect(again.locator("#pg-set-rings")).toHaveValue("10");
+  // The restart dialog still has steppers and direct input. Check clamping and the +/- bounds there.
+  const againRings = again.locator("#pg-set-rings");
+  await expect(againRings).toHaveValue("10");
+  await expect(again.locator("#pg-set-most")).toHaveValue("2");
+  await expect(again.getByLabel("마지막을 가져가면 진다")).not.toBeChecked();
+  await againRings.fill("99");
+  await againRings.blur();
+  await expect(againRings).toHaveValue("50");
+  await expect(again.getByRole("button", { name: "고리 수 늘리기" })).toBeDisabled();
+  await again.getByRole("button", { name: "고리 수 줄이기" }).click();
+  await expect(againRings).toHaveValue("49");
+  await expect(again.getByRole("button", { name: "한 번에 가져갈 수 있는 최대 개수 줄이기" })).toBeDisabled();
   await again.locator(".choice[data-value='31']").click();
   await expect(again.locator(".pg-number").first()).toBeHidden();
   await expect(again.getByLabel("마지막을 가져가면 진다")).toBeHidden();
@@ -125,10 +125,9 @@ test("아이스크림 31: two at one screen eat by taps on the scoops until one 
   const mobile = info.project.name === "mobile",
     errors = await enter(page, "local"),
     dialog = page.locator("dialog.entry");
-  await dialog.locator(".choice[data-value='31']").click();
-  await expect(dialog.locator(".pg-number").first()).toBeHidden();
-  await expect(dialog.getByLabel("마지막을 가져가면 진다")).toBeHidden();
-  await sitDown(page);
+  // Fixed rules and no AI first-player question. The variant alone starts play.
+  await dialog.locator('.step-picker[data-step="pg-variant"] .choice[data-value="31"]').click();
+  await expectReady(page);
   await expect(canvas(page)).toHaveAttribute("data-total", "31");
   // Four at once are refused.
   await tapScoop(page, 3, mobile);
@@ -162,7 +161,8 @@ test("nim: a point game without numbers of its own (tic-tac-toe) is set up and p
   await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await dialog.locator(".choice[data-value='misere']").click();
   await expect(dialog.locator("#pg-variant")).toHaveValue("misere");
-  await sitDown(page);
+  await page.locator(".game-stage button.primary").click();
+  await expectReady(page);
   await expect(page.locator("#turn")).toContainText("세 줄을 만들면 집니다");
   // The keyboard lays a mark in the middle; the computer answers.
   await canvas(page).focus();

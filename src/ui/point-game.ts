@@ -422,7 +422,12 @@ export function mountPointGame<S>(root: HTMLElement, nav: Navigation, config: Po
       r.checked = r.value === preferences.mode;
       r.onchange = remember;
     });
-    if (document.getElementById("pg-variant")) $("pg-variant").onchange = remember;
+    if (document.getElementById("pg-variant")) {
+      const variant = $("pg-variant");
+      variant.onchange = remember;
+      // Even if the remembered variant hides its extra settings, another may reveal them.
+      variant.toggleAttribute("data-dependent-variant", !!config.settings?.some(setting => setting.fixed?.length));
+    }
     // Each board a variant lays is shown on its choice (the settings window's buttons take `data-icon`).
     if (config.variantArt)
       for (const option of host.querySelectorAll<HTMLOptionElement>("#pg-variant option")) {

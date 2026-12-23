@@ -1,10 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
-import { tableAction, chooseSetup, openOptions, fastClock, selectGame, leaveTable } from "./library";
+import { tableAction, chooseSetup, openOptions, fastClock, selectGame, leaveTable, finishSteps } from "./library";
 
 const canvas = (page: Page) => page.locator("#board canvas");
 const dialog = (page: Page) => page.locator("dialog[open]");
-const camp = (page: Page, which: 0 | 1) => dialog(page).locator(`.so-camp.t${which} .so-row`).allInnerTexts();
 const choose = (page: Page, select: string, value: string) => dialog(page).locator(`#${select} + .choice-group .choice[data-value="${value}"]`).click();
+const step = (page: Page, id: string) => dialog(page).locator(`.step-picker[data-step="${id}"] .choice`);
 /** Each player's place on the pitch (x, y), as the canvas tells it. */
 async function men(page: Page) {
   return ((await canvas(page).getAttribute("data-men")) ?? "").split(";").map((p) => p.split(",").map(Number));
@@ -33,18 +33,16 @@ for (const [title, mode, cap] of [["평면축구", "flat", 3], ["중력축구", 
   test(`soccer split: ${mode} has its own teams, goals and controls`, async ({ page, isMobile }, info) => {
     test.setTimeout(90000);
     const errors = await enter(page,"ai",title);
-    await expect(dialog(page).locator(".so-camp-head")).toHaveText([/레드/, /블루/]);
+    await expect(step(page, "so-team")).toHaveText(["레드", "블루"]);
+    await expect(dialog(page).locator("#so-start, .so-room").filter({visible: true})).toHaveCount(0);
     await expect(dialog(page)).not.toContainText(/관전|시간 제한|무제한/);
     await expect(dialog(page).locator("#so-mode,#so-minutes,.so-camp.wait")).toHaveCount(0);
-    await expect(dialog(page).locator(".so-camp.t0 .so-camp-head")).toContainText(`1/${cap}`);
-    await expect(dialog(page).locator("#so-goals + .choice-group button")).toHaveText(["3골","5골","7골"]);
-    expect(await camp(page,0)).toEqual(["나"]);
-    expect(await camp(page,1)).toEqual(["컴퓨터"]);
-    await dialog(page).locator(".so-camp.t0 .so-add").first().click();
-    expect(await camp(page,0)).toEqual(["나", "컴퓨터"]);
-    await dialog(page).locator(".so-camp.t0 .so-x").click();
-    await choose(page, "so-goals", "5");
-    await expect(dialog(page).locator("#so-goals")).toHaveValue("5");
+    await step(page, "so-team").first().click();
+    await expect(step(page, "so-red")).toHaveCount(cap);
+    await step(page, "so-red").first().click();
+    await expect(step(page, "so-blue")).toHaveCount(cap);
+    await step(page, "so-blue").last().click();
+    await expect(step(page, "so-goals")).toHaveText(["3골","5골","7골"]);
     const normal = page.viewportSize()!;
     const compact = isMobile ? {width:640,height:320} : {width:1280,height:720};
     for (const [size, suffix] of [[compact,"-compact"],[normal,"-setup"]] as const) {
@@ -53,22 +51,22 @@ for (const [title, mode, cap] of [["평면축구", "flat", 3], ["중력축구", 
       await page.screenshot({path:info.outputPath(mode+suffix+".png"),animations:"disabled"});
       if (size.height >= 900) {
         const bounds = (await dialog(page).boundingBox())!;
-        expect.soft(bounds.width).toBeGreaterThan(600);
         expect.soft(bounds.height).toBeLessThan(size.height - 40);
       }
       const overflow = await dialog(page).evaluate(d =>
-        [d, ...d.querySelectorAll(".setup-host,.entry-panel,.so-settings,.so-room")].map(e =>
+        [d, ...d.querySelectorAll(".step-picker")].map(e =>
           [e.className, e.scrollHeight-e.clientHeight, e.scrollWidth-e.clientWidth]).filter(([, y, x]) => +y>1 || +x>1)
       );
       expect.soft(overflow, `${title} ${size.width}×${size.height}`).toEqual([]);
-      for (const selector of ["#so-start","#setup-back",".so-camp-head",".so-add","#so-goals + .choice-group .choice:last-child"])
+      for (const selector of ["#setup-back",".step-picker .choice:last-child"])
         await expect.soft(dialog(page).locator(selector).last()).toBeInViewport({ratio:.98});
     }
-    await dialog(page).locator("#so-start").click();
+    await step(page, "so-goals").nth(1).click();
     await expect(canvas(page)).toHaveAttribute("data-ready","true",{timeout:45000});
     await expect(page.locator(".table-reveal")).toHaveCount(0);
     await expect(canvas(page)).toHaveAttribute("data-mode",mode);
     await expect(canvas(page)).toHaveAttribute("data-mine","0");
+    expect(await men(page)).toHaveLength(1 + cap);
     await expect(page.locator(".so-board")).toContainText("레드");
     await page.screenshot({path:info.outputPath(mode+"-game.png"),animations:"disabled"});
     if (isMobile) {
@@ -88,8 +86,7 @@ test("soccer: against the computer, a match to three goals ends with the result"
   test.setTimeout(240000);
   await fastClock(page);
   const errors = await enter(page, "ai", "평면축구", "hard");
-  await choose(page, "so-goals", "3");
-  await dialog(page).locator("#so-start").click();
+  await finishSteps(page, { "so-goals": "3" });
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   await expect(canvas(page)).toHaveAttribute("data-mode", "flat");
   await expect(page.locator(".so-note")).toContainText("킥오프");
@@ -105,9 +102,7 @@ test("soccer: two people at one keyboard, W A S D for me and the arrows for 2P, 
   test.skip(info.project.name === "mobile", "A phone has one person a device.");
   test.setTimeout(180000);
   const errors = await enter(page, "local");
-  expect(await camp(page, 1)).toEqual(["2P"]);
-  await expect(dialog(page).locator("#so-keys")).toContainText("2P: 방향키");
-  await dialog(page).locator("#so-start").click();
+  await finishSteps(page);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   await expect(canvas(page)).toHaveAttribute("data-mine", "0");
   await expect(canvas(page)).toHaveAttribute("data-second", "1");
@@ -127,7 +122,7 @@ test("soccer: two people at one keyboard, W A S D for me and the arrows for 2P, 
   await page.locator("#resume").click();
   await tableAction(page, "back");
   await selectGame(page, "중력축구", "local");
-  await dialog(page).locator("#so-start").click();
+  await finishSteps(page);
   await expect(canvas(page)).toHaveAttribute("data-mode", "gravity", { timeout: 60000 });
   await expect(canvas(page)).toHaveAttribute("data-second", "1");
   const ground = await men(page);
@@ -137,5 +132,20 @@ test("soccer: two people at one keyboard, W A S D for me and the arrows for 2P, 
   await page.keyboard.down("KeyD");
   await expect.poll(async () => (await men(page))[0][0], { timeout: 20000 }).toBeGreaterThan(ground[0][0] + 0.5);
   await page.keyboard.up("KeyD");
+  expect(errors).toEqual([]);
+});
+
+test("soccer: two local players can join blue together without an extra team size question", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "A phone has one person a device.");
+  test.setTimeout(90000);
+  const errors = await enter(page, "local", "중력축구");
+  await step(page, "so-team").last().click();
+  await step(page, "so-team-2").last().click();
+  await step(page, "so-red").first().click();
+  // Both blue slots are occupied. The goal limit is the last choice.
+  await step(page, "so-goals").last().click();
+  await expect(canvas(page)).toHaveAttribute("data-names", "컴퓨터,나,2P", {timeout: 60000});
+  await expect(canvas(page)).toHaveAttribute("data-mine", "1");
+  await expect(canvas(page)).toHaveAttribute("data-second", "2");
   expect(errors).toEqual([]);
 });

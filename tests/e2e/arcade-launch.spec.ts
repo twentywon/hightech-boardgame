@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { worldMap } from "../../src/games/conquest/world";
-import { chooseSetup, openOptions } from "./library";
+import { finishSteps, chooseSetup, openOptions } from "./library";
 
 const wait = { timeout: 90000 };
 for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주사위 대륙 쟁탈전"]) {
@@ -44,7 +44,8 @@ for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주
       for (const delta of geometry) expect(Math.abs(delta)).toBeLessThanOrEqual(1);
     }
     if (game === "두더지 잡기") await press(dialog.locator(".stage-card").nth(1));
-    await press(page.locator("dialog.entry[open] button.primary"));
+    if (game === "주사위 대륙 쟁탈전") await finishSteps(page);
+    else await press(page.locator("dialog.entry[open] button.primary"));
 
     await expect(canvas).toHaveAttribute("data-ready", "true", wait);
     await rest();

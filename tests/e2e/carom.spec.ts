@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { finishSteps, selectGame } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { ORBIT, R, caromSubject } from "../../src/games/carom/layout";
 import { AIM_LENGTH } from "../../src/games/carom/aim";
@@ -42,8 +42,10 @@ async function sit(page: Page, variant: "four" | "three") {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "당구", "local");
-  await page.locator("#pg-variant").selectOption(variant);
-  await page.locator(".game-stage button.primary").click();
+  await page.locator(`.step-picker[data-step="pg-variant"] .choice[data-value="${variant}"]`).click();
+  const target = variant === "four" ? "pg-set-target4" : "pg-set-target3";
+  await expect(page.locator(".step-picker")).toHaveAttribute("data-step", target);
+  await finishSteps(page, { [target]: "10" });
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(canvas(page)).toHaveAttribute("data-kind", variant);
   await settled(page);

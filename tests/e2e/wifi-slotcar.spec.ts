@@ -2,7 +2,7 @@ import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
-import { selectGame, leaveTable } from "./library";
+import { finishSteps, selectGame, leaveTable } from "./library";
 
 const newDevice = deviceContexts();
 
@@ -26,10 +26,7 @@ async function device(browser: Browser, info: TestInfo) {
 async function lobby(page: Page, name: string, course: string, laps: number) {
   await profile(page, name);
   await selectGame(page, "슬롯 카", "net");
-  const dialog = page.locator("dialog[open]");
-  await dialog.locator(`#pg-variant + .choice-group [data-value="${course}"]`).click();
-  await dialog.locator(`#pg-set-laps + .choice-group [data-value="${laps}"]`).click();
-  await page.locator(".game-stage button.primary").click();
+  await finishSteps(page, { "pg-variant": course, "pg-set-laps": String(laps) });
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

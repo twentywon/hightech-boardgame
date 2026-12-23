@@ -1,6 +1,6 @@
 import { profile } from "./online-directory";
 import { test, expect } from "@playwright/test";
-import { selectGame } from "./library";
+import { finishSteps, selectGame } from "./library";
 import { loadShuffles } from "./shuffles";
 
 const die = (...faces: number[]) => faces.map((f) => (f - 0.5) / 6);
@@ -16,9 +16,7 @@ test("world tour: on 우주여행 the spaces ahead light up on the board and the
   await page.goto("/");
   await profile(page, "철수");
   await selectGame(page, "세계마블", "local");
-  await page.locator("#tour-humans").selectOption("2");
-  await page.locator("#tour-opponents").selectOption("0");
-  await page.locator("#tour-start").click();
+  await finishSteps(page, { "tour-humans": "2", "tour-opponents": "0" });
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   const settled = () => expect(page.locator("#board")).toHaveAttribute("data-animating", "false", { timeout: 30000 });

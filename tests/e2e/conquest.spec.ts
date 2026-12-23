@@ -1,6 +1,6 @@
 import { profile } from "./online-directory";
 import { test, expect, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { finishSteps, selectGame } from "./library";
 
 const board = (page: Page) => page.locator("#board");
 const settled = (page: Page) => expect(board(page)).toHaveAttribute("data-animating", "false", { timeout: 60000 });
@@ -29,8 +29,8 @@ async function myClaim(page: Page) {
   await settled(page);
 }
 /** Starts the game the entry window shows, once it has drawn its table. */
-async function begin(page: Page) {
-  await page.locator(".game-stage button.primary").click();
+async function begin(page: Page, choices: Record<string, string> = {}) {
+  await finishSteps(page, choices);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   await settled(page);
@@ -143,9 +143,17 @@ test("continent conquest: a secret mission on the world map after automatic plac
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "주사위 대륙 쟁탈전");
-  const dialog = page.locator("dialog.entry");
-  await dialog.locator("#cq-mode").selectOption("missions", { force: true });
-  await begin(page);
+  // Only the turns victory condition adds a rounds question. Going back and picking missions skips it.
+  const step = page.locator(".step-picker");
+  await page.locator('.step-picker[data-step="cq-opponents"] [data-value="2"]').click();
+  await page.locator('.step-picker[data-step="cq-move"] [data-value="adjacent"]').click();
+  await page.locator('.step-picker[data-step="cq-mode"] [data-value="turns"]').click();
+  await expect(step).toHaveAttribute("data-step", "cq-rounds");
+  await expect(step.locator(".choice")).toHaveCount(3);
+  await page.locator("#setup-back").click();
+  await expect(step).toHaveAttribute("data-step", "cq-mode");
+  await expect(step.locator('[data-value="turns"]')).toHaveAttribute("aria-pressed", "true");
+  await begin(page, { "cq-mode": "missions" });
   await myClaim(page);
   await page.locator("#cq-auto").click();
   await expect(board(page)).toHaveAttribute("data-phase", "reinforce", { timeout: 180000 });

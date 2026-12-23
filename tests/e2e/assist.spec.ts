@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { leaveTable, selectGame } from "./library";
+import { finishSteps, leaveTable, selectGame } from "./library";
 import { chooseStone } from "./table-start";
 
 const count = (page: Page) => page.locator("#move-count");
@@ -232,7 +232,7 @@ test("local chess and janggi turn to the player to move; gomoku and reversi stay
   // Janggi: after Cho's move the board faces Han.
   await leaveTable(page);
   await selectGame(page, "장기", "local");
-  await page.getByRole("button", { name: /시작/ }).click();
+  await finishSteps(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(board).toHaveAttribute("data-facing", "cho");
   await page.locator("canvas").focus();

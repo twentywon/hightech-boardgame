@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf8f0">
+<title>업데이트 · World Table Games</title>
+<style>
+  body { min-height:100dvh; display:grid; place-items:center; margin:0; background:#fbf8f0; color:#192f28; font:16px/1.6 system-ui,sans-serif; text-align:center; word-break:keep-all }
+  main { padding:24px; max-width:430px } img { border-radius:18px } h1 { font-size:23px }
+  a { display:inline-block; padding:12px 24px; border-radius:36px; background:#185343; color:white; text-decoration:none }
+</style>
+<main>
+  <img src="./icon-192.png" width="76" height="76" alt="">
+  <h1>World Table Games</h1>
+  <p role="status">최신 버전을 확인하고 있습니다.</p>
+  <a href="./">게임 열기</a>
+</main>
+<script type="module">
+  const status = document.querySelector("p");
+  try {
+    const registration = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+    if (!registration.installing) await registration.update();
+    const worker = registration.installing || registration.waiting || registration.active;
+    if (!worker) throw Error();
+    status.textContent = "게임을 준비하고 있습니다. 이 화면을 잠시 열어 두세요.";
+    await new Promise((resolve, reject) => {
+      const check = () => {
+        if (worker.state === "activated") resolve();
+        if (worker.state === "redundant") reject();
+      };
+      worker.addEventListener("statechange", check);
+      check();
+    });
+    location.replace("./");
+  } catch {
+    status.textContent = "업데이트를 완료하지 못했습니다. 인터넷 연결과 저장 공간을 확인한 뒤 다시 시도해 주세요.";
+    const retry = document.querySelector("a");
+    retry.href = "./update.html";
+    retry.textContent = "다시 시도";
+  }
+</script>
+</html>

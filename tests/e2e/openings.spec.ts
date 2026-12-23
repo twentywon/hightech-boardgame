@@ -152,6 +152,10 @@ test("classic boards show their own scene before table options, including local 
       await expect(entry).toBeVisible();
       await expect(entry.locator(".mode-choices")).toBeHidden();
       await expect(page.locator("#board, main.library")).toHaveCount(0);
+      if (kind === "janggi") {
+        await expect(entry.locator(".step-picker")).toHaveAttribute("data-step", "jg-color");
+        await expect(entry.getByRole("button", { name: /^(시작|다음)$/ })).toHaveCount(0);
+      }
       await leaveSetup(page);
     } else await leaveTable(page);
     await expect(page.locator("main.library")).toBeVisible();

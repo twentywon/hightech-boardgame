@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { finishSteps, selectGame } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import * as R from "../../src/games/numbercode/rules";
 import { codeSubject, poolAt, standAt } from "../../src/games/numbercode/layout";
@@ -64,8 +64,7 @@ test("number code: against one computer with the tiles fixed, a right guess and 
   await expect(dialog.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
   await expect(dialog.locator("#pg-set-rivals")).toHaveValue("1");
   await expect(dialog.getByLabel("추리 도우미")).not.toBeChecked();
-  await dialog.getByLabel("조커 넣기").uncheck();
-  await page.locator(".game-stage button.primary").click();
+  await finishSteps(page, { "pg-set-jokers": "false" });
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);

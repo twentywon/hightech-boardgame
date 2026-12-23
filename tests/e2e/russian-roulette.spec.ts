@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fastClock, selectGame } from "./library";
+import { fastClock, finishSteps, selectGame } from "./library";
 
 /*
  * 러시안 룰렛 (the user asked): a toy cap revolver passed round a party table, me against one to three computers. The
@@ -13,13 +13,12 @@ const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#mov
 const tool = (page: Page, label: string) => page.locator(".board-area .pg-tools").getByRole("button", { name: label });
 const data = (page: Page, key: string) => canvas(page).getAttribute(`data-${key}`);
 
-async function sit(page: Page, set?: (page: Page) => Promise<void>) {
+async function sit(page: Page, choices: Record<string, string> = {}) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "러시안 룰렛");
-  if (set) await set(page);
-  await page.locator(".game-stage button.primary").click();
+  await finishSteps(page, choices);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   return errors;
 }
@@ -108,10 +107,7 @@ test("russian roulette: held down, the toy's trigger comes back and goes off; le
 
 test("russian roulette: one computer across, no spins; played to the end, the last one left wins @alone", async ({ page }) => {
   await fastClock(page);
-  const errors = await sit(page, async (p) => {
-    await p.locator("#pg-set-rivals").selectOption("1");
-    await p.locator("#pg-set-spins").fill("0");
-  });
+  const errors = await sit(page, { "pg-set-rivals": "1", "pg-set-spins": "0" });
   await expect(canvas(page)).toHaveAttribute("data-out", "0101");
   await expect(canvas(page)).toHaveAttribute("data-spins", "0,0,0,0");
   await expect(tool(page, "그냥 당기기")).toBeVisible();

@@ -51,17 +51,25 @@ test("world marble separates AI and local seats, caps four and keeps room settin
   await capture(page, info, "marble-ai");
   await selectGame(page, "세계마블", "local");
   await expect(people).toHaveValue("2");
-  await expect(ai.locator("option")).toHaveText(["0명", "1명", "2명"]);
-  await ai.selectOption("2");
-  await people.selectOption("4");
-  await expect(ai).toHaveValue("0");
   await expect(page.locator("#tour-difficulty-field")).toBeHidden();
-  await people.selectOption("3");
-  await expect(ai).toHaveValue("1");
+  const humans = page.locator('.step-picker[data-step="tour-humans"] .choice');
+  const bots = page.locator('.step-picker[data-step="tour-opponents"] .choice');
+  await expect(humans).toHaveText(["2명", "3명", "4명"]);
+  await humans.first().click();
+  await expect(bots).toHaveText(["0명", "1명", "2명"]);
+  await page.locator("#setup-back").click();
+  // Four players fill the table, so there is no AI count left to choose.
+  await humans.last().click();
+  await ready(page);
+  await expect(page.locator("#tour-players li")).toHaveCount(4);
+  await expect(page.locator("#tour-players")).not.toContainText("컴퓨터");
+  await selectGame(page, "세계마블", "local");
+  await humans.nth(1).click();
+  await expect(bots).toHaveText(["0명", "1명"]);
   await expect(people).toHaveValue("3");
-  await expect(start(page)).toBeVisible();
+  await expect(start(page)).toHaveCount(0);
   await capture(page, info, "marble-local");
-  await start(page).click();
+  await bots.last().click();
   await ready(page);
   await expect(page.locator("#tour-players li")).toHaveCount(4);
   await expect(page.locator("#tour-players")).toContainText("플레이어 3");
@@ -149,7 +157,10 @@ test("first settings use AI and one start label, including stage pickers", async
     await expect(start(page)).toBeInViewport({ ratio: .98 });
     await expect(dialog.locator(".stage-card:visible, .pg-number:visible, .so-camps:visible")).toHaveCount(0);
     await openOptions(page);
-    await expect(start(page)).toBeInViewport({ ratio: .98 });
+    if (["장기", "주사위 대륙 쟁탈전", "평면축구"].includes(name)) {
+      await expect(dialog.locator(".step-picker .choice").first()).toBeInViewport({ ratio: .98 });
+      await expect(dialog.getByRole("button", { name: /^(시작|다음)$/ })).toHaveCount(0);
+    } else await expect(start(page)).toBeInViewport({ ratio: .98 });
     await expect(dialog).not.toContainText(/선택한 설정은|상차림은|꺼면 열린|끄면 열린|전적 ·|혼자 하기/);
     if (name === "요트 다이스") await expect(dialog.locator(".mode-select label")).toHaveText(["AI 대전", "로컬 멀티", "온라인 방 만들기"]);
     if (["장기","오목","요트 다이스","주사위 대륙 쟁탈전"].includes(name)) await capture(page, info, name);

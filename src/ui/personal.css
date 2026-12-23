@@ -251,3 +251,12 @@ dialog.personal-sheet:is([data-page=settings],[data-page=medals],[data-page=reco
   .medal-grid svg { width:36px; }
   .play-list :is(td,th) { padding-inline:2px; font-size:13px; }
 }
+.web-app-info .update-row { display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; }
+.web-app-info .update-row small { font-variant-numeric:tabular-nums; color:#56685e; }
+.web-app-info #web-update { border-radius:24px; padding:8px 16px; min-height:40px; color:var(--pine); border:1px solid currentColor; font-size:15px; }
+.web-app-info #update-status:empty { display:none; }
+@media (max-height:480px) {
+  .web-app-info { padding:0; gap:5px; }
+  .web-app-info img { display:none; }
+  .web-app-info p { line-height:1.35; }
+}

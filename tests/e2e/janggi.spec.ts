@@ -1,6 +1,6 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { chooseSetup, openOptions, leaveTable, tableAction, selectGame } from "./library";
+import { chooseSetup, openOptions, leaveTable, tableAction, finishSteps, selectGame } from "./library";
 import { FOV, OVERHEAD, SUBJECTS, TILT, cameraDistance } from "../../src/engine/camera";
 import { toWorld } from "../../src/games/janggi/view";
 import { sq } from "../janggi-fixtures";
@@ -64,16 +64,19 @@ test("janggi opens inline; pointer and keyboard moves, pass, undo, views and res
   await expect(page.getByLabel("AI 난이도")).toBeHidden();
   await expect(page.getByLabel("초(1P) 상차림")).toBeHidden();
   await openOptions(page);
-  await expect(page.getByRole("region", { name: "장기 대국 설정" })).toBeVisible();
-  // Two local players each choose their own formation.
-  await expect(page.getByLabel("초(1P) 상차림")).toHaveValue("NENE");
-  await expect(page.getByLabel("한(2P) 상차림")).toHaveValue("NENE");
-  await page.getByLabel("초(1P) 상차림").selectOption("ENEN");
-  await page.getByLabel("한(2P) 상차림").selectOption("NEEN");
+  // Two local players choose their own formations in order. The second choice starts play.
+  const picker = page.locator(".step-picker");
+  await expect(picker).toHaveAttribute("data-step", "jg-formation");
+  await expect(picker.locator('[data-value="NENE"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, /^(다음|시작)$/)).toHaveCount(0);
+  await picker.locator('[data-value="ENEN"]').click();
+  await expect(picker).toHaveAttribute("data-step", "jg-formation-2");
+  await expect(picker.locator('[data-value="NENE"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#jg-formation")).toHaveValue("ENEN");
   await expect(page.locator("canvas")).toHaveCount(0);
   expect(page.url()).toBe(url);
   await page.screenshot({ path: `test-results/${info.project.name}-janggi-setup.png`, fullPage: true });
-  await button(page, /시작/).click();
+  await picker.locator('[data-value="NEEN"]').click();
   await ready(page);
   await expect(count(page)).toHaveText("0수");
   await expect(turn(page)).toContainText("초의 차례");
@@ -137,8 +140,12 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   await expect(page.getByLabel("내 상차림")).toBeHidden();
   await openOptions(page);
   await expect(page.getByLabel("한(2P) 상차림")).toBeHidden();
-  await page.getByLabel("내 상차림").selectOption("ENEN");
-  await button(page, /시작/).click();
+  const picker = page.locator(".step-picker");
+  await expect(picker).toHaveAttribute("data-step", "jg-color");
+  await picker.locator('[data-value="black"]').click();
+  await expect(picker).toHaveAttribute("data-step", "jg-formation");
+  await expect(button(page, /^(다음|시작)$/)).toHaveCount(0);
+  await picker.locator('[data-value="ENEN"]').click();
   await ready(page);
   await expect(page.locator(".player").nth(1)).toContainText("컴퓨터 · 쉬움");
   // Follow the hint: it proposes a move as a selection that I confirm.
@@ -161,9 +168,11 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   await chooseSetup(page, "장기");
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await openOptions(page);
-  await expect(page.getByLabel("내 상차림")).toHaveValue("ENEN");
-  await page.getByLabel("내 진영").selectOption("white");
-  await button(page, /시작/).click();
+  await expect(picker).toHaveAttribute("data-step", "jg-color");
+  await picker.locator('[data-value="white"]').click();
+  await expect(picker).toHaveAttribute("data-step", "jg-formation");
+  await expect(picker.locator('[data-value="ENEN"]')).toHaveAttribute("aria-pressed", "true");
+  await finishSteps(page);
   await ready(page);
   await expect(page.locator("#board")).toHaveAttribute("data-facing", "han");
   await expect(count(page)).toHaveText("1수", { timeout: 30000 });
@@ -183,7 +192,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
 test("the janggi board fits every screen shape", async ({ page }, info) => {
   await page.goto("/");
   await selectGame(page, "장기");
-  await button(page, /시작/).click();
+  await finishSteps(page);
   await ready(page);
   await tableAction(page, "rules");
   await expect(page.getByRole("dialog")).toContainText("빅장");

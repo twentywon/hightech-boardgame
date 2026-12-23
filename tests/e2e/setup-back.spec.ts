@@ -15,23 +15,31 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("back retains level and formation, supports changing mode and exits separately", async ({ page }, info) => {
+test("back retains level and side, supports changing mode and exits separately", async ({ page }, info) => {
   const sheet = await chooseSetup(page, "장기");
   const level = sheet.locator("#jg-difficulty + .choice-group .choice").last();
   await level.click();
   await openOptions(page);
-  const placement = sheet.locator("#jg-formation + .choice-group .choice").last();
-  await placement.click();
+  const side = sheet.locator('.step-picker[data-step="jg-color"] .choice[data-value=white]');
+  await side.click();
+  const formation = sheet.locator('.step-picker[data-step="jg-formation"] .choice');
+  await expect(formation).toHaveCount(4);
   const back = sheet.getByRole("button", { name: "뒤로", exact: true });
   await expect(back).toBeInViewport({ ratio: .99 });
   await page.screenshot({ path: info.outputPath("janggi-options.png"), animations: "disabled" });
   if (info.project.name === "mobile") await back.tap();
   else await back.click();
+  await expect(side).toHaveAttribute("aria-pressed", "true");
+  await side.click();
+  await expect(formation.first()).toBeVisible();
+  await page.goBack();
+  await expect(side).toHaveAttribute("aria-pressed", "true");
+  await back.click();
   await firstStep(page);
   await expect(level).toHaveAttribute("aria-pressed", "true");
   await expect(sheet.locator(".mode-choices [data-play=ai]")).toBeFocused();
   await openOptions(page);
-  await expect(placement).toHaveAttribute("aria-pressed", "true");
+  await expect(side).toHaveAttribute("aria-pressed", "true");
   await expect(sheet.locator("#entry-rules, #choose-title, #setup-cancel").filter({ visible:true })).toHaveCount(0);
   await expect(back).toBeVisible();
   await page.goBack();
@@ -66,19 +74,24 @@ test("solo stage survives browser back, and a second back exits to the same page
   await expect(page.getByRole("button", { name: "물 나누기 살펴보기" })).toBeInViewport();
 });
 
-test("an incomplete football team can be fixed after going back", async ({ page }) => {
+test("changing football sides after going back preserves the chosen team sizes", async ({ page }) => {
   const sheet = await chooseSetup(page, "평면축구");
   await openOptions(page);
-  const start = sheet.locator("#so-start");
-  for (const remove of await sheet.locator(".so-camp.t1 .so-x").all()) await remove.click();
-  await expect(start).toBeDisabled();
+  const pick = (id: string, value: string) => sheet.locator(`.step-picker[data-step="so-${id}"] .choice[data-value="${value}"]`);
+  await pick("team","0").click();
+  await pick("red","3").click();
+  await expect(pick("blue","1")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pick("red","3")).toHaveAttribute("aria-pressed","true");
+  await sheet.locator("#setup-back").click();
+  await pick("team","1").click();
+  await expect(pick("red","3")).toHaveAttribute("aria-pressed","true");
+  await expect(pick("red","3")).toContainText("AI 3명");
+  await sheet.locator("#setup-back").click();
   await sheet.locator("#setup-back").click();
   await firstStep(page);
-  await expect(start).toBeEnabled();
   await openOptions(page);
-  await expect(start).toBeDisabled();
-  await sheet.locator(".so-camp.t1 .so-add").first().click();
-  await expect(start).toBeEnabled();
+  await expect(pick("team","1")).toHaveAttribute("aria-pressed","true");
 });
 
 test("short landscape screens fit the starting player and both rows of stages", async ({ page }, info) => {
@@ -86,7 +99,23 @@ test("short landscape screens fit the starting player and both rows of stages", 
   for (const name of ["님 게임", "테트리스"]) {
     const sheet = await chooseSetup(page, name);
     await openOptions(page);
-    const target = name === "님 게임" ? sheet.locator("#pg-set-first + .choice-group .choice").last() : sheet.locator(".stage-card").last();
+    if (name === "님 게임") {
+      await sheet.locator('.step-picker .choice[data-value="nim"]').click();
+      const rings = sheet.locator('.step-picker[data-step="pg-set-rings"]');
+      await expect(rings.locator(".choice")).toHaveCount(46);
+      await expect(rings.locator(".choice").last()).toBeInViewport({ ratio:.99 });
+      await rings.locator('[data-value="50"]').click();
+      await sheet.locator("#setup-back").click();
+      await expect(rings.locator('[aria-pressed=true]')).toHaveText("50");
+      await page.screenshot({ path: info.outputPath("nim-small.png"), animations: "disabled" });
+      await rings.locator('[data-value="5"]').click();
+      await sheet.locator('.step-picker[data-step="pg-set-most"] .choice').first().click();
+      await sheet.locator('.step-picker[data-step="pg-set-misere"] .choice').first().click();
+      await expect(sheet.locator('.step-picker[data-step="pg-set-first"] .choice').last()).toBeInViewport({ ratio:.99 });
+      await expect(sheet.getByRole("button", { name:/^(시작|다음)$/ })).toHaveCount(0);
+      continue;
+    }
+    const target = sheet.locator(".stage-card").last();
     await expect(target).toBeInViewport({ ratio: .98 });
     await expect(sheet.locator("#setup-back")).toBeInViewport({ ratio: .98 });
     expect(await sheet.locator(".setup-host").evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
@@ -96,15 +125,9 @@ test("short landscape screens fit the starting player and both rows of stages", 
     await openOptions(page);
     await expect(target).toHaveAttribute("aria-pressed", "true");
     await page.screenshot({ path: info.outputPath(name + "-small.png"), animations: "disabled" });
-    if (name === "테트리스") {
-      await sheet.locator("button.primary").click();
-      await expect(page.locator("#board canvas")).toBeVisible({ timeout: 30000 });
-      await expect(page.locator("dialog.entry, .table-preparation")).toHaveCount(0);
-    } else {
-      await sheet.locator("#setup-back").click();
-      await sheet.locator("#setup-cancel").click();
-      await expect(sheet).toHaveCount(0);
-    }
+    await sheet.locator("button.primary").click();
+    await expect(page.locator("#board canvas")).toBeVisible({ timeout: 30000 });
+    await expect(page.locator("dialog.entry, .table-preparation")).toHaveCount(0);
   }
 });
 

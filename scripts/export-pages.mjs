@@ -41,20 +41,7 @@ const head = `<!-- WTG-PWA -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="World Table Games">
-    <script>
-      if (window.isSecureContext && "serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
-          const failed = () => window.dispatchEvent(new Event("wtg-offline-error"));
-          navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
-            .then(registration => {
-              const worker = registration.installing;
-              if (!registration.active && worker) worker.addEventListener("statechange", () => {
-                if (worker.state === "redundant" && !registration.active) failed();
-              });
-            }, failed);
-        }, { once: true });
-      }
-    </script>
+    <meta name="wtg-build" content="${createHash("sha256").update(html).digest("hex").slice(0, 8)}">
     <!-- /WTG-PWA -->`;
 const header = html.slice(0, start);
 if (!header.includes("</head>")) throw new Error("Missing HTML head");
@@ -72,6 +59,8 @@ const worker = await resource("sw.js");
 const assets = JSON.stringify(integrity);
 const release = createHash("sha256").update(assets).update(worker).digest("hex").slice(0, 16);
 outputs.push({ name: "sw.js", text: `const release = "${release}", assets = ${assets};\n${worker}` });
+// Keep the recovery link independent of an older installed worker's cached routes.
+outputs.push({ name: "update.html", text: await resource("update.html") });
 for (const { name, text } of outputs) {
   if (Buffer.byteLength(text) > limit) throw new Error(`${name} exceeds the Pages upload budget`);
 }
