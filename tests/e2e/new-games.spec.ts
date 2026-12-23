@@ -1,12 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
-import { tableAction, selectGame } from "./library";
+import { tableAction, selectGame, commitSetup } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 const board = (page: Page) => page.locator("#board");
 async function sit(page: Page, name: string, local = false) {
   await page.goto("/");
   const hasSetup = await selectGame(page, name, local ? "local" : "ai");
-  if (hasSetup) await page.locator("dialog.entry button.primary").click();
+  if (hasSetup) await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await expect(board(page)).toHaveAttribute("data-animating", "false", { timeout: 15000 });
@@ -152,8 +152,7 @@ test("battleship: I lay my fleet, a shot lands in the other waters, the computer
 test("hare and hounds as the hare: the computer's hounds move first, then the hare is mine", async ({ page }, info) => {
   await page.goto("/");
   await selectGame(page, "토끼와 사냥개");
-  await page.getByLabel("내 말 (AI 대전)").selectOption("hare");
-  await page.locator(".game-stage button.primary").click();
+  await page.locator('#pg-variant + .choice-group [data-value="hare"]').click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await expect(page.locator("#pg-side-0")).toContainText("나 (토끼)");

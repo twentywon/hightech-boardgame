@@ -8,9 +8,9 @@ import { setEntryMode, trackStart } from "./progress";
 import { autoQuality } from "../engine/quality";
 import { mirrorStatus } from "./banner";
 import { RESULT_WINDOWS, dress, finale, resultArt } from "./chrome";
-import { mountChess } from "./chess";
-import { mountYacht, type YachtOptions } from "./yacht";
-import { mountYut, type YutOptions } from "./yut";
+import { chessGuide, mountChess } from "./chess";
+import { yachtGuide, mountYacht, type YachtOptions } from "./yacht";
+import { yutGuide, mountYut, type YutOptions } from "./yut";
 import { mountPointGame, type PointOptions } from "./point-game";
 import { hexaConfig } from "../games/hexa/config";
 import { morrisConfig } from "../games/morris/config";
@@ -113,10 +113,10 @@ import { mountSpider, type SpiderController, type SpiderOptions } from "./spider
 import { mountPatience, type PatienceController } from "./patience";
 import { klondikeConfig, type KlondikeOptions } from "../games/klondike/config";
 import { freecellConfig } from "../games/freecell/config";
-import { mountTour, type TourOptions } from "./tour";
-import { CONQUEST_DEFAULTS, mountConquest, type ConquestOptions } from "./conquest";
-import { mountJanggi, type JanggiOptions } from "./janggi";
-import { mountReversi } from "./reversi";
+import { tourGuide, mountTour, type TourOptions } from "./tour";
+import { conquestGuide, CONQUEST_DEFAULTS, mountConquest, type ConquestOptions } from "./conquest";
+import { janggiGuide, mountJanggi, type JanggiOptions } from "./janggi";
+import { reversiGuide, mountReversi } from "./reversi";
 import { getOptions as getReversiOptions, setOptions as setReversiOptions } from "../games/reversi/storage";
 import { entryDialog, guideDialog, modal, setupDialog } from "./dialog";
 import { UPDATES } from "../core/updates";
@@ -547,6 +547,19 @@ function fillGomokuSetup(host: HTMLElement) {
 }
 type GameId = NonNullable<GameSelection>;
 
+// Instructions can open before a controller has been mounted. Use the
+// same reference tables as the in-game guide without starting a match.
+const guides: Partial<Record<GameId, () => void>> = {
+  gomoku: showRules,
+  janggi: janggiGuide,
+  chess: chessGuide,
+  "yacht-dice": yachtGuide,
+  "world-tour": tourGuide,
+  "yut-nori": yutGuide,
+  "continent-conquest": conquestGuide,
+  reversi: reversiGuide,
+};
+
 function pickGame(id: GameId, restoreMode?: Play) {
   const config = pointGames[id]?.config;
   const solo = config?.solo || id === "spider" || id === "klondike" || id === "freecell";
@@ -555,6 +568,8 @@ function pickGame(id: GameId, restoreMode?: Play) {
   if (!config || config.net) modes.push("net");
   if (solo || modes.length === 1) return enter(id);
   const sheet = playSheet(id, leave, modes, play => enter(id, sheet, play));
+  sheet.querySelector<HTMLButtonElement>("#entry-rules")!.onclick =
+    guides[id] ?? (() => guideDialog(config!.rulesTitle, config!.rules, id));
   openSheet(sheet);
   if (restoreMode) {
     sheet.querySelector<HTMLButtonElement>(`.mode-choices [data-play="${restoreMode}"]`)?.click();
@@ -1123,6 +1138,7 @@ function showRules() {
   guideDialog(
     "다섯 개를 연결하세요",
     `<h3>기본 규칙</h3><ol><li>15×15 판의 <b>선이 만나는 점</b>에 돌을 놓습니다.</li><li><b>흑돌이 먼저</b> 두고, 한 번에 하나씩 번갈아 둡니다.</li><li>한 번 놓은 돌은 옮기거나 들어낼 수 없습니다.</li><li>가로·세로·대각선 중 한 방향으로 <b>자기 돌 5개 이상</b>을 먼저 이으면 이깁니다. 6개 이상(장목)도 승리로 칩니다.</li><li>225곳이 모두 찰 때까지 승부가 나지 않으면 무승부입니다.</li></ol><h3>알아 둘 모양</h3><dl class="piece-moves"><dt>열린 삼</dt><dd>양쪽이 비어 있는 세 돌. 한 수 더 두면 열린 사가 됩니다. 상대는 지금 막아야 합니다.</dd><dt>닫힌 삼</dt><dd>한쪽이 막힌 세 돌. 당장 위협은 아닙니다.</dd><dt>열린 사</dt><dd>양쪽이 비어 있는 네 돌. 양쪽을 다 막을 수 없어 사실상 승리입니다.</dd><dt>닫힌 사</dt><dd>한쪽이 막힌 네 돌. 상대가 남은 한쪽을 바로 막아야 합니다.</dd><dt>띈 삼·띈 사</dt><dd>사이에 한 칸이 빈 삼·사. 붙어 있는 모양과 같은 위협입니다.</dd></dl><h3>삼삼(3-3) 규칙</h3><dl class="piece-moves"><dt>삼삼이란</dt><dd>돌 하나로 열린 삼을 <b>한 번에 두 개</b> 만드는 수입니다.</dd><dt>허용 여부</dt><dd>이 게임에서는 삼삼을 허용합니다.</dd><dt>사삼·사사</dt><dd>사와 삼을 함께 만드는 수(사삼)와 사사는 제한하지 않습니다.</dd></dl><h3>처음이라면</h3><ul><li>첫 수는 가운데(H8) 근처에 두는 것이 좋습니다.</li><li>상대의 <b>열린 삼</b>과 <b>사</b>는 보이는 즉시 막습니다.</li><li>내 돌은 한 줄로만 늘리지 말고, 두 방향으로 동시에 이어지게 둡니다.</li><li>사와 삼을 한 번에 만드는 수(사삼)는 막기 어려운 결정타입니다.</li></ul><h3>조작</h3><dl class="piece-moves"><dt>마우스</dt><dd>교차점을 클릭하면 바로 착수</dd><dt>터치</dt><dd>교차점을 누르면 바로 착수</dd><dt>키보드</dt><dd>방향키로 자리 이동, Enter로 착수</dd></dl><p>돌이 놓이는 동안과 시점이 바뀌는 동안에는 착수할 수 없습니다.</p><h3>버튼</h3><dl class="piece-moves"><dt>무르기</dt><dd>직전 수를 되돌립니다. AI 대전에서는 컴퓨터의 응수까지 되돌려 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다.</dd><dt>새 게임</dt><dd>설정 창이 뜹니다. 대전 방식과 AI 난이도를 고르고, 게임판에서 돌을 선택합니다. "계속하기"를 누르면 하던 대국으로 돌아갑니다.</dd></dl><h3>AI 대전</h3><ul><li>난이도는 쉬움·보통·어려움 세 단계입니다.</li><li>게임판에서 흑돌(선공) 또는 백돌(후공)을 고릅니다.</li><li>난이도별 승·패·무 전적이 이 기기에 기록됩니다.</li><li>대국 자체는 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.</li></ul>`,
+    "gomoku",
   );
 }
 window.addEventListener("keydown", handleOpeningKey, true);

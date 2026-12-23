@@ -2,7 +2,7 @@ import { chooseStone } from "./table-start";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import type { Square } from "chess.js";
-import { chooseSetup, openOptions, expectAssists, leaveTable, tableAction, selectGame } from "./library";
+import { chooseSetup, openOptions, expectAssists, leaveTable, tableAction, selectGame, commitSetup } from "./library";
 import { games } from "../../src/core/catalog";
 import { toWorld } from "../../src/games/chess/coordinates";
 import { SUBJECTS, cameraDistance } from "../../src/engine/camera";
@@ -111,7 +111,7 @@ test("chess inline setup, actual mouse/touch capture, orientation, restart and o
   );
   await leaveTable(page);
   await selectGame(page, "리버시");
-  await page.getByRole("button", { name: "시작" }).click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute(
     "aria-label",
     "3D 리버시판",
@@ -133,9 +133,8 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await openOptions(page);
   await expect(page.getByLabel("AI 난이도")).toBeHidden();
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
-  await page.getByLabel("플레이어 색상").selectOption("black");
   const worker = page.waitForEvent("worker");
-  await page.getByRole("button", { name: "시작" }).click();
+  await page.locator('#chess-color + .choice-group [data-value="black"]').click();
   await worker;
   await expect(page.locator(".player").first()).toContainText(
     "컴퓨터 · 어려움",
@@ -178,8 +177,7 @@ test("chess AI stays responsive, cancels old work and applies settings only to a
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await page.getByLabel("AI 난이도").selectOption("easy");
   await openOptions(page);
-  await page.getByLabel("플레이어 색상").selectOption("white");
-  await page.getByRole("button", { name: "시작" }).click();
+  await page.locator('#chess-color + .choice-group [data-value="white"]').click();
   await ready(page);
   await tap(page, "e2", info);
   await tap(page, "e4", info);

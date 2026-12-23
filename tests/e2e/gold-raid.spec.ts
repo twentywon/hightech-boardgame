@@ -16,7 +16,6 @@ async function sit(page: Page, mode: "ai" | "local", level = "easy", variant = "
   await chooseSetup(page, "금화 쟁탈전", mode);
   if (mode === "ai") await page.locator("#pg-level").selectOption(level);
   await openOptions(page);
-  await page.locator("#pg-variant").selectOption(variant);
   // This test drives along the road. Supply a world with a reachable first
   // drop, without changing the physics, the steering, or Three's random IDs.
   if (seed !== undefined) await page.evaluate(value => {
@@ -28,7 +27,7 @@ async function sit(page: Page, mode: "ai" | "local", level = "easy", variant = "
       return (value - 0.5) / 2e9;
     };
   }, seed);
-  await page.locator(".game-stage button.primary").click();
+  await page.locator(`#pg-variant + .choice-group [data-value="${variant}"]`).click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
   await expect(canvas(page)).toHaveAttribute("data-phase", "play");
   return errors;

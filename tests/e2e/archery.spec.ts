@@ -47,8 +47,7 @@ test("archery: three arrows by press, hold and release, the computer answering e
   await page.goto("/");
   await selectGame(page, "양궁");
   await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
-  await page.locator("#pg-variant").selectOption("match");
-  await page.locator(".game-stage button.primary").click();
+  await page.locator('#pg-variant + .choice-group [data-value="match"]').click();
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await resting(page);

@@ -6,8 +6,7 @@ import { modeIcon } from "./choice-icons";
 import { shownGuide } from "./guide";
 type DialogAction = { text: string; action: () => void };
 
-export function guideDialog(title: string, rules: string) {
-  const id = document.documentElement.dataset.game ?? "";
+export function guideDialog(title: string, rules: string, id = document.documentElement.dataset.game ?? "") {
   const game = games.find((g) => g.en.toLowerCase().replaceAll(" ", "-") === id);
   return messageDialog(game?.name ?? title, shownGuide(rules, id), undefined, "game-guide");
 }
@@ -24,7 +23,7 @@ export function messageDialog(
 ) {
   // A window over the window a game is entered through (its 게임 방법) leaves that one open beneath it.
   const under = document.querySelector("dialog");
-  if (under && !under.matches("dialog.entry[open]")) under.remove();
+  if (under && !under.matches("dialog.play-sheet[open]")) under.remove();
   const d = document.createElement("dialog");
   if (kind) d.className = kind;
   d.setAttribute("aria-label", kind ? `${title} 게임 방법` : title);
@@ -203,19 +202,10 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
   const body = document.createElement("div");
   body.className = "entry-panel";
   body.innerHTML = `<div class="dialog-body setup-host game-stage" role="region"></div>
-    <div class="dialog-actions entry-actions"><button id="setup-cancel">나가기</button></div>`;
+    <div class="dialog-actions entry-actions"></div>`;
   d.querySelector(".mode-content")!.append(body);
   const head = d.querySelector(".mode-title")!;
-  head.querySelector("#entry-rules")?.remove();
-  if (rules) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.id = "entry-rules";
-    button.className = "entry-rules";
-    button.textContent = "게임 방법";
-    button.onclick = rules;
-    head.append(button);
-  }
+  if (rules) head.querySelector<HTMLButtonElement>("#entry-rules")!.onclick = rules;
   const host = d.querySelector<HTMLElement>(".setup-host")!;
   host.setAttribute("aria-label", `${head.querySelector("h2")!.textContent} 대국 설정`);
   host.append(panel);
@@ -231,7 +221,7 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
   d.toggleAttribute("data-details", details);
   d.toggleAttribute("data-level", !!level);
   d.classList.remove("table-options");
-  // Stage grids keep their start button in the fixed action row.
+  // On the library sheet, keep the initial Start button outside the stage grid.
   const actions = d.querySelector<HTMLElement>(".dialog-actions")!;
   host.querySelectorAll("[data-entry-action]").forEach((button) => {
     button.textContent = "시작";
@@ -239,6 +229,15 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
   });
   buttonize(host);
   startInRow(d, host);
+  // The first screen still requires Start. On the table, a tap on a single
+  // setting (including its current value) or a stage commits the live form.
+  // Bubble after the game has updated its selection, before closing the dialog.
+  host.addEventListener("click", event => {
+    if (!d.open || !d.classList.contains("table-options") || !(event.target instanceof Element)) return;
+    if (event.target.closest("button.choice:enabled, button.stage-card:enabled")) {
+      body.querySelector<HTMLButtonElement>("button.primary")!.click();
+    }
+  });
   // Team validation only applies at the table. An incomplete lineup must not
   // prevent the player from returning to that step to finish editing it.
   let invalidDetails = false;
@@ -263,7 +262,7 @@ export function entryDialog(d: HTMLDialogElement, panel: HTMLElement, enterTable
         d.removeAttribute("aria-describedby");
         // The table needs only its choices. Keep the title as the accessible
         // name of the dialog and return all navigation to the first step.
-        const firstStep = d.querySelectorAll<HTMLElement>("#choose-title, #entry-rules, #setup-cancel");
+        const firstStep = d.querySelectorAll<HTMLElement>("#choose-title, #entry-rules, #setup-cancel, .mode-close");
         firstStep.forEach(el => el.hidden = true);
         host.tabIndex = -1;
         host.autofocus = true;

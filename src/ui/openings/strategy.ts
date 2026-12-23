@@ -80,72 +80,6 @@ const square = (s: number, fill: string, radius = 1) =>
   `<rect x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" rx="${radius}" fill="${fill}"/>`;
 const crown = `<path d="M-47-25L-20-3L0-41L20-3L47-25L33 22H-33ZM-35 27H35V36H-35Z" fill="${paint("gold")}" stroke="#7a451e" stroke-width="2"/>`;
 
-function gonu() {
-  const tracks = "M156-156H-156V156H156L-156-156M156-156L-156 156";
-  const stonePair = at(-27, 6, stone("ivory", 46)) + at(30, -9, stone("dark", 46));
-  const marks = [[0, 0], [-156, -156], [156, -156], [-156, 156], [156, 156]];
-  return scene("고누", slab(474, 474) +
-    at(1, 4, path(tracks, "#fff0bb", 14)) + path(tracks, "#65351e", 14) +
-    marks.map(([x, y]) => at(x, y,
-      `<circle r="23" fill="#562d18" stroke="#fde6a3" stroke-width="3"/>`)).join("") +
-    at(0, 0, pulse(56, 857) + fx("hop", stone("dark", 52), 329, -156, 156)) +
-    at(156, 156, stone("dark", 52)) + at(156, -156, stone("ivory", 52)) +
-    at(-156, 156, pulse(56, 1430) + fx("hop", stone("ivory", 52), 896, 0, -312)),
-    stonePair);
-}
-
-function checkers() {
-  const positions = [".w.w.w.w", "w.w.w.w.", "...w.w.w", "..w.....", "........", "r.r...r.", ".r.r.r.r", "r.r.r.r."];
-  const pieces = grid(8, 58, (c, r) => {
-    const ch = positions[r][c];
-    if (ch === ".") return "";
-    const face = stone(ch === "w" ? "ivory" : "red", 24, true);
-    return r === 3 && c === 2 ? fx("take", face, 728) : face;
-  });
-  return scene("체커", slab(500, 500, "walnut") +
-    grid(8, 58, (c, r) => square(58.5, (c + r) % 2 ? "#522b22" : "#ffe2b5")) +
-    pieces + at(-145, -87, pulse(30, 995) + fx("hop", stone("red", 25, true), 455, 116, 116)),
-    stone("red", 65, true) + crown);
-}
-
-function dots() {
-  const pencil = `<path d="M-12-75H12V42L0 73L-12 42Z" fill="${paint("gold")}"/>
-    <path d="M-12-75H12V-50H-12Z" fill="#ff886c"/><path d="M-12 42H12L0 73Z" fill="#ffdfa1"/>
-    <path d="M-5 61H5L0 73Z" fill="#162031"/><path d="M-6-46V41" stroke="#fff4b2" stroke-width="5"/>`;
-  const red = "#e04836", blue = "#216fb2";
-  const lines = path("M-200-100V0H-100V100H0V200M100-100V-200H0M100 200H200V100", blue, 10) +
-    path("M-200-100H-100V0H100V-100H0V0M100 100H200V0", red, 10) + path("M0 0V100H100", blue, 10) +
-    at(100, 100, `<g class="sg-ink">${path("M0 0V-100", red, 10)}</g>`);
-  return scene("닷츠 앤 박시스", slab(528, 510, "ivory", 14, "#152f53") +
-    times(21, i => path(`M-245 ${i * 23 - 230}h490`, "#83aeca69", 1.6)) +
-    at(-150, -50, square(100, "#a5ccf0")) + at(50, -50, square(100, "#f6af9e")) +
-    at(50, 50, fx("light", square(100, "#f48974"), 932) + pulse(45, 1010)) +
-    lines + grid(5, 100, () => '<circle r="11" fill="#19374d" stroke="#fffdf9" stroke-width="3"/>') +
-    at(100, 0, `<g class="sg-pencil">${at(40, -82, pencil, "rotate(26) scale(1.25)")}</g>`),
-    at(0, 0, pencil, "rotate(37) scale(1.3)"), -6, .87);
-}
-
-
-function hex() {
-  const tile = (color: string) => `<path d="M0-34L29-17V17L0 34L-29 17V-17Z"
-    stroke="#fff2d8" stroke-width="2.5" stroke-linejoin="round" fill="${paint(color)}"/>`;
-  // Each step advances one row, either down-left or down-right.
-  const run = [4, 4, 3, 3, 2, 2, 1];
-  const blue = [0, 13, 16, 22, 27, 33, 45];
-  const x = (c: number, r: number) => 60 * c + 30 * r - 270;
-  const y = (r: number) => 52 * r - 156;
-  const cells = times(7, r => times(7, c => {
-    const fill = run[r] === c ? "red" : blue.includes(7 * r + c) ? "blue" : "ivory";
-    const cell = r === 3 && c === 3 ? tile("ivory") + fx("place", tile("red"), 340) + pulse(28, 695) : tile(fill);
-    return at(x(c, r), y(r), cell);
-  }));
-  const road = run.map((c, r) => `${r ? "L" : "M"}${x(c, r)} ${y(r)}`).join("");
-  return scene("헥스", at(0, 0, path("M-260-203H82M-82 203H260", "#f55646", 15) +
-    path("M-311-155L-145 144M145-144L311 155", "#5cc2ff", 15) +
-    cells + path(road, "#fff3a8", 9, 813), "scale(.91)"),
-    at(-32, -14, tile("blue"), "scale(1.42)") + at(44, 19, tile("red"), "scale(1.42)"), -10, 1);
-}
-
 function mancala() {
   const seeds = ["red", "blue", "jade", "ivory"];
   const beads = [[-13, -13], [13, -13], [-13, 13], [13, 13]];
@@ -348,7 +282,7 @@ function dominoes() {
 }
 
 export const strategyScenes: Record<string, () => string> = {
-  gonu, checkers, "dots-and-boxes": dots, hex, mancala, "four-in-a-row": four, "twist-five": twist,
+  mancala, "four-in-a-row": four, "twist-five": twist,
   "hare-and-hounds": hare, "fox-and-geese": fox, hnefatafl: tafl, "game-of-the-amazons": amazons,
   "number-baseball": baseball, "wall-race": wallRace, dominoes,
 };

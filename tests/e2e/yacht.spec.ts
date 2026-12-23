@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fastClock, leaveTable, tableAction, selectGame } from "./library";
+import { fastClock, leaveTable, tableAction, selectGame, commitSetup } from "./library";
 import { PerspectiveCamera } from "three";
 import { FOV } from "../../src/engine/camera";
 import { frameTray, keptSpot } from "../../src/games/yacht/layout";
@@ -208,7 +208,7 @@ test("the computer takes its own turn; leaving drops the turn in progress", asyn
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.waitForTimeout(2500);
   await selectGame(page, "리버시");
-  await button(page, /시작/).click();
+  await commitSetup(page);
   await expect(page.locator("#move-count")).toHaveText("0수");
   await leaveTable(page);
   // After confirming Start in local play, the new game has its own scores.

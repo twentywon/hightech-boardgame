@@ -1,7 +1,7 @@
 import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { selectGame, chooseSetup, openOptions } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import * as rules from "../../src/games/bulblink/rules";
 import { BOARD_TOP, BULB_Y, bulbSubject, cellAt } from "../../src/games/bulblink/layout";
@@ -56,11 +56,10 @@ test("bulb link: entered through its stage window, a seeded board is lit by foll
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "전구 잇기");
-  const dialog = page.getByRole("dialog");
-  // The window it is entered through is its stage window, with its 게임 방법.
-  await expect(dialog.locator(".stage-card")).toHaveCount(rules.STAGES.length);
+  const dialog = await chooseSetup(page, "전구 잇기");
   await expect(dialog.getByRole("button", { name: "게임 방법" })).toBeVisible();
+  await openOptions(page);
+  await expect(dialog.locator(".stage-card")).toHaveCount(rules.STAGES.length);
   await startStage(dialog.locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   const canvas = page.locator("#board canvas");

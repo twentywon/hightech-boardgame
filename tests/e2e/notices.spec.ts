@@ -1,6 +1,6 @@
 import { chooseStone } from "./table-start";
 import { test, expect, type Locator } from "@playwright/test";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 
 for (const game of ["배드민턴", "윷놀이", "요트 다이스", "인디언 포커", "오목"]) {
   test(`${game} table notices`, async ({page}, info) => {
@@ -12,8 +12,7 @@ for (const game of ["배드민턴", "윷놀이", "요트 다이스", "인디언 
     const photo = (name: string) => page.screenshot({path: info.outputPath(name + ".png"), ...wait});
     await page.goto("/",wait);
     await selectGame(page,game);
-    await press(page.locator(".game-stage button.primary").first());
-    if (game === "오목") await chooseStone(page);
+    await commitSetup(page, press);
     const board = page.locator("#board");
     const canvas = board.locator("canvas");
     const hint = page.locator(".board-area > .board-hint");

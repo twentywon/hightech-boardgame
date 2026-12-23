@@ -5,7 +5,7 @@ import { test, expect, type Browser, type Page, type TestInfo } from "@playwrigh
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 
 const newDevice = deviceContexts();
 
@@ -26,7 +26,7 @@ async function phone(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, game: string, name: string) {
   await profile(page, name);
-  if (await selectGame(page, game, "net")) await page.locator("dialog.entry button.primary").click();
+  if (await selectGame(page, game, "net")) await commitSetup(page);
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

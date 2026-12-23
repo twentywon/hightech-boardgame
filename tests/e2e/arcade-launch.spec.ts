@@ -37,14 +37,15 @@ for (const game of ["두더지 잡기", "인형뽑기", "요트 다이스", "주
         const footer = dialog.querySelector(".entry-actions")!.getBoundingClientRect();
         const gap = row[1].left - first.right;
         return [first.left - panel.left - (panel.right - last.right), ...row.flatMap((card, i) => [
-          card.width - first.width, card.top - first.top, Math.max(0, card.bottom - footer.top),
+          card.width - first.width, card.top - first.top, Math.max(0, card.bottom - (footer.height ? footer.top : panel.bottom)),
           i ? card.left - row[i - 1].right - gap : 0,
         ])];
       });
       for (const delta of geometry) expect(Math.abs(delta)).toBeLessThanOrEqual(1);
     }
     if (game === "두더지 잡기") await press(dialog.locator(".stage-card").nth(1));
-    if (game === "주사위 대륙 쟁탈전") await finishSteps(page);
+    else if (game === "인형뽑기") await press(dialog.locator('.stage-card[aria-pressed="true"]'));
+    else if (game === "주사위 대륙 쟁탈전") await finishSteps(page);
     else await press(page.locator("dialog.entry[open] button.primary"));
 
     await expect(canvas).toHaveAttribute("data-ready", "true", wait);

@@ -46,7 +46,6 @@ async function enter(page: Page, mode: "ai" | "local" = "ai") {
   return errors;
 }
 async function sitDown(page: Page) {
-  await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);

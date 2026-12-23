@@ -58,15 +58,16 @@ test("back retains level and side, supports changing mode and exits separately",
   await expect(page.getByRole("button", { name: "장기 살펴보기" })).toBeFocused();
 });
 
-test("solo stage survives browser back, and a second back exits to the same page", async ({ page }) => {
+test("solo stage picker goes back before choosing, and a second back exits to the same page", async ({ page }) => {
   const sheet = await chooseSetup(page, "물 나누기");
   await openOptions(page);
   const stage = sheet.locator(".stage-card").nth(1);
-  await stage.click();
+  await expect(stage).toBeVisible();
   await page.goBack();
   await firstStep(page);
   await openOptions(page);
-  await expect(stage).toHaveAttribute("aria-pressed", "true");
+  await expect(stage).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "시작" })).toHaveCount(0);
   await sheet.locator("#setup-back").click();
   await firstStep(page);
   await page.goBack();
@@ -119,13 +120,12 @@ test("short landscape screens fit the starting player and both rows of stages", 
     await expect(target).toBeInViewport({ ratio: .98 });
     await expect(sheet.locator("#setup-back")).toBeInViewport({ ratio: .98 });
     expect(await sheet.locator(".setup-host").evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-    await target.click();
     await sheet.locator("#setup-back").click();
     await firstStep(page);
     await openOptions(page);
-    await expect(target).toHaveAttribute("aria-pressed", "true");
+    await expect(target).toBeVisible();
     await page.screenshot({ path: info.outputPath(name + "-small.png"), animations: "disabled" });
-    await sheet.locator("button.primary").click();
+    await target.click();
     await expect(page.locator("#board canvas")).toBeVisible({ timeout: 30000 });
     await expect(page.locator("dialog.entry, .table-preparation")).toHaveCount(0);
   }

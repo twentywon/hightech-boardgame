@@ -182,7 +182,7 @@ export function mountReversi(
       `<main class="game-layout"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>리버시 <small>REVERSI</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE REVERSI TABLE</span><span>8 × 8 · 흑 선공</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar"><div id="turn" role="status" aria-live="polite"></div><div id="pass-notice" role="status" aria-live="polite" hidden></div><div class="player"><i class="stone black"></i><span>흑돌<small>${wifi ? escapeHtml(net.who(0)) : mode === "local" ? "플레이어 1" : human === 1 ? "나" : `컴퓨터 · ${difficultyLabels[difficulty]}`}</small></span><b id="black-count">2</b></div><div class="player"><i class="stone white"></i><span>백돌<small>${wifi ? escapeHtml(net.who(1)) : mode === "local" ? "플레이어 2" : human === 2 ? "나" : `컴퓨터 · ${difficultyLabels[difficulty]}`}</small></span><b id="white-count">2</b></div><p class="hint">상대 돌을 사이에 두고 뒤집으세요.<br>마지막에 더 많은 돌을 가진 쪽이 승리합니다.</p><div class="assist"><button id="undo">무르기</button></div><p class="input-help">마우스: 클릭하여 착수<br>터치: 칸을 누르면 바로 착수<br>키보드: 방향키로 선택, Enter로 착수</p></aside></div></main>`;
     nav.bindHeader();
     $("back").onclick = nav.back;
-    $("rules").onclick = rules;
+    $("rules").onclick = reversiGuide;
     const activeSettings = preferences;
     dress(setup, () => { preferences = activeSettings; wantWifi = false; start(); });
     if (wifi) net.dress();
@@ -419,17 +419,6 @@ export function mountReversi(
       }
     }, 200);
   }
-  function rules() {
-    guideDialog(
-      "사이에 두고, 뒤집으세요",
-      part("기본 규칙", steps("8×8 판 가운데에 흑돌 둘, 백돌 둘을 놓고 시작합니다. <b>흑돌이 먼저</b> 둡니다.", "<b>상대 돌을 내 돌 사이에 가두는 빈칸</b>에만 둘 수 있습니다.", "가로·세로·대각선 여덟 방향으로 가둔 상대 돌이 <b>모두 뒤집혀</b> 내 돌이 됩니다.", "둘 곳이 없으면 자동으로 패스합니다.", "양쪽 모두 둘 곳이 없으면 빈칸이 남아도 끝납니다.", "돌이 더 많은 쪽이 이깁니다. 같으면 무승부입니다.")) +
-        part("알아 둘 자리", table(["코너", "한번 차지하면 다시 뒤집히지 않습니다. 가장 값진 자리입니다."], ["코너 옆 칸", "여기에 두면 상대에게 코너를 내주기 쉽습니다."], ["변", "뒤집힐 방향이 적어 비교적 안전합니다."])) +
-        part("처음이라면", notes("코너를 먼저 차지하고, 코너 옆 칸은 되도록 피합니다.", "초반에는 많이 뒤집는 것보다 <b>상대가 둘 수 있는 칸을 줄이는 것</b>이 좋습니다.", "많이 뒤집는 수가 언제나 좋은 수는 아닙니다. 승부는 마지막 몇 수에서 크게 바뀝니다.")) +
-        part("조작", table(["마우스", "칸을 클릭하면 바로 착수"], ["터치", "칸을 누르면 바로 착수"], ["키보드", "방향키로 칸 이동, Enter로 착수"])) +
-        part("버튼", table(["무르기", "직전 수를 되돌립니다. AI 대전에서는 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·색상을 고르고 새로 시작합니다."])) +
-        part("AI 대전", notes("난이도는 쉬움·보통·어려움 세 단계입니다.", "색상은 흑돌(선공)·백돌·무작위 중에서 고릅니다.", "대국은 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.")),
-    );
-  }
   function result() {
     if (!resultPending || !state.winner) return;
     if (view?.animating || document.querySelector("dialog[open]")) {
@@ -476,7 +465,7 @@ export function mountReversi(
   setup();
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
-    rules,
+    rules: reversiGuide,
     join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
@@ -487,4 +476,17 @@ export function mountReversi(
       window.removeEventListener("pageshow", show);
     },
   };
+}
+
+export function reversiGuide() {
+  guideDialog(
+    "사이에 두고, 뒤집으세요",
+    part("기본 규칙", steps("8×8 판 가운데에 흑돌 둘, 백돌 둘을 놓고 시작합니다. <b>흑돌이 먼저</b> 둡니다.", "<b>상대 돌을 내 돌 사이에 가두는 빈칸</b>에만 둘 수 있습니다.", "가로·세로·대각선 여덟 방향으로 가둔 상대 돌이 <b>모두 뒤집혀</b> 내 돌이 됩니다.", "둘 곳이 없으면 자동으로 패스합니다.", "양쪽 모두 둘 곳이 없으면 빈칸이 남아도 끝납니다.", "돌이 더 많은 쪽이 이깁니다. 같으면 무승부입니다.")) +
+      part("알아 둘 자리", table(["코너", "한번 차지하면 다시 뒤집히지 않습니다. 가장 값진 자리입니다."], ["코너 옆 칸", "여기에 두면 상대에게 코너를 내주기 쉽습니다."], ["변", "뒤집힐 방향이 적어 비교적 안전합니다."])) +
+      part("처음이라면", notes("코너를 먼저 차지하고, 코너 옆 칸은 되도록 피합니다.", "초반에는 많이 뒤집는 것보다 <b>상대가 둘 수 있는 칸을 줄이는 것</b>이 좋습니다.", "많이 뒤집는 수가 언제나 좋은 수는 아닙니다. 승부는 마지막 몇 수에서 크게 바뀝니다.")) +
+      part("조작", table(["마우스", "칸을 클릭하면 바로 착수"], ["터치", "칸을 누르면 바로 착수"], ["키보드", "방향키로 칸 이동, Enter로 착수"])) +
+      part("버튼", table(["무르기", "직전 수를 되돌립니다. AI 대전에서는 내 차례로 돌아갑니다. 대국이 끝난 뒤에는 쓸 수 없습니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·색상을 고르고 새로 시작합니다."])) +
+      part("AI 대전", notes("난이도는 쉬움·보통·어려움 세 단계입니다.", "색상은 흑돌(선공)·백돌·무작위 중에서 고릅니다.", "대국은 저장되지 않습니다. 새로고침하거나 컬렉션으로 나가면 끝납니다.")),
+    "reversi",
+  );
 }

@@ -1,7 +1,7 @@
 import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { atTheWheel, driver } from "../valet-driver";
-import { fastClock, tableAction, selectGame } from "./library";
+import { fastClock, tableAction, selectGame, commitSetup } from "./library";
 
 const canvas = (page: Page) => page.locator("#board canvas");
 /** The car in hand: where it is, which way it points, how fast it goes and how far its wheels are turned. */
@@ -25,7 +25,7 @@ async function sit(page: Page) {
   await selectGame(page, "주차 요원");
   // Three lots to choose from, the first chosen.
   await expect(page.locator("dialog[open] .stage-card")).toHaveCount(3);
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   // The valet is on foot (nobody runs anywhere by itself), and a customer's car rolls in.
   await expect(canvas(page)).toHaveAttribute("data-phase", "walk");

@@ -1,7 +1,7 @@
 import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 import { FOV, cameraDistance, type Subject } from "../../src/engine/camera";
 import { AMAZON_SUBJECT, squareAt } from "../../src/games/amazons/view";
 import * as bgRules from "../../src/games/backgammon/rules";
@@ -21,7 +21,7 @@ async function sit(page: Page, game: string) {
   await selectGame(page, game);
   // A puzzle for one is entered through its stage window: the test picks its card there.
   if (await page.locator("dialog[open] .stage-entry").count()) return errors;
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   return errors;
 }
 async function ready(page: Page) {
@@ -85,8 +85,7 @@ test("backgammon with the cube: a double is offered by its button, the computer 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "백개먼");
-  await page.selectOption("#pg-variant", "cube");
-  await page.locator(".game-stage button.primary").click();
+  await page.locator('#pg-variant + .choice-group [data-value="cube"]').click();
   await ready(page);
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-cube", "1:-");

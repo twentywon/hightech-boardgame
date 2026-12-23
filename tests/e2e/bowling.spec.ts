@@ -33,8 +33,7 @@ test("bowling: a ball swiped up the lane knocks pins down and the next ball come
   await page.goto("/");
   await selectGame(page, "볼링");
   // Alone, so that every ball is mine.
-  await page.locator("#pg-variant").selectOption("solo");
-  await page.locator(".game-stage button.primary").click();
+  await page.locator('#pg-variant + .choice-group [data-value="solo"]').click();
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);

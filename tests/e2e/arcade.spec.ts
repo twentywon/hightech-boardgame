@@ -3,7 +3,7 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { HOLES } from "../../src/games/whack/sim";
 import { WHACK_SUBJECT } from "../../src/games/whack/layout";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 const moves = async (page: Page) => Number(/(\d+)/.exec(await count(page).innerText())?.[1] ?? 0);
@@ -13,7 +13,7 @@ async function sit(page: Page, name: string) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, name);
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   return errors;
 }

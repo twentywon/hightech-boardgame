@@ -2,7 +2,7 @@ import { deviceContexts } from "./devices";
 import { profile } from "./online-directory";
 import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
-import { fastClock, selectGame } from "./library";
+import { fastClock, selectGame, commitSetup } from "./library";
 
 const newDevice = deviceContexts();
 
@@ -34,7 +34,7 @@ async function lobby(page: Page, game: string, name: string) {
   const hasSetup = await selectGame(page, game, "net");
   // A game against the computer only offers no table for two, but each person has a device over Wi-Fi.
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
-  if (hasSetup) await page.locator("dialog.entry button.primary").click();
+  if (hasSetup) await commitSetup(page);
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

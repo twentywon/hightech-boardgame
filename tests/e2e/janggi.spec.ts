@@ -1,6 +1,6 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { chooseSetup, openOptions, leaveTable, tableAction, finishSteps, selectGame } from "./library";
+import { chooseSetup, openOptions, leaveTable, tableAction, finishSteps, selectGame, commitSetup } from "./library";
 import { FOV, OVERHEAD, SUBJECTS, TILT, cameraDistance } from "../../src/engine/camera";
 import { toWorld } from "../../src/games/janggi/view";
 import { sq } from "../janggi-fixtures";
@@ -184,7 +184,7 @@ test("the janggi computer answers from its Worker; hint, undo, playing Han, and 
   await leaveTable(page);
   await page.waitForTimeout(2500);
   await selectGame(page, "체스");
-  await button(page, /시작/).click();
+  await commitSetup(page);
   await expect(count(page)).toHaveText("0수");
   expect(errors).toEqual([]);
 });

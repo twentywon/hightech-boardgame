@@ -207,8 +207,7 @@ test("game of the Amazons: on the 6×6 board an amazon moves and shoots, and the
   await chooseSetup(page, "아마존스");
   await page.locator("#pg-level").selectOption("hard");
   await openOptions(page);
-  await page.locator("#pg-variant").selectOption("6");
-  await page.locator(".game-stage button.primary").click();
+  await page.locator('#pg-variant + .choice-group [data-value="6"]').click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await rest(page);
   const box = (await page.locator("#board canvas").boundingBox())!,

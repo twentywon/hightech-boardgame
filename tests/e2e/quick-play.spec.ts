@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { chooseSetup, leaveTable, openOptions, finishSteps, selectGame } from "./library";
+import { chooseSetup, leaveTable, openOptions, finishSteps, selectGame, commitSetup } from "./library";
 import { roomPin, server } from "./online-directory";
 
 test.setTimeout(120000);
@@ -81,7 +81,7 @@ test("setup retains AI choices, local seat counts and online match options", asy
   await expect(settings.locator("#so-goals + .choice-group")).toBeVisible();
   await expect(page.locator(".net-lobby")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("net-goals.png"), animations: "disabled" });
-  await settings.locator("#so-start").click();
+  await commitSetup(page);
   await roomPin(page);
   await expect(settings).toHaveCount(0);
 });
@@ -168,7 +168,7 @@ for (const [name, hud] of [["두더지 잡기", ""], ["배드민턴", "aside.gam
     expect(await selectGame(page, name)).toBe(true);
     if (name === "두더지 잡기") await expect(page.locator(".stage-card")).toHaveCount(3);
     if (name === "땅따먹기") await finishSteps(page);
-    else await page.locator("dialog.entry button.primary").click();
+    else await commitSetup(page);
     const board = page.locator("#board");
     await expect(board.locator("canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 60000 });
     if (hud) {
@@ -199,10 +199,11 @@ test("table help preserves the water puzzle's stage picker and its instructions"
   await expect(guide.locator("h2")).toHaveText("물 나누기");
   await guide.locator(".dialog-actions button").click();
   await openOptions(page);
-  await stage.click();
   await expect(stage).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#board")).toHaveCount(0);
-  await page.locator("dialog.entry button.primary").click();
+  await expect(page.locator("dialog.entry button.primary")).toBeHidden();
+  await stage.click();
+  await expect(page.locator("dialog.entry")).toHaveCount(0);
   await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   await openHelp(page, "물 나누기", info.project.name === "mobile");
   await page.keyboard.press("Escape");

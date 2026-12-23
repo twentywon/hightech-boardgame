@@ -1,7 +1,7 @@
 import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 import { FOV, cameraDistance, type Subject } from "../../src/engine/camera";
 import { FOX_SUBJECT, pointAt } from "../../src/games/foxgeese/view";
 import { indexOf } from "../../src/games/foxgeese/rules";
@@ -17,10 +17,10 @@ async function sit(page: Page, game: string, mode: "local" | "ai", variant?: str
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   const hasSetup = await selectGame(page, game, mode);
-  if (variant) await page.locator("#pg-variant").selectOption(variant);
   // A puzzle for one is entered through its stage window: the test picks its card there.
   if (await page.locator("dialog[open] .stage-entry").count()) return errors;
-  if (hasSetup) await page.locator("dialog.entry button.primary").click();
+  if (variant) await page.locator(`#pg-variant + .choice-group [data-value="${variant}"]`).click();
+  else if (hasSetup) await commitSetup(page);
   return errors;
 }
 async function ready(page: Page) {

@@ -1,6 +1,6 @@
 import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
-import { fastClock, selectGame } from "./library";
+import { fastClock, selectGame, commitSetup } from "./library";
 
 const canvas = (page: Page) => page.locator("#board canvas");
 const score = async (page: Page) => Number(/점수 (\d+)/.exec(await page.locator("#turn").innerText())?.[1] ?? -1);
@@ -10,7 +10,7 @@ async function sit(page: Page) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "낚시");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(canvas(page)).toHaveAttribute("data-phase", "ready");
   return errors;

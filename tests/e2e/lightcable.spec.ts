@@ -1,6 +1,6 @@
 import { startStage } from "./table-start";
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { selectGame, chooseSetup, openOptions } from "./library";
 import * as rules from "../../src/games/lightcable/rules";
 import { reachFor, toScreen } from "../../src/games/lightcable/layout";
 
@@ -65,11 +65,10 @@ test("light cable: entered through its stage window, a seeded board is wired by 
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "빛 케이블");
-  const dialog = page.getByRole("dialog");
-  // The window it is entered through is its stage window, with its 게임 방법.
-  await expect(dialog.locator(".stage-card")).toHaveCount(rules.STAGES.length);
+  const dialog = await chooseSetup(page, "빛 케이블");
   await expect(dialog.getByRole("button", { name: "게임 방법" })).toBeVisible();
+  await openOptions(page);
+  await expect(dialog.locator(".stage-card")).toHaveCount(rules.STAGES.length);
   await startStage(dialog.locator(".stage-card").nth(1));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   const canvas = page.locator("#board canvas");

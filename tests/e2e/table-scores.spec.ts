@@ -2,7 +2,7 @@ import { chooseStone } from "./table-start";
 import { test, expect, type Locator } from "@playwright/test";
 import { readFileSync, statSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
-import { chooseSetup, openOptions } from "./library";
+import { chooseSetup, openOptions, commitSetup } from "./library";
 
 const tables = {
   "구슬치기":"puzzle", "고기 굽기":"arcade", "인디언 포커":"cards", "배드민턴":"sports",
@@ -34,7 +34,7 @@ for (const [title, theme] of Object.entries(tables)) {
     await chooseSetup(page,title);
     await openOptions(page);
     if (title === "구슬치기") await press(page.locator("dialog.entry .stage-card").nth(2));
-    await press(page.locator("dialog.entry[open] button.primary"));
+    else await commitSetup(page, press);
     if (title === "오목") await chooseStone(page);
     const canvas = page.locator("#board canvas");
     await expect(canvas).toBeVisible(wait);

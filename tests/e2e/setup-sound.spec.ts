@@ -70,9 +70,7 @@ test("game settings sound follows effects and plays only once per game selection
   await expect(page.locator("main.table-preparation")).toBeVisible();
   expect((await tones()) - beforeSolo).toBe(after - before);
   await press(entry.locator('.stage-card[data-stage="2"]'));
-  await expect(entry.locator(".stage-card.current")).toHaveAttribute("data-stage", "2");
-  await expect(page.locator("#board")).toHaveCount(0);
-  await press(entry.locator("button.primary"));
+  await expect(entry).toHaveCount(0);
   await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   await leaveTable(page);
   await expect(page.locator("main.library")).toHaveAttribute("data-view", "grid");

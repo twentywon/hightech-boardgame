@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 
 const moves = async (page: import("@playwright/test").Page) => Number(/(\d+)/.exec(await page.locator("#move-count").innerText())?.[1] ?? 0);
 
@@ -9,7 +9,7 @@ test("badminton: a swipe serves, the keys strike, the jump button jumps, and the
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "배드민턴");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   // My serve first: a swipe up the court serves it.
@@ -62,7 +62,7 @@ test("badminton: a finger kept on the screen strikes with each quick slide, with
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "배드민턴");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(canvas).toHaveAttribute("data-phase", "ready");

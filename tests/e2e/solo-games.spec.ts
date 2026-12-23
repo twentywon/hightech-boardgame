@@ -17,7 +17,7 @@ import { hauntSubject, legendAt, squareAt as hauntSquare } from "../../src/games
 import * as field from "../../src/games/mines/rules";
 import * as cityRules from "../../src/games/skyline/rules";
 import { plotAt, skylineSubject, stockAt } from "../../src/games/skyline/view";
-import { fastClock, tableAction, selectGame } from "./library";
+import { fastClock, tableAction, selectGame, commitSetup } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 const puzzleSpeed = 6;
@@ -40,7 +40,7 @@ async function sit(page: Page, name: string) {
   await expect(page.locator("#pg-level-field")).toBeHidden();
   // A puzzle for one is entered through its stage window: the test picks its card there.
   if (await page.locator("dialog[open] .stage-entry").count()) return errors;
-  if (hasSetup) await page.locator(".game-stage button.primary").click();
+  if (hasSetup) await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator("#pg-side-1")).toBeHidden();
   return errors;
@@ -88,11 +88,11 @@ test("peg solitaire: the stage is chosen from pictures in the window it is enter
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "페그 솔리테어");
-  // No list of stages: the window it is entered through is its stage window, the start where 계속하기 stood.
+  // A stage card starts play directly from the table.
   await expect(page.locator("#pg-variant")).toHaveCount(0);
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".setup-note, .feature-copy > p")).toHaveCount(0);
-  await expect(dialog.locator(".dialog-actions").getByRole("button", { name: "시작", exact: true })).toBeVisible();
+  await expect(dialog.locator(".dialog-actions").getByRole("button", { name: "시작", exact: true })).toBeHidden();
   await expect(dialog.getByRole("button", { name: "뒤로" })).toBeVisible();
   // A card for each stage, with its picture, name and number of marbles.
   await expect(dialog.locator(".stage-card")).toHaveCount(6);

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 import { loadShuffles } from "./shuffles";
 import { FOV, cameraDistance, type Subject } from "../../src/engine/camera";
 import { checkersBoard } from "../../src/games/checkers/board";
@@ -18,8 +18,8 @@ const die = (...faces: number[]) => faces.map((f) => (f - 0.5) / 6);
 async function sit(page: Page, game: string, mode: "local" | "ai", variant?: string) {
   await page.goto("/");
   const hasSetup = await selectGame(page, game, mode);
-  if (variant) await page.locator("#pg-variant").selectOption(variant);
-  if (hasSetup) await page.locator("dialog.entry button.primary").click();
+  if (variant) await page.locator(`#pg-variant + .choice-group [data-value="${variant}"]`).click();
+  else if (hasSetup) await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await settled(page);
@@ -184,7 +184,7 @@ test("spider solitaire: a hint, a card dragged to its column, undo and a new row
   await page.goto("/");
   await selectGame(page, "스파이더");
   await expect(page.getByLabel("무늬 수")).toHaveValue("1");
-  await page.getByRole("button", { name: /시작/ }).click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await settled(page);
@@ -257,8 +257,7 @@ test("world tour: buy a city, the computer takes its turn, a building goes up", 
   await loadShuffles(page, die(1, 2, 2, 3));
   await page.goto("/");
   await selectGame(page, "세계마블");
-  await page.locator("#tour-opponents").selectOption("1");
-  await page.getByRole("button", { name: /시작/ }).click();
+  await page.locator('#tour-opponents + .choice-group [data-value="1"]').click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await settled(page);

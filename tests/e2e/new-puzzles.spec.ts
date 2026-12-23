@@ -1,7 +1,7 @@
 import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { chooseSetup, openOptions } from "./library";
 import { FOV, cameraDistance, type Subject } from "../../src/engine/camera";
 import * as pipeRules from "../../src/games/pipes/rules";
 import { TILE_TOP, cellAt as pipeCell, pipesSubject } from "../../src/games/pipes/view";
@@ -37,11 +37,10 @@ async function sit(page: Page, name: string, stages = 5) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, name);
-  const dialog = page.getByRole("dialog");
-  // The window it is entered through is its stage window, with its 게임 방법.
-  await expect(dialog.locator(".stage-card")).toHaveCount(stages);
+  const dialog = await chooseSetup(page, name);
   await expect(dialog.getByRole("button", { name: "게임 방법" })).toBeVisible();
+  await openOptions(page);
+  await expect(dialog.locator(".stage-card")).toHaveCount(stages);
   await startStage(dialog.locator(".stage-card").first());
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
@@ -159,12 +158,11 @@ test("go: a tap lays a stone, the computer answers, a pass is offered, and resig
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "바둑");
-  const dialog = page.getByRole("dialog");
+  const dialog = await chooseSetup(page, "바둑");
   await expect(dialog.getByRole("button", { name: "게임 방법" })).toBeVisible();
+  await openOptions(page);
   await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
-  await page.locator("#pg-variant").selectOption("9");
-  await page.locator(".game-stage button.primary").click();
+  await page.locator('#pg-variant + .choice-group [data-value="9"]').click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);

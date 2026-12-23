@@ -2743,7 +2743,7 @@ dialog.setup-dialog .choice-group[data-count="5"] { grid-template-columns:repeat
 dialog.setup-dialog .choice-group[data-count="5"] .choice { padding-inline:3px;font-size:12.5px; }
 dialog.setup-dialog .choice-group[data-count="5"] .choice-text { font-size:12px;white-space:nowrap; }
 dialog.setup-dialog.entry .stage-entry .stage-grid { margin-top:12px; }
-dialog.setup-dialog.entry .dialog-actions:has([data-entry-action]) { justify-content:space-between;gap:10px; }
+dialog.setup-dialog.entry .dialog-actions:has([data-entry-action]) { justify-content:flex-end; }
 dialog.setup-dialog.entry .dialog-actions [data-entry-action] { width:auto;margin:0;padding-inline:22px; }
 /* Keep the card labels above the fixed actions on short landscape screens. */
 @media (orientation: landscape) and (max-height: 540px) {

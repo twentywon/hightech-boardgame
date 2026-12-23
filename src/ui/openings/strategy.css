@@ -1,8 +1,4 @@
 /* The launch cover and its illustration share the same lighting. */
-:is(.table-opening,.table-reveal)[data-kind=gonu] { --sg-flare:#b97a45; --sg-base:#32180f; }
-:is(.table-opening,.table-reveal)[data-kind=checkers] { --sg-flare:#c64f3d; --sg-base:#350e1a; }
-:is(.table-opening,.table-reveal)[data-kind=dots-and-boxes] { --sg-flare:#3a9fb8; --sg-base:#10254a; }
-:is(.table-opening,.table-reveal)[data-kind=hex] { --sg-flare:#6854bd; --sg-base:#100f28; }
 :is(.table-opening,.table-reveal)[data-kind=mancala] { --sg-flare:#c38835; --sg-base:#361823; }
 :is(.table-opening,.table-reveal)[data-kind=four-in-a-row] { --sg-flare:#2976ce; --sg-base:#11163a; }
 :is(.table-opening,.table-reveal)[data-kind=twist-five] { --sg-flare:#e66741; --sg-base:#45132c; }
@@ -13,8 +9,7 @@
 :is(.table-opening,.table-reveal)[data-kind=number-baseball] { --sg-flare:#188567; --sg-base:#042638; }
 :is(.table-opening,.table-reveal)[data-kind=wall-race] { --sg-flare:#239e9d; --sg-base:#101f30; }
 :is(.table-opening,.table-reveal)[data-kind=dominoes] { --sg-flare:#128676; --sg-base:#041f2c; }
-:is(.table-opening,.table-reveal):is([data-kind=gonu],[data-kind=checkers],[data-kind=dots-and-boxes],
- [data-kind=hex],[data-kind=mancala],[data-kind=four-in-a-row],[data-kind=twist-five],[data-kind=hare-and-hounds],
+:is(.table-opening,.table-reveal):is([data-kind=mancala],[data-kind=four-in-a-row],[data-kind=twist-five],[data-kind=hare-and-hounds],
  [data-kind=fox-and-geese],[data-kind=hnefatafl],[data-kind=game-of-the-amazons],[data-kind=number-baseball],
  [data-kind=wall-race],[data-kind=dominoes]) {
   background:radial-gradient(ellipse at 72% 44%,#ffdc9d15,transparent 38%),

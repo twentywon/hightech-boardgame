@@ -9,9 +9,8 @@ async function start(page: Page, game: "gomoku" | "reversi", ai = false) {
   const hasSetup = await selectGame(page, game === "gomoku" ? "오목" : "리버시", ai ? "ai" : "local");
   if (ai && game === "reversi") {
     await page.locator('#rv-color + .choice-group button[data-value="white"]').click();
-    await expect(page.locator("#rv-color")).toHaveValue("white");
-  }
-  if (hasSetup) await page.locator("dialog.entry button.primary").click();
+    await expect(page.locator("dialog.entry")).toHaveCount(0);
+  } else if (hasSetup) await page.locator("dialog.entry button.primary").click();
   if (game === "gomoku") {
     await chooseStone(page, ai ? "white" : "black");
   } else {

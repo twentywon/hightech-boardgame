@@ -4,7 +4,7 @@ import { server, joinWindow, joinWithPin } from "./online-directory";
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV } from "../../src/engine/camera";
-import { fastClock, selectGame } from "./library";
+import { fastClock, selectGame, commitSetup } from "./library";
 import { HACK } from "../../src/games/curling/rules";
 import { throwerCamera } from "../../src/games/curling/view";
 import { swipeFor as dartSwipe } from "../../src/games/darts/layout";
@@ -36,7 +36,7 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, game: string, name: string) {
   await profile(page, name);
-  if (await selectGame(page, game, "net")) await page.locator("dialog.entry button.primary").click();
+  if (await selectGame(page, game, "net")) await commitSetup(page);
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

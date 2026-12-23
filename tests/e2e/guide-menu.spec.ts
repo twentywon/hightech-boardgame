@@ -2,7 +2,7 @@ import { expect, test, type Locator } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { cameraDistance, FOV } from "../../src/engine/camera";
 import { pourSubject, vesselXs } from "../../src/games/pour/layout";
-import { chooseSetup, openOptions } from "./library";
+import { chooseSetup, openOptions, commitSetup } from "./library";
 
 const wait = { timeout: 60000 };
 
@@ -52,8 +52,7 @@ for (const { name, stage } of games)
         }) as typeof crypto.getRandomValues;
       }, stage === 1 ? [0.987, 0.73, 0.63, 0.46] : [0.987, 0.61, 0.86, 0.3, 0.16]);
       await press(page.locator(`dialog.entry .stage-card[data-stage="${stage}"]`));
-    }
-    await press(page.locator("dialog.entry[open] button.primary"));
+    } else await commitSetup(page, press);
     const board = page.locator("#board"), canvas = board.locator("canvas");
     await expect(canvas).toBeVisible(wait);
     if (name === "물 나누기") {

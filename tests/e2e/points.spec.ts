@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { chooseSetup, openOptions } from "./library";
+import { chooseSetup, openOptions, commitSetup } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { hexaBoard } from "../../src/games/hexa/board";
 import { at as cell } from "../../src/games/hexa/rules";
@@ -19,8 +19,8 @@ async function sit(page: Page, game: string, mode: "local" | "ai", variant?: str
   await expect(page.getByLabel("AI 난이도")).toBeVisible({ visible: mode === "ai" });
   if (level) await page.getByLabel("AI 난이도").selectOption(level);
   await openOptions(page);
-  if (variant) await page.locator("#pg-variant").selectOption(variant);
-  await page.locator("dialog.entry button.primary").click();
+  if (variant) await page.locator(`#pg-variant + .choice-group [data-value="${variant}"]`).click();
+  else await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await settled(page);

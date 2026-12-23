@@ -191,7 +191,7 @@ export function mountYacht(
       `<main class="game-layout yacht-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>요트 다이스 <small>YACHT DICE</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE DICE TRAY</span><span>주사위 5개 · 3번 굴리기</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">1 / 12 라운드</span></div></section><aside class="game-sidebar yd-sidebar"><div id="turn" role="status" aria-live="polite"></div><div class="yd-controls"><div class="yd-dice sr-only" role="group" aria-label="주사위 — 눌러서 보관하거나 되돌리기">${Array.from({ length: DICE }, (_, i) => `<button id="yd-die-${i}" class="yd-die" aria-pressed="false"></button>`).join("")}</div><button id="yd-roll" class="primary">굴리기</button><p id="yd-note" class="input-help"></p></div><div id="yd-result" class="yd-result" hidden><p id="yd-final"></p><button id="yd-again" class="primary">다시 플레이</button></div><table class="yd-sheet"><caption>점수표 — 내 차례에 열린 칸의 점수를 눌러 기록합니다</caption><thead><tr><th scope="col">족보</th>${columns}</tr></thead><tbody>${UPPER.map(row).join("")}<tr class="sum"><th scope="row">상단 합계<small>${BONUS_AT} 이상이면 보너스</small></th>${cells("upper")}</tr><tr class="sum"><th scope="row">보너스<small>+${BONUS}</small></th>${cells("bonus")}</tr>${CATEGORIES.slice(6).map(row).join("")}<tr class="total"><th scope="row">총점</th>${cells("total")}</tr></tbody></table></aside></div></main>`;
     nav.bindHeader();
     $("back").onclick = nav.back;
-    $("rules").onclick = rules;
+    $("rules").onclick = yachtGuide;
     const activeSettings = preferences;
     dress(setup, () => { preferences = activeSettings; start(); }, ["#yd-roll"]);
     trackLevel(mode === "ai" ? preferences.level ?? "normal" : undefined);
@@ -424,16 +424,6 @@ export function mountYacht(
               : `${a} : ${b} — ${who(won as number)} 승리!`;
     }
   }
-  function rules() {
-    guideDialog(
-      "다섯 개의 주사위로 열두 칸을",
-      part("기본 규칙", steps("차례가 오면 주사위 다섯 개를 굴립니다. 한 차례에 <b>세 번</b>까지 굴릴 수 있습니다.", "남기고 싶은 주사위는 <b>보관</b>해 두면 다음 굴림에서 그대로 남습니다.", "언제든 점수표의 빈칸 하나를 골라 지금 눈으로 기록하면 차례가 끝납니다.", "맞는 족보가 없어도 한 칸은 반드시 채워야 하며, 이때는 0점입니다.", "열두 칸을 모두 채우면 끝나고 총점이 높은 쪽이 이깁니다.")) +
-        `<h3>상단 — 같은 눈 모으기</h3><dl class="piece-moves"><dt>에이스 – 식스</dt><dd>해당 눈(1–6)만 더한 점수. 예: 5가 세 개면 파이브에 15점.</dd><dt>보너스</dt><dd>상단 여섯 칸의 합계가 ${BONUS_AT}점 이상이면 +${BONUS}점. 눈마다 세 개씩 모으면 꼭 ${BONUS_AT}점입니다.</dd></dl><h3>하단 — 족보</h3><dl class="piece-moves"><dt>초이스</dt><dd>조건 없음. 다섯 눈의 합.</dd><dt>포카드</dt><dd>같은 눈 네 개 이상. 다섯 눈의 합.</dd><dt>풀하우스</dt><dd>같은 눈 세 개 + 다른 같은 눈 두 개. 다섯 눈의 합. 다섯 개가 모두 같으면 풀하우스가 아닙니다.</dd><dt>스몰 스트레이트</dt><dd>이어지는 눈 네 개(예: 2-3-4-5). 15점.</dd><dt>라지 스트레이트</dt><dd>이어지는 눈 다섯 개(1-2-3-4-5 또는 2-3-4-5-6). 30점.</dd><dt>요트</dt><dd>같은 눈 다섯 개. 50점.</dd></dl>` +
-        part("처음이라면", notes("상단은 눈마다 세 개씩 모으면 보너스를 받습니다. 초반에는 상단을 먼저 챙깁니다.", "요트와 라지 스트레이트는 나오기 어렵습니다. 끝까지 비워 두었다가 0점으로 버리는 칸으로 쓰기도 합니다.", "초이스는 어디에도 맞지 않는 눈을 받아 주는 칸입니다.")) +
-        part("조작", table(["주사위", "판 위의 주사위나 아래 버튼을 눌러 보관하고, 다시 눌러 되돌립니다."], ["굴리기", "보관하지 않은 주사위만 다시 굴립니다."], ["점수표", "빈칸을 누르면 지금 눈으로 얻을 점수가 기록됩니다."], ["새 게임", "설정 창이 뜹니다. AI 대전·로컬 멀티·온라인 방 만들기을 고릅니다."])) +
-        part("그 밖에", notes("무르기와 저장은 없습니다. 새로고침하면 처음으로 돌아갑니다.")),
-    );
-  }
   const hide = (e: PageTransitionEvent) => {
     generation++;
     thinking = false;
@@ -463,7 +453,7 @@ export function mountYacht(
   setup();
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
-    rules,
+    rules: yachtGuide,
     join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
@@ -477,4 +467,16 @@ export function mountYacht(
       window.removeEventListener("pageshow", show);
     },
   };
+}
+
+export function yachtGuide() {
+  guideDialog(
+    "다섯 개의 주사위로 열두 칸을",
+    part("기본 규칙", steps("차례가 오면 주사위 다섯 개를 굴립니다. 한 차례에 <b>세 번</b>까지 굴릴 수 있습니다.", "남기고 싶은 주사위는 <b>보관</b>해 두면 다음 굴림에서 그대로 남습니다.", "언제든 점수표의 빈칸 하나를 골라 지금 눈으로 기록하면 차례가 끝납니다.", "맞는 족보가 없어도 한 칸은 반드시 채워야 하며, 이때는 0점입니다.", "열두 칸을 모두 채우면 끝나고 총점이 높은 쪽이 이깁니다.")) +
+      `<h3>상단 — 같은 눈 모으기</h3><dl class="piece-moves"><dt>에이스 – 식스</dt><dd>해당 눈(1–6)만 더한 점수. 예: 5가 세 개면 파이브에 15점.</dd><dt>보너스</dt><dd>상단 여섯 칸의 합계가 ${BONUS_AT}점 이상이면 +${BONUS}점. 눈마다 세 개씩 모으면 꼭 ${BONUS_AT}점입니다.</dd></dl><h3>하단 — 족보</h3><dl class="piece-moves"><dt>초이스</dt><dd>조건 없음. 다섯 눈의 합.</dd><dt>포카드</dt><dd>같은 눈 네 개 이상. 다섯 눈의 합.</dd><dt>풀하우스</dt><dd>같은 눈 세 개 + 다른 같은 눈 두 개. 다섯 눈의 합. 다섯 개가 모두 같으면 풀하우스가 아닙니다.</dd><dt>스몰 스트레이트</dt><dd>이어지는 눈 네 개(예: 2-3-4-5). 15점.</dd><dt>라지 스트레이트</dt><dd>이어지는 눈 다섯 개(1-2-3-4-5 또는 2-3-4-5-6). 30점.</dd><dt>요트</dt><dd>같은 눈 다섯 개. 50점.</dd></dl>` +
+      part("처음이라면", notes("상단은 눈마다 세 개씩 모으면 보너스를 받습니다. 초반에는 상단을 먼저 챙깁니다.", "요트와 라지 스트레이트는 나오기 어렵습니다. 끝까지 비워 두었다가 0점으로 버리는 칸으로 쓰기도 합니다.", "초이스는 어디에도 맞지 않는 눈을 받아 주는 칸입니다.")) +
+      part("조작", table(["주사위", "판 위의 주사위나 아래 버튼을 눌러 보관하고, 다시 눌러 되돌립니다."], ["굴리기", "보관하지 않은 주사위만 다시 굴립니다."], ["점수표", "빈칸을 누르면 지금 눈으로 얻을 점수가 기록됩니다."], ["새 게임", "설정 창이 뜹니다. AI 대전·로컬 멀티·온라인 방 만들기을 고릅니다."])) +
+      part("그 밖에", notes("무르기와 저장은 없습니다. 새로고침하면 처음으로 돌아갑니다.")),
+    "yacht-dice",
+  );
 }

@@ -1,13 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { chooseSetup, leaveTable, selectGame, leaveSetup } from "./library";
+import { commitSetup, chooseSetup, leaveTable, selectGame, leaveSetup } from "./library";
 
 async function checkFilm(page: Page) {
   const film = page.locator(".table-opening video.playing");
   await expect(film).toBeVisible({ timeout: 15000 });
   await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(.1);
+  const original = ["chess", "gomoku", "reversi"].includes((await page.locator(".table-opening").getAttribute("data-kind"))!);
   expect(await film.evaluate((v: HTMLVideoElement) =>
     [v.videoWidth, v.videoHeight, v.duration, v.muted, v.playsInline, v.controls, v.currentSrc.startsWith("data:video/mp4")]))
-    .toEqual([1280, 720, 3, true, true, false, true]);
+    .toEqual([...(original ? [1280, 720] : [1120, 630]), 3, true, true, false, true]);
   await film.evaluate((v: HTMLVideoElement) => {
     v.pause();
     v.currentTime = 1.56;
@@ -18,14 +19,18 @@ async function checkFilm(page: Page) {
 async function holdScenes(page: Page) {
   // Hold the real CSS animations for a reproducible capture, then let them finish normally.
   await page.addInitScript(() => {
-    document.addEventListener("animationstart", event => {
-      if (event.animationName !== "scene-reveal" || !(event.target instanceof HTMLElement)) return;
-      for (const animation of event.target.getAnimations({ subtree: true })) {
-        animation.pause();
-        animation.currentTime = 1540;
+    // Pause on insertion. With software WebGL the first animation event
+    // can arrive only after the compositor has already finished the fade.
+    new MutationObserver(records => {
+      for (const record of records) for (const layer of record.addedNodes) {
+        if (!(layer instanceof HTMLElement) || !layer.matches(".table-opening[data-scene]")) continue;
+        for (const animation of layer.getAnimations({ subtree: true })) {
+          animation.pause();
+          animation.currentTime = 1540;
+        }
+        layer.dataset.held = "";
       }
-      event.target.dataset.held = "";
-    });
+    }).observe(document, { childList: true, subtree: true });
   });
 }
 
@@ -45,7 +50,7 @@ test("illustrated openings fit the viewport, skip safely and give way to the liv
     if (twoSteps) await expect(page.locator("#board, dialog.entry[open]")).toHaveCount(0);
     else await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 50000 });
     await expect(page.locator(".table-opening")).toHaveCount(1);
-    const filmed = kind === "gomoku" || kind === "reversi";
+    const filmed = ["gomoku", "reversi", "yacht"].includes(kind);
     if (filmed) await checkFilm(page);
     const size = await scene.locator(filmed ? "video" : "svg").boundingBox();
     expect(size).toEqual({ x: 0, y: 0, ...page.viewportSize() });
@@ -61,7 +66,7 @@ test("illustrated openings fit the viewport, skip safely and give way to the liv
     await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0);
     if (twoSteps) {
       await expect(setup).toHaveClass(/table-options/);
-      await setup.locator("button.primary").click();
+      await commitSetup(page);
       await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 50000 });
       await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0);
     }
@@ -131,24 +136,26 @@ test("opening skips consume keys, release pointer events and wait for a stone ch
 });
 
 test("classic boards show their own scene before table options, including local Yut", async ({ page }, info) => {
-  test.setTimeout(180000);
+  test.setTimeout(320000);
   await holdScenes(page);
   await page.goto("/");
   for (const [name,kind] of [["체스","chess"], ["장기","janggi"], ["윷놀이","yut-nori"],
-    ["헥사 세균전","hexa-germ-war"], ["나인 멘스 모리스","nine-men's-morris"]]) {
+    ["헥사 세균전","hexa-germ-war"], ["나인 멘스 모리스","nine-men's-morris"],
+    ["고누","gonu"], ["체커","checkers"], ["닷츠 앤 박시스","dots-and-boxes"], ["헥스","hex"]]) {
     const entry = await chooseSetup(page, name, kind === "yut-nori" ? "local" : "ai");
     const twoSteps = await entry.getAttribute("data-details") !== null;
     await entry.locator("button.primary").click();
     const opening = page.locator(".table-opening[data-held]");
     await expect(opening).toHaveAttribute("data-kind", kind, { timeout: 45000 });
     await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
-    if (kind === "chess") await checkFilm(page);
-    await expect(opening.locator(kind === "chess" ? "video" : "svg").first()).toBeInViewport({ratio:.99});
+    await checkFilm(page);
+    await expect(opening.locator("video").first()).toBeInViewport({ratio:.99});
     await page.screenshot({path:info.outputPath(kind + ".png")});
     if (info.project.name === "mobile") await opening.tap();
     else await page.keyboard.press("Enter");
     await expect(opening).toHaveCount(0);
     if (twoSteps) {
+      // A skip tap above a colour or formation must not also commit it.
       await expect(entry).toBeVisible();
       await expect(entry.locator(".mode-choices")).toBeHidden();
       await expect(page.locator("#board, main.library")).toHaveCount(0);

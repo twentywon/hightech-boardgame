@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-// GitHub's upload API rejects the full offline HTML. Put pictures, models and music in static module
+// GitHub's upload API rejects the full offline HTML. Put pictures, models, music and films in static module
 // imports so that it is all present before the collection opens, including on first play.
 const html = await readFile("dist/world-table-games.html", "utf8");
 const folder = "dist/world-table-games-pages";
@@ -13,17 +13,20 @@ const end = html.indexOf("</script>", start);
 if (!html.includes(tag) || end < start || html.includes("__wtgArt")) throw new Error("Unexpected HTML entry");
 const source = html.slice(start, end);
 const packs = [];
-let size = limit;
+// Keep movies separate so that adding a film doesn't invalidate cached models and music.
+const active = new Map();
 // Vite emits variable initializers and object properties with complete ASCII data URLs. Keep their original quotes.
-const code = source.replace(/[=:](["'`])(data:(?:image\/webp|audio\/mpeg|application\/x-glb-packed);base64,[\w+/]+=*)\1/g,
-  (match) => {
-    if (size + match.length > limit) {
-      packs.push([]);
-      size = 32;
+const code = source.replace(/[=:](["'`])(data:(?:image\/webp|video\/mp4|audio\/mpeg|application\/x-glb-packed);base64,[\w+/]+=*)\1/g,
+  (match, _quote, url) => {
+    const group = url.startsWith("data:video/") ? "films" : "art";
+    let pack = active.get(group);
+    if (!pack || pack.size + match.length > limit) {
+      pack = { index: packs.push([]) - 1, size: 32 };
+      active.set(group, pack);
     }
-    size += match.length;
-    const i = packs.at(-1).push(match.slice(1)) - 1;
-    return `${match[0]}__wtgArt${packs.length - 1}[${i}]`;
+    pack.size += match.length;
+    const i = packs[pack.index].push(match.slice(1)) - 1;
+    return `${match[0]}__wtgArt${pack.index}[${i}]`;
   },
 );
 const restored = code.replace(/__wtgArt(\d+)\[(\d+)\]/g, (_, n, i) => packs[n][i]);

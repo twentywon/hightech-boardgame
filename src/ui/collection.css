@@ -134,6 +134,9 @@ dialog.play-sheet[open] {
   --pad:clamp(18px, min(2.6vw,4dvh), 38px);
   --action:50px;
   --bar:clamp(74px,10dvh,92px);
+  --close-size:clamp(36px,9dvh,44px);
+  --top:max(var(--pad),2 * var(--close-gap) + var(--close-size));
+  --close-gap:clamp(5px,1.7dvh,12px);
   --lift:.36s cubic-bezier(.22,.8,.22,1);
   display:grid; grid-template-columns:40% minmax(0,1fr); grid-template-rows:minmax(0,auto);
   position:fixed; inset:0; margin:auto; padding:0;
@@ -160,13 +163,28 @@ dialog.play-sheet::backdrop { background:#0c1b1996; backdrop-filter:blur(6px); }
   margin:clamp(5px,1.3dvh,14px) 0 0; color:#475951; text-wrap:pretty;
   font:500 clamp(15px,min(1.65vw,2.8dvh),20px)/1.55 var(--sans);
 }
-.entry .mode-return, dialog.entry[data-play] .mode-select { display:none !important; }
-dialog.mode-sheet .mode-return,
-dialog.setup-dialog.entry .entry-rules {
+dialog.entry[data-play] .mode-select { display:none !important; }
+dialog.play-sheet .entry-rules {
   flex:none; background:#fffefa; color:#224d41; min-height:38px; padding:0 14px;
   font-size:14px; font-weight:650; border-radius:99px; border:1px solid #c8cfc4;
 }
-.mode-sheet .mode-return:is(:hover,:focus-visible) { background:#edf5ec; border-color:#7cab90; }
+dialog.play-sheet :is(.mode-close,.mode-return,.entry-rules):is(:hover,:focus-visible) { background:#edf5ec; border-color:#7cab90; }
+dialog.play-sheet .mode-close:not([hidden]) {
+  position:absolute; top:var(--close-gap); right:var(--close-gap); z-index:4;
+  width:var(--close-size); height:var(--close-size); min-height:0; padding:0;
+  display:grid; place-items:center; border-radius:50%;
+  color:#224d41; background:#fffefa; border:1px solid #c8cfc4;
+}
+dialog.play-sheet .mode-close svg { width:60%; height:60%; }
+dialog.play-sheet #setup-cancel {
+  position:absolute; left:var(--pad); bottom:var(--pad); z-index:2;
+  min-height:var(--action); padding-inline:clamp(26px,4.5vw,40px);
+  background:#fffefa; color:#213d35; border:1px solid #c8cfc4;
+  font-size:clamp(16px,2vw,18px); font-weight:700; border-radius:99px;
+}
+dialog.play-sheet:is(.entry,.mode-sheet):not(.table-options) {
+  --action:clamp(46px,12.5dvh,60px);
+}
 .mode-content { position:relative; min-width:0; display:flex; flex-direction:column; }
 .mode-choices {
   position:absolute; z-index:1; top:50%; translate:0 -50%; inset-inline:var(--pad);
@@ -184,14 +202,14 @@ dialog.setup-dialog.entry .entry-rules {
 .mode-choices svg { height:100%; width:auto; aspect-ratio:74/58; }
 .mode-choices button:hover:not(:disabled),.mode-choices button:focus-visible { background:#f0f7ee; border-color:#7cab90; }
 .mode-choices button:active { transform:translateY(2px); box-shadow:none; }
-.entry .mode-choices { top:var(--pad); translate:0 0; height:var(--bar); }
+.entry .mode-choices { top:var(--top); translate:0 0; height:var(--bar); }
 .entry .mode-choices button {
   gap:4px; font-size:clamp(14px,min(1.9vw,4.25dvh),19px); border-radius:15px; box-shadow:0 2px #e2e4da;
 }
 .entry .mode-choices button[aria-pressed=true] {
   color:#fff; background:#194f41; border-color:#194f41; box-shadow:0 2px #0e3c30;
 }
-.entry[data-play] .mode-content { padding-top:calc(var(--pad) + var(--bar)); }
+.entry[data-play] .mode-content { padding-top:calc(var(--top) + var(--bar)); }
 .entry-panel {
   flex:1 1 auto; display:flex; flex-direction:column; position:relative; min-height:0; padding:var(--pad);
 }
@@ -224,9 +242,7 @@ dialog.setup-dialog.entry .entry-panel .entry-actions button.primary[data-entry-
   right:var(--pad); bottom:var(--pad); min-height:var(--action); min-width:min(42%,190px);
   font-size:16px; font-weight:700; background:#194f41; border-color:#194f41; color:white;
 }
-dialog.setup-dialog.entry .entry-panel .entry-actions #setup-cancel {
-  min-height:var(--action); padding-inline:26px; color:#213d35; border-color:#c8cfc4;
-}
+
 @media (max-height:540px) and (orientation:landscape) {
   dialog.play-sheet[open] { --pad:clamp(11px,3.8dvh,18px); --action:42px; --bar:clamp(54px,16dvh,68px); grid-template-columns:38% minmax(0,1fr); }
   .mode-head { gap:9px; }
@@ -234,8 +250,7 @@ dialog.setup-dialog.entry .entry-panel .entry-actions #setup-cancel {
   .mode-title h2 { font-size:clamp(18px,2.6vw,24px); }
   .mode-head p { font-size:clamp(13px,1.7vw,16px); line-height:1.4; margin-top:4px; }
   .mode-preview { width:min(100%, 73dvh); }
-  dialog.mode-sheet .mode-return,
-  dialog.setup-dialog.entry .entry-rules { padding:0 10px; min-height:36px; font-size:13px; }
+  dialog.play-sheet .entry-rules { padding:0 10px; min-height:36px; font-size:13px; }
   .entry .mode-choices button { gap:2px; border-radius:12px; }
   .entry-panel .setup-host { padding-block:1px 4px; }
   dialog.entry .entry-panel :is(.ai-options label, label:has(> .choice-group), .rule-option) { gap:3px; font-size:13px; }
@@ -248,14 +263,14 @@ dialog.setup-dialog.entry .entry-panel .entry-actions #setup-cancel {
 @media (max-width:700px) and (orientation:landscape) {
   .mode-choices button, .entry .mode-choices button { font-size:13px; }
   .mode-title h2 { font-size:17px; }
-  dialog.mode-sheet .mode-return,
-  dialog.setup-dialog.entry .entry-rules { padding-inline:6px; font-size:12px; }
+  dialog.play-sheet .entry-rules { padding-inline:6px; font-size:12px; }
 }
 @media (max-width:720px) and (orientation:portrait) {
   dialog.play-sheet[open] {
     --pad:16px; --bar:65px; --action:44px; height:min(840px, 100dvh - 2 * var(--end));
     grid-template-columns:minmax(0,1fr); grid-template-rows:36% minmax(0,1fr);
   }
+  dialog.play-sheet:not(.table-options) { --top:var(--pad); }
   .mode-head { padding-block:10px; gap:6px; border-right:none; border-bottom:1px solid #ebe9df; }
   .mode-preview { width:min(70%,26dvh); }
   .mode-title { min-height:32px; }
@@ -386,7 +401,7 @@ dialog.play-sheet.entry .entry-actions { flex-shrink:0; }
 }
 .play-sheet.entry.confirm-only[data-play] .mode-content { padding-top:0; }
 .play-sheet.entry.confirm-only .mode-choices {
-  top:calc(50% - var(--action) / 2); translate:0 -50%;
+  top:calc(50% + (var(--top) - var(--action) - var(--pad)) / 2); translate:0 -50%;
   height:clamp(94px,min(15vw,29dvh),172px);
 }
 .play-sheet.entry.confirm-only .mode-choices button { gap:clamp(6px,1.5dvh,14px); }

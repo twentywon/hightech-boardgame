@@ -22,8 +22,7 @@ test("daily game launches and earns a profile medal only after a finished round"
   await click(".daily-start");
   await click('.mode-choices [data-play="local"]');
   await openOptions(page);
-  await page.locator("#pg-variant").selectOption("classic");
-  await click(".game-stage button.primary");
+  await click('#pg-variant + .choice-group [data-value="classic"]');
   const canvas = page.locator("#board canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   await expect(page.locator(".table-opening, .table-reveal")).toHaveCount(0);

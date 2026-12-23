@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { HALF_L } from "../../src/games/pingpong/sim";
 import { HAND_Y, rallyCamera } from "../../src/games/pingpong/layout";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 
 const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#move-count").innerText())?.[1] ?? 0);
 
@@ -13,7 +13,7 @@ test("table tennis: my paddle follows the mouse, the computer serves, and a poin
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "탁구");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   // Where a point is on the screen, through the same eye as the table's (which steps aside for a wide ball and rises

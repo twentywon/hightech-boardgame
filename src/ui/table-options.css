@@ -33,9 +33,6 @@ dialog.entry:not(.table-options) :is(select[id$="-difficulty"], #pg-level) + .ch
 dialog.entry:not(.table-options) :is(select[id$="-difficulty"], #pg-level) + .choice-group .choice-text {
   font-weight:700; font-size:var(--level-size);
 }
-dialog.play-sheet.entry:not(.table-options) .entry-panel .entry-actions #setup-cancel {
-  padding-inline:clamp(26px,4.5vw,40px); font-size:clamp(16px,2vw,18px);
-}
 dialog.play-sheet.entry:not(.table-options) .entry-panel button.primary:is(.entry-start,[data-entry-action]) {
   /* Form and stage starts have different containing blocks. Keep their tap targets identical. */
   flex:none; min-width:min(26vw,224px); font-size:clamp(17px,2.2vw,20px);
@@ -78,16 +75,12 @@ dialog.play-sheet.table-options .entry-panel { padding-top:clamp(8px,1.5dvh,14px
 dialog.play-sheet.table-options .entry-panel .setup-host { margin-block:0; outline:none; }
 dialog.table-options .featured { overflow:visible; }
 dialog.play-sheet.table-options .entry-panel .ai-options { margin:0; }
-dialog.play-sheet.entry.table-options .entry-panel .entry-actions {
-  margin-top:clamp(6px,2dvh,18px); justify-content:center;
+/* Clicking a choice commits the form. Keep its original submit handler
+   connected for controls which rebuild themselves as fields change. */
+dialog.play-sheet.entry.table-options .entry-panel :is(.entry-actions,button.primary) {
+  display:none !important;
 }
-/* Each game owns its start handler. Centre both the in-form and the stage grid's footer button. */
-dialog.play-sheet.entry.table-options .entry-panel button.primary:is(.entry-start,[data-entry-action]) {
-  flex:none; min-width:min(48%,218px); font-size:clamp(17px,3.5dvh,19px);
-}
-dialog.play-sheet.entry.table-options .entry-panel .setup-host button.primary.entry-start {
-  right:50%; translate:50% 0;
-}
+dialog.play-sheet.entry.table-options .entry-panel .setup-host { padding-bottom:5px; }
 dialog.table-options.entry .entry-panel :is(.choice,.stage-card):not([aria-pressed=true]):not(:hover) {
   background:#fffcf6; border-color:#ddd4bf; box-shadow:0 3px #e4dfcf;
 }
@@ -100,7 +93,6 @@ dialog.table-options .entry-panel .choice.with-icon:has(img.board-map) img { wid
 @media (max-height:540px) and (orientation:landscape) {
   dialog.play-sheet.entry.table-options[open] { --pad:clamp(10px,3.6dvh,18px); --action:40px; width:min(600px,90vw); }
   dialog.play-sheet.table-options .entry-panel { padding-top:8px; }
-  dialog.play-sheet.table-options .entry-panel .entry-actions { margin-top:6px; }
   dialog.play-sheet.table-options .entry-panel .ai-options { gap:7px; }
   dialog.play-sheet.table-options:not([data-single-choice]) .entry-panel .ai-options label:not([hidden]):has(> .choice-group):not(.rule-option) {
     grid-template-columns:minmax(59px,16%) minmax(0,1fr); gap:5px; align-items:center;
@@ -172,7 +164,7 @@ dialog.table-options[data-single-choice] .entry-panel .choice-group:has(> :nth-c
   @keyframes table-picker-in { from { opacity:0; transform:translateY(10px) scale(.975); } }
 }
 
-/* A full second row of puzzles must fit above the fixed action bar. */
+/* Fit both rows of puzzle options on short screens. */
 @media (orientation:landscape) and (max-height:560px) {
   dialog.table-options .entry-panel .stage-card small {
     max-width:100%; white-space:normal; text-wrap:balance; line-height:1.3;

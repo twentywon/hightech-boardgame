@@ -160,8 +160,7 @@ test("nim: a point game without numbers of its own (tic-tac-toe) is set up and p
   await expect(dialog.locator(".pg-number, [data-setting]")).toHaveCount(0);
   await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await dialog.locator(".choice[data-value='misere']").click();
-  await expect(dialog.locator("#pg-variant")).toHaveValue("misere");
-  await page.locator(".game-stage button.primary").click();
+  await expect(dialog).toHaveCount(0);
   await expectReady(page);
   await expect(page.locator("#turn")).toContainText("세 줄을 만들면 집니다");
   // The keyboard lays a mark in the middle; the computer answers.

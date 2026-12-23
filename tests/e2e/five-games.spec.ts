@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { HOLES, createGame, moves } from "../../src/games/starhop/rules";
-import { tableAction, selectGame } from "./library";
+import { tableAction, selectGame, commitSetup } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 const rest = async (page: Page) => {
@@ -14,7 +14,7 @@ async function sit(page: Page, name: string) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, name);
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await rest(page);
@@ -106,7 +106,7 @@ test("pocket ball: after the white ball goes down the next player sets it where 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "포켓볼", "local");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await rest(page);
@@ -149,8 +149,7 @@ test("pocket ball: nine-ball is chosen in the setup, the one is struck first and
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "포켓볼");
-  await page.locator("#pg-variant").selectOption("nine");
-  await page.locator(".game-stage button.primary").click();
+  await page.locator('#pg-variant + .choice-group [data-value="nine"]').click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await rest(page);

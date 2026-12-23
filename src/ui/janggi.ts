@@ -239,7 +239,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): TableController
       `<main class="game-layout janggi-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>장기 <small>JANGGI</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE JANGGI TABLE</span><span>9 × 10 · 초 선공</span></div><div id="board"></div><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar jg-sidebar"><div id="turn" role="status" aria-live="polite"></div>${(["cho", "han"] as const).map((side) => `<div class="player"><i class="jg-glyph ${side}">${side === "cho" ? "楚" : "漢"}</i><span>${SIDE[side]}<small>${escapeHtml(who(side))}</small></span></div>`).join("")}<button id="confirm" class="primary sr-only" disabled>기물을 선택하세요</button><div class="assist"><button id="jg-pass">한수쉼</button><button id="jg-clear">선택 취소</button></div><div class="assist"><button id="undo">무르기</button><button id="hint">힌트</button></div><div id="jg-result" class="yd-result" hidden><p id="jg-final"></p><button id="jg-again" class="primary">다시 플레이</button></div><p class="input-help">마우스: 기물을 누른 뒤 도착점을 클릭<br>터치: 기물을 누른 뒤 도착점을 누르면 이동<br>키보드: 방향키·Enter, Escape 취소</p></aside></div></main>`;
     nav.bindHeader();
     $("back").onclick = nav.back;
-    $("rules").onclick = rules;
+    $("rules").onclick = janggiGuide;
     const activeSettings = preferences;
     dress(setup, () => { preferences = activeSettings; wantWifi = false; start(); });
     if (wifi) net.dress();
@@ -556,19 +556,6 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): TableController
       cursor,
     });
   }
-  function rules() {
-    guideDialog(
-      "궁을 외통으로",
-      part("기본 규칙", steps("가로 9줄, 세로 10줄의 판에서 기물은 <b>선이 만나는 점</b> 위를 움직입니다.", "<b>초가 먼저</b> 두고 번갈아 한 수씩 둡니다.", "상대 기물이 있는 점으로 가면 그 기물을 잡습니다.", "상대 궁을 피할 수 없게 공격하는 <b>외통</b>을 만들면 이깁니다.")) +
-        part("기물별 이동", `<dl class="piece-moves"><dt>궁 楚·漢</dt><dd>궁성 안에서 선을 따라 한 칸. 궁성 밖으로 나갈 수 없습니다.</dd><dt>사 士</dt><dd>궁과 같이 궁성 안에서 선을 따라 한 칸.</dd><dt>차 車</dt><dd>가로·세로 직선으로 원하는 만큼. 기물을 넘을 수 없습니다. 궁성 안에서는 대각선도 따라갑니다.</dd><dt>포 包</dt><dd>직선 위의 기물 하나를 반드시 넘어 그 뒤로 원하는 만큼. 포는 넘을 수 없고 포를 잡을 수도 없습니다. 궁성 대각선에서도 가운데 기물을 넘어 갑니다.</dd><dt>마 馬</dt><dd>직선 한 칸 뒤 대각선 한 칸. 지나는 첫 칸에 기물이 있으면 못 갑니다.</dd><dt>상 象</dt><dd>직선 한 칸 뒤 같은 대각선으로 두 칸. 지나는 두 칸 중 하나라도 막히면 못 갑니다.</dd><dt>졸 卒·병 兵</dt><dd>앞이나 옆으로 한 칸. 뒤로는 못 갑니다. 상대 궁성 안에서는 대각선 앞으로도 갑니다.</dd></dl>`) +
-        part("장군과 한수쉼", table(["장군", "궁이 다음 수에 잡힐 위치에 놓인 상태입니다. 반드시 바로 풀어야 합니다: 궁을 피하거나, 공격하는 기물을 잡거나, 길을 막습니다."], ["외통", "장군을 풀 방법이 하나도 없으면 집니다."], ["한수쉼", "장군이 아닐 때는 두지 않고 차례를 넘길 수 있습니다."])) +
-        part("무승부", table(["빅장", "두 궁이 사이에 기물 없이 마주 본 뒤 상대가 다음 수에 풀지 않으면 무승부입니다."], ["반복", "기물 배치와 차례가 같은 국면이 세 번 나오면 무승부입니다."], ["연속 한수쉼", "양쪽이 연달아 한 수씩 쉬면 무승부입니다."], ["수 제한", "200수까지 외통이 나오지 않으면 무승부입니다."])) +
-        part("상차림", notes("대국 전에 궁 양옆의 마와 상 순서를 고릅니다: 마상마상·상마상마·마상상마·상마마상.", "AI 대전에서는 내 것만, 로컬 2인에서는 초와 한이 각자 고릅니다.")) +
-        part("조작", table(["마우스", "기물을 누른 뒤 도착점을 클릭"], ["터치", "기물을 누른 뒤 도착점을 누르면 바로 이동"], ["키보드", "방향키로 이동, Enter로 선택·확정, Escape로 취소"])) +
-        part("버튼", table(["무르기", "직전 수를 되돌립니다. AI 대전에서는 내 차례로 돌아갑니다."], ["힌트", "추천 수를 기물과 도착점 선택으로 보여 줍니다. 이동은 직접 확정합니다."], ["한수쉼", "두지 않고 차례를 넘깁니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·진영·상차림을 고르고 새로 시작합니다."])) +
-        part("그 밖에", notes("로컬 2인에서는 둘 차례인 쪽으로 판이 돌아갑니다.", "대국은 저장되지 않습니다. 새로고침하면 처음으로 돌아갑니다.")),
-    );
-  }
   const hide = (e: PageTransitionEvent) => {
     pause();
     if (!e.persisted) {
@@ -593,7 +580,7 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): TableController
   setup();
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
-    rules,
+    rules: janggiGuide,
     join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
@@ -605,4 +592,19 @@ export function mountJanggi(root: HTMLElement, nav: Navigation): TableController
       window.removeEventListener("pageshow", show);
     },
   };
+}
+
+export function janggiGuide() {
+  guideDialog(
+    "궁을 외통으로",
+    part("기본 규칙", steps("가로 9줄, 세로 10줄의 판에서 기물은 <b>선이 만나는 점</b> 위를 움직입니다.", "<b>초가 먼저</b> 두고 번갈아 한 수씩 둡니다.", "상대 기물이 있는 점으로 가면 그 기물을 잡습니다.", "상대 궁을 피할 수 없게 공격하는 <b>외통</b>을 만들면 이깁니다.")) +
+      part("기물별 이동", `<dl class="piece-moves"><dt>궁 楚·漢</dt><dd>궁성 안에서 선을 따라 한 칸. 궁성 밖으로 나갈 수 없습니다.</dd><dt>사 士</dt><dd>궁과 같이 궁성 안에서 선을 따라 한 칸.</dd><dt>차 車</dt><dd>가로·세로 직선으로 원하는 만큼. 기물을 넘을 수 없습니다. 궁성 안에서는 대각선도 따라갑니다.</dd><dt>포 包</dt><dd>직선 위의 기물 하나를 반드시 넘어 그 뒤로 원하는 만큼. 포는 넘을 수 없고 포를 잡을 수도 없습니다. 궁성 대각선에서도 가운데 기물을 넘어 갑니다.</dd><dt>마 馬</dt><dd>직선 한 칸 뒤 대각선 한 칸. 지나는 첫 칸에 기물이 있으면 못 갑니다.</dd><dt>상 象</dt><dd>직선 한 칸 뒤 같은 대각선으로 두 칸. 지나는 두 칸 중 하나라도 막히면 못 갑니다.</dd><dt>졸 卒·병 兵</dt><dd>앞이나 옆으로 한 칸. 뒤로는 못 갑니다. 상대 궁성 안에서는 대각선 앞으로도 갑니다.</dd></dl>`) +
+      part("장군과 한수쉼", table(["장군", "궁이 다음 수에 잡힐 위치에 놓인 상태입니다. 반드시 바로 풀어야 합니다: 궁을 피하거나, 공격하는 기물을 잡거나, 길을 막습니다."], ["외통", "장군을 풀 방법이 하나도 없으면 집니다."], ["한수쉼", "장군이 아닐 때는 두지 않고 차례를 넘길 수 있습니다."])) +
+      part("무승부", table(["빅장", "두 궁이 사이에 기물 없이 마주 본 뒤 상대가 다음 수에 풀지 않으면 무승부입니다."], ["반복", "기물 배치와 차례가 같은 국면이 세 번 나오면 무승부입니다."], ["연속 한수쉼", "양쪽이 연달아 한 수씩 쉬면 무승부입니다."], ["수 제한", "200수까지 외통이 나오지 않으면 무승부입니다."])) +
+      part("상차림", notes("대국 전에 궁 양옆의 마와 상 순서를 고릅니다: 마상마상·상마상마·마상상마·상마마상.", "AI 대전에서는 내 것만, 로컬 2인에서는 초와 한이 각자 고릅니다.")) +
+      part("조작", table(["마우스", "기물을 누른 뒤 도착점을 클릭"], ["터치", "기물을 누른 뒤 도착점을 누르면 바로 이동"], ["키보드", "방향키로 이동, Enter로 선택·확정, Escape로 취소"])) +
+      part("버튼", table(["무르기", "직전 수를 되돌립니다. AI 대전에서는 내 차례로 돌아갑니다."], ["힌트", "추천 수를 기물과 도착점 선택으로 보여 줍니다. 이동은 직접 확정합니다."], ["한수쉼", "두지 않고 차례를 넘깁니다."], ["새 게임", "설정 창이 뜹니다. 대전 방식·난이도·진영·상차림을 고르고 새로 시작합니다."])) +
+      part("그 밖에", notes("로컬 2인에서는 둘 차례인 쪽으로 판이 돌아갑니다.", "대국은 저장되지 않습니다. 새로고침하면 처음으로 돌아갑니다.")),
+    "janggi",
+  );
 }

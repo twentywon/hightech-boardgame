@@ -1,6 +1,6 @@
 import { chooseStone } from "./table-start";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { finishSteps, expectAssists, selectGame, tableAction } from "./library";
+import { finishSteps, expectAssists, selectGame, tableAction, commitSetup } from "./library";
 
 const wait = { timeout: 40000 };
 const settled = (page: Page) => expect(page.locator("#board")).toHaveAttribute("data-animating", "false", wait);
@@ -10,8 +10,8 @@ const photo = (page: Page, info: TestInfo, name: string) =>
 async function enter(page: Page, game: string, local = false) {
   const hasSetup = await selectGame(page, game, local ? "local" : "ai");
   if (game === "물 나누기" || game === "슬라이딩 퍼즐") await page.locator("dialog.entry .stage-card").first().click();
-  if (game === "장기") await finishSteps(page);
-  else if (hasSetup) await page.getByRole("button", { name: "시작", exact: true }).click();
+  else if (game === "장기") await finishSteps(page);
+  else if (hasSetup) await commitSetup(page);
   const canvas = page.locator("#board canvas").first();
   await expect(canvas).toBeVisible(wait);
   if (game !== "리버시" && game !== "요트 다이스") await expect(canvas).toHaveAttribute("data-ready", "true", wait);

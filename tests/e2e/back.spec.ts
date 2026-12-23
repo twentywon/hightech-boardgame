@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { tableAction, selectGame } from "./library";
+import { tableAction, selectGame, commitSetup } from "./library";
 import { chooseStone } from "./table-start";
 
 test("the browser's back button pauses and resumes before an explicit exit", async ({ page }) => {
@@ -9,7 +9,7 @@ test("the browser's back button pauses and resumes before an explicit exit", asy
   await page.goto("/");
   for (const name of ["오목", "체커"]) {
     await selectGame(page, name);
-    await page.locator(".game-stage button.primary").click();
+    await commitSetup(page);
     if (name === "오목") await chooseStone(page);
     await expect(page.locator("canvas")).toBeVisible();
     await page.goBack();
@@ -36,7 +36,7 @@ test("the browser's back button pauses and resumes before an explicit exit", asy
   await tableAction(page, "back");
   await expect(page.locator("main.library")).toBeVisible();
   await selectGame(page, "리버시");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toBeVisible();
   await page.goBack();
   await page.locator("dialog.pause-menu #back").click();

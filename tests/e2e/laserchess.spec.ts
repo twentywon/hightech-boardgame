@@ -49,7 +49,6 @@ async function sitDown(page: Page, mode: "local" | "ai") {
   await page.goto("/");
   await selectGame(page, "레이저 체스", mode);
   await page.locator("dialog.entry .choice[data-value='classic']").click();
-  await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);

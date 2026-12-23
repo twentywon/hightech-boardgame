@@ -28,7 +28,6 @@ async function lobby(page: Page, name: string, variant: string) {
   await profile(page, name);
   await selectGame(page, "땅따먹기", "net");
   await page.locator(`dialog.entry[open] #pg-variant + .choice-group [data-value="${variant}"]`).click();
-  await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

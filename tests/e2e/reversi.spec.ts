@@ -1,6 +1,6 @@
 import { chooseStone } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
-import { chooseSetup, openOptions, leaveTable, tableAction, selectGame } from "./library";
+import { chooseSetup, openOptions, leaveTable, tableAction, selectGame, commitSetup } from "./library";
 import { PerspectiveCamera, Vector3 } from "three";
 import { toWorld } from "../../src/games/reversi/coordinates";
 import { SUBJECTS, cameraDistance } from "../../src/engine/camera";
@@ -116,7 +116,7 @@ test("Reversi difficulty/color persist independently; changes apply next match",
   await openOptions(page);
   await expect(page.getByLabel("플레이어 색상")).toHaveValue("white");
   const openingWorker = page.waitForEvent("worker", { timeout: 15000 });
-  await page.getByRole("button", { name: "시작" }).click();
+  await commitSetup(page);
   await openingWorker;
   await expect(page.locator("#move-count")).toHaveText("1수", {
     timeout: 15000,
@@ -147,9 +147,8 @@ async function provoke(page: Page, game: "오목" | "리버시") {
   await page.getByLabel("AI 난이도").selectOption("hard");
   if (game === "리버시") {
     await openOptions(page);
-    await page.getByLabel("플레이어 색상").selectOption("black");
-  }
-  await page.getByRole("button", { name: "시작" }).click();
+    await page.locator('#rv-color + .choice-group [data-value="black"]').click();
+  } else await commitSetup(page);
   if (game === "오목") await chooseStone(page);
   await page.locator("canvas").focus();
   await expect(async () => {
@@ -215,8 +214,7 @@ test("Reversi random color is resolved once and storage failure is safe", async 
   await open(page);
   await expect(page.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await openOptions(page);
-  await page.getByLabel("플레이어 색상").selectOption("random");
-  await page.getByRole("button", { name: "시작" }).click();
+  await page.locator('#rv-color + .choice-group [data-value="random"]').click();
   const human = (await page.locator(".player").first().textContent())!.includes("나") ? 1 : 2;
   await expect(page.locator(".player").nth(2 - human)).toContainText("컴퓨터");
   await expect(page.locator("#move-count")).toHaveText(

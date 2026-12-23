@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { tacticsSubject, tilePoint } from "../../src/games/tactics/layout";
 
@@ -37,7 +37,6 @@ test("tactical battle: my unit walks to a blue tile and waits, the queue moves o
   const dialog = page.locator("dialog.entry");
   await expect(dialog.getByLabel("AI 대전", { exact: true })).toBeChecked();
   await dialog.locator(".choice[data-label='숲 속 공터']").click();
-  await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
@@ -102,7 +101,6 @@ test("tactical battle: two at one screen, the keyboard's commands and a choice c
   await selectGame(page, "택틱스코어", "local");
   const dialog = page.locator("dialog.entry");
   await dialog.locator(".choice[data-label='강가 다리']").click();
-  await page.locator(".game-stage button.primary").click();
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
   await expect(page.locator("#turn")).toContainText("청군 (플레이어 1) 차례");
@@ -134,7 +132,7 @@ test("tactical battle: the dungeon is the default, the active unit's card is alw
   await page.clock.install();
   await page.goto("/");
   await selectGame(page, "택틱스코어", "local");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
   await expect(canvas(page)).toHaveAttribute("data-field", "dungeon");

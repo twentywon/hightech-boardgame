@@ -1,7 +1,7 @@
 import { chooseStone } from "./table-start";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { server } from "./online-directory";
-import { chooseSetup, leaveSetup, openOptions, selectGame } from "./library";
+import { commitSetup, chooseSetup, leaveSetup, openOptions, selectGame } from "./library";
 
 test.setTimeout(150000);
 const capture = (page: Page, info: TestInfo, name: string) =>
@@ -14,9 +14,10 @@ const ready = async (page: Page) => {
   await expect(page.locator("#board")).toHaveAttribute("data-animating", "false", { timeout: 20000 });
 };
 async function entry(page: Page, name: string) {
-  await selectGame(page, name);
+  const sheet = await chooseSetup(page, name);
   await expect(start(page)).toBeInViewport({ ratio: .98 });
   if (await mode(page, "ai").count()) await expect(mode(page, "ai")).toBeChecked();
+  if (await sheet.evaluate(el => el.hasAttribute("data-details"))) await openOptions(page);
 }
 async function hud(page: Page) {
   const scores = page.locator(".hud .game-sidebar");
@@ -48,6 +49,8 @@ test("world marble separates AI and local seats, caps four and keeps room settin
   await expect(page.locator("#tour-human-field")).toBeHidden();
   await expect(ai.locator("option")).toHaveText(["1명", "2명", "3명"]);
   await page.locator('#tour-opponents + .choice-group button[data-value="3"]').click();
+  await ready(page);
+  await expect(page.locator("#tour-players li")).toHaveCount(4);
   await capture(page, info, "marble-ai");
   await selectGame(page, "세계마블", "local");
   await expect(people).toHaveValue("2");
@@ -77,7 +80,7 @@ test("world marble separates AI and local seats, caps four and keeps room settin
   await capture(page, info, "marble-play");
   await hud(page);
   await entry(page, "세계마블");
-  await start(page).click();
+  await commitSetup(page);
   await ready(page);
   await expect(page.locator("#tour-players li")).toHaveCount(2);
   await expect(page.locator("#tour-players")).toContainText("컴퓨터 1");
@@ -160,6 +163,9 @@ test("first settings use AI and one start label, including stage pickers", async
     if (["장기", "주사위 대륙 쟁탈전", "평면축구"].includes(name)) {
       await expect(dialog.locator(".step-picker .choice").first()).toBeInViewport({ ratio: .98 });
       await expect(dialog.getByRole("button", { name: /^(시작|다음)$/ })).toHaveCount(0);
+    } else if (await dialog.evaluate(el => el.classList.contains("table-options"))) {
+      await expect(dialog.locator(".choice:visible, .stage-card:visible").first()).toBeInViewport({ ratio:.98 });
+      await expect(start(page)).toHaveCount(0);
     } else await expect(start(page)).toBeInViewport({ ratio: .98 });
     await expect(dialog).not.toContainText(/선택한 설정은|상차림은|꺼면 열린|끄면 열린|전적 ·|혼자 하기/);
     if (name === "요트 다이스") await expect(dialog.locator(".mode-select label")).toHaveText(["AI 대전", "로컬 멀티", "온라인 방 만들기"]);
@@ -175,7 +181,7 @@ test("first settings use AI and one start label, including stage pickers", async
 test("scores, enlarged play controls and pause are usable on the board", async ({ page }, info) => {
   for (const [name, id] of [["오목", "gomoku"], ["리버시", "reversi"], ["돌림 오목", "twist"], ["요트 다이스", "yacht"]]) {
     await entry(page, name);
-    await start(page).click();
+    await commitSetup(page);
     await expect(page.locator("#board canvas").first()).toBeVisible({ timeout: 30000 });
     if (id === "gomoku") await chooseStone(page);
     await page.waitForTimeout(1200);

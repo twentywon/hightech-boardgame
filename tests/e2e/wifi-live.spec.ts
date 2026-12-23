@@ -7,7 +7,7 @@ import { FOV, cameraDistance } from "../../src/engine/camera";
 import { ORBIT, airHockeySubject } from "../../src/games/airhockey/layout";
 import { HAND_Y, rallyCamera } from "../../src/games/pingpong/layout";
 import { HALF_L } from "../../src/games/pingpong/sim";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 
 const newDevice = deviceContexts();
 
@@ -29,7 +29,7 @@ async function device(browser: Browser, info: TestInfo) {
 }
 async function lobby(page: Page, game: string, name: string) {
   await profile(page, name);
-  if (await selectGame(page, game, "net")) await page.locator("dialog.entry button.primary").click();
+  if (await selectGame(page, game, "net")) await commitSetup(page);
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

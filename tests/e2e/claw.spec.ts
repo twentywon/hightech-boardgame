@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { BUTTON, CLAW_SUBJECT } from "../../src/games/claw/layout";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 
 const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#move-count").innerText())?.[1] ?? 0);
 const tries = async (page: Page) => Number(/남은 횟수 (\d+)/.exec(await page.locator("#turn").innerText())?.[1] ?? -1);
@@ -14,7 +14,7 @@ test("claw machine: the claw is steered by held keys, the lever and a press on t
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await selectGame(page, "인형뽑기");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 60000 });
   await page.waitForFunction(() => !document.documentElement.dataset.menuMotion);
   const start = await tries(page);

@@ -4,7 +4,7 @@ import { test, expect, type Browser, type Page, type TestInfo } from "@playwrigh
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
-import { chooseSetup, fastClock, selectGame, leaveTable } from "./library";
+import { chooseSetup, fastClock, selectGame, leaveTable, commitSetup } from "./library";
 
 const newDevice = deviceContexts();
 
@@ -29,7 +29,7 @@ async function device(browser: Browser, info: TestInfo, fast = false) {
 /** The host opens a room of `game` from its setup, as before. */
 async function hostRoom(page: Page, game: string, capture?: TestInfo) {
   await profile(page, "방장");
-  if (await selectGame(page, game, "net")) await page.locator("dialog.entry button.primary").click();
+  if (await selectGame(page, game, "net")) await commitSetup(page);
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "참가하기" })).toHaveCount(0);
@@ -200,7 +200,7 @@ test("online four-digit invitation, immediate entry, direct play and automatic r
   const host = a.page, guest = b.page;
   await profile(host, "방장");
   await selectGame(host, "틱택토", "net");
-  await host.locator(".game-stage button.primary").click();
+  await commitSetup(host);
   await expect(host.locator("[data-net], .net-transport, .net-qr, #net-invite")).toHaveCount(0);
   await expect(host.locator("dialog.net-lobby")).not.toContainText("와이파이");
   await expect(host.locator("dialog.net-lobby")).toContainText("온라인 멀티");
@@ -268,7 +268,7 @@ test("local pair still plays on one screen without a signalling socket", async (
   await page.goto("/");
   await server.attach(page);
   await selectGame(page, "틱택토", "local");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await tap(page, 4);

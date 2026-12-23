@@ -1,7 +1,7 @@
 import { startStage } from "./table-start";
 import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { selectGame } from "./library";
+import { chooseSetup, openOptions } from "./library";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import * as frogRules from "../../src/games/frog/rules";
 import { frogAt, frogSubject, stumpAt } from "../../src/games/frog/layout";
@@ -33,11 +33,10 @@ async function sit(page: Page, stage: number) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await selectGame(page, "개구리 징검다리");
-  const dialog = page.getByRole("dialog");
-  // The window it is entered through is its stage window, with its 게임 방법.
-  await expect(dialog.locator(".stage-card")).toHaveCount(frogRules.STAGES.length);
+  const dialog = await chooseSetup(page, "개구리 징검다리");
   await expect(dialog.getByRole("button", { name: "게임 방법" })).toBeVisible();
+  await openOptions(page);
+  await expect(dialog.locator(".stage-card")).toHaveCount(frogRules.STAGES.length);
   await startStage(dialog.locator(".stage-card").nth(stage - 1));
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });

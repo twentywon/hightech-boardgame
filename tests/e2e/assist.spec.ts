@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { finishSteps, leaveTable, selectGame } from "./library";
+import { finishSteps, leaveTable, selectGame, commitSetup } from "./library";
 import { chooseStone } from "./table-start";
 
 const count = (page: Page) => page.locator("#move-count");
@@ -89,7 +89,7 @@ async function verifyExport(page: Page, url: string) {
     if (game === "리버시") await leaveTable(page);
     await selectGame(page, game);
     await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
-    await page.getByRole("button", { name: "시작" }).click();
+    await commitSetup(page);
     if (game === "오목") await chooseStone(page);
     await page.locator("canvas").focus();
     await enter(page, "1수");
@@ -122,7 +122,7 @@ test("Reversi undo restores flipped discs, also against the computer", async ({
   await leaveTable(page);
   await selectGame(page, "리버시");
   await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
-  await page.getByRole("button", { name: "시작" }).click();
+  await commitSetup(page);
   await page.locator("canvas").focus();
   await enter(page, "1수");
   await expect(count(page)).toHaveText("2수", { timeout: 20000 });
@@ -179,7 +179,7 @@ test("Chess undo: take back a move, alone and against the computer", async ({
   await leaveTable(page);
   await selectGame(page, "체스");
   await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
-  await page.getByRole("button", { name: "시작" }).click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", {
     timeout: 20000,
   });

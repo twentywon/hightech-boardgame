@@ -215,7 +215,7 @@ export function mountYut(
       `<main class="game-layout yacht-game yut-game"><div class="game-top"><div><button class="text-button" id="back">← 컬렉션</button><h1>윷놀이 <small>YUT NORI</small></h1></div><div class="game-actions"><button id="rules">게임 방법</button><button id="restart">새 게임</button></div></div><div class="table-layout"><section class="board-area"><div class="board-label"><span>THE YARD</span><span>말 4개 · 윷가락 4개</span></div><div id="board"></div><span id="yut-pending" class="sr-text" aria-label="쓸 수 있는 윷패"></span><div class="board-bottom"><span>✦ WORLD TABLE GAMES</span><span id="move-count">0수</span></div></section><aside class="game-sidebar yd-sidebar yut-sidebar"><div id="turn" role="status" aria-live="polite"></div><ul class="yut-sides">${state.pieces.map((_, p) => side(p)).join("")}</ul><div class="yd-controls"><button id="yut-throw" class="primary sr-only">윷 던지기</button><div id="yut-moves" class="yut-moves tap-only" role="group" aria-label="옮길 수 있는 말"></div><p id="yut-note" class="input-help"></p></div><div id="yut-result" class="yd-result" hidden><p id="yut-final"></p><button id="yut-again" class="primary">다시 플레이</button></div></aside></div></main>`;
     nav.bindHeader();
     $("back").onclick = nav.back;
-    $("rules").onclick = rules;
+    $("rules").onclick = yutGuide;
     const activeSettings = preferences;
     dress(setup, () => { preferences = activeSettings; start(); }, ["#yut-moves"]);
     if (wifi()) net.dress();
@@ -460,17 +460,6 @@ export function mountYut(
           : `${who(s.winner!)} 승리! 말 네 개를 먼저 모두 냈습니다.`
         : mode === "ai" ? (s.winner === 0 ? "말 네 개를 모두 냈습니다. 이겼습니다!" : "컴퓨터가 먼저 말을 모두 냈습니다.") : `${who(s.winner!)} 승리!`;
   }
-  function rules() {
-    guideDialog(
-      "말 네 개를 먼저 내면 이깁니다",
-      part("기본 규칙", steps("각자 말 네 개를 가집니다. 차례가 오면 윷가락 네 개를 던집니다.", "나온 패만큼 말 하나를 출발점에서 <b>반시계 방향</b>으로 옮깁니다.", "<b>윷</b>이나 <b>모</b>가 나오면 한 번 더 던집니다. 던지기를 모두 마친 뒤 나온 패를 원하는 순서로, 원하는 말에 나누어 씁니다.", "말 네 개를 먼저 모두 내면 이깁니다.")) +
-        part("패", table(["도", "평평한 면 하나. 1칸"], ["개", "평평한 면 둘. 2칸"], ["걸", "평평한 면 셋. 3칸"], ["윷", "평평한 면 넷. 4칸, 한 번 더 던집니다."], ["모", "모두 엎어짐. 5칸, 한 번 더 던집니다."], ["빽도", "붉은 점이 있는 윷가락 하나만 평평한 면. 말판 위의 말 하나를 <b>한 칸 뒤로</b> 옮깁니다. 말판에 말이 없으면 쓰지 못하고 차례가 넘어갑니다."])) +
-        part("말 움직이기", table(["지름길", "<b>모서리나 중앙에 멈춘 말</b>은 다음에 지름길로 갑니다. 지나가기만 하면 가던 길로 계속 갑니다."], ["업기", "내 말이 있는 자리에 가면 업어서 함께 움직입니다."], ["잡기", "상대 말이 있는 자리에 가면 그 말을 대기로 돌려보내고 <b>한 번 더</b> 던집니다."], ["나기", "한 바퀴를 돌아 출발점을 <b>지나가면</b> 말이 납니다. 출발점에 딱 멈춘 말은 다음 패로 납니다."])) +
-        part("처음이라면", notes("업은 말은 빨리 가지만 잡히면 함께 돌아갑니다.", "상대 말 바로 앞(1–3칸)에 서면 잡히기 쉽습니다.", "모서리에 멈추면 지름길을 탈 수 있습니다.")) +
-        part("조작", table(["던지기", "마당의 윷가락을 누르거나 <b>윷 던지기</b> 버튼을 누릅니다."], ["말 옮기기", "마당에서 말을 누르면 갈 수 있는 자리에 빨간 고리가 뜹니다. 고리를 누르면 옮깁니다."], ["새 게임", "설정 창이 뜹니다. 로컬 2인과 AI 대전을 고릅니다."])) +
-        part("그 밖에", notes("윷가락은 네 개 모두 반반의 확률로 뒤집힙니다.", "무르기와 저장은 없습니다. 새로고침하면 처음으로 돌아갑니다.")),
-    );
-  }
   const hide = (e: PageTransitionEvent) => {
     clearThrow();
     generation++;
@@ -502,7 +491,7 @@ export function mountYut(
   setup();
   return {
     /** The game's own 게임 방법, also offered by the window it is entered through. */
-    rules,
+    rules: yutGuide,
     join: (plan) => net.open(plan),
     dispose() {
       disposed = true;
@@ -516,4 +505,17 @@ export function mountYut(
       window.removeEventListener("pageshow", show);
     },
   };
+}
+
+export function yutGuide() {
+  guideDialog(
+    "말 네 개를 먼저 내면 이깁니다",
+    part("기본 규칙", steps("각자 말 네 개를 가집니다. 차례가 오면 윷가락 네 개를 던집니다.", "나온 패만큼 말 하나를 출발점에서 <b>반시계 방향</b>으로 옮깁니다.", "<b>윷</b>이나 <b>모</b>가 나오면 한 번 더 던집니다. 던지기를 모두 마친 뒤 나온 패를 원하는 순서로, 원하는 말에 나누어 씁니다.", "말 네 개를 먼저 모두 내면 이깁니다.")) +
+      part("패", table(["도", "평평한 면 하나. 1칸"], ["개", "평평한 면 둘. 2칸"], ["걸", "평평한 면 셋. 3칸"], ["윷", "평평한 면 넷. 4칸, 한 번 더 던집니다."], ["모", "모두 엎어짐. 5칸, 한 번 더 던집니다."], ["빽도", "붉은 점이 있는 윷가락 하나만 평평한 면. 말판 위의 말 하나를 <b>한 칸 뒤로</b> 옮깁니다. 말판에 말이 없으면 쓰지 못하고 차례가 넘어갑니다."])) +
+      part("말 움직이기", table(["지름길", "<b>모서리나 중앙에 멈춘 말</b>은 다음에 지름길로 갑니다. 지나가기만 하면 가던 길로 계속 갑니다."], ["업기", "내 말이 있는 자리에 가면 업어서 함께 움직입니다."], ["잡기", "상대 말이 있는 자리에 가면 그 말을 대기로 돌려보내고 <b>한 번 더</b> 던집니다."], ["나기", "한 바퀴를 돌아 출발점을 <b>지나가면</b> 말이 납니다. 출발점에 딱 멈춘 말은 다음 패로 납니다."])) +
+      part("처음이라면", notes("업은 말은 빨리 가지만 잡히면 함께 돌아갑니다.", "상대 말 바로 앞(1–3칸)에 서면 잡히기 쉽습니다.", "모서리에 멈추면 지름길을 탈 수 있습니다.")) +
+      part("조작", table(["던지기", "마당의 윷가락을 누르거나 <b>윷 던지기</b> 버튼을 누릅니다."], ["말 옮기기", "마당에서 말을 누르면 갈 수 있는 자리에 빨간 고리가 뜹니다. 고리를 누르면 옮깁니다."], ["새 게임", "설정 창이 뜹니다. 로컬 2인과 AI 대전을 고릅니다."])) +
+      part("그 밖에", notes("윷가락은 네 개 모두 반반의 확률로 뒤집힙니다.", "무르기와 저장은 없습니다. 새로고침하면 처음으로 돌아갑니다.")),
+    "yut-nori",
+  );
 }

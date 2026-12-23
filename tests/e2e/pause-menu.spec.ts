@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { leaveTable, selectGame, tableAction } from "./library";
+import { leaveTable, selectGame, tableAction, commitSetup } from "./library";
 
 test("pause menu keeps a live timer stopped through rules and restart, then exits in one step", async ({ page }) => {
   const errors: string[] = [];
@@ -10,7 +10,7 @@ test("pause menu keeps a live timer stopped through rules and restart, then exit
     await expect(page.getByRole("button", { name: name + " 살펴보기" })).toHaveCount(1);
   await expect(page.locator('[data-game="coin-pusher"],[data-game="era-war"]')).toHaveCount(0);
   await selectGame(page, "두더지 잡기");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 30000 });
   const board = page.locator("#board"), pause = page.getByRole("button", { name: "일시정지", exact: true });
   const box = await board.boundingBox();

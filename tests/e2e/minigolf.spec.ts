@@ -41,8 +41,7 @@ test("mini golf: alone, a putt pulled back from the ball holes the first hole an
   await page.goto("/");
   await selectGame(page, "미니골프");
   // Alone, so that every putt is mine.
-  await page.locator("#pg-variant").selectOption("solo");
-  await page.locator(".game-stage button.primary").click();
+  await page.locator('#pg-variant + .choice-group [data-value="solo"]').click();
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-ready", "true", { timeout: 90000 });
   await settled(page);

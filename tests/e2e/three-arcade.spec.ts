@@ -5,17 +5,17 @@ import { idealThrow } from "../../src/games/basketball/sim";
 import { swipeFor } from "../../src/games/basketball/layout";
 import { cellPos, tttSubject } from "../../src/games/tictactoe/layout";
 import type { Mode } from "../../src/games/tictactoe/rules";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 
 const moves = async (page: Page) => Number(/(\d+)/.exec(await page.locator("#move-count").innerText())?.[1] ?? 0);
 /** Sits down at a game, with the setup chosen first. */
-async function sit(page: Page, name: string, mode: "ai" | "local" = "ai", setup: (page: Page) => Promise<void> = async () => {}) {
+async function sit(page: Page, name: string, mode: "ai" | "local" = "ai", setup?: (page: Page) => Promise<void>) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   const hasSetup = await selectGame(page, name, mode);
-  await setup(page);
-  if (hasSetup) await page.locator(".game-stage button.primary").click();
+  if (setup) await setup(page);
+  else if (hasSetup) await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   return errors;
 }
@@ -43,7 +43,7 @@ async function tap(page: Page, mode: Mode, cell: number) {
 
 test("tic-tac-toe: a tap marks a square and the computer answers", async ({ page }) => {
   const errors = await sit(page, "틱택토", "ai", async (p) => {
-    await p.locator("#pg-variant").selectOption("classic");
+    await p.locator('#pg-variant + .choice-group [data-value="classic"]').click();
   });
   await tap(page, "classic", 4);
   await expect.poll(() => moves(page), { timeout: 15000 }).toBe(2);
@@ -52,7 +52,7 @@ test("tic-tac-toe: a tap marks a square and the computer answers", async ({ page
 
 test("tic-tac-toe: four down through the layers of the cube wins for two at one screen", async ({ page }) => {
   const errors = await sit(page, "틱택토", "local", async (p) => {
-    await p.locator("#pg-variant").selectOption("cube");
+    await p.locator('#pg-variant + .choice-group [data-value="cube"]').click();
   });
   for (const cell of [5, 0, 21, 1, 37, 2, 53]) await tap(page, "cube", cell);
   await expect(page.locator(".board-finale")).toBeVisible({ timeout: 15000 });

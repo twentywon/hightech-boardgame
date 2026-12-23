@@ -1,8 +1,13 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** In both the collection and the in-game picker, a stage stays selected until Start. */
+/** Only replacing a game in progress still needs confirmation. */
 export async function startStage(card: Locator) {
+  const immediate = await card.evaluate(el => !!el.closest("dialog.table-options"));
   await card.click();
+  if (immediate) {
+    await expect(card.page().locator("dialog.table-options[open]")).toHaveCount(0);
+    return;
+  }
   await expect(card).toHaveAttribute("aria-pressed", "true");
   await card.page().locator("dialog.setup-dialog[open] button.primary").click();
 }

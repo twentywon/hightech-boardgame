@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { server } from "./online-directory";
-import { chooseSetup, selectGame } from "./library";
+import { chooseSetup, selectGame, commitSetup } from "./library";
 
 const games = [
   ["체커", "pg-level"], ["오목", "ai-difficulty"], ["리버시", "rv-difficulty"],
@@ -34,7 +34,7 @@ test("profile: three levels remain local and setup no longer edits names", async
     await capture(id);
     const hasSetup = await selectGame(page, game, "net");
     if (game === "평면축구") {
-      await page.locator("#so-start").click();
+      await commitSetup(page);
       await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
       await expect(page.locator("dialog.net-lobby")).not.toContainText("AI 난이도");
       break;

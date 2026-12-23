@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 import { loadShuffles } from "./shuffles";
 import * as K from "../../src/games/klondike/rules";
 import * as F from "../../src/games/freecell/rules";
@@ -44,7 +44,7 @@ async function sit(page: Page, name: string) {
   await selectGame(page, name);
 }
 async function start(page: Page) {
-  if (await page.locator("dialog.entry[open]").count()) await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(page.locator("#board canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
   await page.locator("#board canvas").scrollIntoViewIfNeeded();

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import { chooseSetup, leaveTable, openOptions, leaveSetup, finishSteps } from "./library";
+import { chooseSetup, leaveTable, openOptions, leaveSetup, finishSteps, commitSetup } from "./library";
 
 test.setTimeout(150000);
 const shot = (page: Page, info: TestInfo, name: string) =>
@@ -86,7 +86,8 @@ test("entry: title and choices without subtitles or puzzle instructions", async 
       await openOptions(page);
       await expect(d.locator(".stage-card:visible")).toHaveCount(id === "peg" ? 6 : 3);
       await expect(d.locator(".mode-choices")).toBeHidden();
-      await expect(start).toBeInViewport({ ratio: .99 });
+      await expect(start).toBeHidden();
+      for (const card of await d.locator(".stage-card").all()) await expect(card).toBeInViewport({ ratio: .99 });
       await shot(page, info, id + "-stages");
     }
     await leaveSetup(page);
@@ -113,7 +114,7 @@ for (const [id, name] of [["arrows", "테트리스"], ["claw", "인형뽑기"], 
     await shot(page, info, id + "-setup");
     await openOptions(page);
     if (id === "soccer") await finishSteps(page);
-    else await d.locator("#pg-start").click();
+    else await commitSetup(page);
     await expect(page.locator("#board canvas").first()).toHaveAttribute("data-ready", "true", { timeout: 60000 });
     await inset(page.locator("#pg-pause"), "left", "top");
     await shot(page, info, id);

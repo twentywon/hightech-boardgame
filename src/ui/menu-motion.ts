@@ -1,7 +1,5 @@
 import { modernScenes } from "./openings/modern";
 import { strategyScenes } from "./openings/strategy";
-import { classicScenes } from "./openings/classics";
-import { yacht } from "./openings/yacht";
 import { bowling } from "./openings/bowling";
 import { battleship } from "./openings/battleship";
 
@@ -9,7 +7,7 @@ import { battleship } from "./openings/battleship";
 // never depends on another download, including the single-file and APK builds.
 const films = import.meta.glob<string>("../assets/openings/*.mp4", { query: "?inline", import: "default", eager: true });
 const filmFor = (kind: string) => films[`../assets/openings/${kind}.mp4`];
-const scenes: Partial<Record<string, () => string>> = { yacht, bowling, battleship, ...classicScenes, ...strategyScenes, ...modernScenes };
+const scenes: Partial<Record<string, () => string>> = { bowling, battleship, ...strategyScenes, ...modernScenes };
 
 /** Keep the old menu visible while its replacement (including native dialogs) is laid out. */
 let current: ViewTransition | undefined;
@@ -63,7 +61,9 @@ export function revealTable(main: HTMLElement, game: string) {
   cover.setAttribute("aria-hidden", "true");
   cover.dataset.kind = kind;
   if (filmFor(kind)) cover.dataset.film = "";
-  cover.addEventListener("pointerdown", () => cover.remove(), { once: true });
+  // Keep the overlay under the finger until the tap finishes. Removing it
+  // on pointerdown sends the synthetic touch click to the newly shown choice.
+  cover.addEventListener("click", () => cover.remove(), { once: true });
   cover.addEventListener("animationstart", () => {
     if (!cover.isConnected || main.hasAttribute("data-menu-paused") || main.querySelector("[data-opening], .webgl-error")) return;
     showOpening(main, kind);
@@ -117,7 +117,7 @@ function showOpening(main: HTMLElement, kind: string) {
     cleanup.observe(main, { childList: true });
     video.play().catch(() => layer.remove());
   } else layer.innerHTML = scenes[kind]!();
-  layer.addEventListener("pointerdown", () => layer.remove(), { once: true });
+  layer.addEventListener("click", () => layer.remove(), { once: true });
   const finish = (event: AnimationEvent) => {
     if (event.target === layer) layer.remove();
   };

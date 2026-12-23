@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 
 /** What the canvas tells of the table: every hex's place on the screen, the armies (with where each stands), whose turn. */
 interface Table {
@@ -62,7 +62,6 @@ test("hex conquest: another map and an empire chosen before the start, an army m
   await selectGame(page, "헥스 정복전");
   // One computer: two nations on the map.
   await page.locator("dialog.entry .choice[data-value='1']:visible").click();
-  await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await settled(page);
@@ -126,7 +125,6 @@ test("hex conquest at one screen: two people take capitals in turn, then each mo
   await page.goto("/");
   await selectGame(page, "헥스 정복전", "local");
   await page.locator("dialog.entry .choice[data-value='2']:visible").click();
-  await page.locator(".game-stage button.primary").click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(canvas(page)).toHaveAttribute("data-people", "2");
@@ -211,7 +209,7 @@ test("hex conquest shows four aligned countries below the pause control, clear o
   test.setTimeout(100000);
   await page.goto("/");
   await selectGame(page, "헥스 정복전");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 45000 });
   await settled(page);
   await checkStandings(page, 4);

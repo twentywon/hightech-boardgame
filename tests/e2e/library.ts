@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** The table has Back only. Exit to the collection from the first step. */
 export async function leaveSetup(page: Page) {
@@ -23,7 +23,7 @@ export async function chooseSetup(page: Page, name = "오목", mode: "ai" | "loc
       document.querySelector<HTMLButtonElement>("main.game-layout #back")?.click();
     });
   await page.locator("dialog.entry[open]").waitFor({ state: "detached" });
-  if (await page.locator("dialog.mode-sheet[open]").count()) await page.locator(".mode-head button").click();
+  if (await page.locator("dialog.mode-sheet[open]").count()) await page.locator(".mode-close").click();
   const card = page.getByRole("button", { name: `${name} 살펴보기`, exact: true });
   await expect(card).toBeVisible();
   await card.click();
@@ -91,7 +91,7 @@ export async function leaveTable(page: Page) {
 /** Open the table menu using the same controls as the player. */
 export async function tableAction(page: Page, id: "rules" | "restart" | "back") {
   if (id === "rules" && await page.locator("dialog.entry[open]").count()) {
-    await page.locator("dialog.entry").getByRole("button", { name: "게임 방법" }).click();
+    await page.locator("dialog.entry #entry-rules").click();
     return;
   }
   await page.locator("#pg-pause").click();
@@ -116,6 +116,19 @@ export async function expectAssists(page: Page, ids: string[]) {
   expect.soft(metrics.bottom).toBeGreaterThan(8);
   expect.soft(metrics.bottom).toBeLessThan(40);
   expect.soft(metrics.overlap).toEqual([]);
+}
+
+/** Commit the visible option, including the selected default, just like a player. */
+export async function commitSetup(page: Page, press: (control: Locator) => Promise<void> = control => control.click()) {
+  const sheet = page.locator("dialog.entry[open]");
+  if (!await sheet.count()) return;
+  if (await sheet.locator(".step-picker").count()) return finishSteps(page);
+  if (await sheet.evaluate(el => el.classList.contains("table-options"))) {
+    await expect(sheet.getByRole("button", { name: /^(시작|다음)$/ })).toHaveCount(0);
+    await press(sheet.locator('.stage-card.current:visible, .choice[aria-pressed=true]:visible'));
+  } else {
+    await press(sheet.locator("button.primary"));
+  }
 }
 
 /** Choose the requested values in order, retaining the current value of unspecified fields. */

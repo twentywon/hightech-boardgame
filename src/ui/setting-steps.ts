@@ -64,7 +64,7 @@ function questionTitle(field: Field) {
  * for its constraints, remembered choices and final start handler. */
 export function settingSteps(panel: HTMLElement, body: HTMLElement) {
   const initial = questions(panel);
-  if (!initial.length || (initial.length === 1 && !panel.querySelector("[data-dependent-variant]"))) return;
+  if (!initial.length || (initial.length === 1 && initial[0] instanceof HTMLSelectElement && !panel.querySelector("[data-dependent-variant]"))) return;
   const picker = document.createElement("section");
   picker.className = "step-picker";
   picker.setAttribute("aria-labelledby", "setting-question");

@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { FOV, cameraDistance } from "../../src/engine/camera";
 import { BASE, slotX } from "../../src/games/carrom/rules";
-import { tableAction, selectGame } from "./library";
+import { tableAction, selectGame, commitSetup } from "./library";
 
 const count = (page: Page) => page.locator("#move-count");
 const board = (page: Page) => page.locator("#board");
@@ -11,11 +11,11 @@ const rest = async (page: Page, timeout = 30000) => {
   await expect(board(page)).toHaveAttribute("data-animating", "false", { timeout });
   await page.waitForTimeout(260);
 };
-async function sit(page: Page, name: string, before?: () => Promise<void>) {
+async function sit(page: Page, name: string, variant?: string) {
   await page.goto("/");
   await selectGame(page, name);
-  await before?.();
-  await page.locator(".game-stage button.primary").click();
+  if (variant) await page.locator(`#pg-variant + .choice-group [data-value="${variant}"]`).click();
+  else await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await rest(page);
@@ -53,7 +53,7 @@ test("number baseball: I fix my number, throw, and the computer throws back; its
   await page.goto("/");
   await selectGame(page, "숫자야구");
   await expect(page.getByLabel("로컬 멀티", { exact: true })).toBeHidden();
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await expect(page.locator(".table-reveal, .table-opening")).toHaveCount(0, { timeout: 30000 });
   await page.locator("canvas").focus();
@@ -128,9 +128,7 @@ test("alkkagi: stones are set in a row, the computer sets its own, and a pull fl
   test.skip(info.project.name === "mobile", "the pull is made with the mouse here");
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await sit(page, "알까기", async () => {
-    await page.getByLabel("알과 개수").selectOption("go-3");
-  });
+  await sit(page, "알까기", "go-3");
   await expect(page.locator("#pg-count-0")).toHaveText("놓을 알 3개");
   // The tool lies on the board.
   await page.locator(".board-area .pg-tools").getByRole("button", { name: "남은 알 한 줄로 놓기" }).click();
@@ -145,9 +143,7 @@ test("alkkagi: stones are set in a row, the computer sets its own, and a pull fl
 });
 
 test("alkkagi with janggi pieces: sixteen a side stand ready and no stones are set", async ({ page }) => {
-  await sit(page, "알까기", async () => {
-    await page.getByLabel("알과 개수").selectOption("janggi");
-  });
+  await sit(page, "알까기", "janggi");
   await expect(page.locator("#pg-side-0")).toContainText("나 (초)");
   await expect(page.locator("#pg-count-0")).toHaveText("남은 알 16개");
   await expect(page.locator("#pg-count-1")).toHaveText("남은 알 16개");

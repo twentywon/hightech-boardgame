@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { selectGame } from "./library";
+import { selectGame, commitSetup } from "./library";
 import { pullFor } from "../../src/games/tuho/layout";
 import { ideal } from "../../src/games/tuho/rules";
 
@@ -40,7 +40,7 @@ test("tuho: a pull throws the arrow into the mouth for 10, the computer answers,
   await page.goto("/");
   await selectGame(page, "투호");
   await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
-  await page.locator(".game-stage button.primary").click();
+  await commitSetup(page);
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await resting(page);
   await expect(page.locator("#board")).toHaveAttribute("data-turn", "0");

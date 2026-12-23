@@ -28,7 +28,6 @@ async function lobby(page: Page, name: string, mode: "flat" | "gravity", goals: 
   await selectGame(page, mode === "gravity" ? "중력축구" : "평면축구", "net");
   const dialog = page.locator("dialog[open]");
   await dialog.locator(`#so-goals + .choice-group .choice[data-value="${goals}"]`).click();
-  await dialog.locator("#so-start").click();
   await expect(page.locator("dialog.net-lobby[open]")).toBeVisible();
   await expect(page.locator("#net-name")).toHaveCount(0);
 }

@@ -42,8 +42,7 @@ test("darts: three swipes throw three darts, the score comes down, the turn pass
   await page.goto("/");
   await selectGame(page, "다트");
   await expect(page.locator("dialog.entry")).toHaveAttribute("data-play", "ai");
-  await page.locator("#pg-variant").selectOption("501");
-  await page.locator(".game-stage button.primary").click();
+  await page.locator('#pg-variant + .choice-group [data-value="501"]').click();
   await expect(page.locator("canvas")).toHaveAttribute("data-ready", "true", { timeout: 20000 });
   await resting(page);
   await expect(page.locator("#pg-count-0")).toHaveText("남은 501점");
